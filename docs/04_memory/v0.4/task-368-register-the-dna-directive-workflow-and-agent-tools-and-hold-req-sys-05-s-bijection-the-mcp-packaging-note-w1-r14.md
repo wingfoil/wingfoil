@@ -475,6 +475,124 @@ task-202-explicit-override/adhoc/1`, and the fake's own `{"session_id":…,"usag
 `workflow create --help`, `agent execute --help`: the positional names (`ref`, `path`, `name`) and options the Tool
 argument mapping relies on.
 
+### design addendum (architect, 2026-11-26)
+
+Fixes the interface of D6 (ruled at `e061fb2e9`) that red `e1277acff` could not test (its AC 4 bullet, "Not written");
+D6's rules are unchanged. Read at this head `13e1a20cd`: `dist/build-info.json` → `{ "version": "0.3.2", "commit":
+"e1277acff6297eaa90a068ffa9530cd00cedd2f7" }` and `node dist/cli.js --version` → `0.3.2 (e1277acff…)`;
+`node_modules/wingfoil-released/dist/build-info.json` → `{ "version": "0.3.2", "commit": "6de2e13c0…" }`;
+`scripts/write-build-info.cjs` writes `commit` as the full `git rev-parse HEAD`, that sha plus `-dirty` when a
+`BUILD_INPUTS` path has a change, or `unknown` when git cannot answer.
+
+**1. The exports green adds to `scripts/check-mcp-registration.cjs`** (all pure but the first; git stays in the
+caller, `checkMcpRegistration`):
+
+- `readBuildStampFile(file: string): BuildStamp | undefined` — the JSON object at `file`; `undefined` when the file is
+  absent, is not JSON, or lacks a string `version` or a string `commit`. Extra keys are ignored.
+- `evaluateBuildStamp(stamp: BuildStamp | undefined, head: string | null, changedInputs: readonly string[] | null):
+  StampVerdict` — the build under development.
+  - `stamp`: what `readBuildStampFile('<dir>/dist/build-info.json')` returned.
+  - `head`: `git rev-parse --verify HEAD^{commit}` in the project directory, trimmed, or `null` when git cannot answer.
+  - `changedInputs`: the caller passes `[]` when the stamp's sha (without `-dirty`) equals `head` or the stamp has no
+    sha; otherwise the lines of `git diff --name-only <stamp sha> <head> -- <BUILD_INPUTS>` (git's own order, sorted by
+    path), `[]` when it prints none, and `null` when git exits non-zero, which is how "a commit git does not know"
+    reaches the function.
+- `evaluatePinnedStamp(stamp: BuildStamp | undefined, pin: string | undefined): StampVerdict` — the pinned build;
+  `stamp` is `readBuildStampFile('<dir>/node_modules/wingfoil-released/dist/build-info.json')`, `pin` is
+  `pinnedVersion(manifest)`. Never compared with `HEAD`. Its verdict is `ok` or `refuse`, never `note`.
+- `isFullSha(value: string): boolean` — `/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/`, the shape `scripts/e2e-smoke.cjs`
+  accepts for `--expect-commit`.
+
+A **full sha** below is a value `isFullSha` accepts. A stamp commit is read as: a full sha; a full sha followed by
+`-dirty`; anything else (`unknown` included), which names no commit.
+
+**2. The cases of D6** (`H` is `head`, `S` the stamp's sha):
+
+| Case | Inputs | `verdict` |
+|---|---|---|
+| `head` is `null` | any | `refuse` |
+| missing / unreadable | `stamp` `undefined` | `refuse` |
+| names no commit (`unknown`, malformed) | `commit` neither form | `refuse` |
+| HEAD | `commit === H` | `ok`, `message` `''` |
+| HEAD-dirty | `commit === H + '-dirty'` | `note` |
+| another commit, no input changed | `commit === S`, `S !== H`, `changedInputs` `[]` | `note` |
+| another commit, inputs changed | `commit === S`, `S !== H`, `changedInputs` non-empty | `refuse` |
+| a commit git does not know | `commit === S`, `S !== H`, `changedInputs` `null` | `refuse` |
+| dirty on another commit | `commit === S + '-dirty'`, `S !== H` | `refuse`, whatever `changedInputs` |
+
+The checks run in that table's order; the first that applies gives the verdict. Pinned build, in order: `stamp`
+`undefined` → `refuse`; `pin` `undefined` → `ok`, `''` (the missing pin is `evaluateRegistration`'s problem already,
+reported once); `stamp.version !== pin` → `refuse`; `!isFullSha(stamp.commit)` → `refuse`; else `ok`, `''`.
+
+**Wiring.** In `checkMcpRegistration`: only when `dist/cli.js` exists (else the existing "is not built" problem
+alone), a dev `refuse` message joins the build under development's problems as `<label>: <message>` (`<label>` the
+existing `the build under development (dist/cli.js)`), and a `note` message is appended to the passing verdict as one
+more line `  - <message>`, after the dev summary line; the exit code follows `ok` as today. A pinned `refuse` message
+joins the registration's problems (`  - <message>` under `The registered MCP server is not the one this repository
+declares:`).
+
+**3. The messages, word for word** (`<H>`, `<S>`, `<commit>`, `<v>`, `<pin>` are the values, shas in full;
+`<paths>` the entries of `changedInputs` joined by `, `):
+
+- head `null`: `git cannot name HEAD, so dist/ cannot be compared with it`
+- missing: `dist/build-info.json is missing or unreadable: run npm run build`
+- names no commit: `dist/build-info.json names no commit dist/ was built from (commit: <commit>): run npm run build`
+- HEAD-dirty: `dist/ was built from HEAD <H> with uncommitted changes to its build inputs`
+- other, no input changed: `dist/ was built from <S>, not HEAD <H>, and no build input changed since`
+- other, inputs changed: `dist/ was built from <S>, but HEAD is <H> and <paths> changed since: run npm run build`
+- unknown commit: `dist/ was built from <S>, a commit this repository does not have (HEAD is <H>): run npm run build`
+- dirty on another commit: `dist/ was built from <S> with uncommitted changes, but HEAD is <H>: run npm run build`
+- pinned missing: `node_modules/wingfoil-released/dist/build-info.json is missing or unreadable: run npm ci`
+- pinned version: `the pinned build's stamp names version <v>, but package.json pins <pin>: run npm ci`
+- pinned commit: `the pinned build's stamp names no clean commit (commit: <commit>), so it is no published build`
+
+**4. The `.d.cts` declarations green adds** (`scripts/check-mcp-registration.d.cts`):
+
+```ts
+/** `dist/build-info.json` as `scripts/write-build-info.cjs` writes it (`dl-111` Q2 (a)). */
+export interface BuildStamp {
+  /** `package.json`'s version at build time. */
+  readonly version: string;
+  /** The full sha built from, that sha plus `-dirty`, or `unknown`. */
+  readonly commit: string;
+}
+
+/** A judgement of one build stamp: `refuse` fails the check, `note` is named in a passing verdict, `ok` says nothing. */
+export interface StampVerdict {
+  readonly verdict: 'ok' | 'note' | 'refuse';
+  /** The text of a `note` or a `refuse`; `''` for `ok`. */
+  readonly message: string;
+}
+
+/** The stamp at `file`, or `undefined` when it is absent, not JSON, or lacks a string `version` or `commit`. */
+export function readBuildStampFile(file: string): BuildStamp | undefined;
+
+/** Whether `value` is a full hex object name, SHA-1 (40) or SHA-256 (64). */
+export function isFullSha(value: string): boolean;
+
+/** Judge the build under development's stamp against `HEAD` (`null`: git cannot name it) and the build inputs changed since its commit (`null`: git does not know that commit). */
+export function evaluateBuildStamp(stamp: BuildStamp | undefined, head: string | null, changedInputs: readonly string[] | null): StampVerdict;
+
+/** Judge the pinned build's stamp: the pinned version and a clean full sha; never compared with `HEAD`. */
+export function evaluatePinnedStamp(stamp: BuildStamp | undefined, pin: string | undefined): StampVerdict;
+```
+
+**5. Specs.** None changes: no spec states `check:mcp`'s interface (`grep -rln "check-mcp-registration\|check:mcp"
+docs/04_memory/design/specs` → only `spec-017`, whose two lines are about known failures of the pin, unaffected). No
+D-point for the gate.
+
+**6. What red-2 pins** (`test/cli/mcp-registration.test.ts`, the pure parts; no git, no spawn, except temp files for
+`readBuildStampFile`):
+
+- `evaluateBuildStamp`: each row of the table above, `verdict` and `message` `toEqual` the item-3 text, with two fixed
+  full shas `H` and `S`; the "inputs changed" row with `['package.json', 'src/x.ts']` → `…and package.json, src/x.ts
+  changed since…`; "dirty on another commit" with `changedInputs` `[]` still `refuse`; a 64-hex `H` accepted as HEAD.
+- `evaluatePinnedStamp`: `ok` with `''` for `{ version: '0.3.2', commit: <full sha> }` and pin `0.3.2`; each refusal
+  (missing, version, `-dirty`, `unknown`); pin `undefined` → `ok`.
+- `isFullSha`: 40 and 64 hex accepted; 39 hex, upper case, `-dirty` and `unknown` refused.
+- `readBuildStampFile`: a written two-key file → the object; absent, not JSON, `commit` not a string → `undefined`.
+- The "against the real pinned build" cases stay unedited (the jest global setup's own build is `HEAD` or `HEAD-dirty`).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
