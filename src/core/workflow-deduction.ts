@@ -574,8 +574,9 @@ export function readPathCommits(root: string, path: string): { readonly commit: 
     .stdout.split('\n')
     .filter((line) => line !== '')
     .map((line) => {
-      const [commit, parents = ''] = line.split('\0');
-      const parent = parents.split(' ').find((entry) => entry !== '') ?? null;
+      // `%H%x00%P`: the NUL is always printed, so both fields are present (`%P` empty for a root commit).
+      const [commit, parents] = line.split('\0');
+      const parent = parents!.split(' ').find((entry) => entry !== '') ?? null;
       return { commit: requireCommitName(commit!, 'git log'), parent: parent === null ? null : requireCommitName(parent, 'git log %P') };
     });
 }

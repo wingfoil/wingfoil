@@ -983,7 +983,7 @@ class Deducer {
     /** The elements, by `<type>:<id>`, that have an owner or are in a conflict (§4.8): never adoption candidates. */
     private readonly owned: ReadonlySet<string>,
     /** Build each run's tree beside its progress (`workflow tree`, task-383, D4). */
-    private readonly trees: boolean = false,
+    private readonly trees: boolean,
   ) {
     // Names are unique: the registry refuses a duplicate at load time (`spec-003`), so no entry is overwritten.
     snapshot.workflows.forEach((workflow, i) => {
@@ -1075,7 +1075,8 @@ class Deducer {
     const known = this.outsideOf.get(start);
     if (known !== undefined) return known;
     const found = new Set<string>();
-    const pending = [...(this.snapshot.parents.get(start) ?? [])];
+    // `start` is in the walk: the caller checked it.
+    const pending = [...this.snapshot.parents.get(start)!];
     while (pending.length > 0) {
       const commit = pending.pop()!;
       const parents = this.snapshot.parents.get(commit);
@@ -1371,7 +1372,7 @@ class Deducer {
     const wanted = this.wanted(phase, p, frames, this.reporter(workflow, `${workflow.name}.${phase.name}`, whereDiagnostics));
     if (wanted === null) {
       const leaf = this.leaf(instanceId, startCommit, workflow, p, frames, exit, trail, scope, reentries);
-      return { complete: false, vacuous: false, liveQuery: true, frontier: [leaf.step], diagnostics: [...whereDiagnostics, ...leaf.diagnostics], late: [], closed: { late: [], count: 0 }, ...(leaf.node === undefined ? {} : { node: leaf.node }) };
+      return { complete: false, vacuous: false, liveQuery: true, frontier: [leaf.step], diagnostics: [...whereDiagnostics, ...leaf.diagnostics], late: [], closed: { late: [], count: 0 }, node: leaf.node };
     }
 
     // Each candidate: the frame it adds, the state its sub starts from, whether it passes the entry filter.
@@ -1384,7 +1385,7 @@ class Deducer {
         // Undecided, like a `where` token with no value: one unexpanded step, reported.
         whereDiagnostics.push({ code: W_UNRESOLVED_TOKEN, severity: 'warning', file: this.fileOf.get(workflow.name)!, path: `phases[${p}].iterate_over`, message: read.reason });
         const leaf = this.leaf(instanceId, startCommit, workflow, p, frames, exit, trail, scope, reentries);
-        return { complete: false, vacuous: false, liveQuery: true, frontier: [leaf.step], diagnostics: [...whereDiagnostics, ...leaf.diagnostics], late: [], closed: { late: [], count: 0 }, ...(leaf.node === undefined ? {} : { node: leaf.node }) };
+        return { complete: false, vacuous: false, liveQuery: true, frontier: [leaf.step], diagnostics: [...whereDiagnostics, ...leaf.diagnostics], late: [], closed: { late: [], count: 0 }, node: leaf.node };
       }
       label = read.label;
       entries = read.entries;

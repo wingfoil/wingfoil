@@ -348,3 +348,46 @@ describe('deduceWorkflowState(…, { tree: true }) — includes, iterations and 
     });
   });
 });
+
+describe('deduceWorkflowState(…, { tree: true }) — the state commit across re-entries and instances (task-383 refactor)', () => {
+  it("takes §4.8's commit for a re-entered element, and none from stateTransitions when the snapshot carries none", () => {
+    withRepo((repo) => {
+      writeShipProject(repo);
+      writeFixtureFile(repo, 'docs/releases/rel-1.md', doc('release', 'rel-1', 'planning'));
+      commitAll(repo, 'wf(release): park rel-1 [active → planning]\n\nReason: Hold the release.');
+      const park = head(repo);
+      const snapshot = readDeductionSnapshotAtHead(repo);
+      const planning = { type: 'release', id: 'rel-1', status: 'planning' };
+      expect(node(deduceWorkflowState(snapshot, { tree: true }).instances[0]!.tree!, 'approve').evidence!.state).toEqual({ element: planning, commit: park });
+
+      writeFixtureFile(repo, 'docs/releases/rel-1.md', doc('release', 'rel-1', 'active'));
+      commitAll(repo, 'wf(release): approve rel-1 [planning → active]\n\nApprover: WingFoil Test <wf-test@example.invalid> (approver)\nReason: Resume.');
+      const resumed = readDeductionSnapshotAtHead(repo);
+      const withoutField = { ...resumed, stateTransitions: undefined };
+      // §4.8 names the approve (the element was re-entered); without the field only §4.8 answers, and it still does.
+      expect(node(deduceWorkflowState(withoutField, { tree: true }).instances[0]!.tree!, 'approve').evidence!.state!.commit).toBe(head(repo));
+    });
+  });
+
+  it("reads each instance's own walk: a transition between two starts, through a merge, counts for the older instance only", () => {
+    withRepo((repo) => {
+      writeShipProject(repo);
+      // A diamond after the first start: the newer start's ancestors in the walk are reached twice.
+      git(repo, ['checkout', '--quiet', '-b', 'side']);
+      writeFixtureFile(repo, 'docs/side.md', '# side\n');
+      commitAll(repo, 'a side commit');
+      git(repo, ['checkout', '--quiet', '-']);
+      git(repo, ['commit', '--quiet', '--allow-empty', '-m', 'wf(release): amend rel-1 [active → active]', '-m', 'Approver: WingFoil Test <wf-test@example.invalid> (approver)\nReason: Fix a typo.']);
+      const amend = head(repo);
+      git(repo, ['merge', '--quiet', '--no-ff', '--no-edit', 'side']);
+      writeFixtureFile(repo, 'docs/plans/ship-2-plan.md', doc('plan', 'ship-2-plan', 'draft', 'workflow: "ship"\nphase: ""\nelement: "rel-1"\nparent: ""\n'));
+      commitAll(repo, 'wf(plan): add ship-2-plan\n\nWingFoil-Start: ship');
+      const deduction = deduceWorkflowState(readDeductionSnapshotAtHead(repo), { tree: true });
+      const commitOf = (id: string): string | null =>
+        node(deduction.instances.find((entry) => entry.instance.id === id)!.tree!, 'approve').evidence!.state!.commit;
+      expect(deduction.instances.map((entry) => entry.instance.id)).toEqual(['ship-2-plan', 'ship-1-plan']);
+      expect(commitOf('ship-1-plan')).toBe(amend);
+      expect(commitOf('ship-2-plan')).toBeNull();
+    });
+  });
+});

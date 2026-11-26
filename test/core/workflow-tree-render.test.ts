@@ -8,9 +8,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import * as core from '../../src/core';
 import { UsageError } from '../../src/core/usage-error';
+import { readDeductionSnapshotAtCommit } from '../../src/core/workflow-deduction';
 import { NO_PLAN_TYPE_MESSAGE } from '../../src/core/workflow-start-end';
-import { renderTreeConsole, workflowTreeAtHead, type TreeResult } from '../../src/core/workflow-tree';
+import { ELEMENT_NEEDS_PREVIEW, renderTreeConsole, treePreviewHint, workflowTreeAtHead, type TreeResult } from '../../src/core/workflow-tree';
 import type { Instance, RunTree } from '../../src/workflow/deduce';
 import { commitAll, makeTempGitRepo, removeTempDir, writeFixtureFile } from '../storage/helpers/git-fixture';
 
@@ -188,6 +190,95 @@ describe('workflowTreeAtHead --preview: the usage error and the refusals before 
       const result = workflowTreeAtHead(repo, { ref: 'sw-life-cycle', preview: true, element: 'none' });
       expect(result.ok && result.value.run.instance.element).toBeNull();
       expect(result.ok && result.value.preview).toBe(true);
+    } finally {
+      removeTempDir(repo);
+    }
+  });
+});
+
+describe('renderTreeConsole and workflowTreeAtHead: the remaining arms (task-383 refactor)', () => {
+  it('prints an element-scoped entry and a non-empty frontier', () => {
+    const tree: RunTree = {
+      workflow: 'ship',
+      scope: null,
+      phases: [
+        {
+          phase: 'releases',
+          state: 'current',
+          iterations: { counts: { eligible: 1, entered: 0, complete: 0, late: 0 }, entries: [{ scope: { element: REL }, state: 'eligible', tree: { workflow: 'one', scope: { element: REL }, phases: [leaf('go', 'current', ['record'])] } }] },
+        },
+      ],
+    };
+    const frontier = [{ key: 'one.go@release:rel-1' }] as unknown as TreeResult['frontier'];
+    expect(renderTreeConsole(result({ tree, frontier })).split('\n').slice(4)).toEqual([
+      '  releases current (eligible 1)',
+      '    release:rel-1 eligible',
+      '      go current (missing: record)',
+      'frontier:',
+      '  - one.go@release:rel-1',
+      'adoptions: none',
+      '',
+    ]);
+  });
+
+  it('answers "never opened" for an instance plan written done after the first commit, and for one with no status', () => {
+    const repo = makeTempGitRepo();
+    try {
+      writeHeldUngatedProject(repo);
+      writeFixtureFile(repo, 'docs/plans/y-1-plan.md', '---\nid: "y-1-plan"\ntype: plan\ntitle: "y"\nstatus: done\nworkflow: "sw-life-cycle"\nphase: ""\nelement: ""\nparent: ""\n---\n');
+      writeFixtureFile(repo, 'docs/plans/z-1-plan.md', '---\nid: "z-1-plan"\ntype: plan\ntitle: "z"\nworkflow: "sw-life-cycle"\nphase: ""\nelement: ""\nparent: ""\n---\n');
+      commitAll(repo, 'two plans written by hand');
+      for (const ref of ['y-1-plan', 'z-1-plan']) {
+        expect(workflowTreeAtHead(repo, { ref })).toEqual({ ok: false, error: { code: 'NOT_FOUND', message: `workflow run never opened: ${ref}`, details: { ref } } });
+      }
+    } finally {
+      removeTempDir(repo);
+    }
+  });
+
+  it("refuses a preview whose plan id is taken, as start's id check does (CONFLICT)", () => {
+    const repo = makeTempGitRepo();
+    try {
+      writeHeldUngatedProject(repo, { start: false });
+      const memory = readFileSync(join(repo, '.wingfoil', 'memory.yaml'), 'utf-8');
+      writeFixtureFile(repo, '.wingfoil/memory.yaml', memory.replace('    path: "docs/plans/{id}.md"', '    path: "docs/plans/{id}.md"\n    id_pattern: "{workflow}-plan"'));
+      writeFixtureFile(repo, 'docs/plans/sw-life-cycle-plan.md', '---\nid: "sw-life-cycle-plan"\ntype: plan\ntitle: "x"\nstatus: done\nworkflow: "sw-life-cycle"\nphase: ""\nelement: ""\nparent: ""\n---\n');
+      commitAll(repo, 'an id pattern with no phase, and its id taken');
+      expect(workflowTreeAtHead(repo, { ref: 'sw-life-cycle', preview: true })).toEqual({
+        ok: false,
+        error: { code: 'CONFLICT', message: 'plan id already exists: sw-life-cycle-plan', details: { id: 'sw-life-cycle-plan' } },
+      });
+    } finally {
+      removeTempDir(repo);
+    }
+  });
+});
+
+describe('the src/core barrel re-exports workflow tree and the snapshot reader at a commit (task-383)', () => {
+  it('names the same values', () => {
+    expect([core.ELEMENT_NEEDS_PREVIEW, core.renderTreeConsole, core.treePreviewHint, core.workflowTreeAtHead, core.readDeductionSnapshotAtCommit]).toEqual([
+      ELEMENT_NEEDS_PREVIEW,
+      renderTreeConsole,
+      treePreviewHint,
+      workflowTreeAtHead,
+      readDeductionSnapshotAtCommit,
+    ]);
+  });
+});
+
+describe('workflow.workflowTree, the registered fn (task-383)', () => {
+  const fn = core.enumerateOperations(core.CORE_MODULES).find((entry) => entry.operation.name === 'workflowTree')!.operation.fn;
+
+  it('throws the missing-operand usage error with no <ref>', async () => {
+    await expect(fn({ root: '/nonexistent-root' })).rejects.toThrow(new UsageError('missing required argument: <ref>'));
+  });
+
+  it('takes --preview spread into the params, as the CLI passes it', async () => {
+    const repo = makeTempGitRepo();
+    try {
+      writeHeldUngatedProject(repo, { start: false });
+      const answer = (await fn({ root: repo, positional: 'sw-life-cycle', preview: true })) as core.CoreResult<TreeResult>;
+      expect(answer.ok && answer.value.preview).toBe(true);
     } finally {
       removeTempDir(repo);
     }

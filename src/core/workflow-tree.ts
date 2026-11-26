@@ -181,8 +181,8 @@ export function workflowTreeAtHead(root: string, request: TreeRequest): CoreResu
   const plan = planDocument(snapshot, ref);
   const open = resolveInstanceRef(deduction, ref);
   if (open !== null) {
-    const status = planDocument(snapshot, open.instance.id)?.status ?? open.instance.planStatus;
-    return coreOk(treeResult(root, snapshot, deduction, open, { open: true, planStatus: status, startCommit: open.instance.startCommit, endCommit: null }, deduction.baseline));
+    // The instance is deduced at HEAD: its plan's status at HEAD is the instance's own.
+    return coreOk(treeResult(root, snapshot, deduction, open, { open: true, planStatus: open.instance.planStatus, startCommit: open.instance.startCommit, endCommit: null }, deduction.baseline));
   }
 
   if (instancePlanIds(snapshot.documents).includes(ref) && plan !== null) {
@@ -215,7 +215,8 @@ function givenElement(option: string | undefined): GivenElement {
 
 /** Code-unit order of two paths, as the snapshot's documents are sorted. */
 function byPath(a: MemoryDocumentSummary, b: MemoryDocumentSummary): number {
-  return a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
+  // The paths are distinct: the synthetic plan's own path is filtered out of the documents first.
+  return a.path < b.path ? -1 : 1;
 }
 
 /**
@@ -259,9 +260,8 @@ function previewTree(root: string, name: string, elementOption: string | undefin
     starts: new Map([...snapshot.starts, [path, { commit: '', position: -1, marker: 'marked' as const }]]),
   };
   const deduction = deduceWorkflowState(previewSnapshot, { tree: true });
-  const entry = resolveInstanceRef(deduction, id);
   // The plan is open, `parent` empty, its workflow loaded and startable, its start marked: always an instance.
-  if (entry === null) return coreErr({ code: 'NOT_FOUND', message: `workflow run never opened: ${id}`, details: { ref: name } });
+  const entry = resolveInstanceRef(deduction, id)!;
   return coreOk(treeResult(root, previewSnapshot, deduction, entry, { open: true, planStatus: null, startCommit: null, endCommit: null }, deduction.baseline, true));
 }
 
@@ -313,7 +313,8 @@ function adoptionLine(adoption: TreeAdoption): string {
  */
 export function renderTreeConsole(result: TreeResult): string {
   const { run } = result;
-  const standing = result.preview ? 'preview' : `${run.open ? 'open' : 'closed'}, plan ${run.planStatus ?? 'none'}`;
+  // An open or closed run always has its plan's status; only a preview has none.
+  const standing = result.preview ? 'preview' : `${run.open ? 'open' : 'closed'}, plan ${String(run.planStatus)}`;
   const element = run.instance.element;
   const lines = [
     `run ${run.instance.id} (${run.instance.workflow}) — ${standing}`,
