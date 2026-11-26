@@ -602,6 +602,79 @@ id is derived as `{workflow}-{phase}-plan` with no `id_pattern`. If green finds 
 fixture needs an `id_pattern` and a template, and the task goes back to red. The same holds for `release-cycle
 --preview --element release:minor-1` on `writeRefProject`.
 
+### green G1 (developer, 2026-11-26)
+
+**Base and inputs.** Head `3227ad5fc` (the engine record after the red); no `main` merge in G1 (the run's split, D8).
+PATH guard: `command -v wingfoil` → the task's PATH
+shim; `wingfoil --version` and `node dist/cli.js --version` → `0.3.2 (58c6b79cec65f533a335cebb4f919295899943f5)`; `node
+--version` → `v22.21.0`. Contract: the design above (items 1 and 2 of "The change"), the amend `8d59ff414` (§7.13),
+the gate `b79e66103` (D3 (b), D4, D5, D8) and the red `58c6b79ce`. G1 only: G2 and G3 follow in later runs.
+
+**What G1 changes (`src/workflow/deduce.ts`, `src/core/workflow-deduction.ts`).**
+- The tree in the deduction (item 1). New exported shapes `PhaseEvidence`, `IterationEntry`, `PhaseNode`, `RunTree`
+  (`spec-017` §8) and `DeduceOptions`; `InstanceDeduction.tree?` and the snapshot field `stateTransitions?`.
+  `deduceWorkflowState(snapshot, options = {})` passes `options.tree` to the `Deducer`; `run` pushes one `PhaseNode` per
+  `PhaseProgress` (`nodeOf`: a pending or skipped node is `{ phase, state }`, an evaluated one adds its content); a
+  leaf's content is its step key and evidence (`kinds`, `missing`, `state`, `created`, every `produces` entry as
+  `{ pattern, resolved, exists }`, `record`); a plain include's is `sub`; an `iterate_over`'s is `iterations` with the
+  counts its progress entry reports (the closed counts included) and one entry per counted candidate, in candidate
+  order. `hasRecord` returns the matching record's commit or `null` (its one caller tests `=== null`). An abandoned
+  instance's tree is `{ workflow, scope: its element, phases: [] }`. Under no option nothing of this is built
+  (`this.trees` guards every node), so `next`, `status`, `list`, `show`, `adopt` and the Resources keep their bytes (D4).
+- The `state` commit (D3 (b)): `treeStateCommit` returns §4.8's `stateCommit` when it names one, else the newest entry
+  of `stateTransitions` naming the element with `to` equal to its status whose commit is in the instance's walk (not
+  reachable from the start's parents through `snapshot.parents`; a start the walk does not hold, as a preview's empty
+  one, has an empty walk), else `null`. `readHistory` fills `stateTransitions` from the facts it already parses (every
+  bracketed transition of the union walk, newest first): no git call is added. `snapshot.transitions` keeps its
+  re-entered-only content.
+- The snapshot at a commit (item 2): `readDeductionSnapshotAtCommit(root, sha, label, options?: { dirty? })` is the
+  former body of `readDeductionSnapshotAtHead` with the sha and the label as parameters; `readDeductionSnapshotAtHead`
+  resolves `HEAD` and calls it with `'HEAD'`; `options.dirty` replaces the working-tree read (D5).
+- **Deviation, left to G2:** item 2 says the function is exported from the barrel; the barrel is `src/core/index.ts`,
+  which G1 does not touch (shared with `task-377`, rule R4). My tests import `src/core/workflow-deduction` directly;
+  G2, which registers the operation in `src/core/index.ts`, adds the barrel export.
+
+**Tests of my own (new files).**
+- `test/workflow/deduce-tree.test.ts` (7 tests): D4 (no `tree` key without the option; the answer without trees is
+  `JSON.stringify`-equal with and without it); the held fixture's tree deep-equals `HELD_TREE`; the closed fixture at
+  the record (`git checkout <record>`): `capture` created + produces, `triage` `state.commit` = the approve's sha,
+  `close-out` `record` = the record's sha; the deprecate variant at the bug's submit: `state.commit` `null` (only
+  bracketless commits), `close-out` exactly `{ phase, state }`; a fixture of its own (`ship`, element `release`): a
+  plain include's `sub`, a `complete` iteration entry, a vacuous iteration with its note and `entries: []`, a
+  bracketed `approve` before the start giving `commit: null` and, after an in-walk `wf(release): amend rel-1 [active →
+  active]`, that commit; a record's commit in a sub; an abandoned instance's empty tree.
+- `test/core/workflow-deduction-at-commit.test.ts` (4 tests): at `HEAD`'s sha with `'HEAD'` it `toEqual`s
+  `readDeductionSnapshotAtHead`; at the record it reads that commit's statuses (`active`, `triaged`), its `ls-tree`
+  file list, its start, `stateTransitions` `[[approve, bug-1-crash, triaged]]` and `transitions` `[]`, and deduces the
+  instance complete; `dirty` from the working tree, or `options.dirty` (`[]`, a given list, copied); the label names an
+  older commit's broken `memory.yaml` as `<sha>:.wingfoil/memory.yaml`, or `HEAD:` under the label `HEAD`.
+
+**Runs (this worktree; targeted, no `gate` line).**
+- `npx jest test/workflow/deduce-tree.test.ts test/core/workflow-deduction-at-commit.test.ts --maxWorkers=2` →
+  `Test Suites: 2 passed`, `Tests: 11 passed`.
+- D4, the existing deduction, status and next suites unchanged: the heavy-gate slot wait, then `npm test -- <43 files> --maxWorkers=2` (the design's deduction list, `test/workflow/provenance*.test.ts`, every
+  `test/core/workflow-next*.test.ts` but the latency suite, every `test/core/workflow-status*.test.ts`,
+  `test/cli/workflow-next.integration.test.ts`, `test/cli/workflow-status*.integration.test.ts`,
+  `test/core/workflow-start-end.test.ts`, `test/core/workflow-finalize.test.ts`,
+  `test/mcp/workflow-state-resources.test.ts`, and my two files) → `Test Suites: 43 passed, 43 total`, `Tests: 487
+  passed, 487 total`. A first run that also named `test/core/workflow-next-latency.test.ts` went to the latency
+  config alone (`scripts/run-tests.cjs` routes an invocation naming a latency suite there) and its idle check refused
+  the loaded machine (`load average (1-min / 5-min): before 10.95 / 24.09`; p95 991 ms, under the budget): not a
+  REQ-PERF measurement, not counted, and not a change of this task (the deduction without `tree` builds nothing new).
+- The red's suites: `npx jest test/core/workflow-tree-closed.test.ts test/core/workflow-tree-open.test.ts
+  test/core/workflow-tree-preview.test.ts test/cli/workflow-tree.integration.test.ts
+  test/mcp/workflow-tree-not-served.test.ts --maxWorkers=2` → `Tests: 43 failed, 9 passed, 52 total`, the red's
+  counts: no case turns green in G1 (the operation is not registered; the 9 passing are the 6 AC 4 cases and the 3
+  BDD title checks, green since the red).
+- `npx tsc --noEmit -p tsconfig.json` → exit 0. `npx jest test/lint --maxWorkers=2` → `Tests: 165 passed` (a first
+  run failed `lint-clean` on an unused `_tree` in my test; rewritten, `npx eslint` on the four files → exit 0).
+- The invisible-character grep over the four changed files → no hit (exit 1).
+
+**T4.** The twelve files of `git show --name-only --format= 58c6b79ce` are not in the G1 change: `git status --short`
+before the commit lists only `src/core/workflow-deduction.ts`, `src/workflow/deduce.ts`, this file and my two new test
+files; the range check `git log --first-parent --no-merges 3227ad5fc..HEAD -- <those files>` is run on the G1 commit
+and reported with it.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
