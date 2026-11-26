@@ -55,6 +55,8 @@ into `main` waits until the reds of `task-383` and `task-368` are committed, so 
 - `task-377`'s design finding came after this plan's capture step had left the frontier, so it is captured by its own
   plan on this branch, `bug-ingest-rel-v0.4-w1-deduce-approval-followup-plan`.
 
+- triage: the approver ran `memory approve` on `bug-555` (`open → triaged`, `41acc8cbc`); `bug-556` (`open → triaged`, `f7cdb4ecd`); `bug-557` (`open → triaged`, `5d0d9e9fb`); `bug-558` (`open → triaged`, `6e0b95bda`), from their own terminal. The orchestrator then assigned each to `v0.4` with `wf(bug): assign release v0.4 to …` (`e30a5be10`, `2a54c509d`, `2d8bb6678`, `3f8584d45`), the release line only.
+
 ### Retrospective
 
 - None yet.
