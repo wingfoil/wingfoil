@@ -52,3 +52,372 @@ merge keeps git's `# Conflicts:` block as its final paragraph.
 ## Execution Notes
 
 <!-- Filled by the dev-loop. -->
+
+### design (architect, 2026-11-26)
+
+**Base and inputs.** Branch at `27a53c57f` (the orchestrator's `wf(task): start` `17bbe32ff` and the four bug syncs
+`[planned → in-progress]` on `main` `ffad37db8`, which is `origin/main`: `git rev-parse origin/main` → `ffad37db8…`).
+PATH guard: `command -v wingfoil` → the task's PATH shim; `wingfoil --version` and `node dist/cli.js --version` →
+`0.3.2 (ffad37db869ebaf798ecb7d6e9bccd7c6b91b133)`; `node --version` → `v22.21.0`. Contract read at this head:
+`spec-020` (`approved`) with its Revisions of `task-365` (§2.2), `task-378` (`a9fec9ce3`, `38f40855e`: §4.4, §4.12–§4.14,
+§7, T-36 to T-41, AC-14) and `task-366` (`bc9c47b6e`: §0's merge sentence, §4.11, §6.1, §7's summary lines, T-30;
+`6b6811562`: its citations of the old script's predicates are history); `dl-241` (b) (`8df6754ca`: a merge commit's own
+Memory changes are skipped); `git-conventions` 3.0 (§1 rule 6, §8, §9); `spec-008` §7 ("every output, commit subject and
+commit body carries the full id"); `spec-017` §7.9, §7.12; the four bugs (`in-progress`) and `bug-553`, `bug-554`
+(`triaged`). dl-015: `task-366`'s Execution Notes read whole — design D1–D14, the addendum, red, green, refactor, the
+qa send-back, green after take-main, the fix round, the "Checkpoint hand-off" (a check the verb reports needs its marker
+in `CHECKS` in the same commit, or the script exits `2`, T-32; the hook in the shared clone), and its Retrospective
+(a prototype finds what reading the suites does not; a design that deletes code greps the specs for its names); and
+`task-378`'s "What `task-366` (W1-07) may rely on" (the twelfth check `carries-content`, `HistoryReader.carriesLineBefore`,
+`GitHistoryRange.commits`/`paths`/`walks`, the mark's reader limited to one element's document).
+
+**Shared files with open tasks (Rule R1), first.** The checkpoint's list gives this task `src/core/governance-check.ts`,
+`scripts/check-governance.cjs` and `scripts/lint-claims.cjs` only. The design below also changes two files that open
+tasks name: `docs/cli-reference.md` — the `verify` entry's list of checks ("`0.4.0` for all twelve") and its example
+`checks:` line — which `task-383` (in progress: its `workflow tree` entry), `task-371` and `task-372` (backlog) also change;
+and `.github/workflows/governance.yml` — header comments only (the list of the verb's checks, the claim lint's scope) —
+inside `task-368`'s `.github/workflows/` (in progress; which file it changes is its design's). The hunks are far apart
+(`git grep -n "carries-content" docs/cli-reference.md` → the `verify` entry only, lines 2025–2044). Ruled at D12.
+`src/core/index.ts` too: `test/core/governance-check-git-reader.test.ts:414` ("src/core re-exports every value of the rule module as the same object") requires the two new checks in the barrel, which `task-383` (in progress), `task-371` and `task-372` also change — found by the prototype below, ruled at D11.
+
+#### What the history says (measured at design, on `ffad37db8`; each predicate approximated with git, re-measured by T-49)
+
+| AC | Predicate | Whole history (12417 commits) | After `fcd435695` | Command (scratch notes in the report) |
+|----|-----------|------------------------------|-------------------|----------------------------------------|
+| 1 | a non-merge, non-`wf()` commit deleting a `.md` under a content root of any committed `memory.yaml` | 0 | 0 | `git -c diff.renameLimit=0 log --no-merges -M --diff-filter=D --name-only HEAD` (no pathspec, so a rename is not split), filtered to `docs/04_memory/`, `docs/05_plans/`, `docs/self/docs/04_memory/` |
+| 2 | an `adr`/`tech-spec` approve with a non-empty `supersedes:` | 1 (`062729088`, `adr-010` → `adr-005`, superseded at `a7d783aac`, a descendant; `superseded` at `HEAD`) | — | `git log --grep='^wf(\(adr\|tech-spec\)): approve'`, each touched document's `supersedes:` at the commit |
+| 3 | a `sync` across a reject edge citing a `reject` commit | 13 crossings: 4 cite nothing (already `verb-edge` findings, history), 9 cite a `reject` — each of the task whose `bug:` holds the synced bug (`task-379` ×6, `task-232`, `task-061`, `task-045`) | 0 new | `git log --grep='^wf([a-z-]*): sync'`, the hex tokens of each body resolved, the reject's named document's frontmatter read with `js-yaml` |
+| 6 | a subject id that is not the basename of a `.md` the commit touches | 90 ids, all short forms of the one document changed; 0 naming no document | 7 (`1868dfe80`, `48a321609`, `ff502f6c2`, `7e5441c8b`, `a2edb2dc6`, `80ec071aa`, `6ecfc503c`, all `wf(bug): sync <short id> [in-progress → in-review]`, all pushed: `git merge-base --is-ancestor <sha> origin/main` → 0) | `git log --no-renames --name-only HEAD`, 7755 Memory `wf()` commits with a declared verb |
+| 7 | a commit with a line starting `Approver:` that is neither a Memory `wf()` commit nor a `workflow:` record | 2 (`339420aab`, `89432fb24`, each a wrapped prose line); 0 merges | 1 (`89432fb24`) | `git log -i --grep='^approver:' HEAD`, classified by subject and parents |
+| 8 | a `workflow: finalize` record of a phase declaring `approval:`, with no `Approver:` line; a `workflow: rekey` with none | 0 of 192 finalize records (44 on such a phase, each with its line, by the definitions at `ffad37db8`; `end-of-life.announce` and `user-docs.align-agent-docs`, declared only in older files, have no record); 0 rekey records | 0 | `git log --grep='^workflow: \(finalize\|adopt\|rekey\)'`, the `WingFoil-Phase:` trailer against the `approval:` phases of `.wingfoil/workflows/custom/*.yaml` (also at `60fc3eea` and `fcd435695`) |
+| 9 | a merge whose final paragraph holds `#` lines | 20 (`git log --merges --format=%B`), all before `co-author-identity`'s introduction `96b288723`; with the `#` lines dropped, 7 show a `Co-Authored-By:` naming no team entry (`Claude Opus 5.5` ×6, `Claude Opus 5` ×1), all history | 0 gated | `git log --merges --format=%H HEAD`, each final paragraph read with and without its `#` lines |
+
+AC 5 (the claim lint, not a check): `lintClaims` on two ranges, its warnings mapped to the section holding them —
+`task-366`'s merge (`ed4f45c6d^1..ed4f45c6d`): 13 warnings, 12 inside an Execution Notes section; `1ce84a54` up to the
+`main` of 2026-10-11 (`bug-319`'s W3 B3 range, its head approximated): 47 warnings, 29 inside one, 18 elsewhere (specs and
+plans' bodies). Today's runs: `node scripts/check-governance.cjs --base origin/main` → exit `0`, `gated: 0 findings`
+on 5 `wf()` commits; `node dist/cli.js verify --base origin/main` → exit `0`, the same.
+
+**How each AC sits with `dl-241` (b).** AC 1: `status-outside-wf` judges other commits only, which are never merges
+(§0), so a merge's own deletion of a Memory document stays unjudged — the rule `dl-241` (b) ruled, unchanged. AC 2: the
+`supersedes-pair` relaxation reads the target's frontmatter walk on the line of the approve (the approve or a commit
+descending from it); a pair completed on a task branch counts at its own `finalize` commit, and a status written only
+by a merge's resolution is not read as completing it — the `HEAD` reading still passes it, so no finding appears that
+`HEAD` would not give. AC 9: a merge's trailers are its message, not a Memory change; `dl-241` (b) does not touch them,
+and `co-author-identity` already judges merges (`task-352`).
+
+#### Design (green)
+
+1. **`status-outside-wf` judges a deletion** (AC 1, `bug-319` item 1) — shipped verb, `src/core/governance-check.ts`.
+   `checkStatusOutsideWf` stops skipping `change.to === null`: the after-state is `null`, printed `(none)`, the path the
+   deleted one; `statusOutsideWfRequests` likewise (no `to` blob to prefetch). Same check id, same message (§4.7); its
+   marker's introduction (`b9591e08c`) gates it, and the measurement finds nothing to gate. `since` `0.4.0`, ships.
+2. **`supersedes-pair` judged by what followed the approve** (AC 2, item 2) — verb. `HistoryReader` gains
+   `supersededSince(id: string, sha: string): boolean`: whether the document whose frontmatter `id` is `id` at `HEAD` has
+   a frontmatter walk entering `superseded` (`toState` `superseded`, `fromState` another) at `sha` or at a commit that
+   descends from it. Git reader: the path from the `HEAD` documents `headDocumentStatus` already loads (kept beside the
+   status), `transitions(path)` (memoized; a `ValidationError` answers `false`), `git merge-base --is-ancestor <sha>
+   <transition sha>` per candidate (exit `0`/`1`). `checkSupersedesPair` fires only when the state at `HEAD` is not
+   `superseded` **and** `supersededSince(target, commit.sha)` is false; message unchanged. A pure relaxation.
+3. **A `sync` citation of the right element** (AC 3, item 3) — verb, `checkVerbEdge`'s sixth row (§4.6 as amended).
+   `HistoryReader.isRejectCommit` is **replaced** by `rejectCitation(token: string): { readonly ids: readonly string[];
+   readonly values: readonly string[] } | null` — `null` when the token names no commit whose subject reads as `reject`
+   (git's exit 128 included, as today); else `ids`, the reject subject's ids (as `subjectIds` reads them), and `values`,
+   every string value and string list item of the frontmatter of each `.md` the reject commit touches that its subject
+   names (§4.5's naming rule), at the reject commit, in path order. Git reader: one `git log -1 --format=%s%x00
+   --name-only --no-renames <token>^{commit} --` per distinct token (memoized), the blobs through `blob`. The check: for a
+   crossing hop, the cited rejects are the non-`null` answers; none → the fifth row as today; some, but an id of the
+   sync's subject (in subject order) that no cited reject is "of" — `sameElement(a, b)`: `a === b`, or one is a prefix of
+   the other followed by `-` — → the sixth row naming that id. One finding per commit at most, as today.
+4. **`subject-id`** (AC 6, `bug-458`) — verb, a new check, `export const checkSubjectId: GovernanceCheckFn`,
+   `{ check: 'subject-id', rule: 'subject', since: '0.4.0' }` appended to `GOVERNANCE_CHECKS` and `CHECK_FUNCTIONS`
+   after `carries-content`; §4.15's two rows. `CheckContext` gains `readonly partial?: boolean`; `unverifiedFindings`
+   passes `{ gated: true, partial: true }`, and the second row is not judged when `partial` (§4.13 as amended), nor on a commit that touches no `.md` path (the prototype: without that bound the row fires on every empty `wf()` fixture commit of `test/core/governance-check.test.ts` and `test/cli/verify.integration.test.ts`; such a commit is `state`'s `stateUnchecked` entry, §4.5).
+   Ships (`spec-008` §7).
+5. **`approver-line`** (AC 7, `bug-467` part 1) — verb, a new check, `export const checkApproverLine`, `{ check:
+   'approver-line', rule: 'body', since: '0.4.0' }` appended after `subject-id`; §4.16: every commit, merges included
+   (D6), that is no Memory `wf()` commit and no `workflow:` record, with a body line starting `Approver:` →
+   `approverGrammarMessages` (category `body`) and `authorityMessages` against the first parent's `dna.yaml` (category
+   `authority`), exactly as `checkWorkflowRecordAuthority` composes them. Ships.
+6. **A record that must carry the line** (AC 8, `bug-467` part 2; D3 (a)) — verb, two rows of `workflow-record-authority`
+   (§4.10 as amended). `HistoryReader` gains `approvalPhaseAt(rev: string | null, phase: string): boolean | null`, `phase`
+   `<workflow>.<phase>`: `true` when the registry committed at `rev` declares that phase with `approval:`, `false` without,
+   `null` when `rev` is `null`, nothing loads (absent, invalid, or `loadWorkflowRegistryAtCommit` throws) or there is no
+   such workflow or phase. Git reader: `loadWorkflowRegistryAtCommit(root, rev)` (`src/core/workflow-registry.ts`), its
+   diagnostics ignored (§4.1's silence), memoized by the tree id of `<rev>:.wingfoil` (one `git cat-file --batch-check`
+   for every first parent of a record); called inside `createGitHistoryReader` only (§4.13; see the structure pin below).
+   The check: a non-merge `workflow: finalize` record with no `Approver:` line whose final paragraph holds
+   `WingFoil-Phase: <p> completed` and `approvalPhaseAt(firstParent, <p>) === true` → the finalize row; a `workflow:
+   rekey` record with no `Approver:` line → the rekey row; both category `body`. Same check id (D4).
+7. **The pre-push hook checks every pushed ref** (AC 4, item 4) — `.githooks/pre-push`, neither the verb nor the
+   extension; no `since`, does not ship. Per stdin line: a local sha of all zeros (a deletion) is skipped; the tip `T` is
+   `git rev-parse "$local_sha^{commit}"` (a tag peeled); the base is computed as today with `T` in place of `HEAD`
+   (`git merge-base "$T" "$line"`); when `T` is `HEAD` the script runs with `--root "$top"` as today; otherwise in a
+   checkout-less worktree at `T` — `tmp=$(mktemp -d)`, `git worktree add --quiet --no-checkout --detach "$tmp/tree" "$T"`,
+   then `( unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE; node "$script" --root "$tmp/tree" [--base "$base"] )` (git exports
+   `GIT_DIR` to a hook, which would make the child read the pushing worktree's `HEAD`), then `git worktree remove --force
+   "$tmp/tree"` and `rm -rf "$tmp"`, with a `trap` for an interrupted run. The script's `dist/` is the pushing
+   worktree's (`$top/scripts/` beside `$top/dist/`). The verb reads committed history only (§2.3), so the worktree needs no
+   files: prototype in a scratch clone — `git worktree add --no-checkout --detach <dir> HEAD~2`, then `node
+   <worktree>/scripts/check-governance.cjs --root <dir> --base HEAD~5` → exit `0`, the report of `1be6e20ab` (that
+   worktree's `HEAD`), 37.8 s. Exit: the status of the last failing check, as today. Header: "A ref other than HEAD is
+   not checked" becomes "every pushed ref is checked". **A push from a worktree on another line** (D7): `core.hooksPath`
+   is `.githooks` (`git config --get core.hooksPath` → `.githooks`), a relative path git resolves in the working tree
+   where the hook runs, so each worktree runs its own checkout's hook and script. A push from the `release/0.3` worktree
+   runs `release/0.3`'s hook (`git show origin/release/0.3:.githooks/pre-push` → the opt-in, `origin`-literal, `HEAD`-only
+   hook of `task-291`) and is unchanged by this task: the gap stays on that line until a patch takes it. A push of a
+   `release/0.3` ref from a `main`-line worktree is now checked with the `main` line's script and build, whose checks are
+   newer than the ones `release/0.3`'s own CI runs (CI checks out the pushed commit, §6.3).
+8. **The claim lint reads the Execution Notes** (AC 5, item 5) — `scripts/lint-claims.cjs`, neither verb nor extension;
+   no `since`, does not ship, no `spec-020` revision (the lint is `dl-097`'s, not a check of §4). Under `--base` only:
+   in each changed Memory document, only the items inside a section opened by a heading `## Execution Notes` or `##
+   Triage & Execution Notes` (the text after `## `, trailing blanks ignored; a heading inside a fenced block or an HTML
+   comment does not count) up to the next heading of level 1 or 2 or the end; their `###` subsections are inside. Among
+   those items, the ones holding an added line are checked (`bug-330`, kept). A changed document with no such section is
+   not read (not in `files`); `items.total` counts the items of the sections read. Files given by name are read whole,
+   as today (D9). The header, the `--base` usage text and `NOTHING_READ` say so.
+9. **`co-author-identity` reads a merge as git does** (AC 9, `bug-540`; D5 (a)) — the extension,
+   `scripts/check-governance.cjs`: for a merge commit, the lines starting `#` are dropped from the body (then trailing
+   whitespace trimmed) before `finalParagraphLines`; a non-merge commit is read as today. Same check id and messages;
+   its marker's introduction (`96b288723`) gates it: no gated finding on this history (the 7 found above are history).
+   Stays (§4.12).
+10. **The markers** (task-366's hand-off, T-32) — in the **same commit** as items 4 and 5: `CHECKS` gains
+    `'subject-id': 'governance-check:subject-id'` and `'approver-line': 'governance-check:approver-line'`, appended last;
+    `scripts/check-governance.d.cts`'s `GovernanceCheck` union gains both ids; the script's header lists them. Without
+    them the script exits `2` on every run once the verb reports fourteen checks.
+11. **Text** — `git-conventions` 3.0 → 3.1, `**Date:** 2026-11-26` (§9: the deletion; the pair judged by what followed
+    the approve, replacing "not `superseded` at `HEAD` (`bug-218`)"; the citation of the right reject; the full id in a
+    subject; an `Approver:` line on any commit; the records that must carry one, replacing "(the record needs none: …
+    is not judged)" while keeping the sentence `test/directives/git-conventions.test.ts:468` pins; the hook checks every
+    pushed ref; the lint reads the Execution Notes; `co-author-identity` on a conflicted merge); `.github/workflows/
+    governance.yml` header comments (the two checks, the lint's scope; no step changes); `docs/cli-reference.md`'s
+    `verify` entry ("all fourteen", the two checks described, the example `checks:` line).
+
+Also `src/core/index.ts`: the barrel lists `checkApproverLine` and `checkSubjectId` beside the other checks (D11). Not changed: `scripts/check-phase-report.cjs`, `scripts/release-health/measure.cjs`,
+`git-conventions` §1 rule 6 (so `bug-554` stays out, D10), the script's `bracketTarget` (so `bug-553` stays out, D10),
+`AGENTS.md` (owed to `align-agent-docs`: §5.1 names no check list).
+
+**Prototype** (scratch clone at this head, `node_modules` linked, not this worktree): a throwaway patch with items 1, 4,
+5, the rekey row of 6, 9 and the two markers (items 2, 3 and the finalize row left out: they only remove findings or need
+the registry reader) → see "Tests run at design".
+
+#### Acceptance criteria — classification and what qa pins
+
+Every AC stays **red-first** except AC 10 (characterization: this design's amendment, recorded by the approver at the
+gate). Black box: the observable is the verb's report (`node dist/cli.js verify --format json`), the script's report
+(`--json`) and output, the hook's stub argv, the lint's report; in-memory cases drive the exported checks with
+`test/core/helpers/in-memory-history-reader.ts`. Fixtures: `test/storage/helpers/git-fixture.ts` (identity per commit,
+fixed dates), the `MEMORY_YAML`/`DNA` shapes of the existing suites, `test/agent-markers.cjs` where a test drives a gated
+verb; the conflicted merge of AC 9 is the command sequence of `bug-540`'s Steps to Reproduce (reproduced at design with
+git 2.43.0: `git commit --no-edit --cleanup=whitespace --trailer "Co-Authored-By: Claude Opus 5.5
+<noreply@anthropic.com>"` after a resolved conflict → the message ends `# Conflicts:` / `#<TAB>f`, and `git log -1
+--format='%(trailers:key=Co-Authored-By,valueonly)'` prints the co-author). Messages are pinned exactly as §4.6, §4.10,
+§4.15 and §4.16 (amended) write them. **The reader helper (red, qa):** `test/core/helpers/in-memory-history-reader.ts`
+gains `supersededSince` (the model's linear history: a commit at or after `sha` whose tree holds the id's document at
+`superseded` while its parent's did not), `rejectCitation` (replacing `isRejectCommit`: the reject's subject ids and the
+frontmatter string values of the named documents it touches) and `approvalPhaseAt` (a canned `ReaderOptions` map, rev →
+phase → boolean, `null` when absent); its header lists them. Expected reds of the new exports: `tsc` TS2305 and jest
+`TypeError` (`isolatedModules`) for `checkSubjectId` and `checkApproverLine`; TS2353/TS2339 for the reader members until
+green (qa runs `npx tsc --noEmit -p tsconfig.json` and `npx jest test/lint --maxWorkers=2` before the red commit; a
+type error confined to the new members is the expected red, named in the red notes).
+
+| AC | Class | Lands in · `since` · ships | Test file (qa) | What it pins |
+|----|-------|---------------------------|----------------|--------------|
+| 1 | red-first | verb · `0.4.0` · ships (`status-outside-wf`) | `test/core/governance-check.test.ts` (the §4.7 `it.each`, `:468-477`); `test/cli/verify.integration.test.ts` (T-42) | The row `['a deletion is not judged', 'docs: drop t-1', { [DOC]: null }, []]` (`:472`) becomes a finding `O(DOC, 'pending', '(none)')`; a deletion of a non-Memory `.md` under the roots (no `type:` of the machine) and of a file outside the roots: none. T-42 e2e: a `docs: drop t-1` commit → one gated `state`/`status-outside-wf` finding, message `docs/…/t-1.md: its status went backlog → (none) in a commit that is not a wf() Memory operation (dl-139)`; the same deletion made only by a merge's resolution (both parents keep the file, the merge drops it): no finding |
+| 2 | red-first | verb · `0.4.0` · ships (`supersedes-pair`) | `test/core/governance-check.test.ts` (`:507-543`); `test/cli/verify.integration.test.ts` (T-43) | In-memory: approve `a-1` superseding `a-0`, then `wf(adr): finalize a-0 [accepted → superseded]`, then `wf(adr): deprecate a-0 [superseded → deprecated]` → no finding (today: the `'deprecated' at HEAD` finding — the red); an approve whose target is deprecated with no supersede after it → the §4.8 message with `'deprecated'`; the three existing cases unchanged. T-43 e2e, the same two shapes through the built CLI |
+| 3 | red-first | verb · `0.4.0` · ships (`verb-edge`) | `test/core/governance-check.test.ts` (`:424-452`); `test/core/governance-check-git-reader.test.ts` (`:168`, `rejectCitation` replacing `isRejectCommit`); `test/cli/verify.integration.test.ts` (T-44) | In-memory, a `bug` type beside `task` (a `bug:` list field on the task): `wf(bug): sync b-1 [in-review → in-progress]` citing a reject of `t-1` whose document holds `bug: [b-1]` → none; citing a reject of `t-2` (no `b-1`) → `V("in-review → in-progress is a reject edge of the 'bug' machine: no reject commit the body cites is of b-1 or of an element that lists it (dl-061 B.1, bug-319)")`; citing a reject of `b-1` itself → none; the T-15 rows (`:442`, `:448`) unchanged. Git reader: `rejectCitation(<reject sha prefix>)` → `{ ids: ['t-1'], values: [...] }` holding `b-1`; another commit's prefix and an unknown token → `null`. T-44 e2e |
+| 4 | red-first (a–e), characterization (f) | the hook · — · no | `test/cli/git-hooks.test.ts` | A stub `scripts/check-governance.cjs` that prints one JSON line `{ argv, head: <git -C <--root> rev-parse HEAD>, gitDir: <process.env.GIT_DIR or null> }` and exits `1` when `head` is a sha the test names in an env variable. With `HEAD` on `main` (pushed): (a) a push creating `refs/heads/task/x` (not checked out) → one stub line, `--root` not the clone, `head` = `task/x`'s sha, `--base` = `git merge-base task/x refs/remotes/origin/main` (computed by the test); afterwards `git worktree list --porcelain` lists the clone alone and the `--root` directory is gone; (b) one push of `HEAD`'s ref and `task/x` → two lines in stdin order, each `head` right; (c) a deletion line (local sha all zeros) → no stub line, exit `0`; (d) (a) with `GIT_DIR=<clone>/.git` in the hook's environment, as git sets it → `head` still `task/x`'s and `gitDir` `null`; (e) the stub failing on `task/x` → the hook exits `1`; (f) every existing case passes unchanged (the `HEAD` ref keeps `--root <clone>`) |
+| 5 | red-first | `scripts/lint-claims.cjs` · — · no | `test/cli/lint-claims.test.ts` | Under `--base`: a task document whose added lines fall in `## Description` and in `## Execution Notes` (one under a `### design` subsection) → warnings only for the latter; a bug document's `## Triage & Execution Notes` the same; a changed document with no such section → not in `files`; `items` `{ checked, total }` per item 8; a `## Execution Notes` inside a fenced block opens nothing. The existing `--base` case (`:69-92`, a `t-1.md` with no section) and the `USAGE` string (`:94-117`) are rewritten to the new rule and text; the whole-file cases (`:25-66`) unchanged (characterization) |
+| 6 | red-first | verb · `0.4.0` · ships (new `subject-id`) | `test/core/governance-check.test.ts` (new describe); `test/cli/verify.integration.test.ts` (T-45); `test/core/memory-history-mark.test.ts` or `test/cli/memory-history-mark.integration.test.ts` | In-memory: `wf(bug): sync b-1 [in-progress → in-review]` changing `docs/…/b-1-slug.md` → `finding('subject', 'subject-id', "the subject names 'b-1', not the full id of the document the commit changes: 'b-1-slug' (spec-008 §7, bug-458)")`; the full id → none; `wf(task): approve t-9 [pending → backlog]` changing `t-1.md` → the no-document row (plus the existing `state` findings, unchanged); `{ gated: true, partial: true }` → the first row only; a merge → none; an `assign` with the canonical subject naming a short id → the first row. T-45 e2e (exit `1`, the check `subject-id`, category `subject`). The mark: `memory history b-1` marks the short-id commit, and a two-id approve of `t-1` and `t-2` marks neither element for the other's id |
+| 7 | red-first | verb · `0.4.0` · ships (new `approver-line`) | `test/core/governance-check.test.ts` (new describe); `test/cli/verify.integration.test.ts` (T-46) | In-memory and e2e: a `docs:` commit, a `wf(dna): set` commit and a merge, each authored by the developer with `Approver: Mallory <m@x.invalid> (approver)` as first body line → `authority` findings `the author <developer@…> holds no approver role in team.members (dl-094)` and `the Approver: line names <m@x.invalid>, but <developer@…> authored the commit (dl-094)`, check `approver-line`; an `agent: record` commit with the line second → `body` `the Approver: line must be the first body line, as \`Approver: Name <email> (role)\``; the approver's own `docs:` commit with a well-formed line → none; a Memory `wf()` approve and a `workflow: finalize` record → no `approver-line` finding (their checks are §4.4's and §4.10's) |
+| 8 | red-first | verb · `0.4.0` · ships (`workflow-record-authority`, D4) | `test/core/governance-check.test.ts`; `test/cli/check-governance-workflow-records.test.ts` or `test/cli/verify.integration.test.ts` (T-47); `test/core/governance-check-structure.test.ts` | In-memory (canned `approvalPhaseAt`): a `workflow: finalize i-1 p@task:t-1` record with `WingFoil-Phase: dev-loop.design completed` in its final paragraph and no `Approver:` line, `dev-loop.design` declaring `approval:` at the parent → `finding('body', 'workflow-record-authority', "the record completes 'dev-loop.design', an approval: phase of the workflows committed before it, yet it has no Approver: line (spec-017 §7.9, bug-467)")`; `false` → none; `null` → none; `workflow: rekey i-1 a b` with no line → the rekey row; the existing cases with a line unchanged. E2e (T-47): a fixture whose `.wingfoil/workflows/custom/<w>.yaml` declares one phase with `approval: { by_role: approver }` and one without, a hand empty record for each. Structure: `GIT_CALLS` gains `loadWorkflowRegistryAtCommit`, so the registry read lies inside `createGitHistoryReader` (characterization once green is right) |
+| 9 | red-first | extension · — (stays) · no | `test/cli/check-governance-conflicted-merge.test.ts` (new) | `bug-540`'s merge in a fixture whose `dna.yaml` lists `team.agents` `Claude <noreply@anthropic.com>`: co-author `Claude Opus 5.5 <noreply@anthropic.com>` → one `co-author-identity` finding (the "neither a team.agents nor a team.members entry" message), gated when the fixture's marker commit precedes it; co-author `Claude <noreply@anthropic.com>` → none; a non-merge commit whose final paragraph holds a `#` line and a co-author → read as today (its `#` line kept: no change in its findings) |
+| 10 | characterization | `spec-020` · — · — | `test/docs/name-resolvability.test.ts`, `test/docs` | The amendment recorded at the gate (below); the docs suites pass with it |
+
+**Existing tests that pin what changes** (Rule R1 (a)): the check list — `test/core/governance-check.test.ts:89-103`
+(twelve, exact), `:675` (`CHECKS_LINE` of the console), `test/cli/verify.integration.test.ts:546-558` (T-28's
+`checks`); the deletion row `test/core/governance-check.test.ts:472`; `isRejectCommit` —
+`test/core/governance-check-git-reader.test.ts:168-172` and the helper `test/core/helpers/in-memory-history-reader.ts:333`;
+the three pins of the scope `task-328` and `task-365` gave, which AC 7 and AC 8 widen on purpose (found by the prototype) —
+`test/cli/check-governance-workflow-records.test.ts` › workflow: rekey › "(d) accepts a record without an Approver: line"
+(AC 8's rekey row), `test/cli/verify.integration.test.ts:451-462` (T-20's `chore: finalize` commit with a developer's
+`Approver:` line, pinned as no finding: AC 7) and `:439-449` (T-18/T-19's merge with an `Approver:` line, pinned as no
+finding: AC 7 with D6 (a); with D6 (b) it stays); the barrel `test/core/governance-check-git-reader.test.ts:414` (D11);
+the claim lint's `--base` case and `USAGE` — `test/cli/lint-claims.test.ts:69-92`, `:94-117`; the markers —
+`test/cli/check-governance-enforcement.test.ts:342-363` (the nine pinned with `toMatchObject`, the D13 case derived from
+`GOVERNANCE_CHECKS`: both pass with two more, no edit); the `§9` phrases `test/directives/git-conventions.test.ts:195-242`,
+`:468-473`, `:505-507` (kept by item 11); the hook header `test/cli/git-hooks.test.ts:54-66` and the workflow header
+`test/cli/governance-workflow.test.ts:181-199` (kept). The supersede pins `test/core/governance-check.test.ts:507-543`
+and `test/cli/check-governance-enforcement.test.ts:268-295` keep passing (a relaxation; none of their targets is
+superseded after the approve and changed later).
+
+#### Files expected to change, and versions
+
+- green: `src/core/governance-check.ts`, `scripts/check-governance.cjs`, `scripts/check-governance.d.cts`,
+  `scripts/lint-claims.cjs`, `.githooks/pre-push`, `.github/workflows/governance.yml` (comments), `.wingfoil/directives/
+  custom/git-conventions.md`, `docs/cli-reference.md`, `src/core/index.ts` (the barrel, two names).
+- red (qa): the test files of the table, `test/core/helpers/in-memory-history-reader.ts`, `test/core/governance-check-
+  structure.test.ts`.
+- design (uncommitted, approved at the gate): `spec-020` (below). No allowlist row: the amendment names no identifier
+  the code lacks (its new names are check ids, which `test/docs/support/name-resolvability.ts` does not classify).
+- **Versions:** `git-conventions.md` `3.0 → 3.1` (first edit on this branch; `main` holds `3.0`: `git show
+  main:.wingfoil/directives/custom/git-conventions.md | grep -m1 '^version:'`). None of the four files of
+  `test/lint/version-bump.test.ts`; the other files declare no version.
+
+**`.wingfoil/` on the pinned build.** The one `.wingfoil/` change is the directive's Markdown. In a scratch clone of this
+head with `version: "3.1"` committed: `node <worktree>/node_modules/wingfoil-released/dist/cli.js directives list
+--format json` → exit `0`, `git-conventions` at `"version":"3.1"`, stderr empty; in the worktree the same command →
+`"version":"3.0"`. `npm run -s check:mcp` in the worktree → exit `0` (`pinned wingfoil 0.3.2 … (prompts: 9, resources: 4,
+tools: 0)`; the build under development `(prompts: 9, resources: 5, tools: 7)`); green reruns both after its edit.
+
+#### Sizing (Rule R5)
+
+About 200 lines of `src/` (items 1–6), 60 of scripts and hook (7–10), and text (11); the red adds three reader members
+and some 40 cases. One green step does not fit 45 agent-minutes; D8 proposes three.
+
+#### Decisions for the approver (design gate)
+
+- **D1 — AC 2: when the supersede pair is judged.** (a) Pass the approve when the target is `superseded` at `HEAD` or its
+  walk enters `superseded` at the approve or at a descendant of it (item 2): a relaxation, no new finding anywhere; one
+  reader member and a walk per approve whose target is not `superseded` at `HEAD`. (b) Judge the target at the merge
+  that lands the approve on the first-parent line: a range on a task branch has no such merge yet, and a whole-history
+  run needs a merge lookup per approve. (c) Judge at the approve commit itself: always a finding, since `memory approve`
+  writes the `finalize` as the next commit. **Recommend (a).**
+- **D2 — AC 3: what makes a cited reject "of the element the sync mirrors".** (a) The reject's subject ids, or any
+  frontmatter string value of a document it changes and names, equal the synced id or a short form of it (item 3):
+  generic, so it ships; the nine citations of this history all pass. (b) Only the `bug:` field: this repository's task
+  template field (`dl-045`), so the row could not ship. (c) The field the workflow's `<T>.sync_state(for_each:
+  <S>.<field>)` names, read from the workflows at the sync's parent: exact, but a registry read per crossing sync.
+  **Recommend (a).**
+- **D3 — AC 8: a record of an `approval:` phase with no `Approver:` line.** (a) A finding (item 6): the workflow
+  deduction completes a phase from its record's trailers alone (`grep -n "Approver" src/workflow/deduce.ts` → nothing,
+  against `src/core/workflow-finalize.ts:158`, which writes it), so such a record passes a gate no approver passed; cost:
+  one reader member over `loadWorkflowRegistryAtCommit`, memoized by `.wingfoil` tree, read for records without the line
+  only. (b) The rule states why not: two sentences, and the forgery stays open until the deduction refuses it.
+  **Recommend (a).**
+- **D4 — AC 8's home.** (a) Rows of `workflow-record-authority` (§4.10): 0 findings over this history, so its marker's
+  introduction (`60fc3eea`) gates nothing old. (b) A new check id with its own marker: safe by construction, one more
+  `CHECKS`/§7/doc entry. **Recommend (a).**
+- **D5 — AC 9: a conflicted merge's `# Conflicts:` block.** (a) The extension's `co-author-identity` drops a merge's `#`
+  lines before taking its final paragraph (item 9): what git's trailer reader does; 7 history findings appear on this
+  history, none gated. (b) Report a merge whose final paragraph is a `#` block: 20 merges of this history would be
+  findings, all history, and the co-author above it would still go unjudged. (c) `git-conventions` names how to commit
+  such a merge (`git commit -F` with the full message): text only, and nothing checks it. **Recommend (a).**
+- **D6 — AC 7: merges.** (a) `approver-line` judges merges too (item 5; `approval-agent-trailer` is non-merge only, and
+  `co-author-identity` already covers a merge with an `Approver:` line for its own rule): 0 such merges here. (b)
+  Non-merge only, as `spec-018` §4. **Recommend (a).**
+- **D7 — AC 4: a ref of another line pushed from a `main`-line worktree.** (a) Checked with the pushing worktree's
+  script and build (item 7): AC 4 as written; such a ref may be refused where its own CI, running its own line's script,
+  passes — the remedy is to push it from its line's worktree, whose own hook runs. (b) Skip, with a stderr line, a ref
+  whose tip holds another `scripts/check-governance.cjs` blob than the pushing worktree: CI's judge kept, that ref
+  unchecked locally. (c) Refuse such a ref. **Recommend (a).**
+- **D8 — Rule R5: the green in three steps.** green-1 (items 1–3; AC 1–3: rows of existing checks, `supersededSince`,
+  `rejectCitation`); green-2 (items 4–6 and 10, AC 6–8: the two new checks, `partial`, `approvalPhaseAt`, the markers,
+  `docs/cli-reference.md` and `governance.yml`'s comment); green-3 (items 7–9 and 11, AC 4, 5, 9: the hook, the lint,
+  the merge reading, `git-conventions` 3.1). Each step ends with its ACs' red tests passing, the others' still red, and
+  `node scripts/check-governance.cjs --base origin/main` exit `0` (green-2 adds the checks and their markers in one
+  commit). **Recommend the split**, the same developer resumed for each step.
+- **D9 — AC 5: files given by name.** (a) Read whole, as today (the bug and `claim-evidence` are about the range;
+  a spec given by name is read in full, as designs do). (b) The sections rule for them too. **Recommend (a).**
+- **D10 — `bug-553` and `bug-554`.** Neither is touched: the script's bracket reading (`bracketTarget`) does not change,
+  nor does `git-conventions` §1 rule 6. **Recommend leaving both to their own task**; absorbing `bug-554` would add a
+  rule-6 edit to a §9 change, and `bug-553` a red change to `check-governance-extension.test.ts`.
+- **D11 — `src/core/index.ts`, a file shared with `task-383` (in progress), `task-371`, `task-372` (R1, R4).** The barrel
+  test (`test/core/governance-check-git-reader.test.ts:414`) requires every value of the rule module in `src/core` (the
+  prototype: `checkSubjectId` → `undefined`). (a) Add the two names to the export list at `src/core/index.ts:232-254`, a
+  two-line hunk in the `governance-check` block, and let supervision re-check the order (this task after `task-383`, or
+  the second to merge takes `main`). (b) Narrow the barrel test to leave them out: a red change against a pinned
+  contract. **Recommend (a).**
+- **D12 — the two shared files (R1).** (a) Change `docs/cli-reference.md`'s `verify` entry and `governance.yml`'s header
+  comment (W1-R10: a command task keeps its entry current); different hunks from the other tasks'; the order re-checked
+  by supervision. (b) Leave both for `user-docs`: no shared file, two stale texts until then. **Recommend (a).**
+- **D13 — `subject-id`'s second row and the mark.** (a) `CheckContext.partial`, set by the mark, leaves the row out
+  there (item 4, §4.13 as amended). (b) Drop the row: a typo or another element's id is then reported only through
+  `state`'s "the subject does not name it" when a status moved. **Recommend (a).**
+- **D14 — the new checks against old history.** `subject-id` and `approver-line` find 8 commits after `fcd435695` (7 and
+  1). (a) New check ids, gated from their markers' introduction (this task's merge): every finding of this history is
+  history for the script; `wingfoil verify --introduced-at fcd435695` gates the eight, as it already gates 781 others
+  (`task-366`'s parity). (b) Rows of `subject` and `body`: the script would gate the eight from `fcd435695`, and a
+  whole-history script run would exit `1`. **Recommend (a).**
+
+#### Risks for the other open tasks
+
+- `task-383` (in progress): `docs/cli-reference.md` (D12) and `src/core/index.ts` (D11); the hunks apart.
+- `task-368` (in progress): `.github/workflows/` — `governance.yml`'s header only here; if its design changes that file
+  too, the second to merge takes `main`.
+- `task-370` (backlog): `verify` keeps its own `renderConsole`; the new findings print in §7's `<sha> <rule>/<check>:
+  <message>` form, and the `checks:` line gains two entries: no change to `src/cli/output.ts` or `src/cli/warning.ts`.
+- `task-371`, `task-372` (backlog): `docs/cli-reference.md` and `src/core/index.ts` (D11, D12).
+- `task-369`, `task-361`: no shared file.
+- Every task merged after this one: the verb reports fourteen checks; a fixture or a hand commit with a short id in a
+  `wf()` subject, or an `Approver:` line outside a Memory commit or a record, gains a finding (the prototype's run below
+  counts the existing suites that do).
+
+#### Candidate findings (not fixed, not filed)
+
+- **The deduction passes an approval gate on a record with no `Approver:` line.** `src/workflow/deduce.ts` reads a phase
+  record from its trailers (`grep -n "Approver" src/workflow/deduce.ts` → no line), while `workflow finalize` writes the
+  line on an `approval:` phase only (`src/core/workflow-finalize.ts:150-158`). Expected: a record of an `approval:` phase
+  counts only with an `Approver:` line naming an approver; AC 8 reports it after the fact, it does not stop the
+  deduction. Suggested severity: medium.
+
+#### Tests run at design (the task's PATH shim first, `node --version` → `v22.21.0`)
+
+- In the worktree, before the amendment: `npx jest test/core/governance-check.test.ts test/core/governance-check-git-reader.test.ts
+  test/core/governance-check-structure.test.ts test/core/governance-check-script-cases.test.ts test/core/verify-registration.test.ts
+  test/cli/verify.integration.test.ts test/core/carries-content-check.test.ts test/core/history-reader-commits.test.ts
+  test/core/memory-history-mark.test.ts test/core/memory-search-verify.test.ts test/cli/memory-history-mark.integration.test.ts
+  test/cli/carries-content-reason-block.integration.test.ts test/lint/git-log-readers.test.ts --maxWorkers=2` → `Test Suites: 13
+  passed`, `Tests: 279 passed`, 151 s; `npx jest <the twelve test/cli/check-governance*.test.ts>
+  test/cli/config-version-raise.integration.test.ts test/cli/workflow-rekey.integration.test.ts test/cli/check-phase-report.test.ts
+  test/release-health/p02-plan-retrospective.test.ts test/release-health/measure.test.ts test/cli/git-hooks.test.ts
+  test/cli/governance-workflow.test.ts test/cli/lint-claims.test.ts test/directives --maxWorkers=2` → `Test Suites: 36 passed`,
+  `Tests: 647 passed`, 258 s. (Both were wider than "a few files" and ran without `waitslot.sh`; the prototype run below
+  went through it.)
+- **Prototype** (scratch clone of this head, `node_modules` linked; a throwaway patch: item 1, items 4–5 with their markers
+  and the barrel, the rekey row of item 6, item 9; items 2–3 and the finalize row left out, being relaxations or needing the
+  registry reader): `bash waitslot.sh && npm test -- <26 suites: the verb's, the script's, the mark's, measure, p02>
+  --maxWorkers=2` → `Test Suites: 4 failed, 22 passed`, `Tests: 13 failed, 547 passed`, 388 s. The 13: nine empty `wf()`
+  fixture commits hit by `subject-id`'s second row (hence its bound, item 4), and the barrel (D11). With the bound and the
+  barrel, `npx jest test/cli/verify.integration.test.ts test/core/governance-check.test.ts test/core/governance-check-git-reader.test.ts
+  test/cli/check-governance-workflow-records.test.ts --maxWorkers=2` → `Tests: 8 failed, 211 passed`, each one a pin listed
+  above as changing on purpose (the check list ×2, the console's `checks:` line ×2, the deletion row, the rekey (d), T-19,
+  T-20). Every script suite, `measure.test.ts` and `p02` passed under the two new checks, their markers and the merge
+  reading: no existing fixture uses a short id or an `Approver:` line outside a record.
+- With the amendment in the tree: `npx jest test/docs/name-resolvability.test.ts test/docs/enumeration-parity.allowlist.test.ts
+  test/docs/spec-008-section-6.test.ts test/docs/vision-change-w1-rows.test.ts test/docs/exit-codes-parity.test.ts --maxWorkers=2`
+  → first `1 failed`: `name-resolvability` read an example file name in T-45 as a path; reworded → `npx jest
+  test/docs/name-resolvability.test.ts test/docs/api-docs.test.ts --maxWorkers=2` → `2 passed`, `12 passed`. `node
+  scripts/lint-claims.cjs <spec-020>` → `11 warnings`, the same count as before the amendment.
+- Not run: a full suite (`bug-534`: the uncommitted amendment would fail `workflow-unbound-none` alone) and a whole-history
+  governance run (44–105 min; T-49 is green's, on a clone pinned at the candidate).
+
+#### Coverage
+
+The baseline of this worktree's base `ffad37db869ebaf798ecb7d6e9bccd7c6b91b133` is not stored yet (no such directory among
+the baselines); compare there once it is. The nearest stored ancestor, `2fbc5afab57d8d37d202ce36f49e5c6f747551a8` (166 commits
+back, `sha256sum -c coverage-summary.json.sha256` → `OK`): totals lines 11518/11571, statements 13877/14007, functions 2735/2769,
+branches 8768/9037; `src/core/governance-check.ts` lines 528/528, statements 679/680, functions 113/113, branches 552/555 (before
+`task-378`/`task-366`). Every new branch of items 1–6 is reached by an AC row above; `scripts/` and the hook are outside jest's
+coverage, their branches reached by AC 4, 5 and 9's cases.
+
+### Pending amendments (approver)
+
+Prepared in the worktree, left uncommitted (`git status --short` → the spec file only), to be recorded with `memory amend` at
+this design gate, before red:
+
+- `spec-020-the-governance-check-verb-the-authority-and-state-rules-over-a-commit-range` — `--reason "Record task-377's design in sections 4.6, 4.7, 4.8, 4.10, 4.12, 4.13, 4.15, 4.16, 6.1, 7, 9 and 10: a deletion is judged, the supersede pair by what followed the approve, a sync citation must be of the synced element, a record of an approval phase or a rekey must carry its Approver line, the new checks subject-id and approver-line ship, and the extension reads a merge's trailers without git's comment lines (bug-319, bug-458, bug-467, bug-540)."` (`reasonRefusalMessage(<reason>, { approval: true })` from `dist/memory` → `null`). It follows the gate's rulings: a ruling other than the recommended one (D1–D7, D13, D14) changes the amendment before red.
+
+### Retrospective
+
+<!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
+     reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
+     printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
+     Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
+     here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- A throwaway prototype of the new checks found two things the design's reading had missed: a row firing on every empty
+  `wf()` fixture commit, and the barrel test that puts `src/core/index.ts` among the shared files (`Tests: 13 failed` →
+  `8 failed`, all intended). `task-366`'s proposal (prototype a component swap) holds for added checks too.
+- The checkpoint's file list came from the task bodies; two shared files (`docs/cli-reference.md`, `src/core/index.ts`)
+  surfaced only at design. Proposal: a task's `Files:` names every documentation entry and barrel its change requires.
