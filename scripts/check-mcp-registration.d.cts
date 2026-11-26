@@ -40,6 +40,8 @@ export interface KnownReadFailure {
   readonly version: string;
   /** The Resource URI whose read fails. */
   readonly uri: string;
+  /** The error text the read must fail with; another error on the same URI is a problem (D7). */
+  readonly error: string;
   /** Why, with the Memory element that records it. */
   readonly reason: string;
 }
