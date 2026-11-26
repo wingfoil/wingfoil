@@ -662,6 +662,108 @@ commit, and the two shared hunks D11 and D12 rule. Base: green 1's `88eda5439`, 
 - In the worktree, `npm run -s check:mcp` → exit `0` (`pinned wingfoil 0.3.2 … (prompts: 9, resources: 4, tools: 0)`; the
   build under development `(prompts: 9, resources: 5, tools: 7)`).
 
+### refactor (developer, 2026-11-26)
+
+**Code.**
+- `d05e4aa34` (`refactor(governance)`): one final-paragraph reader in the rule module. `finalParagraphStart` now serves
+  `trailerKeysOutsideFinalParagraph` and the new `finalParagraphLines` of `workflow-record-authority`'s rows, and
+  `status-outside-wf`'s path is typed as the string it always is.
+- `08ee42ea0`: the first coverage run (below) left 14 branches, 4 lines and 1 function of the green code unreached.
+  - Two of those branches were fallbacks no input reaches, and both are removed. One was `names ?? ''` in
+    `rejectCitation`: the `%H%x00%s%x00` format ends in a NUL, so the third field is always present. The other was
+    `?? null` on the tree id of a revision `locateTrees` had just answered.
+  - The rest are reached by two new suites of the developer's own (not red files):
+    - `test/core/governance-check-task-377-reader.test.ts` (7 cases): `rejectCitation` on a document with no frontmatter,
+      with one that does not parse, with a scalar one, and with non-string values; on a deleted named document; and on a
+      subject whose ids do not parse (its document is still named by a token, §4.5). `supersededSince` on a walk with an
+      unparseable revision. `approvalPhaseAt` at a revision with no `.wingfoil` tree and on a registry that does not
+      load, with a `workflow: finalize` record in the range. `subject-id` on ids that do not parse. `approver-line` on a
+      root commit.
+    - `test/core/governance-check-task-377-walk-error.test.ts` (1 case, `jest.mock` of `reconstructMemoryTransitions`):
+      a walk failure that is no `ValidationError` propagates.
+  - `npx jest test/core/governance-check-task-377-reader.test.ts test/core/governance-check-task-377-walk-error.test.ts
+    --maxWorkers=2` → `Tests: 8 passed, 8 total`.
+
+**Gates** (this worktree, each after `waitslot.sh`, `--maxWorkers=2`, the task's PATH shim, `node --version` → `v22.21.0`):
+- `npm run build` at `d05e4aa34` → exit `0`, and again at `08ee42ea0` → exit `0`. After each, `node dist/cli.js --version`
+  → `0.3.2 (<that HEAD>)` (`08ee42ea03335d970bcb1a94ac2705e40a71203e` the second time).
+- `npm test -- --maxWorkers=2` at `d05e4aa34` → exit `0`, `Test Suites: 763 passed, 763 total`, `Tests: 14055 passed,
+  14055 total`, 1487 s.
+- `npm run test:coverage -- --maxWorkers=2` at `d05e4aa34` → exit `0`, 763 suites, 14055 tests. Uncovered grew in
+  `governance-check.ts`, which is what the second refactor commit fixes.
+- `npm run test:coverage -- --maxWorkers=2` at `08ee42ea0` → exit `0`, `Test Suites: 765 passed, 765 total`, `Tests:
+  14069 passed, 14069 total`, 1656 s. This is also the full suite at the final code head.
+- `npm run lint` → exit `0`. `npm run docs:api` → exit `0`. `npm run typecheck` (both tsc configs) → exit `0`.
+- `npm run -s check:governance -- --base origin/main` → exit `0`, `gated: 0 findings`, `history: 0 findings`. Line 2 ends
+  `…, carries-content ed4f45c6de0cfc57ba75a378bd3fd04d02648dbd, subject-id 7a62ce6c413c490b5d945594bde6061bf3ab5c33,
+  approver-line 7a62ce6c413c490b5d945594bde6061bf3ab5c33`.
+- The document-parity suites (`test/docs`, `test/docs/cli-reference.test.ts` included) passed at green 3 (`npm test --
+  test/directives test/cli/governance-workflow.test.ts test/lint test/docs` → `Tests: 1097 passed`) and in both full runs.
+
+**Coverage against the baseline** `ffad37db869ebaf798ecb7d6e9bccd7c6b91b133`. The baseline's checksum passes:
+`sha256sum -c coverage-summary.json.sha256` → `coverage-summary.json: OK`. Covered/total, baseline → `08ee42ea0`:
+
+| Scope | Lines | Statements | Functions | Branches |
+|-------|-------|------------|-----------|----------|
+| total | 11711/11764 → 11819/11872 (53 → 53 uncovered) | 14118/14247 → 14260/14389 (129 → 129) | 2792/2826 → 2822/2856 (34 → 34) | 8944/9213 → 9030/9298 (269 → 268) |
+| `src/core/governance-check.ts` | 630/630 → 736/736 | 809/809 → 949/949 | 134/134 → 162/162 | 660/663 → 745/748 (3 → 3: lines 662, 1167, 1527, all three there before) |
+| `src/core/index.ts` | 754/757 → 756/759 | 938/947 → 940/949 | 225/243 → 227/245 | 437/448 → 437/448 |
+
+No uncovered count grew; all four totals are above 80 %.
+
+The scripts and the hook are outside jest's coverage. Each new branch, and the test that reaches it:
+- `.githooks/pre-push`:
+  - a deletion line skipped: `git-hooks` AC 4 (c);
+  - a tip equal to `HEAD`, `--root` the clone: (b) and (f);
+  - another tip, in a checkout-less worktree removed afterwards: (a);
+  - `GIT_DIR` unset for the child: (d);
+  - the failing status kept: (e);
+  - the stdin-order runs: (b).
+  - Not reached by a test: a `rev-parse` failure on a line (`continue`), a failed `git worktree add` (one stderr line,
+    status 1), and the `trap` of an interrupted run.
+- `scripts/lint-claims.cjs`:
+  - an Execution Notes section and its `###` subsection: `lint-claims` AC 5 (t-1);
+  - `## Triage & Execution Notes`: AC 5 (b-1);
+  - a section closed by the next level-2 heading: AC 5 (t-1's `## Appendix`);
+  - a document with no section, not read: AC 5 (t-2) and "reads no file";
+  - a fenced heading opening nothing: AC 5 (t-3);
+  - a file named to it, read whole: the existing whole-file cases;
+  - the usage text: the three usage cases.
+- `scripts/check-governance.cjs` `trailerBody`:
+  - a merge's `#` lines dropped: T-48, the unknown co-author and the team entry;
+  - a non-merge commit read as written: T-48's last case.
+
+### self-review (developer, 2026-11-26)
+
+- AC 1–3: green 1 (rows of `status-outside-wf`, `supersedes-pair`, `verb-edge`; `supersededSince`, `rejectCitation`).
+- AC 4, 5, 9: green 3 (the hook, the lint, the merge reading).
+- AC 6–8: green 2 (`subject-id`, `approver-line`, the record rows, `approvalPhaseAt`, the markers).
+- AC 10: the approver's amendment `d66f9f713`. The texts of §4.6, §4.7, §4.8, §4.10, §4.13, §4.15 and §4.16 were read
+  against the code. Every message is copied from the amended tables, and the red pins assert them exactly.
+- Same-class instances in the touched files:
+  - The two final-paragraph readers of the rule module are now one.
+  - `scripts/check-governance.cjs` has its own `finalParagraphLines`, used by the extension checks. It is left as is,
+    because the script keeps no predicate of the verb's (AC-9 of `spec-020`).
+- T4: `git log --first-parent --no-merges --format=%h 19f5d9d89..HEAD -- <the ten files of git show --name-only --format=
+  19f5d9d89>` → empty, run at `08ee42ea0`.
+- Not done as the rules say, stated:
+  - one targeted run of the two new suites carried `--coverage` options, outside the lock;
+  - the `check:governance` run of the gate list ran without `waitslot.sh`;
+  - one call ran `waitslot.sh` twice in a row before `npm run lint`;
+  - `npm test` itself ran at `d05e4aa34`. The final code head `08ee42ea0` adds only the two removed fallbacks and the
+    two new suites, and its full suite ran inside `npm run test:coverage`.
+
+### Pending amendments (approver)
+
+The four bugs this task closes each gain their `### Retrospective`. Each is edited in the worktree, left uncommitted, and
+synced `[in-progress → in-review]` by its status line alone. Each reason was checked with
+`reasonRefusalMessage(<reason>, { approval: true })` from `dist/memory`, which printed `null` for all four:
+
+- `bug-319-governance-check-rule-gaps-non-wf-deletions-supersedes-judged-at-head-any-reject-sha-as-a-sync-citation-pre-push-on-head-only-claim-lint-scope` — `--reason "Record the retrospective of bug-319, closed by task-377: the five rule gaps were fixed in three green steps, and the hook gap stays open on the release/0.3 line until a patch takes it."`
+- `bug-458-check-governance-accepts-a-wf-subject-whose-id-is-not-the-full-id-of-the-document-the-commit-changes` — `--reason "Record the retrospective of bug-458, closed by task-377: the new check subject-id reports a short id in a wf() subject, and the seven pushed short-id syncs stay history behind its marker."`
+- `bug-467-the-governance-check-judges-an-approver-line-only-on-wf-commits-and-the-three-workflow-records-and-no-record-must-carry-one-on-an-approval-phase` — `--reason "Record the retrospective of bug-467, closed by task-377: the new check approver-line and the two new rows of workflow-record-authority hold every Approver line, and every record that must carry one, to the approval rule."`
+- `bug-540-a-conflicted-merge-committed-with-cleanup-whitespace-keeps-git-s-conflicts-comment-block-as-its-final-paragraph-so-co-author-identity-reads-no-trailer-there` — `--reason "Record the retrospective of bug-540, closed by task-377: co-author-identity drops a merge's comment lines before reading its final paragraph, and the seven older merges it now reads are history."`
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -675,3 +777,9 @@ commit, and the two shared hunks D11 and D12 rule. Base: green 1's `88eda5439`, 
   `8 failed`, all intended). `task-366`'s proposal (prototype a component swap) holds for added checks too.
 - The checkpoint's file list came from the task bodies; two shared files (`docs/cli-reference.md`, `src/core/index.ts`)
   surfaced only at design. Proposal: a task's `Files:` names every documentation entry and barrel its change requires.
+- The coverage run after the last green step found 14 unreached branches in the new reader members and checks (`npm run
+  test:coverage` at `d05e4aa34` → `governance-check.ts` branches 735/752 against 660/663). The red suites pinned the rules,
+  not each input shape of the new git reads. The refactor added the developer's own cases. Proposal: a design that adds a
+  reader member lists the input shapes its git read must answer (absent blob, unparseable frontmatter, absent tree).
+- The split green (D8) worked as three short steps on one design, and every step ended with `check:governance` at exit
+  `0`. The markers rule held: the two new markers landed with their checks (`7a62ce6c4`), and line 2 named them at once.
