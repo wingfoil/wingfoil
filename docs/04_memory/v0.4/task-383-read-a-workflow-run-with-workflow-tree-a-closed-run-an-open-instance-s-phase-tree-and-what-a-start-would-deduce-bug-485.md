@@ -905,6 +905,72 @@ Left uncommitted in this worktree (`git status --short` lists exactly this file 
   commit, and the renamed-plan gap. `--reason "Record bug-485's retrospective at task-383's close: the workflow tree
   read that closes it, the state-commit rule the tree needed, and the gap of a plan renamed after its end."`
 
+### fix round after review (developer, 2026-11-26)
+
+**Base.** The review was of `f00d9a7bb` and returned APPROVE WITH FIXES (0 blockers, 4 should-fix, 2 follow-ups); the
+approver ruled on the fixes on 2026-11-26. At the start, `git rev-parse --short HEAD` printed `f00d9a7bb` and `git
+status --short` listed bug-485's file only. There was no `main` merge.
+
+**The findings, each with its before and after.**
+
+1. **Should-fix 1, spec-017 §7.13 (pending amendment).** The preview's exception list was incomplete.
+   - Before: "with `start`'s refusals but those of the git identity (its membership in `team.members` included) and
+     the write guard".
+   - After: "… and the write side (the write guard and `memory add`'s checks of the plan type)".
+   - `docs/cli-reference.md`, before: "The preview checks `start`'s refusals but not the git identity or the team."
+   - After: "… but not the git identity or the team, and not the write side: the write guard and `memory add`'s
+     checks of the plan type (its `id_pattern` and template)."
+2. **Should-fix 2, spec-017 §8 (same pending amendment).** The code also collapses a complete include.
+   - Before: "a complete iteration entry on one line".
+   - After: "a complete iteration entry or a complete include on one line, the head line of an abandoned instance
+     ending `, abandoned`". The second half is follow-up 5.
+   - `docs/cli-reference.md`, before: "a complete candidate is one line".
+   - After: "a complete candidate or a complete include is one line, and the head line of an abandoned instance (its
+     element `deprecated` or `superseded`) ends `, abandoned`".
+3. **Should-fix 3, `docs/cli-reference.md`.** The sentence was false for `run.planStatus`.
+   - Before: "so every status in the answer is the one the run ended with, not today's;".
+   - After: "… not today's, except the run's `planStatus`, the plan's status at `HEAD`;".
+4. **Should-fix 4, bug-485's pending Retrospective, third line.** The gap is already filed.
+   - Before: "(the design's candidate finding, to become its own bug before the task's approval)".
+   - After: "(the design's candidate finding, filed as `bug-555`)".
+   - The file stays uncommitted, and its proposed `--reason` is unchanged.
+5. **Follow-up 5, code.** The console never said an instance was abandoned.
+   - Before, `renderTreeConsole` printed `run <id> (<workflow>) — open, plan <status>` and an empty `phases:` for an
+     abandoned instance, without the flag `workflow status` prints (`— active, abandoned`).
+   - After, the head line ends `, abandoned` when `run.instance.abandoned`.
+   - Pinned by a new case in my own `test/core/workflow-tree-render.test.ts`: `run ship-1-plan (ship) — open, plan
+     active, abandoned`, then the element, the start line, `phases:`, `frontier: none` and `adoptions: none`.
+   - spec-017's Revision paragraph of this amendment says it.
+6. **Follow-up 6** (`log.follow` / `--no-follow` in `readPathCommits`) is the orchestrator's bug. Not changed here.
+
+**Pending amendments (approver), this round.** Both are left uncommitted and unstaged.
+- `spec-017-workflow-commands-and-state-deduction`: §7.13 and §8 as above, plus one Revision paragraph (2026-11-26,
+  this task, review) after the existing ones. `--reason "Record task-383's review in sections 7.13 and 8: a preview
+  skips the write side as a whole, the write guard and memory add's checks of the plan type, and the tree console
+  prints a complete include on one line and names an abandoned instance on its head line."`
+- `bug-485-no-read-command-returns-a-closed-workflow-run-an-open-instance-s-nested-phase-tree-or-what-a-start-would-deduce-without-committing`:
+  the Retrospective of the earlier entry, its third item now naming `bug-555`. The same `--reason` as before.
+- Both reasons were checked with `reasonRefusalMessage(<reason>, { approval: true })` from
+  `dist/memory/commit-message.js`, run by a scratch script outside the worktree. It printed `spec017 null` and
+  `bug485 null`.
+
+**Runs (this worktree).**
+- `npx jest test/core/workflow-tree-render.test.ts test/core/workflow-tree-closed.test.ts
+  test/core/workflow-tree-open.test.ts test/core/workflow-tree-preview.test.ts test/cli/workflow-tree.integration.test.ts
+  test/workflow/deduce-tree.test.ts --maxWorkers=2` → `Tests: 70 passed, 70 total`.
+- `npx tsc --noEmit -p tsconfig.json` → exit 0. `npx eslint` on the two code files → exit 0.
+- `npx jest test/lint --maxWorkers=2` → `Tests: 165 passed`.
+- The docs suites that read `docs/cli-reference.md` or spec-017 (`grep -rl "spec-017\|cli-reference" test/docs test/mcp
+  test/validation`: 21 files), plus commands-parity, command-surface-specs, enumeration-parity allowlist,
+  mcp-surface-parity, exit-codes-parity, secret-scan and `workflow-unbound-none`, after the heavy-gate slot wait: `npm
+  test -- <28 files> --maxWorkers=2` → `Test Suites: 28 passed`, `Tests: 308 passed`. Both amendments were in the
+  working tree; `workflow-unbound-none` passed.
+- The invisible-character grep over spec-017, bug-485, `docs/cli-reference.md`, `src/core/workflow-tree.ts` and my
+  render test → no hit (exit 1).
+
+**T4.** `git log --first-parent --no-merges 3227ad5fc..HEAD -- <the twelve files of 58c6b79ce>` is checked on the
+notes commit and reported with it.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
