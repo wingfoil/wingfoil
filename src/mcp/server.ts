@@ -12,7 +12,7 @@
  *  - {@link createMcpServer} does all the wiring (construct the `McpServer`, register its channel set)
  *    and performs NO transport / stdio / process I/O, so it is exercised end-to-end over the SDK's
  *    in-memory transport + a real `Client` in `test/mcp/server.test.ts` (the three P5.2.1 acceptance
- *    criteria + the read-only-only scope assertion).
+ *    criteria, and the Tool list: every Tool derived from `CORE_MODULES`, task-368).
  *  - {@link startMcpServer} adds the single line that would open a real stdio channel:
  *    `server.connect(new StdioServerTransport())`. `test/mcp/start-mcp-server.test.ts` covers it over a jest
  *    mock of the SDK's stdio transport, so no real stdio channel is opened (a test must never open a real
