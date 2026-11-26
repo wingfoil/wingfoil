@@ -57,6 +57,413 @@ this task takes the reads of a workflow run that `task-374`'s design names part 
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-11-26)
+
+**Base and inputs.** Branch cut from `main` `ffad37db8`; head `e33fff5c7` (the `wf(task): start` `6664b9e35` and the
+`bug-485` sync `[planned → in-progress]`). PATH guard: `command -v wingfoil` → the task's PATH shim; `wingfoil --version`
+and `node dist/cli.js --version` → `0.3.2 (ffad37db869ebaf798ecb7d6e9bccd7c6b91b133)`; `node --version` → `v22.21.0`.
+Contracts read at this head, all `approved`: `spec-017` (§3, §4.8, §7, §7.13, §8, §9, §10, §11, with the amends of
+`task-374`'s gate `0e259033c` and of its review `a4c1d4d3d`), `spec-008` (§11, §12 row `workflow tree`, amend
+`823acd3f6`, then `task-378`'s `53026cc8d`), `spec-006` (§2, §3 row `workflowTree`, §6 item 6, amend `48e7fd4a9`, then
+`task-378`'s `f290eb9c8`). BDD `P4.5-workflow-status.feature`; plan rulings W1-R10 (as amended 2026-11-20), W1-R11, R1,
+R4, R5.
+
+**dl-015 — `task-374` (`done`, merged `ebd6e8e94`).** Its design part B, its gate rulings (D1 (a) the split, D2
+`workflow tree <ref> [--preview [--element]]`, D3 the `TreeResult` / `RunTree` / `PhaseNode` shapes, D7 not a Tool and
+not served until `dl-040`, D8 the part B scenarios) and its "For task-383" hand-off are this design's contract. What
+still holds at this head: `git diff --stat ebd6e8e94 HEAD -- src/workflow/deduce.ts src/core/workflow-deduction.ts
+src/core/workflow-start-end.ts src/core/workflow-status.ts src/core/workflow-list-show.ts src/core/registry.ts
+src/cli/registrar.ts` → empty, so every seam part B names is as `task-374` left it: `GatedElement` and `holderOf`
+(`src/workflow/deduce.ts`), `ShowInputs.instancePlans` (`src/core/workflow-list-show.ts`), `renderConsole(value, call?)`
+(`src/core/registry.ts`, one call site in `src/cli/registrar.ts`); `grep -rn readDeductionSnapshotAtCommit src test` →
+no hit, so that seam is still this task's to build. What changed since: `task-366` and `task-378` touched
+`src/core/index.ts` (+55 lines: `verify`'s extension and `memory search --verify`), `docs/cli-reference.md` (+71),
+`spec-006` and `spec-008` (`task-378`'s amends, none about `tree`), and `X_cli-cmds.md` (2.9 → 3.0 by `task-378`); none
+of them touches the `workflow` module's registrations. `AGENTS.md` §1 says 37 commands (no command was added since);
+`workflow tree` makes 38. `task-374`'s "For other tasks" bullet for `task-371` (keep `--full`'s spelling) does not
+concern this task; its `task-370` bullet (the console seam) is D9 below.
+
+#### `bug-485` reproduced at this head (code build of this head)
+
+- Step 1: `node dist/cli.js workflow status release-health-rel-v0.3.2-plan --format json` → `{"error":"unknown workflow:
+  release-health-rel-v0.3.2-plan"}`, exit 1 (a phase plan, `parent: "release-cycle.release-health"`); `… workflow status
+  bug-ingest-rel-v0.3.2-v0.3.1-followups-plan --format json` → `{"error":"workflow is not open: …"}`, exit 1 (a closed
+  instance plan, its end commit `7c7aead21` `wf(plan): finalize … [active → done]`).
+- Step 2: `node dist/cli.js workflow status sw-life-cycle-1-plan --format json` → six phases, `release-line-cycle`
+  `current` with `{"eligible":0,"entered":1,"complete":0,"late":0}` and nothing below it; 9 frontier steps.
+- Step 3: in a scratch repository outside the worktree (`git init`, `wingfoil init --template Kanban --no-interactive`):
+  `workflow start sw-life-cycle --dry-run --format json` → keys `dryRun, subject, message, paths, diff`, exit 0, `HEAD`
+  unchanged; `node dist/cli.js workflow tree sw-life-cycle-1-plan` → `error: unknown command 'tree'`, exit 2.
+
+#### The change (for green)
+
+A new read operation `workflowTree` (`mutates: false`) in a new file `src/core/workflow-tree.ts`, registered under
+`workflow` in `CORE_MODULES` (`src/core/index.ts`) with `positional: { name: 'ref', required: true }`, `flags: [{ name:
+'preview' }]`, `options: [{ name: 'element', valueName: 'type:id|none' }]`, its fn wrapped by `withDiagnosticWarnings`
+as `workflowStatusFn` is, and `renderConsole: renderTreeConsole`.
+
+1. **The tree in the deduction** (`src/workflow/deduce.ts`). `Deducer.run` builds, beside each `PhaseProgress`, a
+   `PhaseNode` (`spec-017` §8): `pending` and `skipped` nodes carry only `phase` and `state`; a `complete` or `current`
+   node carries the evaluation `PhaseEval` gains: a leaf its `step` key and `evidence` (`kinds`, `missing` from the leaf;
+   `state` = `{ element, commit }` when `kinds` holds `state` and the frame has an element, else `null`; `created` the
+   leaf's created refs; `produces` each `ProducesView` as `{ pattern, resolved, exists }`, implicit-owner and typed
+   entries included; `record` the commit `hasRecord` found — it returns the matching record's commit or `null` instead
+   of a boolean, its callers testing `!== null`), a plain include its sub's `RunTree`, an `iterate_over` its `counts`
+   (the `IterationCounts` the phase reports, the closed counts when a later phase closed the live query) and one entry
+   per candidate the loop counted (complete, entered or eligible, in candidate order), with its scope, its state and the
+   sub run's tree; a candidate the loop skips (outside the entry filter, not progressed) has no entry. The run's tree is
+   `{ workflow, scope: scopeOf(frames), phases }`. `deduceWorkflowState(snapshot, options?: { tree?: boolean })` attaches
+   `tree: RunTree` to each `InstanceDeduction` only under `options.tree` (D4), so every other reader's answer is the same
+   by construction. The `state` commit is D3's rule: the deducer's `stateCommit` (§4.8) when it is not `null`, else the
+   newest entry of a new optional snapshot field `stateTransitions` (every bracketed transition of the union walk,
+   newest first, from the facts `readHistory` already parses — no git call) naming the element in that instance's walk
+   whose `to` is its status, else `null`. `snapshot.transitions` keeps its re-entered-only content
+   (`test/core/workflow-deduction-history.test.ts:448` pins it).
+2. **The snapshot at a commit** (`src/core/workflow-deduction.ts`). `readDeductionSnapshotAtCommit(root, sha, label,
+   options?: { dirty?: readonly string[] })` is today's `readDeductionSnapshotAtHead` body with the sha and the file
+   label as parameters; `readDeductionSnapshotAtHead(root)` resolves `HEAD` and calls it with `'HEAD'` (the `task-354`
+   label rule kept); `options.dirty`, when given, replaces the working-tree read (D5). Exported from the barrel.
+3. **`<ref>` resolution and the closed run** (`src/core/workflow-tree.ts`), in `spec-017` §7.13's order, on the `HEAD`
+   snapshot: an open instance (`resolveInstanceRef`); else an instance plan's id (`instancePlanIds`) that is no open
+   instance — the closed run; else a phase plan's id (type `plan`, `parent` set) → `<ref> is a phase plan of <parent>,
+   not a workflow run`; else a loaded workflow → `workflow is not open: <ref>` with `hint: 'wingfoil workflow tree <ref>
+   --preview shows what a start would deduce'`; else `unknown workflow: <ref>` — all `NOT_FOUND`. The end commit: one
+   `git log --no-show-signature --format=%H%x00%P HEAD -- :(literal)<plan path>` (newest first), then one batched read
+   (`readRevisionPaths`) of the plan's file at each listed commit and at its first parent; the first commit whose status
+   is not `draft`/`active` while its first parent's is. None, or no open instance of that id in the deduction at that
+   first parent (`readDeductionSnapshotAtCommit(root, parent, parent, { dirty: head.dirty })`, then
+   `deduceWorkflowState(…, { tree: true })`) → `workflow run never opened: <ref>`. A plan file renamed after its end is
+   read at its `HEAD` path only, as §7.13 says ("changed the plan's file"): candidate finding, not this task's.
+4. **The preview** (`--preview`, green step 3). Usage first: `--element` without `--preview` → `UsageError('invalid flag
+   combination: --element needs --preview')` (exit 2, `spec-008` §12). Then `start`'s refusals at `HEAD`, without the
+   git identity, the team membership, the agent context and every write-side check (§7.13 as amended below): an
+   initialized project, a loaded workflow (`unknown workflow: <ref>`; an instance id is no workflow name here), startable
+   (`cannot start a sub workflow directly: <ref>`, `VALIDATION`), the `plan` type, the element (`resolveStartElement`),
+   the id (`planTokens` with no `--set` and no `--title`: the `CONFLICT` refusals). Both functions are exported from
+   `src/core/workflow-start-end.ts`, their bodies kept as they are. The synthetic plan document (`path` = the `plan` type's `path` with the
+   tokens and the id expanded; frontmatter `id`, `type: plan`, `title`, `status: draft`, `workflow`, `phase`, `element`,
+   `parent: ""`) is inserted into the `HEAD` snapshot's `documents` in path order, and `starts` gains its path with
+   `{ commit: '', position: -1, marker: 'marked' }` (D6). `adoptions` = `planAdoptions(previewSnapshot, id).steps`
+   without `recorded` ones, each `{ step, type, candidates }` (`src/workflow/adopt.ts`, not edited; `[]` for a closed
+   run).
+5. **The result.** `TreeResult` (`spec-017` §8) in its key order: `baseline` (`HEAD`), `run` `{ instance, open,
+   planStatus (the plan's status at HEAD, null for a preview), startCommit (null for a preview), endCommit (null unless
+   closed), deducedAt (HEAD's sha, or the end commit's first parent) }`, `preview`, `tree`, `frontier` (`buildStep` over
+   the instance's frontier with `readNextInputs`, as `status` builds it; `[]` for a closed run), `adoptions`,
+   `diagnostics`: the deduction's diagnostics (of the snapshot it deduced) then `approvalDiagnostics` of the frontier;
+   no `W_INSTANCE_PRE_MARKER`, which `spec-017` §2 gives to `workflow status` only.
+6. **Console** (`renderTreeConsole`, pure; `spec-017` §8's `tree` sentence; D9 for `task-370`), lines in order:
+   - `run <instance id> (<workflow>) — open, plan <planStatus>` | `— closed, plan <planStatus>` | `— preview`;
+   - `  element: <type>:<id> (<status>)` or `  element: (none)`;
+   - `  start: <sha|none>, end: <sha|none>, deduced at: <sha>` (full shas);
+   - `phases:`, then one line per node, two spaces of indent per depth (top-level phases at two): `<phase> <state>`
+     followed, when there is one, by ` (<detail>)` where detail is `workflow status`'s (`eligible 1, entered 1`, the
+     no-iteration note, or `vacuous`) or, for an evaluated leaf with missing kinds, `missing: <kinds, comma-separated>`;
+     an iteration entry as `<scope> <state>` (scope `<type>:<id>` or `<collection>#<key>`) with its sub's phases two
+     spaces further in; a `complete` entry on its one line, its sub not printed;
+   - `frontier:` then `  - <key>` per step, or `frontier: none`;
+   - `adoptions:` then `  - ` and `workflow adopt --plan`'s sentence per entry (`step <key>: no candidate of type <t>`,
+     `step <key>: 1 candidate <type>:<id>`, `step <key>: <n> candidates <type>:<id>, …`), or `adoptions: none`.
+
+**Size and the split green (rule R5, D8).** Three green steps with named seams, each one commit (`feat(workflow):
+task-383 — …`):
+- **G1, the tree in the deduction:** item 1 and item 2 (`src/workflow/deduce.ts`, `src/core/workflow-deduction.ts`),
+  with the developer's own unit tests of `deduceWorkflowState(…, { tree: true })` and `readDeductionSnapshotAtCommit`.
+  Seam: `InstanceDeduction.tree`, `readDeductionSnapshotAtCommit`. qa's suites stay red (the operation is not
+  registered).
+- **G2, the operation for open and closed runs:** items 3, 5, 6, the registration, the docs and the pinned lists
+  (`src/core/workflow-tree.ts`, `src/core/index.ts`, `docs/cli-reference.md`, `X_cli-cmds.md` with `00_index.md`,
+  `AGENTS.md` §1, the capabilities fixture, the parity lists, the allowlist rows). Seam: the `--preview` branch refused
+  as not built. The open and closed suites turn green, the preview suite stays red.
+- **G3, the preview:** item 4 (the two exports of `src/core/workflow-start-end.ts`, the synthetic snapshot, `adoptions`).
+
+#### Acceptance criteria: classification and what qa pins
+
+| AC | Class | Observable |
+|---|---|---|
+| 1 | red-first | `workflow tree <closed instance plan id>`: the closed run deduced at its end commit's first parent |
+| 2 | red-first | `workflow tree <open ref>`: the nested tree with evidence |
+| 3 | red-first | `workflow tree <name> --preview`: the tree, the adoptions, the frontier; nothing written |
+| 4 | characterization | `spec-017` §7.13, §8, §9 state the read (approved at `task-374`'s gate, amended below); not served on MCP |
+
+Every case is driven through `CORE_MODULES` (`enumerateOperations(CORE_MODULES)`, the entry `workflow.workflowTree`,
+`op.fn({ root, positional, flags, options })`), so the expected red is a runtime failure (the operation is not
+registered: the lookup returns `undefined`), not TS2305; and through the CLI (`runCliEntry`, `test/cli/helpers/spawn-cli.ts`),
+whose red is `error: unknown command 'tree'`, exit 2 (observed above). Every CLI case runs `--format json` and
+`--format console`. No gated verb is driven: the fixtures are hand commits, so no marker is scrubbed.
+
+**Fixtures.**
+- *Open* — `writeHeldUngatedProject` (`test/core/helpers/held-ungated-fixture.ts`, as it is). Real output of the code
+  build on it (the helper compiled to a scratch directory outside the worktree, `npx tsc --ignoreConfig --outDir <scratch>
+  … test/core/helpers/held-ungated-fixture.ts`, then `node <worktree>/dist/cli.js workflow status --format json`): phases
+  `inception complete`, `specification complete`, `delivery current {eligible 1, entered 1, complete 0, late 0}`,
+  `sunset pending`; frontier `sprint.sprint-planning@release:release-1`, `sprint.sprint-review@release:release-2`,
+  `release-line-cycle.approve@release-line:rl-2`, each `evidence` `{"kinds":["state"],"missing":["state"]}`; the trails
+  `sw-life-cycle.delivery` (no scope) → `release-line-cycle.releases@rl-1` → `sprint.<phase>@release-<n>`, and
+  `sw-life-cycle.delivery` → `release-line-cycle.approve@rl-2`.
+- *Closed* — new `test/core/helpers/closed-run-fixture.ts`, `writeClosedRunProject(root, { end: 'finalize' |
+  'deprecate' })`, mirroring this repository's `bug-ingest` (a self-creating main): workflow `bug-ingest` (`kind: main`)
+  with `capture` (`memory.add(type: bug)`, `memory.submit`, `produces: [{ type: bug, path: "docs/bugs/{id}.md" }]`),
+  `triage` (`memory.approve`, `approval: { by_role: approver }`), `close-out` (a checkpoint, role `developer`); machines
+  `bug` `[draft, open, triaged, closed]` (gate `open`), `plan` `[draft, active, done]` (`waiting: [active]`); one member
+  holding `approver`, `developer`, `tech-lead`. Hand commits, in order: the configuration; `wf(plan): add
+  bug-ingest-1-plan` with `WingFoil-Start: bug-ingest` as its final paragraph (`draft`); `wf(plan): submit …` (`active`);
+  `wf(bug): add bug-1-crash` with `WingFoil-Instance: bug-ingest-1-plan` / `WingFoil-Step: bug-ingest.capture`;
+  `wf(bug): submit bug-1-crash` (`open`); `wf(bug): approve bug-1-crash [open → triaged]` with `Approver:` and `Reason:`;
+  an empty `workflow: finalize bug-ingest-1-plan bug-ingest.close-out@bug:bug-1-crash` with `WingFoil-Phase:
+  bug-ingest.close-out completed`, `WingFoil-Instance: bug-ingest-1-plan`, `WingFoil-Element: bug:bug-1-crash`; the end
+  commit `wf(plan): finalize bug-ingest-1-plan [active → done]` (or, `end: 'deprecate'`, written after the submit of the
+  bug instead: `wf(plan): deprecate bug-ingest-1-plan [active → deprecated]`); then, after the end, one commit moving
+  the bug to `closed` (`wf(bug): finalize bug-1-crash [<its status> → closed]`). The helper returns the shas of the add, the approve, the record and the end commits.
+  Real output, from the same project built by a scratch script outside the worktree and read with the code build at each
+  commit (`git checkout <commit>`, `node <worktree>/dist/cli.js workflow status --format json`): after the bug's add,
+  `capture` current with `bug-ingest.capture@bug:bug-1-crash` `{"kinds":["created"],"missing":["created"]}` and its
+  produces `{"pattern":"docs/bugs/{id}.md","owner":"bug","resolved":["docs/bugs/bug-1-crash.md"],"exists":true}`; after
+  the submit, `triage` current with `bug-ingest.triage@bug:bug-1-crash` `{"kinds":["state"],"missing":["state"]}`;
+  after the approve, `close-out` current with `{"kinds":["record"],"missing":["record"],"finalizable":true}`; after the
+  record, `complete: true`, every phase `complete`; at the end commit `no open workflows`.
+- *Preview* — `writeHeldUngatedProject` gains two options, defaults keeping today's project: `start?: boolean` (default
+  `true`; `false` commits no instance plan) and `creatingPhase?: boolean` (adds to `sw-life-cycle`, after
+  `specification`, the phase `seed-release-line`, role `tech-lead`, action `'memory.add(type: release-line)'`). Real
+  output with `creatingPhase` and the start (the phase added by a later commit in the scratch copy): `workflow adopt
+  sw-life-cycle-1-plan --plan --format json` → `steps` `[{"step":"sw-life-cycle.seed-release-line","type":"release-line",
+  "candidates":[{"type":"release-line","id":"rl-1","status":"active"},{"type":"release-line","id":"rl-2",
+  "status":"planning"}],"recorded":false}]`; `workflow status` → `seed-release-line current`, its step
+  `{"kinds":["created","record"],"missing":["record"],"finalizable":true}`.
+
+**AC 1** — `test/core/workflow-tree-closed.test.ts` (new):
+- on `writeClosedRunProject(root, { end: 'finalize' })`, `positional: 'bug-ingest-1-plan'` → ok; `Object.keys(value)` =
+  `['baseline', 'run', 'preview', 'tree', 'frontier', 'adoptions', 'diagnostics']`; `baseline.commit` = `HEAD`'s sha;
+  `run` = `{ instance: <its Instance>, open: false, planStatus: 'done', startCommit: <add sha>, endCommit: <end sha>,
+  deducedAt: <record sha> }` (`deducedAt` = `git rev-parse <end>^1`), `instance.id` `bug-ingest-1-plan`,
+  `instance.workflow` `bug-ingest`, `instance.element` `{ type: 'bug', id: 'bug-1-crash', status: 'triaged' }`;
+  `preview` false; `frontier` `[]`; `adoptions` `[]`; `diagnostics` `[]`;
+- `tree` = `{ workflow: 'bug-ingest', scope: { element: { type: 'bug', id: 'bug-1-crash', status: 'triaged' } }, phases }`
+  with `capture` `complete`, `step` `bug-ingest.capture@bug:bug-1-crash`, `evidence` `{ kinds: ['created'], missing: [],
+  state: null, created: [bug-1-crash triaged], produces: [{ pattern: 'docs/bugs/{id}.md', resolved:
+  ['docs/bugs/bug-1-crash.md'], exists: true }], record: null }`; `triage` `complete`, `step`
+  `bug-ingest.triage@bug:bug-1-crash`, `evidence.kinds` `['state']`, `missing` `[]`, `state` `{ element: bug-1-crash
+  triaged, commit: <approve sha> }` (D3 (b); under (a) `null`), `created` `[]`, `produces` `[]`, `record` `null`;
+  `close-out` `complete`, `evidence` `{ kinds: ['record'], missing: [], state: null, created: [], produces: [], record:
+  <record sha> }`. Every `status` in the payload is the one at `deducedAt` (`triaged`), none `closed` (the status at
+  `HEAD`): the discriminating pin that the run is deduced at the end commit's first parent, not at `HEAD`;
+- `end: 'deprecate'` → `planStatus` `'deprecated'`, `endCommit` the deprecate's sha, `deducedAt` the bug's submit,
+  every element `status` `open`, `capture` `complete`, `triage` `current` with `evidence.missing` `['state']`,
+  `close-out` `pending` with no key but `phase` and `state`;
+- refusals, on `writeRefProject` (`test/core/helpers/ref-not-open-fixture.ts`), each `ok: false`, `code` `NOT_FOUND`:
+  `old-1-plan` (written `done`) → `workflow run never opened: old-1-plan`; `phase-1-plan` → `phase-1-plan is a phase plan
+  of release-cycle.ship, not a workflow run`; `release-cycle` → `workflow is not open: release-cycle`, `hint` `wingfoil
+  workflow tree release-cycle --preview shows what a start would deduce`; `ghost` → `unknown workflow: ghost`;
+- CLI (`test/cli/workflow-tree.integration.test.ts`, new): `workflow tree bug-ingest-1-plan --format json` exit 0, stdout
+  parses to the core value; console stdout is exactly
+  `run bug-ingest-1-plan (bug-ingest) — closed, plan done`, `  element: bug:bug-1-crash (triaged)`, `  start: <add>,
+  end: <end>, deduced at: <record>`, `phases:`, `  capture complete`, `  triage complete`, `  close-out complete`,
+  `frontier: none`, `adoptions: none`; each refusal exit 1 with its message on stderr (the hint line too); `workflow tree`
+  with no operand exit 2; `workflow tree bug-ingest-1-plan --element bug:bug-1-crash` exit 2, stderr `invalid flag
+  combination: --element needs --preview`; `workflow tree --help` lists `--preview` and `--element`.
+
+**AC 2** — `test/core/workflow-tree-open.test.ts` (new), on `writeHeldUngatedProject(root)`:
+- `positional: 'sw-life-cycle'` and `positional: 'sw-life-cycle-1-plan'` give the same value; `run` `{ open: true,
+  planStatus: 'draft', startCommit: <the marked add's sha>, endCommit: null, deducedAt: <HEAD sha> }`; `frontier`
+  deep-equals `workflow.workflowStatus` `op.fn({ root, positional: 'sw-life-cycle-1-plan' })`'s `open[0].frontier` (the
+  same builder); `adoptions` `[]`;
+- `tree.phases`: `inception` / `specification` `complete`, each `evidence.kinds` `['produces']`, `produces` `[{ pattern:
+  'docs/vision.md' | 'docs/stories.md', resolved: [same], exists: true }]`; `delivery` `current` with
+  `iterations.counts` `{ eligible: 1, entered: 1, complete: 0, late: 0 }` and `entries` in order: `rl-1` `entered`,
+  whose tree (`workflow` `release-line-cycle`, `scope` `rl-1`) has `approve` `complete` (`step`
+  `release-line-cycle.approve@release-line:rl-1`, `evidence.kinds` `['state']`, `missing` `[]`, `state.element.id`
+  `rl-1`, `state.commit` `null` — the fixture sets every status in one commit with no `wf()` subject), `releases`
+  `current` with counts `{ eligible: 1, entered: 1, complete: 0, late: 0 }` and entries `release-1` `eligible`
+  (`sprint-planning` `current` with `missing` `['state']`, `sprint-execution` and `sprint-review` `pending`) and
+  `release-2` `entered` (`sprint-planning` and `sprint-execution` `complete`, `sprint-review` `current` with `missing`
+  `['state']`), `close` `pending`; then `rl-2` `eligible` (`approve` `current` with `missing` `['state']`, `releases`
+  and `close` `pending`); `sunset` `pending`. A `pending` node's keys are exactly `['phase', 'state']`;
+- console (CLI) exactly the lines of item 6 above for this tree:
+  `run sw-life-cycle-1-plan (sw-life-cycle) — open, plan draft`, `  element: (none)`, `  start: <sha>, end: none,
+  deduced at: <sha>`, `phases:`, `  inception complete`, `  specification complete`, `  delivery current (eligible 1,
+  entered 1)`, `    release-line:rl-1 entered`, `      approve complete`, `      releases current (eligible 1, entered
+  1)`, `        release:release-1 eligible`, `          sprint-planning current (missing: state)`, `
+  sprint-execution pending`, `          sprint-review pending`, `        release:release-2 entered`, `
+  sprint-planning complete`, `          sprint-execution complete`, `          sprint-review current (missing: state)`,
+  `      close pending`, `    release-line:rl-2 eligible`, `      approve current (missing: state)`, `      releases
+  pending`, `      close pending`, `  sunset pending`, `frontier:`, then the three `  - <key>` lines in frontier order,
+  `adoptions: none`;
+- diagnostics as `status`'s (`dl-176` (a)): add the row `{ name: 'workflow tree delivery-1', args: ['workflow', 'tree',
+  'delivery-1'], cls: 'red-first' }` to `READERS` in `test/cli/deduction-readers-diagnostics.integration.test.ts`; in
+  that file's pre-marker fixture, `workflow tree delivery-1` prints the `W_UNCOMMITTED_INPUTS` line and no
+  `W_INSTANCE_PRE_MARKER` line (§2).
+
+**AC 3** — `test/core/workflow-tree-preview.test.ts` (new):
+- on `writeHeldUngatedProject(root, { start: false })`, `positional: 'sw-life-cycle'`, `flags: { preview: true }` → ok;
+  `preview` true; `run` `{ open: true, planStatus: null, startCommit: null, endCommit: null, deducedAt: <HEAD> }`;
+  `run.instance.id` `sw-life-cycle-1-plan`, `startCommit` `''`, `active` true, `planStatus` `'draft'`; `tree`
+  deep-equals AC 2's `tree` on the started fixture, and `frontier.map(key)` equals its frontier keys;
+- **commits nothing**: around the call, `snapshotPersistence` / `assertPersistenceUnchanged`
+  (`test/storage/helpers/persistence-snapshot.ts`), and `git rev-parse HEAD`, `git status --porcelain=v1
+  --untracked-files=all` and `git for-each-ref` equal before and after; no file under `docs/plans/`; the same three git
+  reads around the CLI run of `workflow tree sw-life-cycle --preview` in both formats;
+- adoptions, on `{ start: false, creatingPhase: true }`: `adoptions` `[{ step: 'sw-life-cycle.seed-release-line', type:
+  'release-line', candidates: [rl-1 active, rl-2 planning] }]` (the real `adopt --plan` output above), `tree.phases[2]`
+  `seed-release-line` `current` with `evidence.missing` `['record']`; console ends `adoptions:`, `  - step
+  sw-life-cycle.seed-release-line: 2 candidates release-line:rl-1, release-line:rl-2`;
+- with the start committed (`writeHeldUngatedProject(root)`), the preview's id is §7.1's next free one,
+  `sw-life-cycle-1-2-plan`, it is the active instance and the open `sw-life-cycle-1-plan` is not;
+- refusals: `positional: 'sw-life-cycle-1-plan'` with `--preview` → `NOT_FOUND`, `unknown workflow:
+  sw-life-cycle-1-plan`; `positional: 'sprint'` → `VALIDATION`, `cannot start a sub workflow directly: sprint`; on
+  `writeRefProject`, `release-cycle --preview` (it declares `element: release`) → `VALIDATION`, `workflow 'release-cycle'
+  needs a release element: give --element release:<id>`, and `--element release:minor-1` → ok, `run.instance.element`
+  `{ type: 'release', id: 'minor-1', status: 'released' }`;
+- the preview checks no identity: a CLI run with the fixture's `user.name` / `user.email` unset after its commits and
+  `env` `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM=1` (`spawnCapture`'s `env`, `test/cli/helpers/spawn-cli.ts`)
+  exits 0 with the same json (qa records what `workflow start sw-life-cycle --dry-run` prints in that environment, as
+  the contrast); no marker is scrubbed.
+
+**AC 4** — characterization:
+- `test/mcp/workflow-tree-not-served.test.ts` (new): `createMcpServer` (`src/mcp/server.ts`) lists no resource and no
+  resource template containing `workflow/tree` and no Tool named `workflow.tree` (passes before and after green, as
+  `test/mcp/verify-not-served.test.ts` does for `verify`);
+- the same file: `spec-017` holds `**7.13 \`tree\`**`, its §9 table row `` | `workflowTree` | `workflow` | false | ``
+  ending `none served (below)`, and §8's `interface TreeResult`; `docs/cli-reference.md` is pinned by
+  `test/docs/cli-reference.test.ts` once the command ships (green writes the entry).
+
+**BDD** (`P4.5-workflow-status.feature`, the revision comment updated): "Read a closed run at its end", "Read an open
+run's nested tree", "Preview what a start would deduce, writing nothing", each with a test carrying its title in the
+suite of its AC (the `P4_5` read of `test/core/workflow-status-held.test.ts` is the model).
+
+#### Tests that pin behaviour this task changes (rule R1 (a))
+
+- `test/core/parity.test.ts:222-232`: the derived resource templates gain `wingfoil://workflow/tree/{ref}`.
+- `test/core/production-registry.test.ts` (the list of every registered operation, ending `'workflow.workflowStatus'`
+  at `:80`) gains `workflow.workflowTree`; its `mutates: true` list (`:91-112`) does not change.
+- `test/core/fixtures/capabilities-document.json` (`commands` gains `workflow tree`), read byte for byte by
+  `test/core/capabilities.test.ts:349`; T-4/T-5 and the console counts there derive from `CORE_MODULES`.
+- `test/docs/agents-md.test.ts` (AGENTS.md §1's list and count), `test/docs/x-cli-cmds.test.ts`,
+  `test/docs/cli-reference.test.ts`, `test/docs/commands-parity.test.ts` (with the `spec-008 §11 commands` surplus row
+  removed), `test/docs/name-resolvability.test.ts` (with the five `plannedBy: ['task-383']` rows of
+  `test/docs/name-resolvability.allowlist.ts:98,124,223,224,238` removed once the names ship), `test/docs/vision-index.test.ts`.
+- `test/cli/deduction-readers-diagnostics.integration.test.ts` (`READERS` gains the `tree` row, AC 2).
+- Not affected: `test/core/capabilities-baseline.test.ts` (the 0.3.2 list), `test/mcp/read-only-agent-channel.test.ts` and
+  `test/cli/dry-run.integration.test.ts` (mutating operations only), `test/cli/changelog-lines.test.ts` (ignores
+  `commands`), `test/core/workflow-status*.test.ts` and `test/workflow/deduce*.test.ts` (no answer of `status` or `next`
+  changes, D4). `.wingfoil/` is not changed (`git status --short` lists no file under it), so no `version:` bump, no
+  `npm run check:mcp` and no workflow read on the pinned build are owed.
+
+#### Files to touch, versions
+
+`src/core/workflow-tree.ts` (new), `src/workflow/deduce.ts`, `src/core/workflow-deduction.ts`,
+`src/core/workflow-start-end.ts` (two `export`s), `src/core/index.ts` (registration, fn, barrel exports);
+`docs/cli-reference.md` (a `### \`wingfoil workflow tree\`` entry, its first sentence the operation's description, and
+the hint in `workflow status`'s entry if green finds it useful); `docs/01_vision/X_cli-cmds.md` (a `workflow tree` row
+and the `--preview` parameter row, `<ref>`'s row naming `tree`) **3.0 → 3.1** with its revision entry, and
+`docs/01_vision/00_index.md` (`Last indexed`, the row 3.1, the line count, the section map) re-synced, then
+`npx jest test/docs/vision-index.test.ts --maxWorkers=2`; `AGENTS.md` §1: the `workflow` line gains `tree`, 37 → **38**
+(W1-R10 as amended: the task that adds a command writes both, green); `docs/02_requirements/02_bdd/features/p4-workflow/P4.5-workflow-status.feature`
+(qa); the tests above. `AGENTS.md`, `docs/cli-reference.md`, the specs and the feature file carry no `version:`.
+`test/docs/name-resolvability.allowlist.ts` and `test/docs/enumeration-parity.allowlist.ts` lose their `task-383` rows
+at G2.
+
+#### Tests run (this worktree, targeted, no heavy gate)
+
+- `npx jest test/workflow/deduce.test.ts test/workflow/deduce-additions-edges.test.ts test/workflow/deduce-additions.test.ts
+  test/workflow/deduce-determinism.test.ts test/workflow/deduce-element-collection-absent.test.ts
+  test/workflow/deduce-element-collection.test.ts test/workflow/deduce-element-collection-unbound.test.ts
+  test/workflow/deduce-iterate.test.ts test/workflow/adopt-plan-review.test.ts test/workflow/adopt-plan.test.ts
+  test/core/workflow-deduction-bracketless-submit.test.ts test/core/workflow-deduction-bracketless-unreadable.test.ts
+  test/core/workflow-deduction-gaps.test.ts test/core/workflow-deduction-history.test.ts
+  test/core/workflow-deduction-iterate.test.ts test/core/workflow-deduction-provenance.test.ts
+  test/core/workflow-deduction.test.ts --maxWorkers=2` → `Test Suites: 17 passed`, `Tests: 164 passed`.
+- `npx jest test/core/workflow-start-end-arms.test.ts test/core/workflow-start-end-coverage.test.ts
+  test/core/workflow-start-end.test.ts test/core/workflow-start-marker.test.ts test/cli/workflow-start-end.integration.test.ts
+  test/cli/workflow-start-plan-patterns.integration.test.ts test/core/parity.test.ts test/core/production-registry.test.ts
+  test/core/capabilities.test.ts test/core/capabilities-baseline.test.ts test/mcp/read-only-agent-channel.test.ts
+  test/core/workflow-status-held.test.ts test/core/workflow-status.test.ts --maxWorkers=2` → `13 passed`, `Tests: 201
+  passed`.
+- `npx jest test/docs/agents-md.test.ts test/docs/cli-reference.test.ts test/docs/commands-parity.test.ts
+  test/docs/command-surface-specs.test.ts test/docs/dry-run-documented.test.ts test/docs/enumeration-parity.allowlist.test.ts
+  test/docs/exit-codes-parity.test.ts test/docs/mcp-surface-parity.test.ts test/docs/name-resolvability.test.ts
+  test/docs/vision-index.test.ts test/docs/x-cli-cmds-citations.test.ts test/docs/x-cli-cmds.test.ts
+  test/cli/workflow-unbound-none.integration.test.ts --maxWorkers=2` → `13 passed`, `Tests: 92 passed` (before the
+  amendment).
+- With the `spec-017` amendment in the tree: `npx jest test/docs/name-resolvability.test.ts
+  test/docs/commands-parity.test.ts test/docs/command-surface-specs.test.ts test/docs/enumeration-parity.allowlist.test.ts
+  test/docs/mcp-surface-parity.test.ts test/docs/exit-codes-parity.test.ts test/validation/secret-scan.test.ts
+  --maxWorkers=2` → `7 passed`, `Tests: 114 passed`: the amendment names no code not written yet, so no allowlist row.
+
+**Coverage baseline.** No stored baseline for `ffad37db8` at this design: `cd` into the baseline directory named by the full sha `ffad37db869ebaf798ecb7d6e9bccd7c6b91b133` → `No such file or directory`, so `sha256sum -c coverage-summary.json.sha256` could not run;
+the reviewer measures the base or compares with the next stored one, as the plan's baseline rule says.
+
+#### Overlap with the other open tasks (rule R1 (b))
+
+- **`test/core/parity.test.ts` with `task-368` (in progress): an overlap the plan's checkpoint list does not name.**
+  `task-368`'s criterion 2 makes the REQ-SYS-05 parity test run against `createMcpServer`; this task adds one line to the
+  derived resource template list of the same file. Additive, but in a block `task-368` may rewrite: whichever merges
+  second re-applies its line on the other's text. `task-368` may also change `spec-017` §9's sentence on the workflow
+  Tools; this task's amendment changes §7.13 and the tail only.
+- `src/core/index.ts`, `docs/cli-reference.md` with `task-371` and `task-372`, `docs/01_vision/X_cli-cmds.md` with
+  `task-372`, `spec-017` with `task-371` (its `workflow list`/`show` listing change): all three run after this task's
+  merge (plan order), so they take this branch's text from `main`.
+- `task-370` (backlog, after this merge): no file in common; the console it re-renders is D9.
+- `task-377`, `task-369`, `task-361`: no file in common (their bodies' file lists).
+
+#### Decisions for the approver (each with a recommendation)
+
+- **D1 — the surface and shapes as `task-374`'s gate ruled.** `workflow tree <ref>` / `<name> --preview [--element]`,
+  `TreeResult` as `spec-017` §8, no Tool and not served (§9). *Recommended:* confirm, no change.
+- **D2 — the command count.** W1-R10 as amended (2026-11-20): this task's green writes `AGENTS.md` §1's `tree` and the
+  count 38, since `test/docs/agents-md.test.ts` fails otherwise; `align-agent-docs` re-checks it at `user-docs`.
+  *Recommended:* yes.
+- **D3 — the commit of a `state` evidence.** §4.8 computes "the commit that put the element in its status" only for an
+  element a re-entry names; for any other one the snapshot holds nothing. (a) `null` unless §4.8 found it: no new read,
+  most nodes `null`. (b) §4.8's commit when found, else the newest commit of the run's walk whose subject's bracket
+  leaves the element in its status, from the walk the deduction already parses (a new optional snapshot field, no git
+  call, REQ-PERF-03 unchanged), else `null` (a status a bracketless `add`/`submit` wrote, or one older than the walk).
+  (c) §4.8's full rule for every node (bracketless reads and a `git log -1` per element left): on this repository's
+  `sw-life-cycle-1-plan`, hundreds of extra reads. *Recommended:* (b), with the `spec-017` §7.13 amendment below.
+- **D4 — the tree is opt-in.** `deduceWorkflowState(snapshot, { tree: true })` attaches `InstanceDeduction.tree` only
+  when asked; the nodes are built in the same evaluation, so no phase is evaluated twice and `next`, `status`, `list`,
+  `show`, `adopt` and the MCP Resources keep their bytes by construction. *Recommended:* yes.
+- **D5 — a closed run's working tree.** The working tree is compared with `HEAD` only (§1.2): the snapshot at the end
+  commit's first parent takes the `HEAD` snapshot's `dirty`, so `W_UNCOMMITTED_INPUTS` is reported once, in §1.3's
+  order, by the one deduction the answer comes from. A closed run reads the configuration at two commits, so an
+  unknown-field warning may print twice, once labelled `HEAD:` and once with the older sha. *Recommended:* yes.
+- **D6 — the preview's start.** The synthetic start commit is the empty string, the value the deduction already uses
+  for "no start commit" (`start?.commit ?? ''` in `deduceWorkflowState`): no walk holds it, `HEAD`'s sha would share
+  `HEAD`'s walk. Its position is `-1` (before every real start, so it is the active instance), its marker `marked`. The
+  payload says so: the run's `startCommit` `null`, the instance's `""`. The preview skips the team membership and the
+  agent context with the git identity (all three concern the writer). *Recommended:* yes, with the amendment below.
+- **D7 — the `workflow-tracking` capability** (`spec-019` §3, `src/core/capabilities.ts`): `workflow tree` is listed in
+  `commands` (derived) and not added to the capability's `requires`, which would be a `spec-019` change and would make a
+  0.4 consumer's capability check stricter for no gain. *Recommended:* leave `requires` as it is.
+- **D8 — the split green (rule R5).** G1 / G2 / G3 as above, three commits, seams named. *Recommended:* yes.
+- **D9 — the console and `task-370`.** The shape is one line per node, the depth as indentation, plus three head lines
+  and two lists: a generic renderer driven by the payload prints a nested structure the same way (an object's scalar
+  fields on its line, an array of children indented under it), so `task-370` can either port it (`phases` → children,
+  `iterations.entries` → children, `<phase> <state> (<detail>)` as the node's label) or keep `renderTreeConsole` under
+  its AC 5, since `spec-017` §8 states `tree`'s console lines. The text is pinned by this task's CLI suite under today's
+  regime; it reads the `renderConsole` `call` argument for nothing (no console flag). *Recommended:* as written; the
+  choice between port and keep is `task-370`'s design.
+
+### Pending amendments (approver)
+
+Left uncommitted in this worktree (`git status --short` lists exactly this file), to be recorded with `memory amend` at
+this design gate, before red:
+- `spec-017-workflow-commands-and-state-deduction` — §7.13: the preview's bullet names the skipped membership check and
+  the absent start commit (D6); the phase node's `state` commit gets D3 (b)'s rule; one Revision paragraph (2026-11-26,
+  this task, design) after every existing one. `--reason "Record task-383's design in section 7.13: the commit of a
+  state evidence is the one section 4.8 finds for a re-entered element and otherwise the newest bracketed transition of
+  the run's walk that leaves the element in its status, and a preview has no start commit and skips the membership
+  check with the git identity."`
+
+If D3 (a) or (c) is ruled, the §7.13 sentence and the Revision paragraph are rewritten before the amend; with (a) the
+amendment keeps only D6's half.
+
+#### Candidate findings (not fixed, not filed)
+
+- `spec-017` §7.13 finds a closed run's end commit among the commits that "changed the plan's file" at its `HEAD` path;
+  a plan file renamed or moved after its end (the `bug-075` move of `docs/self/` was such a case for other types) has no
+  end commit there and answers `workflow run never opened`. `git log --diff-filter=R --name-status -- docs/05_plans` →
+  no rename today. Expected: the run found across a rename, or the refusal saying the file moved. Severity: low.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
