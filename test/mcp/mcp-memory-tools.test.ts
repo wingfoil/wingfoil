@@ -33,6 +33,7 @@ import { agentContextRefusal, buildL0Repo, prepareAmend } from '../core/helpers/
 import { git, removeTempDir } from '../storage/helpers/git-fixture';
 import { assertPersistenceUnchanged, snapshotPersistence } from '../storage/helpers/persistence-snapshot';
 import {
+  ALL_TOOLS,
   coAuthorByGit,
   commitsSince,
   commitView,
@@ -66,11 +67,13 @@ describe('task-367 AC 1 — the production server serves the Memory Tools derive
     return root;
   }
 
-  it('tools/list names memory.add, amend, approve, deprecate, park, reject, submit — no dna.*, directive.*, workflow.*, agent.*', async () => {
+  it('tools/list names memory.add, amend, approve, deprecate, park, reject, submit among its Tools — a subset of every Tool derived from CORE_MODULES since task-368', async () => {
     const root = attributionRepo();
     const client = await connectProductionTools(root, {});
     const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name)).toEqual([...MEMORY_TOOLS]);
+    const names = tools.map((tool) => tool.name);
+    expect(names.filter((name) => name.startsWith('memory.'))).toEqual([...MEMORY_TOOLS]);
+    expect(names).toEqual([...ALL_TOOLS]);
     await client.close();
   });
 

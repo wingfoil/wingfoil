@@ -34,6 +34,7 @@ import {
   connectReadOnlyClient,
   snapshotFiles,
 } from './helpers/channel-enumeration';
+import { ALL_TOOLS } from './helpers/production-tools';
 
 /** A one-module registry with one mutating op (`x.write`) and one read-only op (`x read`). */
 function syntheticModules(writeFn: () => Promise<CoreResult<unknown>>): CoreModule[] {
@@ -198,7 +199,7 @@ describe('REQ-SEC-05 — a real CORE_MODULES mutating Tool refused on an illegal
   });
 });
 
-describe('REQ-SEC-05 — the shipped production surface: Prompts advertised, the Memory Tools listed (task-367), nothing persisted (task-058)', () => {
+describe('REQ-SEC-05 — the shipped production surface: Prompts advertised, every Tool derived from CORE_MODULES listed (task-368), nothing persisted (task-058)', () => {
   const PROMPT_FIXTURE_FILES = [
     '.wingfoil/dna.yaml',
     '.wingfoil/roles.yaml',
@@ -253,7 +254,7 @@ describe('REQ-SEC-05 — the shipped production surface: Prompts advertised, the
 
   afterAll(() => removeTempDir(root));
 
-  it('advertises Prompts and the seven Memory Tools (task-367), and a prompts/list + prompts/get round trip leaves every file byte-for-byte unchanged', async () => {
+  it('advertises Prompts and every Tool derived from CORE_MODULES (task-368), and a prompts/list + prompts/get round trip leaves every file byte-for-byte unchanged', async () => {
     const server = createMcpServer({ resolveRoot: () => root, roles: ['developer'] });
     const [serverTransport, clientTransport] = InMemoryTransport.createLinkedPair();
     const client = new Client({ name: 'wingfoil-test-client', version: '0.0.0' });
@@ -261,11 +262,12 @@ describe('REQ-SEC-05 — the shipped production surface: Prompts advertised, the
 
     const caps = client.getServerCapabilities();
     expect(caps?.prompts).toBeDefined();
-    // task-174 (`bug-151`): the Tools channel is declared without `listChanged`. task-367 (P5.2.3, ruling D6): it
-    // lists the seven Memory Tools — the only write path on the production surface (REQ-SEC-05).
+    // task-174 (`bug-151`): the Tools channel is declared without `listChanged`. task-367 (P5.2.3, ruling D6) listed the
+    // seven Memory Tools; task-368 (W1-R4) lists the twenty-two of spec-004 §4.1 — the only write path on the
+    // production surface (REQ-SEC-05).
     expect(caps?.tools).toEqual({});
-    const memoryTools = ['memory.add', 'memory.amend', 'memory.approve', 'memory.deprecate', 'memory.park', 'memory.reject', 'memory.submit'];
-    expect((await client.listTools()).tools.map((tool) => tool.name)).toEqual(memoryTools);
+    const allTools = [...ALL_TOOLS];
+    expect((await client.listTools()).tools.map((tool) => tool.name)).toEqual(allTools);
 
     const snapshot = snapshotFiles(root, PROMPT_FIXTURE_FILES);
     const { prompts } = await client.listPrompts();
@@ -275,7 +277,7 @@ describe('REQ-SEC-05 — the shipped production surface: Prompts advertised, the
     // task-195 (AC 5): a call with `element` and `state` builds the context and still writes nothing.
     const withContext = await client.getPrompt({ name: 'developer-session', arguments: { element: 'task:task-001-foo', state: 'HEAD' } });
     expect(JSON.stringify(withContext.messages)).toContain('# WingFoil Agent Context');
-    expect((await client.listTools()).tools.map((tool) => tool.name)).toEqual(memoryTools);
+    expect((await client.listTools()).tools.map((tool) => tool.name)).toEqual(allTools);
     assertFilesUnchanged(root, snapshot);
   });
 });

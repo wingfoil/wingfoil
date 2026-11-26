@@ -182,7 +182,8 @@ describe('scripts/check-mcp-registration.cjs — every Resource is read, every P
   });
 
   it('accepts a declared known failure of the pinned version, and names it in the verdict', () => {
-    const known = [{ version: '0.2.1', uri: 'wingfoil://workflows', reason: 'bug-292: the pin cannot read this configuration' }];
+    // task-368 (bug-351 step 2, design D7): an entry carries the error its read fails with, matched for equality.
+    const known = [{ version: '0.2.1', uri: 'wingfoil://workflows', error: 'MCP error -32603', reason: 'bug-292: the pin cannot read this configuration' }];
     const failing = { ...HEALTHY_OBSERVATION, resourceReads: { 'wingfoil://dna': true, 'wingfoil://workflows': { error: 'MCP error -32603' } } } as const;
     const result = evaluateRegistration(HEALTHY_MANIFEST, HEALTHY_CONFIG, failing, EXPECTED_CHANNELS, known);
     expect(result.ok).toBe(true);
@@ -192,14 +193,24 @@ describe('scripts/check-mcp-registration.cjs — every Resource is read, every P
   });
 
   it('refuses a known failure that no longer fails, or that names another version than the pin', () => {
-    const known = [{ version: '0.2.1', uri: 'wingfoil://workflows', reason: 'bug-292' }];
+    const known = [{ version: '0.2.1', uri: 'wingfoil://workflows', error: 'MCP error -32603', reason: 'bug-292' }];
     const healed = evaluateRegistration(HEALTHY_MANIFEST, HEALTHY_CONFIG, HEALTHY_OBSERVATION, EXPECTED_CHANNELS, known);
     expect(healed.ok).toBe(false);
     expect(healed.message).toContain('KNOWN_READ_FAILURES');
-    const otherPin = [{ version: '0.2.0', uri: 'wingfoil://workflows', reason: 'bug-292' }];
+    const otherPin = [{ version: '0.2.0', uri: 'wingfoil://workflows', error: 'MCP error -32603', reason: 'bug-292' }];
     const moved = evaluateRegistration(HEALTHY_MANIFEST, HEALTHY_CONFIG, HEALTHY_OBSERVATION, EXPECTED_CHANNELS, otherPin);
     expect(moved.ok).toBe(false);
     expect(moved.message).toContain('0.2.0');
+  });
+
+  it('task-368 (bug-351 step 2, D7): refuses a declared URI whose read fails with another error than the declared one, naming both', () => {
+    const known = [{ version: '0.2.1', uri: 'wingfoil://workflows', error: 'MCP error -32603', reason: 'bug-292' }];
+    const other = { ...HEALTHY_OBSERVATION, resourceReads: { 'wingfoil://dna': true, 'wingfoil://workflows': { error: 'MCP error -32602: E_NOT_FOUND' } } } as const;
+    const result = evaluateRegistration(HEALTHY_MANIFEST, HEALTHY_CONFIG, other, EXPECTED_CHANNELS, known);
+    expect(result.ok).toBe(false);
+    expect(result.message).toContain('wingfoil://workflows');
+    expect(result.message).toContain('MCP error -32602: E_NOT_FOUND');
+    expect(result.message).toContain('MCP error -32603');
   });
 
   it('declares no known failure for the pinned 0.3.1 build: the 0.3.0 entries ended with the pin advance (bug-414)', () => {

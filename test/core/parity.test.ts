@@ -28,6 +28,7 @@ import { CORE_MODULES } from '../../src/core';
 import { computeParityDiff, deriveVerb, type CoreModule } from '../../src/core/registry';
 import { coreErr, coreOk } from '../../src/core/types';
 import { registerCoreModules } from '../../src/mcp/registrar';
+import { createMcpServer } from '../../src/mcp/server';
 
 const FIXTURE_MODULES: CoreModule[] = [
   {
@@ -90,6 +91,28 @@ async function actualMcpToolsAsCliForm(modules: readonly CoreModule[]): Promise<
   return tools.map((tool) => tool.name.replace('.', ' '));
 }
 
+/**
+ * task-368 (AC 2; REQ-SYS-05, `spec-004` §4.2, `spec-014` §3 as amended): a `Client` connected to the PRODUCTION
+ * server — `createMcpServer`, the server `wingfoil mcp` starts — over the SDK's in-memory transport, built with an
+ * explicit empty environment, so the production cases check the bijection on what the shipped server serves, not on
+ * the test-only registrar.
+ */
+async function connectProductionServer(): Promise<Client> {
+  const server = createMcpServer({ resolveRoot: () => '/fixture-root', roles: ['developer'], env: {} });
+  const [serverTransport, clientTransport] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: 'parity-test-production-client', version: '0.0.0' });
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+  return client;
+}
+
+/** The Tool names the production server lists, in the CLI's `noun verb` form (spec-004 §4.1: `.` <-> ` `). */
+async function productionToolsAsCliForm(): Promise<string[]> {
+  const client = await connectProductionServer();
+  const { tools } = await client.listTools();
+  await client.close();
+  return tools.map((tool) => tool.name.replace('.', ' '));
+}
+
 describe('REQ-SYS-05 parity — fixture registry (representative mutating + read-only mix)', () => {
   it('every mutating CLI command that should exist is actually registered by the real CLI adapter', () => {
     const expected = expectedMutatingCliKeys(FIXTURE_MODULES);
@@ -128,9 +151,10 @@ describe('REQ-SYS-05 parity — fixture registry (representative mutating + read
 });
 
 describe('REQ-SYS-05 parity — production registry (src/core/index.ts CORE_MODULES)', () => {
-  it('reports 0 unmatched operations — every mutating op is a CLI command AND an MCP Tool, and both surfaces carry exactly the expected list', async () => {
+  it('reports 0 unmatched operations — every mutating op is a CLI command AND a Tool of the production server (createMcpServer), and both surfaces carry exactly the expected list', async () => {
     const cli = actualMutatingCliCommands(CORE_MODULES).sort();
-    const tools = (await actualMcpToolsAsCliForm(CORE_MODULES)).sort();
+    // task-368 (AC 2): the Tools side is the production server's `tools/list`, not the test-only registrar's.
+    const tools = (await productionToolsAsCliForm()).sort();
 
     // task-025-implement-dna-set + task-020-implement-memory-add + task-050-directive-create make
     // this a LIVE parity guard (not vacuously-empty): each mutating op must be reachable as a CLI
@@ -144,8 +168,8 @@ describe('REQ-SYS-05 parity — production registry (src/core/index.ts CORE_MODU
     // this three Tools rather than the dozen a per-collection verb set would have cost.
     // task-127 adds `memory amend` (`dl-108`), the approver-gated amendment verb; task-180 adds
     // `memory park` (`dl-110`), the verb that takes a declared `returns` edge. task-218 adds
-    // `agent execute` (`spec-016` §8): a Tool here, through the mechanical registrar; the production
-    // server registers none before v0.4 (spec-016 §7). task-217 adds `workflow start` / `workflow end`.
+    // `agent execute` (`spec-016` §8); task-217 adds `workflow start` / `workflow end`. task-368 serves every one of
+    // them on the production server (spec-014 §3 as amended; `agent.execute` a headless work run only, spec-016 §7).
     const expected = [
       'agent execute',
       'directive assign',
@@ -162,11 +186,8 @@ describe('REQ-SYS-05 parity — production registry (src/core/index.ts CORE_MODU
       'memory park',
       'memory reject',
       'memory submit',
-      // task-217 (`spec-017` §7.1–§7.2): Tools here; the production server serves none before v0.4.
-      // task-226 (`spec-017` §7.9): `workflow finalize`, a Tool here through the mechanical registrar.
-      // task-211 (`spec-017` §7.7–§7.8): `workflow create` / `workflow remove`, likewise.
-      // task-294 (`spec-017` §7.11, §9): `workflow adopt`, likewise.
-      // task-295 (`spec-017` §7.12, §9): `workflow rekey`, likewise.
+      // task-217 (`spec-017` §7.1–§7.2), task-226 (§7.9), task-211 (§7.7–§7.8), task-294 (§7.11) and task-295
+      // (§7.12): the workflow verbs, Tools of the production server from task-368 (`spec-017` §9).
       'workflow adopt',
       'workflow create',
       'workflow end',
@@ -271,13 +292,10 @@ describe('REQ-SYS-05 parity — production registry (src/core/index.ts CORE_MODU
   // task-364 AC 5 (`dl-040` option 1, `spec-004` §4.3): the CLI's parameters and the Tool's input schema are
   // derived from the same metadata, so for every mutating operation they carry the same names (the CLI's
   // `--co-author` / `--ai-model` aside, which are not Tool inputs, design D6) and the same required ones.
-  it('every mutating operation\'s CLI parameters and Tool input properties carry the same names and the same required ones', async () => {
+  // task-368 (AC 2): the Tools are the production server's (createMcpServer), not the test-only registrar's.
+  it('every mutating operation\'s CLI parameters and the production server\'s Tool input properties carry the same names and the same required ones', async () => {
     const commands = buildCliCommands(CORE_MODULES as CoreModule[], { resolveRoot: () => '/fixture-root', buildParams: () => ({}) });
-    const server = new McpServer({ name: 'parity-test-params', version: '0.0.0' });
-    registerCoreModules(server, CORE_MODULES as CoreModule[], { resolveRoot: () => '/fixture-root', buildParams: () => ({}) });
-    const [serverTransport, clientTransport] = InMemoryTransport.createLinkedPair();
-    const client = new Client({ name: 'parity-test-params-client', version: '0.0.0' });
-    await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+    const client = await connectProductionServer();
     const { tools } = await client.listTools();
 
     const mutatingCommands = commands.filter((command) => command.mutates);

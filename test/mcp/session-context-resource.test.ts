@@ -28,6 +28,7 @@ import { WRITE_REFUSAL_MESSAGE } from '../../src/mcp';
 import { WRITE_INTENT_META_KEY } from '../../src/mcp/read-only';
 import { createMcpServer } from '../../src/mcp/server';
 import { commitAll, git, makeTempGitRepo, removeTempDir, writeFixtureFile } from '../storage/helpers/git-fixture';
+import { ALL_TOOLS } from './helpers/production-tools';
 
 const TEMPLATE = 'wingfoil://session/{role}/{element}/{state}';
 
@@ -163,11 +164,11 @@ describe('S1 — the session Resource is a listed template, never a listed resou
     expect(resources.filter((resource) => resource.uri.startsWith('wingfoil://session/'))).toEqual([]);
   });
 
-  it('tools/list holds only the memory module\'s Tools, none for wingfoil://session (REQ-SEC-05: the only Tools are the memory module\'s; task-367 D6)', async () => {
+  it('tools/list holds the Tools derived from CORE_MODULES, none for wingfoil://session (REQ-SEC-05: the only Tools are the mutating operations\'; task-368)', async () => {
     const client = await connect(root);
     const { tools } = await client.listTools();
     const names = tools.map((tool) => tool.name);
-    expect(names).toEqual(['memory.add', 'memory.amend', 'memory.approve', 'memory.deprecate', 'memory.park', 'memory.reject', 'memory.submit']);
+    expect(names).toEqual([...ALL_TOOLS]);
     expect(names.filter((name) => name.includes('session'))).toEqual([]);
   });
 });
