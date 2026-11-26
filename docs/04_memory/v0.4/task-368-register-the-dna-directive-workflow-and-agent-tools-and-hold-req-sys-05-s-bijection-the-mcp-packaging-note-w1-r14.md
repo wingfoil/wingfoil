@@ -593,6 +593,60 @@ D-point for the gate.
 - `readBuildStampFile`: a written two-key file → the object; absent, not JSON, `commit` not a string → `undefined`.
 - The "against the real pinned build" cases stay unedited (the jest global setup's own build is `HEAD` or `HEAD-dirty`).
 
+### red-2 (qa, 2026-11-26)
+
+**Contract.** The design addendum above (its interface, case table in order, item-3 messages and item-6 "what red-2
+pins"), accepted by the approver as written. It closes the part of AC 4 that red `e1277acff` left unwritten
+(bug-351 step 1). The red and its notes `13e1a20cd`, and the allowlist commit `9595ee05b`, are unchanged. Black box:
+no file under the source or script trees was opened. The declarations were appended to the `.d.cts` without
+reading it, and the expected values come from the addendum alone. Every call ran the task's PATH shim first;
+`node --version` → `v22.21.0`; `git rev-list --count HEAD..main` → `0`; starting head `61a195e82`, clean tree.
+
+**Red-2 commit `d6fe15bc4`.** `test/cli/mcp-registration.test.ts`: the four new imports, the `BuildStamp` type, and
+three new `describe` blocks before "against the real pinned build". Those cases are unedited. The fixed shas are
+`H` = `0123456789abcdef0123456789abcdef01234567`, `S` = `fedcba9876543210fedcba9876543210fedcba98` and a 64-hex
+`H64`; every stamp is `{ version: '0.3.2', commit }`. `scripts/check-mcp-registration.d.cts`: the addendum's item-4
+declarations (`BuildStamp`, `StampVerdict`, `readBuildStampFile`, `isFullSha`, `evaluateBuildStamp`,
+`evaluatePinnedStamp`), appended verbatim. The test needs them to type-check: before they were added,
+`npx tsc --noEmit -p tsconfig.json` reported TS2305 for `evaluateBuildStamp`, `evaluatePinnedStamp`, `isFullSha`,
+`readBuildStampFile` and `BuildStamp`; with them it reports none of these. Green implements them in the script;
+the declarations are already in place.
+
+**Cases (all red-first: each fails today on the missing export).** Every `verdict` and `message` is matched with
+`toEqual` against the addendum's text.
+
+- `evaluateBuildStamp`, in table order: head `null` → `refuse` "git cannot name HEAD…", also with stamp `undefined`
+  (pins the order); stamp `undefined` → `refuse` "dist/build-info.json is missing or unreadable…"; commit `unknown`,
+  `0123456` and upper-case `H` → `refuse` "…names no commit… (commit: <commit>)…"; commit `H` → `ok`, `''`, and the
+  same for a 64-hex `H64`; `H-dirty` → `note` "…built from HEAD <H> with uncommitted changes…"; `S` with `[]` →
+  `note` "…not HEAD <H>, and no build input changed since"; `S` with `['package.json', 'src/x.ts']` → `refuse`
+  "…and package.json, src/x.ts changed since: run npm run build"; `S` with `null` → `refuse` "…a commit this
+  repository does not have…"; `S-dirty` with `[]`, `['package.json']` and `null` → `refuse` "…with uncommitted
+  changes, but HEAD is <H>…" (the table's "whatever `changedInputs`").
+- `evaluatePinnedStamp`: clean `S` with pin `0.3.2` → `ok`, `''`; stamp `undefined` → `refuse` "node_modules/…
+  missing or unreadable: run npm ci", also with pin `undefined` (the stamp is checked first); version `0.3.1` →
+  `refuse` "…names version 0.3.1, but package.json pins 0.3.2…"; `S-dirty` and `unknown` → `refuse` "…names no
+  clean commit (commit: <commit>)…"; pin `undefined` with a clean stamp → `ok`, `''`.
+- `isFullSha`: `H` and `H64` → `true`; 39 hex, upper case, `H-dirty` and `unknown` → `false`.
+- `readBuildStampFile`, on files in a `mkdtempSync` directory under the OS temp dir, removed in `afterAll`: a written
+  two-key file → the object; an absent file, a non-JSON file, a numeric `commit` and a missing `version` (the
+  addendum's "lacks a string `version`") → `undefined`.
+
+**Runs** (`--maxWorkers=2 --noStackTrace --json`, read through the summary only).
+
+- `npx jest test/cli/mcp-registration.test.ts --maxWorkers=2` → `Tests: 18 failed, 29 passed, 47 total`. The 17 new
+  cases fail with `TypeError: (0 , check_mcp_registration_cjs_1.evaluateBuildStamp) is not a function` (likewise
+  `evaluatePinnedStamp` and `readBuildStampFile`), or `TypeError: undefined is not a function` for the `isFullSha`
+  map. The eighteenth is red `e1277acff`'s D7 case (`Expected: false` `Received: true`), red since that commit. The
+  "against the real pinned build" cases pass.
+- `npx tsc --noEmit -p tsconfig.json` → exit 2. There are four errors, all from the red, not from red-2: TS2305
+  `MCP_INTERACTIVE` and `MCP_INTERACTIVE_HINT` in `test/core/agent-execute-mcp.test.ts` and
+  `test/mcp/mcp-agent-execute-tool.test.ts`.
+- `npx jest test/lint --maxWorkers=2` → `Tests: 1 failed, 164 passed, 165 total`: `typecheck.clean`, the same four
+  TS2305 errors as at red; ESLint is clean.
+- `npx jest test/validation/secret-scan.test.ts --maxWorkers=2` → `Tests: 0 failed, 85 passed, 85 total`.
+- The invisible-character grep on the test file and the `.d.cts` → no match (exit 1).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
