@@ -19,6 +19,9 @@
  * `Approver:` line a finalize of an `approval:` phase adds); the rekey tail is the real CLI output pinned in
  * `workflow-rekey.integration.test.ts` (`MESSAGE_TAIL`); the adopt tail is the one of `check-governance-provenance`.
  * The `agent: record` body is `git log release/0.3 --grep '^agent: record' -n1 --format=%B`.
+ *
+ * task-377 AC 8 (red-first; `bug-467` part 2; `spec-020` §4.10 as amended, D3 (a), D4 (a)): case (d) of the rekey
+ * record changes, a rekey with no `Approver:` line being the check's rekey row. Expected red: no such finding today.
  */
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -141,9 +144,20 @@ describe('task-328 AC 1 — an Approver: line on a workflow: record is checked (
     const report = checkGovernance(f.root);
     const check = 'workflow-record-authority';
 
-    it('(d) accepts a record without an Approver: line', () => {
-      expect(of(report, noApprover, check)).toEqual([]);
-    });
+    // task-377 AC 8 (D3 (a), D4 (a)): a rekey record is the approver's, so one with no Approver: line is now the rekey
+    // row of workflow-record-authority; a finalize of a phase no committed registry declares, and an adopt, stay
+    // unjudged (this fixture commits no workflows).
+    if (subject.startsWith('workflow: rekey ')) {
+      it('(d) task-377: a rekey record without an Approver: line is the rekey row, one body finding, gated', () => {
+        expect(view(of(report, noApprover, check))).toEqual([
+          { rule: 'body', message: "a workflow: rekey record is the approver's (spec-017 §7.12), yet it has no Approver: line (bug-467)", gated: true },
+        ]);
+      });
+    } else {
+      it('(d) accepts a record without an Approver: line', () => {
+        expect(of(report, noApprover, check)).toEqual([]);
+      });
+    }
 
     it('(c) accepts an Approver: line that names its author, who holds approver at the first parent', () => {
       expect(of(report, conforming, check)).toEqual([]);

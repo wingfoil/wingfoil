@@ -20,6 +20,10 @@
  *   first-parent commit that brought its marker into the script, so a new rule never fails on commits
  *   pushed before it existed (`dl-103` §1 starting mode, applied per check).
  *
+ * - **task-377 AC 3** (red-first; `bug-319` item 3, `spec-020` §4.6's sixth row, D2 (a)): the reject a `sync` cites
+ *   must be of the synced element or of one whose frontmatter lists it, so the citation of another task's reject is a
+ *   state finding and a citation of the linked task's reject is not. Expected red: no finding on that citation today.
+ *
  * Throwaway fixture repositories; identities per command (`dl-094` (ii)).
  */
 import { execFileSync } from 'node:child_process';
@@ -169,6 +173,13 @@ describe('verb ↔ edge pairing (bug-192, spec-008 §2)', () => {
   const syncWrongSha = f.task('t-11', 'in-progress', `wf(task): sync t-11 [in-review → in-progress]\n\nFollows ${approveConforming}.`);
   f.task('t-12', 'in-review', 'wf(task): add t-12');
   const syncCited = f.task('t-12', 'in-progress', `wf(task): sync t-12 [in-review → in-progress]\n\nFollows the reject ${hostReject.slice(0, 10)}.`);
+  // task-377 AC 3 (bug-319 item 3, spec-020 §4.6's sixth row): the cited reject must be of the synced element, or of
+  // an element whose frontmatter lists it — t-9's reject is neither for t-12, while t-14's document lists t-15.
+  const linked = (id: string, status: string): string => `---\nid: "${id}"\ntype: task\ntitle: "Task ${id}"\nstatus: ${status}\nbug: [t-15]\n---\n\nLinked.\n`;
+  f.commit('wf(task): add t-14', { 'docs/memory/task/t-14.md': linked('t-14', 'in-review') });
+  const linkedReject = f.commit('wf(task): reject t-14 [in-review → in-progress]' + approval('Fix it.'), { 'docs/memory/task/t-14.md': linked('t-14', 'in-progress') }, APPROVER);
+  f.task('t-15', 'in-review', 'wf(task): add t-15');
+  const syncLinked = f.task('t-15', 'in-progress', `wf(task): sync t-15 [in-review → in-progress]\n\nFollows the reject ${linkedReject.slice(0, 10)}.`);
   f.task('t-13', 'backlog', 'wf(task): add t-13');
   const syncForward = f.task('t-13', 'in-review', 'wf(task): sync t-13 [backlog → in-progress → in-review]');
 
@@ -182,6 +193,7 @@ describe('verb ↔ edge pairing (bug-192, spec-008 §2)', () => {
     ['a start along a reject edge', () => startAlongReject],
     ['a sync across a reject edge citing no sha', () => syncNoSha],
     ['a sync across a reject edge citing a commit that is not a reject', () => syncWrongSha],
+    ['a sync across a reject edge citing the reject of an element that neither is nor lists it (task-377)', () => syncCited],
   ])('reports %s as a state finding', (_label, sha) => {
     expect(rulesOf(report, sha())).toEqual(['state']);
   });
@@ -191,10 +203,11 @@ describe('verb ↔ edge pairing (bug-192, spec-008 §2)', () => {
     expect(messagesOf(report, approveReject)).toMatch(/'approve'.*forward edge/);
     expect(messagesOf(report, finalizeNotLast)).toMatch(/'finalize'.*last state/);
     expect(messagesOf(report, syncNoSha)).toMatch(/reject commit/);
+    expect(messagesOf(report, syncCited)).toMatch(/no reject commit the body cites is of t-12 or of an element that lists it/);
   });
 
-  it('accepts each verb along its own kind of edge, and a sync that cites the reject', () => {
-    for (const sha of [rejectConforming, approveConforming, startConforming, finalizeConforming, hostReject, syncCited, syncForward]) {
+  it('accepts each verb along its own kind of edge, and a sync that cites the reject of an element listing it', () => {
+    for (const sha of [rejectConforming, approveConforming, startConforming, finalizeConforming, hostReject, linkedReject, syncLinked, syncForward]) {
       expect({ sha, rules: rulesOf(report, sha) }).toEqual({ sha, rules: [] });
     }
   });

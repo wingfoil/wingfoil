@@ -7,6 +7,11 @@
  *
  * Fixtures: `test/storage/helpers/git-fixture.ts` repositories, fixed commit dates, identities per commit, the
  * `MEMORY_YAML` / `DNA` / `taskDoc` of `./helpers/in-memory-history-reader`.
+ *
+ * task-377 (red-first; `spec-020` §4.6, §4.8, §4.10 as amended; design items 2, 3 and 6, D11 (a)): the reader's three
+ * new members through git — `rejectCitation` (it replaces `isRejectCommit`), `supersededSince`, `approvalPhaseAt` — and
+ * the barrel's two new checks. Expected red: the members are not `HistoryReader`'s (`tsc` TS2339; jest `TypeError: …
+ * is not a function`), and `checkSubjectId` / `checkApproverLine` are absent from both modules (`undefined`).
  */
 import { execFileSync } from 'node:child_process';
 
@@ -161,15 +166,17 @@ describe('task-365 — createGitHistoryReader answers from the repository (spec-
 
 describe('task-365 — the sync citation and the documents at HEAD, through git', () => {
   const { repo } = governed();
-  const rejected = repo.commit(`wf(task): reject t-1 [pending → draft]\n\n${approvalBody('Rework.')}`, { [TASK('t-1')]: taskDoc('draft') }, APPROVER);
+  const linked = '---\nid: "t-1"\ntype: task\ntitle: "Task t-1"\nstatus: draft\nbug: [b-1]\n---\n\nBody.\n';
+  const rejected = repo.commit(`wf(task): reject t-1 [pending → draft]\n\n${approvalBody('Rework.')}`, { [TASK('t-1')]: linked }, APPROVER);
   repo.commit('wf(adr): add a-0', { [ADR('a-0')]: adrDoc('a-0', 'accepted'), [ADR('a-2')]: '---\nid: "a-2"\ntype: adr\n---\n\nBody.\n' });
   const reader = createGitHistoryReader(repo.root, { head: repo.head() });
 
-  it('isRejectCommit: a token naming a reject commit, another commit, nothing at all', () => {
-    expect(reader.isRejectCommit(rejected.slice(0, 12))).toBe(true);
-    expect(reader.isRejectCommit(rejected.slice(0, 12))).toBe(true);
-    expect(reader.isRejectCommit(repo.head().slice(0, 12))).toBe(false);
-    expect(reader.isRejectCommit('deadbeefdeadbeef')).toBe(false);
+  it('task-377 — rejectCitation: a token naming a reject commit gives its subject ids and the frontmatter values of the document it names; another commit, nothing at all: null', () => {
+    const answer = reader.rejectCitation(rejected.slice(0, 12));
+    expect(answer).toEqual({ ids: ['t-1'], values: expect.arrayContaining(['t-1', 'b-1']) });
+    expect(reader.rejectCitation(rejected.slice(0, 12))).toEqual(answer);
+    expect(reader.rejectCitation(repo.head().slice(0, 12))).toBeNull();
+    expect(reader.rejectCitation('deadbeefdeadbeef')).toBeNull();
   });
 
   it('headDocumentStatus: a status, no status (null), no such id (undefined)', () => {
@@ -416,6 +423,15 @@ describe('task-365 — the barrel, coreFailed\'s warnings and the default option
     for (const [name, value] of Object.entries(leaf)) expect([name, barrel[name]]).toEqual([name, value]);
   });
 
+  it('task-377 D11 (a) — the rule module exports checkSubjectId and checkApproverLine, and src/core re-exports both', () => {
+    const barrel = core as unknown as Record<string, unknown>;
+    const module = leaf as unknown as Record<string, unknown>;
+    for (const name of ['checkSubjectId', 'checkApproverLine']) {
+      expect([name, typeof module[name]]).toEqual([name, 'function']);
+      expect([name, barrel[name]]).toEqual([name, module[name]]);
+    }
+  });
+
   it('coreFailed carries warnings when there are some, and no key for none', () => {
     expect(coreFailed(1, 'm', ['w'])).toEqual({ ok: true, value: 1, warnings: ['w'], failed: { message: 'm' } });
     expect('warnings' in coreFailed(1, 'm', [])).toBe(false);
@@ -438,5 +454,38 @@ describe('task-365 — the barrel, coreFailed\'s warnings and the default option
     repo.commit('wf(adr): add a-0', { [ADR('a-0')]: adrDoc('a-0', 'accepted'), [ADR('a-0-copy')]: adrDoc('a-0', 'pending'), [ADR('anon')]: '---\ntype: adr\nstatus: draft\n---\n' });
     // `a-0-copy.md` sorts before `a-0.md` ('-' before '.'), so its status is the one kept.
     expect(createGitHistoryReader(repo.root, { head: repo.head() }).headDocumentStatus('a-0')).toBe('pending');
+  });
+});
+
+describe('task-377 — supersededSince and approvalPhaseAt, through git (spec-020 §4.8, §4.10; design items 2 and 6)', () => {
+  const RELEASE_CYCLE = 'name: release-cycle\nstartable: true\nphases:\n  - name: go\n    role: developer\n    approval: { by_role: approver }\n  - name: ship\n    role: developer\n';
+
+  it('supersededSince: the walk enters superseded at the given commit or after it; not before it, not for an id absent at HEAD', () => {
+    const { repo } = governed();
+    repo.commit('wf(adr): add a-0', { [ADR('a-0')]: adrDoc('a-0', 'accepted'), [ADR('a-1')]: adrDoc('a-1', 'pending', 'a-0') });
+    const approve = repo.commit(`wf(adr): approve a-1 [pending → accepted]\n\n${approvalBody('Yes.')}`, { [ADR('a-1')]: adrDoc('a-1', 'accepted', 'a-0') }, APPROVER);
+    const finalize = repo.commit(`wf(adr): finalize a-0 [accepted → superseded]\n\nReason: superseded by a-1 (its supersedes: field), approved in ${approve}.`, { [ADR('a-0')]: adrDoc('a-0', 'superseded') });
+    const later = repo.commit('wf(adr): deprecate a-0 [superseded → deprecated]\n\nReason: Retired.', { [ADR('a-0')]: adrDoc('a-0', 'deprecated') });
+    const reader = createGitHistoryReader(repo.root, { head: repo.head() });
+    expect(reader.supersededSince('a-0', approve)).toBe(true);
+    expect(reader.supersededSince('a-0', finalize)).toBe(true);
+    expect(reader.supersededSince('a-0', later)).toBe(false);
+    expect(reader.supersededSince('a-9', approve)).toBe(false);
+  });
+
+  it('approvalPhaseAt: true for a phase declaring approval:, false for one that does not, null for a null revision, an unknown phase, or no registry', () => {
+    const repo = new Repo();
+    const bare = repo.commit('chore: configure wingfoil', { '.wingfoil/memory.yaml': MEMORY_YAML, '.wingfoil/dna.yaml': DNA });
+    const registry = repo.commit('chore: the workflows', {
+      '.wingfoil/workflows.yaml': 'version: 1.0\ninclude:\n  - workflows/custom/release-cycle.yaml\n',
+      '.wingfoil/workflows/custom/release-cycle.yaml': RELEASE_CYCLE,
+    });
+    const reader = createGitHistoryReader(repo.root, { head: repo.head() });
+    expect(reader.approvalPhaseAt(registry, 'release-cycle.go')).toBe(true);
+    expect(reader.approvalPhaseAt(registry, 'release-cycle.ship')).toBe(false);
+    expect(reader.approvalPhaseAt(registry, 'release-cycle.other')).toBeNull();
+    expect(reader.approvalPhaseAt(registry, 'no-such.go')).toBeNull();
+    expect(reader.approvalPhaseAt(bare, 'release-cycle.go')).toBeNull();
+    expect(reader.approvalPhaseAt(null, 'release-cycle.go')).toBeNull();
   });
 });

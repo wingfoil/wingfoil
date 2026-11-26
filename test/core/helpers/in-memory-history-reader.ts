@@ -19,8 +19,18 @@
  *   `subject`, `operation`, `fromState`, `toState`, `reason`, `approval`), from-state read at the first parent;
  * - `transitionFindings(path)` — the canned answer a case declares ({@link ReaderOptions.transitionFindings}), else none
  *   for a Markdown path; any other path is an unexpected call and throws;
- * - `isRejectCommit(token)` — a hex token of 7 to 40 characters that prefixes a known commit whose subject reads as a
- *   `reject`;
+ * - `rejectCitation(token)` (task-377, `spec-020` §4.6's sixth row; it replaces `isRejectCommit`) — `null` unless the
+ *   token is a hex token of 7 to 40 characters that prefixes a known commit whose subject reads as a `reject`; else
+ *   `ids`, the ids of that subject (after the verb, before the bracket, split on `, `), and `values`, every string value
+ *   and string list item of the frontmatter of each `.md` the reject commit touches that its subject names (the id, or
+ *   the file basename, equal to a subject id or starting with it followed by `-`), read at the reject commit, in path
+ *   order;
+ * - `supersededSince(id, sha)` (task-377, `spec-020` §4.8) — whether the document whose frontmatter `id` is `id` at
+ *   `HEAD` has a non-merge commit, `sha` itself or one that descends from it (`sha` reachable through its parents),
+ *   whose tree holds that path at `superseded` while its first parent's did not;
+ * - `approvalPhaseAt(rev, phase)` (task-377, `spec-020` §4.10) — the canned answer of
+ *   {@link ReaderOptions.approvalPhases}, looked up by `rev` as given and then by the commit it resolves to; `null` for
+ *   a `null` revision or a phase the map does not hold;
  * - `headDocumentStatus(id)` — the `status:` of the document whose frontmatter `id` is `id` at `HEAD` (`null` without a
  *   status), `undefined` when no document has that id;
  * - `carriesLineBefore(sha)` (task-378, `spec-020` §4.14) — whether a proper ancestor of `sha` (any parent, recursively)
@@ -146,6 +156,8 @@ interface ModelCommit {
 /** Canned answers of the walks a case declares. */
 export interface ReaderOptions {
   readonly transitionFindings?: Readonly<Record<string, ReturnType<HistoryReader['transitionFindings']>>>;
+  /** task-377: revision → `<workflow>.<phase>` → whether the registry committed there declares it with `approval:`. */
+  readonly approvalPhases?: Readonly<Record<string, Readonly<Record<string, boolean>>>>;
 }
 
 const FRONTMATTER_RE = /^---\n([\s\S]*?)\n---/;
@@ -186,6 +198,33 @@ function frontmatterField(text: string | null | undefined, field: string): strin
   const match = new RegExp(`^${field}:\\s*(.*)$`, 'm').exec(block);
   if (match === null) return null;
   return (match[1] as string).trim().replace(/^"(.*)"$/, '$1');
+}
+
+/** Every string value and string list item of a document's frontmatter, in the order written (task-377). */
+function frontmatterStrings(text: string): string[] {
+  const block = FRONTMATTER_RE.exec(text)?.[1];
+  if (block === undefined) return [];
+  let parsed: unknown;
+  try {
+    parsed = parseYaml(block, 'frontmatter');
+  } catch {
+    return [];
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return [];
+  const values: string[] = [];
+  for (const value of Object.values(parsed as Record<string, unknown>)) {
+    if (typeof value === 'string') values.push(value);
+    else if (Array.isArray(value)) for (const item of value) if (typeof item === 'string') values.push(item);
+  }
+  return values;
+}
+
+/** The ids a `wf()` subject lists: after the verb, before the bracket, split on `, ` (after `to` for `assign`). */
+function subjectIdsOf(subject: string): string[] {
+  const match = /^wf\([^)]*\):\s*\S+\s+(.*?)\s*(?:\[[^\]]*\])?\s*$/.exec(subject);
+  if (match === null) return [];
+  const list = / to (.*)$/.exec(match[1] as string)?.[1] ?? (match[1] as string);
+  return list.split(', ').map((id) => id.trim()).filter((id) => id !== '');
 }
 
 /** The full sha of the commit at `index` (40 hex digits; distinct prefixes). */
@@ -262,6 +301,19 @@ export class HistoryModel {
       return first === undefined ? {} : model(first).tree;
     };
     const isMerge = (sha: string): boolean => model(sha).commit.parents.length > 1;
+    /** Whether `ancestor` is `sha` itself or reachable from it through its parents. */
+    const descendsFrom = (sha: string, ancestor: string): boolean => {
+      const seen = new Set<string>();
+      const pending = [sha];
+      while (pending.length > 0) {
+        const next = pending.pop() as string;
+        if (next === ancestor) return true;
+        if (seen.has(next)) continue;
+        seen.add(next);
+        pending.push(...model(next).commit.parents);
+      }
+      return false;
+    };
     const changedPaths = (sha: string): string[] => {
       const before = parentTree(sha);
       const after = model(sha).tree;
@@ -330,9 +382,40 @@ export class HistoryModel {
               approval: null,
             };
           }) as unknown as ReturnType<HistoryReader['transitions']>,
-      isRejectCommit: (token: string) => {
-        if (!/^[0-9a-f]{7,40}$/.test(token)) return false;
-        return all.some((entry) => entry.commit.sha.startsWith(token) && /^wf\([^)]+\): reject /.test(entry.commit.subject));
+      rejectCitation: (token: string) => {
+        if (!/^[0-9a-f]{7,40}$/.test(token)) return null;
+        const found = all.find((entry) => entry.commit.sha.startsWith(token) && /^wf\([^)]+\): reject /.test(entry.commit.subject));
+        if (found === undefined) return null;
+        const ids = subjectIdsOf(found.commit.subject);
+        const values: string[] = [];
+        const touched = found.commit.parents.length > 1 ? [] : changedPaths(found.commit.sha);
+        for (const path of touched) {
+          if (!path.endsWith('.md')) continue;
+          const text = found.tree[path];
+          if (text === undefined) continue;
+          const basename = (path.split('/').pop() as string).replace(/\.md$/, '');
+          const docId = frontmatterField(text, 'id') ?? basename;
+          const named = ids.some((id) => [docId, basename].some((name) => name === id || name.startsWith(`${id}-`)));
+          if (named) values.push(...frontmatterStrings(text));
+        }
+        return { ids, values };
+      },
+      supersededSince: (id: string, sha: string) => {
+        const tree = model(head).tree;
+        const path = Object.keys(tree)
+          .sort()
+          .find((candidate) => candidate.endsWith('.md') && frontmatterField(tree[candidate], 'id') === id);
+        if (path === undefined) return false;
+        return all.some((entry) => {
+          if (entry.commit.parents.length > 1 || !descendsFrom(entry.commit.sha, sha)) return false;
+          return frontmatterField(entry.tree[path], 'status') === 'superseded' && frontmatterField(parentTree(entry.commit.sha)[path], 'status') !== 'superseded';
+        });
+      },
+      approvalPhaseAt: (rev: string | null, phase: string) => {
+        if (rev === null) return null;
+        const byRev = options.approvalPhases?.[rev] ?? (resolve(rev) === null ? undefined : options.approvalPhases?.[resolve(rev) as string]);
+        const answer = byRev?.[phase];
+        return answer === undefined ? null : answer;
       },
       headDocumentStatus: (id: string) => {
         const tree = model(head).tree;
