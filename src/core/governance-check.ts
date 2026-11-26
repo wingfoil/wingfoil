@@ -820,7 +820,7 @@ export const checkStatusOutsideWf: GovernanceCheckFn = (commit, reader) => {
     findings.push({
       rule: 'state',
       check: 'status-outside-wf',
-      message: `${change.to ?? change.from}: its status went ${from ?? '(none)'} → ${to ?? '(none)'} in a commit that is not a wf() Memory operation (dl-139)`,
+      message: `${(change.to ?? change.from) as string}: its status went ${from ?? '(none)'} → ${to ?? '(none)'} in a commit that is not a wf() Memory operation (dl-139)`,
     });
   }
   return outcome(findings);
@@ -888,14 +888,19 @@ export const checkApprovalAgentTrailer: GovernanceCheckFn = (commit) => {
   return outcome(findings);
 };
 
-/** The lines of a body's final paragraph: those after its last blank line (the paragraph the deduction reads). */
-function finalParagraphLines(body: string): string[] {
-  const lines = body.split('\n');
+/** The index of the first line of a body's final paragraph: the line after its last blank line, or 0. */
+function finalParagraphStart(lines: readonly string[]): number {
   let lastBlank = -1;
   lines.forEach((line, index) => {
     if (line.trim() === '') lastBlank = index;
   });
-  return lines.slice(lastBlank + 1);
+  return lastBlank + 1;
+}
+
+/** The lines of a body's final paragraph (the paragraph the workflow deduction reads). */
+function finalParagraphLines(body: string): string[] {
+  const lines = body.split('\n');
+  return lines.slice(finalParagraphStart(lines));
 }
 
 /** A `WingFoil-Phase:` trailer of a `workflow finalize` record (`spec-017` §7.9). */
@@ -943,12 +948,8 @@ export const checkWorkflowRecordAuthority: GovernanceCheckFn = (commit, reader) 
  */
 export function trailerKeysOutsideFinalParagraph(body: string): string[] {
   const lines = body.split('\n');
-  let lastBlank = -1;
-  lines.forEach((line, index) => {
-    if (line.trim() === '') lastBlank = index;
-  });
   const keys = new Map<string, string>();
-  for (const line of lines.slice(0, lastBlank + 1)) {
+  for (const line of lines.slice(0, finalParagraphStart(lines))) {
     const key = WINGFOIL_TRAILER_RE.exec(line)?.[1];
     if (key !== undefined && !keys.has(key.toLowerCase())) keys.set(key.toLowerCase(), key);
   }
