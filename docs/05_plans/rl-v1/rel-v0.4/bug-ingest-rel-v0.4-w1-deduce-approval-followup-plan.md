@@ -45,6 +45,8 @@ into `main` waits until the reds of `task-383` and `task-368` are committed, so 
 - capture: `bug-559` add `1ab2ce546`, submit `1b2ed7844`. Steps 1 and 2 were re-run by the orchestrator on `main` at
   `ffad37db8`; step 3 is the design's reading, left for the fix task to reproduce.
 
+- triage: the approver ran `memory approve` on `bug-559` (`open → triaged`, `ef40226a8`), from their own terminal. The orchestrator then assigned it to `v0.4` with `wf(bug): assign release v0.4 to …` (`8ef59d293`), the release line only.
+
 ### Retrospective
 
 - None yet.
