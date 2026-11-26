@@ -57,6 +57,7 @@ import { isNewerFormatError, MEMORY_TEMPLATE_FORMAT, newerFormatIssue, parseYaml
 
 import { APPROVER_ROLE, hasApproverRole } from './approval-authority';
 import { resolveRevision } from './revision';
+import { loadWorkflowRegistryAtCommit } from './workflow-registry';
 
 // --- Types ---------------------------------------------------------------------------------------------------------
 
@@ -130,6 +131,11 @@ export interface HistoryReader {
    * id or its walk does not read.
    */
   supersededSince(id: string, sha: string): boolean;
+  /**
+   * Whether the workflow registry committed at `rev` declares `phase` (`<workflow>.<phase>`) with `approval:` (§4.10,
+   * `task-377`): `null` for a `null` revision, a registry that is absent or does not load, or no such workflow or phase.
+   */
+  approvalPhaseAt(rev: string | null, phase: string): boolean | null;
   /** The `status:` of the document whose `id` is `id` at `HEAD`: `null` without one, `undefined` when no document has the id. */
   headDocumentStatus(id: string): string | null | undefined;
   /**
@@ -147,9 +153,14 @@ export interface RejectCitation {
   readonly values: readonly string[];
 }
 
-/** What a check knows of the commit beyond the history: whether it is gated under the starting mode (§5.1). */
+/**
+ * What a check knows of the commit beyond the history: whether it is gated under the starting mode (§5.1), and whether
+ * its reader reports only one element's document of each commit (`partial`, the history mark, §4.13, `task-377`).
+ */
 export interface CheckContext {
   readonly gated: boolean;
+  /** The reader reports only the mark's element's document: a row that needs every path of a commit is not judged. */
+  readonly partial?: boolean;
 }
 
 /** A finding's category (`spec-020` §0), in the order findings are sorted within a commit (§3). */
@@ -231,6 +242,8 @@ export const GOVERNANCE_CHECKS: readonly GovernanceCheckEntry[] = Object.freeze(
       ['workflow-record-authority', 'body'],
       ['trailer-paragraph', 'body'],
       ['carries-content', 'body'],
+      ['subject-id', 'subject'],
+      ['approver-line', 'body'],
     ] as const
   ).map(([check, rule]) => Object.freeze({ check, rule, since: SINCE })),
 );
@@ -875,16 +888,43 @@ export const checkApprovalAgentTrailer: GovernanceCheckFn = (commit) => {
   return outcome(findings);
 };
 
+/** The lines of a body's final paragraph: those after its last blank line (the paragraph the deduction reads). */
+function finalParagraphLines(body: string): string[] {
+  const lines = body.split('\n');
+  let lastBlank = -1;
+  lines.forEach((line, index) => {
+    if (line.trim() === '') lastBlank = index;
+  });
+  return lines.slice(lastBlank + 1);
+}
+
+/** A `WingFoil-Phase:` trailer of a `workflow finalize` record (`spec-017` §7.9). */
+const PHASE_TRAILER_RE = /^WingFoil-Phase: (\S+) completed$/;
+
 /**
- * `workflow-record-authority` (`spec-020` §4.10, `bug-444`, categories `body` and `authority`): a non-merge
+ * `workflow-record-authority` (`spec-020` §4.10, `bug-444`, `bug-467`, categories `body` and `authority`): a non-merge
  * `workflow: finalize|adopt|rekey` record with an `Approver:` line holds it to §4.4's grammar and authority, against the
- * first parent's `dna.yaml`.
+ * first parent's `dna.yaml`; without one, a `finalize` record of an `approval:` phase of the registry committed at its
+ * first parent, and a `rekey` record, are findings (`task-377`).
  */
 export const checkWorkflowRecordAuthority: GovernanceCheckFn = (commit, reader) => {
   if (isMerge(commit) || !WORKFLOW_RECORD_RE.test(commit.subject)) return EMPTY;
   const approverLines = approverLinesOf(commit.body);
-  if (approverLines.length === 0) return EMPTY;
   const check = 'workflow-record-authority';
+  if (approverLines.length === 0) {
+    const messages: string[] = [];
+    if (commit.subject.startsWith('workflow: finalize')) {
+      for (const line of finalParagraphLines(commit.body)) {
+        const phase = PHASE_TRAILER_RE.exec(line)?.[1];
+        if (phase !== undefined && reader.approvalPhaseAt(firstParent(commit), phase) === true) {
+          messages.push(`the record completes '${phase}', an approval: phase of the workflows committed before it, yet it has no Approver: line (spec-017 §7.9, bug-467)`);
+        }
+      }
+    } else if (commit.subject.startsWith('workflow: rekey')) {
+      messages.push("a workflow: rekey record is the approver's (spec-017 §7.12), yet it has no Approver: line (bug-467)");
+    }
+    return outcome(messages.map((message): CheckFinding => ({ rule: 'body', check, message })));
+  }
   const dna = firstParent(commit) === null ? null : reader.dnaYamlAt(firstParent(commit));
   return outcome([
     ...approverGrammarMessages(approverLines, commit.body).map((message): CheckFinding => ({ rule: 'body', check, message })),
@@ -1003,6 +1043,47 @@ export const checkCarriesContent: GovernanceCheckFn = (commit, reader) => {
   return outcome(messages.map((message) => ({ rule: 'body', check: 'carries-content', message })));
 };
 
+/**
+ * `subject-id` (`spec-020` §4.15, `bug-458`, category `subject`): on a non-merge Memory `wf()` commit whose verb parsed,
+ * each id of the subject is the basename of a `.md` path the commit touches; an id that is only a short form of some
+ * is one finding naming their full ids, and, on a commit touching a `.md` path, an id naming none is one finding —
+ * except under a {@link CheckContext.partial} reader (the mark, §4.13). One finding per id, in subject order.
+ */
+export const checkSubjectId: GovernanceCheckFn = (commit, reader, context) => {
+  const op = isMerge(commit) || !isMemoryCommit(commit) ? null : parseMemoryOperation(commit.subject);
+  if (op === null) return EMPTY;
+  const names = [...new Set(reader.touchedPaths(commit.sha).filter((path) => path.endsWith('.md')).map((path) => basename(path, '.md')))].sort();
+  const findings: CheckFinding[] = [];
+  for (const id of subjectIds(commit.subject, op) ?? []) {
+    if (names.includes(id)) continue;
+    const longer = names.filter((name) => name.startsWith(`${id}-`));
+    if (longer.length > 0) {
+      const full = longer.map((name) => `'${name}'`).join(', ');
+      findings.push({ rule: 'subject', check: 'subject-id', message: `the subject names '${id}', not the full id of the document the commit changes: ${full} (spec-008 §7, bug-458)` });
+    } else if (names.length > 0 && context.partial !== true) {
+      findings.push({ rule: 'subject', check: 'subject-id', message: `the subject names '${id}', which is no document the commit changes (spec-008 §7, bug-458)` });
+    }
+  }
+  return outcome(findings);
+};
+
+/**
+ * `approver-line` (`spec-020` §4.16, `bug-467`, categories `body` and `authority`): a commit, merges included, that is
+ * neither a Memory `wf()` commit nor a `workflow: finalize|adopt|rekey` record and has an `Approver:` line is held to
+ * §4.4's grammar and authority, against the first parent's `dna.yaml`, as an approval commit (`spec-018` §0).
+ */
+export const checkApproverLine: GovernanceCheckFn = (commit, reader) => {
+  if (isMemoryCommit(commit) || WORKFLOW_RECORD_RE.test(commit.subject)) return EMPTY;
+  const approverLines = approverLinesOf(commit.body);
+  if (approverLines.length === 0) return EMPTY;
+  const check = 'approver-line';
+  const dna = firstParent(commit) === null ? null : reader.dnaYamlAt(firstParent(commit));
+  return outcome([
+    ...approverGrammarMessages(approverLines, commit.body).map((message): CheckFinding => ({ rule: 'body', check, message })),
+    ...authorityMessages(commit, dna).map((message): CheckFinding => ({ rule: 'authority', check, message })),
+  ]);
+};
+
 /** Every check, in the order `governanceCheck` runs them on a commit (§4's order). */
 const CHECK_FUNCTIONS: readonly GovernanceCheckFn[] = [
   checkSubject,
@@ -1017,6 +1098,8 @@ const CHECK_FUNCTIONS: readonly GovernanceCheckFn[] = [
   checkWorkflowRecordAuthority,
   checkTrailerParagraph,
   checkCarriesContent,
+  checkSubjectId,
+  checkApproverLine,
 ];
 
 // --- The git reader ------------------------------------------------------------------------------------------------
@@ -1318,9 +1401,54 @@ export function createGitHistoryReader(root: string, range: GitHistoryRange): Gi
     );
   };
 
+  // The workflow registry at a revision, read as the deduction reads it (§4.10, `task-377`): located by the tree id of
+  // `<rev>:.wingfoil` (one `git cat-file --batch-check` for the first parent of every finalize record of the range, on
+  // the first question), loaded once per tree, silently; `null` when nothing loads.
+  const wingfoilTrees = new Map<string, string | null>();
+  const locateTrees = (revs: readonly string[]): void => {
+    const missing = [...new Set(revs)].filter((rev) => !wingfoilTrees.has(rev));
+    if (missing.length === 0) return;
+    const lines = git(['cat-file', '--batch-check=%(objectname) %(objecttype)'], `${missing.map((rev) => `${rev}:.wingfoil`).join('\n')}\n`).split('\n');
+    missing.forEach((rev, index) => {
+      const [oid, type] = (lines[index] as string).split(' ');
+      wingfoilTrees.set(rev, type === 'tree' ? (oid as string) : null);
+    });
+  };
+  let treesLocated = false;
+  const registries = new Map<string, ReadonlyMap<string, boolean> | null>();
+  const approvalPhaseAt = (rev: string | null, phase: string): boolean | null => {
+    if (rev === null) return null;
+    if (!treesLocated) {
+      treesLocated = true;
+      locateTrees(commits.filter((commit) => commit.subject.startsWith('workflow: finalize')).flatMap((commit) => commit.parents.slice(0, 1)));
+    }
+    locateTrees([rev]);
+    const tree = wingfoilTrees.get(rev) ?? null;
+    if (tree === null) return null;
+    if (!registries.has(tree)) {
+      let phases: Map<string, boolean> | null = null;
+      try {
+        const registry = loadWorkflowRegistryAtCommit(root, rev);
+        if (registry.manifest !== null) {
+          phases = new Map();
+          for (const workflow of registry.workflows) {
+            for (const declared of workflow.phases) phases.set(`${workflow.name}.${declared.name}`, declared.approval !== undefined);
+          }
+        }
+      } catch {
+        // A registry that does not load (absent, invalid, or refused by the core checks) answers nothing (§4.1).
+        phases = null;
+      }
+      registries.set(tree, phases);
+    }
+    const answer = registries.get(tree)?.get(phase);
+    return answer === undefined ? null : answer;
+  };
+
   return {
     head: range.head,
     history,
+    approvalPhaseAt,
     commits: () => commits,
     touchedPaths: (sha) => touched.get(sha) ?? [],
     fileChanges,
@@ -1484,7 +1612,7 @@ export interface UnverifiedElement {
 
 /**
  * `memory history`'s unverified mark (`spec-020` §4.13, `task-378`, `bug-496`): every check of §4 run with
- * `gated: true` on each commit the element's history lists, through the git reader created for those commits
+ * `gated: true` and `partial: true` (`task-377`) on each commit the element's history lists, through the git reader created for those commits
  * ({@link GitHistoryRange.commits}) and limited, within each commit, to the element's own document
  * ({@link GitHistoryRange.paths}); the history's walk answers the element's frontmatter walk. The answer maps each sha
  * whose commit the checks flag to its findings, de-duplicated by category and message and ordered as §3 orders one
@@ -1511,7 +1639,7 @@ export function unverifiedFindings(root: string, element: UnverifiedElement): Re
   });
   reader.prefetch(statusOutsideWfRequests(reader, reader.commits()));
   for (const commit of reader.commits()) {
-    const collected = CHECK_FUNCTIONS.flatMap((check) => check(commit, reader, { gated: true }).findings.map(({ rule, check: name, message }): CheckFinding => ({ rule, check: name, message })));
+    const collected = CHECK_FUNCTIONS.flatMap((check) => check(commit, reader, { gated: true, partial: true }).findings.map(({ rule, check: name, message }): CheckFinding => ({ rule, check: name, message })));
     const findings = firstOfEach(collected, (finding) => `${finding.rule}\0${finding.message}`);
     if (findings.length === 0) continue;
     marks.set(commit.sha, findings.sort(commitFindingOrder(findings)));

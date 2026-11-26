@@ -232,6 +232,7 @@ export type { BuildIdentity, CapabilitiesDocument, CapabilityEntry } from './cap
 export {
   buildGovernanceReport,
   checkApprovalAgentTrailer,
+  checkApproverLine,
   checkAuthority,
   checkBody,
   checkBracket,
@@ -239,6 +240,7 @@ export {
   checkState,
   checkStatusOutsideWf,
   checkSubject,
+  checkSubjectId,
   checkSupersedesPair,
   checkTrailerParagraph,
   checkVerbEdge,

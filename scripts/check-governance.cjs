@@ -15,7 +15,7 @@
  * lack a check the script gates, a check id with no marker in `CHECKS`, or a report of another `HEAD` is exit 2.
  * The generic checks — `subject`, `bracket`, `body`, `authority`, `state` and the later `verb-edge`,
  * `status-outside-wf`, `supersedes-pair`, `approval-agent-trailer`, `workflow-record-authority`, `trailer-paragraph`,
- * `carries-content` — are defined in `src/core/governance-check.ts` alone; the script defines none of their predicates (AC-9).
+ * `carries-content`, `subject-id`, `approver-line` (task-377) — are defined in `src/core/governance-check.ts` alone; the script defines none of their predicates (AC-9).
  *
  * **The three extension checks** this repository adds (`spec-020` §4.12), with their predicates and messages:
  * - `config-version` (`bug-249`; rule `config`): with `--base`, each of the four versioned config files whose blob
@@ -99,6 +99,8 @@ const CHECKS = Object.freeze({
   'plan-retrospective': 'governance-check:plan-retrospective',
   'co-author-identity': 'governance-check:co-author-identity',
   'carries-content': 'governance-check:carries-content',
+  'subject-id': 'governance-check:subject-id',
+  'approver-line': 'governance-check:approver-line',
 });
 
 /** This repository's own checks (`spec-020` §4.12): the verb does not report them. */

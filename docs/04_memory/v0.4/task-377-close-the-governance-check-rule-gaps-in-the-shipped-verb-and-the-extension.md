@@ -551,6 +551,58 @@ items 7–9 and 11 (AC 4, 5, 9) green 3's; the refactor, the gates and the submi
 - T4: `git log --first-parent --no-merges --format=%h feab44fdb..HEAD -- <the ten files of git show --name-only --format=
   19f5d9d89>` → empty before this commit. The invisible-character grep over the two changed sources → no hit (exit `1`).
 
+### green 2 (developer, 2026-11-26)
+
+**Scope.** Green 2 of the split (D8): design items 4–6 and 10, AC 6–8, with the two new check ids and their markers in one
+commit, and the two shared hunks D11 and D12 rule. Base: green 1's `88eda5439`, `main` not merged (`git rev-parse main` →
+`dbc65883f`). The task's PATH shim first, `node --version` → `v22.21.0`.
+
+**What changed:**
+- `src/core/governance-check.ts`:
+  - AC 6 (item 4): `export const checkSubjectId`, `{ check: 'subject-id', rule: 'subject', since: '0.4.0' }`. It judges a
+    non-merge Memory `wf()` commit whose verb parsed: an id that is only a short form of touched `.md` basenames gives
+    the first row, naming their sorted full ids; on a commit touching a `.md`, an id naming none gives the second row,
+    unless `CheckContext.partial`. `CheckContext` gains `readonly partial?: boolean`; `unverifiedFindings` (the mark)
+    passes `{ gated: true, partial: true }` (D13 (a)).
+  - AC 7 (item 5): `export const checkApproverLine`, `{ check: 'approver-line', rule: 'body', since: '0.4.0' }`. On every
+    commit, merges included (D6 (a)), that is neither a Memory `wf()` commit nor a `workflow:` record, an `Approver:`
+    line gets `approverGrammarMessages` (category `body`) and `authorityMessages` against the first parent's `dna.yaml`
+    (category `authority`), composed as `checkWorkflowRecordAuthority` composes them.
+  - AC 8 (item 6, D3 (a), D4 (a)): `checkWorkflowRecordAuthority` judges a non-merge record with no `Approver:` line.
+    A `workflow: finalize` whose final paragraph holds `WingFoil-Phase: <p> completed`, with `approvalPhaseAt(first
+    parent, <p>) === true`, gives the finalize row; a `workflow: rekey` gives the rekey row; both category `body`.
+  - `HistoryReader.approvalPhaseAt(rev, phase)`. Git reader: `loadWorkflowRegistryAtCommit(root, rev)` inside
+    `createGitHistoryReader`, memoized by the tree id of `<rev>:.wingfoil`. One `git cat-file --batch-check` locates
+    the first parent of every `workflow: finalize` commit of the range on the first question. A throw or an absent
+    manifest answers `null`, and so does a phase the registry does not hold.
+  - `GOVERNANCE_CHECKS` and `CHECK_FUNCTIONS` list the two checks last.
+- `scripts/check-governance.cjs`: `CHECKS` gains `'subject-id'` and `'approver-line'`, appended last; the header's list of
+  the verb's checks names both. `scripts/check-governance.d.cts`: the `GovernanceCheck` union gains both ids (item 10).
+- `src/core/index.ts` (R4, D11): one hunk in the `export { … } from './governance-check'` value list, with
+  `checkApproverLine` after `checkApprovalAgentTrailer` and `checkSubjectId` after `checkSubject` (alphabetical).
+- `docs/cli-reference.md` (R4, D12): one hunk inside the `verify` entry. "all twelve" becomes "all fourteen";
+  `workflow-record-authority`'s description adds the record that must carry the line; `subject-id` and `approver-line`
+  are described; the example `checks:` line gains `subject-id 0.4.0, approver-line 0.4.0`.
+
+**Red → green** (the task's PATH shim first):
+- `npx jest test/core/governance-check.test.ts test/core/governance-check-git-reader.test.ts test/core/governance-check-structure.test.ts
+  --maxWorkers=2` → `Tests: 181 passed, 181 total`. Green 1 left 27 failing in `governance-check.test.ts`; now 0 / 141, covering
+  the AC 6 (12), AC 7 (10) and AC 8 (2) cases, `GOVERNANCE_CHECKS` and the console `checks:` line ×2. In
+  `governance-check-git-reader.test.ts`, 2 were failing; now 0 / 36: the D11 barrel pin and `approvalPhaseAt` through git.
+  `governance-check-structure.test.ts` is at 4 / 4.
+- After `waitslot.sh`: `npm test -- <43 suites: verify.integration, verify-registration, carries-content-check,
+  history-reader-commits, memory-history-mark (core and cli), memory-search-verify, governance-check-script-cases,
+  carries-content-reason-block, the thirteen test/cli/check-governance*.test.ts, measure, p02-plan-retrospective,
+  workflow-rekey.integration, check-phase-report, test/docs/cli-reference, test/directives> --maxWorkers=2` → `Test Suites:
+  1 failed, 42 passed, 43 total`, `Tests: 1 failed, 743 passed, 744 total`.
+  - `verify.integration` is green (green 1 left 6 failing): T-45, T-46, T-47, T-18/T-19, T-20 and T-28.
+  - `check-governance-workflow-records` rekey (d) is green.
+  - The one failure is AC 9's T-48 (`check-governance-conflicted-merge`), green 3's.
+- **Still red, as the seam expects:** `npx jest test/cli/git-hooks.test.ts test/cli/lint-claims.test.ts --maxWorkers=2` →
+  `Tests: 9 failed, 33 passed, 42 total` (AC 4: 4, AC 5: 5, the red's counts), and AC 9's T-48 above.
+- `npx tsc --noEmit -p tsconfig.json` → exit `0`, no diagnostic. `npx jest test/lint --maxWorkers=2` → `Tests: 165 passed`.
+  `npx eslint src/core/governance-check.ts src/core/index.ts` → exit `0`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
