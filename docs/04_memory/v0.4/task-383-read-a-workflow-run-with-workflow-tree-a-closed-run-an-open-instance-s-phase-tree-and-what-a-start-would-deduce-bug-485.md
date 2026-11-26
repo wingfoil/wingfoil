@@ -971,6 +971,16 @@ status --short` listed bug-485's file only. There was no `main` merge.
 **T4.** `git log --first-parent --no-merges 3227ad5fc..HEAD -- <the twelve files of 58c6b79ce>` is checked on the
 notes commit and reported with it.
 
+### fix after re-review (developer, 2026-11-26)
+
+- The light re-review of `990c0fa69` found that the TSDoc of `src/core/workflow-tree.ts` (lines 18-20) said the preview
+  skips "those of the writer — the git identity, the team membership, the agent context — and of the write guard".
+  It now reads "… and of the write side (the write guard and `memory add`'s checks of the plan type's `id_pattern` and
+  template)", matching `docs/cli-reference.md`; the pending spec-017 §7.13 sentence gains the same "its `id_pattern`
+  and template" and stays uncommitted. Checks: `npx tsc --noEmit -p tsconfig.json` → exit 0; `npx jest test/lint
+  test/docs/api-docs.test.ts --maxWorkers=2` → `Tests: 166 passed`; the invisible-character grep on the file and on
+  spec-017 → no hit (exit 1).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
