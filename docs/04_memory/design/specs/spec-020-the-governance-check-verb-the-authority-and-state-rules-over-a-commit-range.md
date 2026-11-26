@@ -366,8 +366,9 @@ What is **not judged** is listed, never failed, in the report's `stateUnchecked`
 #### 4.6 `verb-edge` (category `state`)
 
 Same commits (`verbEdgeFinding`, `:434-446`; `:939-978`). The first four rows judge a single hop that **is** an edge
-(a non-edge is §4.5's); the fifth judges each hop of a bracket, a chain included, under a verb that is none of the
-four (`:815-823`); the sixth judges a named document gone at `HEAD`, whatever the hop count (`:851-853`, `:939-962`):
+(a non-edge is §4.5's); the fifth and sixth judge each hop of a bracket, a chain included, under a verb that is none
+of the four (`:815-823`); the seventh judges a named document gone at `HEAD`, whatever the hop count (`:851-853`,
+`:939-962`):
 
 | Predicate | Message |
 |-----------|---------|
@@ -376,18 +377,36 @@ four (`:815-823`); the sixth judges a named document gone at `HEAD`, whatever th
 | `finalize` not the forward edge into the last state | `'finalize' moves along the forward edge into the last state '<last>'; <what>` |
 | `start` not a forward edge, or into the last state | `'start' moves along a forward edge not into the last state '<last>' (that is 'finalize'); <what>` |
 | a hop of another verb (`sync`) along a reject edge that is no forward edge, and no sha token of the body names a commit whose subject `parseMemoryOperation` reads as `reject` | `<from> → <to> is a reject edge of the '<type>' machine: the body must cite the approver's reject commit by sha (dl-061 B.1)` |
+| the same hop, a sha token of the body naming a `reject` commit, but none of the cited `reject` commits is of an id of the subject: for the first such id, in subject order (`task-377`, `bug-319`) | `<from> → <to> is a reject edge of the '<type>' machine: no reject commit the body cites is of <id> or of an element that lists it (dl-061 B.1, bug-319)` |
 | a named document gone at `HEAD`: the bracket's ends differ from the frontmatter before (first parent) and after the commit | `<path> (gone at HEAD): the bracket declares <a> → <b>, the frontmatter went <c> → <d>` |
 
 `<kinds>` is the `/`-joined list of `forward`, `reject`, `returns`, `deprecate` the hop is (`edgeKinds`, `:420-428`);
 `<what>` is the text after `; ` in the first row.
 
+**Which reject a citation is of** (the sixth row, `task-377`). A cited `reject` commit is of the subject's id `<id>` when
+one of the ids of its own subject, or one frontmatter value of a document it changes and its subject names (§4.5's
+naming rule, the document read at that `reject` commit; a string value, or a string item of a list value), is `<id>`
+or a short form of it, or `<id>` is a short form of that value — a short form being a prefix followed by `-`, as §4.5
+names a document. So a bug's `sync` that follows its task's reject cites the reject of the task whose `bug:` list holds
+the bug, as `dev-loop` writes it, and a task's own `sync` cites the reject of that task; a reject of another element
+does not satisfy the row. Over this repository's history, at `ffad37db8`, every one of the nine `sync` commits that
+cite a reject across a reject edge cites the reject of the task whose `bug:` list holds the synced bug, so the row adds
+no finding there.
+
 #### 4.7 `status-outside-wf` (category `state`)
 
-Judges every other commit (§0) (`:1092-1125`; `dl-139` (a)). For each path it adds, modifies or renames (a deletion is
-not judged) that lies under the content roots of the parent's `memory.yaml` and whose frontmatter before or after is
-a Memory document: the status before (first parent, at the path's old name) differs from the status after.
+Judges every other commit (§0) (`:1092-1125`; `dl-139` (a)). For each path it adds, modifies, renames or deletes that
+lies under the content roots of the parent's `memory.yaml` and whose frontmatter before or after is a Memory document:
+the status before (first parent, at the path's old name) differs from the status after — `(none)` after a deletion,
+whose `<path>` is the deleted path (`task-377`, `bug-319`: removing a Memory document changes its status as surely as an
+edit does).
 
 `<path>: its status went <from or "(none)"> → <to or "(none)"> in a commit that is not a wf() Memory operation (dl-139)`
+
+A merge's own deletion is judged by no check (§0, `dl-241` (b)). No other commit reachable from this repository's
+`HEAD` at `ffad37db8` deletes a Memory document (`git -c diff.renameLimit=0 log --no-merges -M --diff-filter=D
+--name-only HEAD`, its paths under the content roots of every committed `memory.yaml`: none), so the deletion adds no
+finding to its history.
 
 The script reads the content roots and types from the commit's own `memory.yaml` (`:1094`); §4.1 reads the first
 parent's, so a commit that changes the content roots and a document's status together is judged against the roots in
@@ -399,7 +418,12 @@ This is `bug-496`'s second case — a hand edit with any other subject — and t
 
 Judges every `approve` of the range that leaves a named document in a state whose forward edge leads to
 `superseded` (`supersedesEdgeFrom`), with a non-empty `supersedes:` (`:981-1006`). The target is looked up by `id`
-among the documents at `HEAD` (archived included); the finding fires unless it is `superseded`:
+among the documents at `HEAD` (archived included); the finding fires unless it is `superseded` at `HEAD`, or its
+frontmatter walk enters `superseded` at the approve commit or at a commit that descends from it (`task-377`, `bug-319`):
+the pair is judged by what followed the approve, so a later `deprecate` of the superseded target — legal from any
+state — does not turn an approve that was completed into a finding. The rule only removes findings from the `HEAD`
+reading; a target missing at `HEAD` is still the finding below. The one supersede pair of this repository's history
+(`adr-010`, approved at `062729088`, its target `adr-005` superseded at `a7d783aac`, a descendant) passes both readings.
 
 `<path>: approved into '<approved state>' with supersedes: <target>, but <target> is <'<target state>' or "missing">
 at HEAD, not 'superseded': complete the pair with `wf(<type>): finalize <target> [<target state, or the approved state
@@ -432,8 +456,26 @@ Today the agent-trailer pattern is defined twice in `src/` (`src/storage/commit.
 
 Judges every non-merge commit whose subject matches `^workflow: (?:finalize|adopt|rekey)(?: |$)` and that has an
 `Approver:` line (`:1024-1035`; `bug-444`): the `body` rows of §4.4 on the `Approver:` line (grammar, role, count) and
-its `authority` rows, against the first parent's `dna.yaml`. Whether a record of an `approval:` phase must carry an
-`Approver:` line is not judged (`git-conventions` §9).
+its `authority` rows, against the first parent's `dna.yaml`.
+
+**A record that must carry the line** (`task-377`, `bug-467`). The check also judges a non-merge record of those
+subjects that has **no** `Approver:` line, when the command that writes it writes one, category `body`:
+
+| Predicate | Message |
+|-----------|---------|
+| a `workflow: finalize` record whose final paragraph holds `WingFoil-Phase: <workflow>.<phase> completed`, where `<phase>` of `<workflow>` declares `approval:` in the workflow registry committed at the record's first parent | `the record completes '<workflow>.<phase>', an approval: phase of the workflows committed before it, yet it has no Approver: line (spec-017 §7.9, bug-467)` |
+| a `workflow: rekey` record | `a workflow: rekey record is the approver's (spec-017 §7.12), yet it has no Approver: line (bug-467)` |
+
+`workflow finalize` writes the line on an `approval:` phase only, after the authority check, and `workflow rekey`
+always (`spec-017` §7.9, §7.12); the workflow deduction completes a phase from its record's trailers whatever its body
+holds, so a record with no line would pass an approval gate that no approver passed. The registry is read as the
+deduction reads it, at the record's first parent (`dna.yaml` and `memory.yaml` beside it, §4.1), silently; when no
+registry is committed there, it does not load, or it has no such workflow or phase, the record is not judged by the
+first row. A single `workflow adopt` writes no `Approver:` line and is not judged; `--plan --apply`'s line, when
+present, is judged as above. Over this repository's history at `ffad37db8`, 44 of the 192 `workflow: finalize`
+records name a phase that declares `approval:` in the workflow files at `ffad37db8`, each with its `Approver:` line;
+the two phases that declared it only in older files (`end-of-life.announce`, `user-docs.align-agent-docs`) have no
+record; and no `workflow: rekey` record exists. So the rows add no finding there.
 
 #### 4.11 `trailer-paragraph` (category `body`)
 
@@ -476,6 +518,8 @@ script as an extension").
 | `workflow-record-authority` | ships | the `workflow:` records and their `Approver:` line are `spec-017` §7.9, §7.11–§7.12 |
 | `trailer-paragraph` | ships (OQ-7) | the workflow deduction reads only the final paragraph (spec-008 §2 build-signature note, `spec-017`): a state rule in effect, §4.11 |
 | `carries-content` | ships | the `Carries content:` line is `spec-008` §2's declaration of a submit, which `memory submit` writes from the comparison the check repeats (`describeDocumentChanges`): a commit the shipped verbs write passes it by construction (§4.14, `bug-287`) |
+| `subject-id` | ships | `spec-008` §7: every commit subject carries the full id, never a short reference, and the shipped verbs write it so (§4.15, `bug-458`) |
+| `approver-line` | ships | an `Approver:` line makes any commit an approval commit (`spec-018` §0), so its grammar and authority are P1.7's and `dl-094`'s wherever it is written; the shipped verbs write it only as §4.4 and §4.10 judge it (§4.16, `bug-467`) |
 | `config-version` | stays | the once-per-branch version bump is this repository's `doc-versioning` directive (`test/lint/version-bump.test.ts`); a consumer's configuration has no such rule, and the verbs' own 0.1 raise (`dl-174`) is a writer behaviour, not a range rule |
 | `plan-retrospective` | stays | the `### Retrospective` subsection is this repository's plan template and `dl-115` Q2 (a) |
 | `co-author-identity` | stays | `git-conventions` §7 "Which name" (`bug-240`: the identity is the `team.agents` entry's `name` and `email`) and §9's rule (`bug-475`, `bug-535`) restrict every `Co-Authored-By:` to a team entry and forbid a repeated pair; a project may credit contributors outside its team in that trailer, and the verbs guarantee only the trailers they write (`spec-018` §2). Open question OQ-5 |
@@ -519,6 +563,12 @@ one finding for its commit, the findings de-duplicated and ordered as §3 orders
 reason is not a mark. `memory search --verify` calls the same function once per match. So the entry the mark names
 is the commit on which `wingfoil verify` with neither option reports a finding about the commit or the element
 (T-34, T-36, T-37).
+
+**A check that needs the whole commit** (`task-377`). Each check is told, beside `gated`, whether its reader reports
+every path of a commit or only the element's: the mark runs every check with the second. `subject-id`'s second row
+(§4.15) judges an id that names no document the commit changes, which a reader limited to one element's document
+cannot tell from an id that names another document of the same commit, so that row is not judged by the mark; its
+first row, which judges a document the reader reports, is.
 
 #### 4.14 `carries-content` (category `body`) — `bug-287`, from `task-378`
 
@@ -572,6 +622,37 @@ the line written after it (`7a48bc2f0`, a plan submitted by hand on 2026-10-11) 
 writes (`0aa55f0c0`, `frontmatter fields 'version', …`) (T-41).
 
 `since` is `0.4.0`, the release that ships it with the other eleven (§5.3).
+
+#### 4.15 `subject-id` (category `subject`) — `bug-458`, from `task-377`
+
+Judges every non-merge Memory `wf()` commit of the range whose verb parsed (§4.2), on the ids its subject lists
+(after the verb without the bracket; after `to` for `assign`) and the `.md` paths the commit touches (§4.5's touched
+paths, a rename as both paths):
+
+| Predicate | Message |
+|-----------|---------|
+| an id that is a short form (a prefix followed by `-`) of the file basename of one or more touched `.md` paths, none of which has the id as its basename | `the subject names '<id>', not the full id of the document the commit changes: '<full ids, "', '"-joined, sorted>' (spec-008 §7, bug-458)` |
+| on a commit that touches at least one `.md` path, an id that is neither the basename nor a short form of the basename of any of them (not judged by the mark, §4.13; a commit touching none is `state`'s `stateUnchecked` entry, §4.5) | `the subject names '<id>', which is no document the commit changes (spec-008 §7, bug-458)` |
+
+One finding per id, in subject order. `memory history` keeps reading such a commit by its path (`bug-458`). Over this
+repository's history at `ffad37db8`, among 7755 Memory `wf()` commits, 90 ids are short forms of the one document their
+commit changes and none names no document (a scan of `git log --no-renames --name-only HEAD`); 83 of the 90 are on or
+before the script's introduction `fcd435695` and 7 after it, all seven `wf(bug): sync <short id> [in-progress →
+in-review]` commits already pushed (`6ecfc503c`, `80ec071aa`, `a2edb2dc6` among them, `bug-458`'s reproduction). The
+script gates the check from its own marker's introduction (§6.1 step 3), so all 90 are history there; `wingfoil
+verify --introduced-at fcd435695` gates the seven, as it gates a later check's findings by one introduction (§5.1).
+`since` is `0.4.0`.
+
+#### 4.16 `approver-line` (categories `body`, `authority`) — `bug-467`, from `task-377`
+
+Judges every commit of the range, merges included, that is neither a Memory `wf()` commit (§4.4 judges those) nor a
+`workflow: finalize|adopt|rekey` record (§4.10), and has a body line starting `Approver:` (any letter case): the
+`body` rows of §4.4 on that line (grammar, role, count) and its `authority` rows, against the first parent's
+`dna.yaml`, with §4.4's messages. A configuration-scope `wf()` commit, an `agent: record` and a code or documentation
+commit are judged alike: an `Approver:` line makes any commit an approval commit (`spec-018` §0), and the shipped verbs
+write one only on the commits §4.4 and §4.10 judge. Over this repository's history at `ffad37db8`, two such commits
+carry a line starting `Approver:`, each inside prose that wraps onto it (`339420aab`, before `fcd435695`; `89432fb24`,
+after it); the script gates the check from its marker's introduction, so both are history there. `since` is `0.4.0`.
 
 ### 5. Starting mode
 
@@ -655,7 +736,11 @@ and becomes a thin extension of the verb:
    check '<id>', which has no introduction in scripts/check-governance.cjs: add its marker to CHECKS`, so a check
    added to the verb can never fail this repository's older history silently.
 4. It adds its three extension checks (§4.12: `config-version`, `plan-retrospective`, `co-author-identity`), with
-   their current predicates, messages and introductions, reading committed state as today.
+   their current predicates, messages and introductions, reading committed state as today. On a merge commit,
+   `co-author-identity` reads the final paragraph as git's trailer reader does: the lines starting `#`, git's comment
+   character, are dropped first, so the `# Conflicts:` block that `--cleanup=whitespace` keeps after a conflicted
+   merge's trailers does not hide them (`task-377`, `bug-540`). On a non-merge commit nothing is dropped: a `#` line
+   there is the author's text (`bug-236`).
 5. It merges the findings in §3's order, the `config` category last within a commit as today, and prints its report
    in today's text form or with `--json` today's JSON shape (`checkGovernance`'s return value, `:1172-1182`), so the
    CI log and `test/cli/check-governance*.test.ts` read the same; the one change to the text form is its three summary
@@ -725,7 +810,9 @@ order; camelCase, as the script's report and `workflow list`'s `executableNow`:
     { "check": "approval-agent-trailer", "rule": "body", "since": "0.4.0" },
     { "check": "workflow-record-authority", "rule": "body", "since": "0.4.0" },
     { "check": "trailer-paragraph", "rule": "body", "since": "0.4.0" },
-    { "check": "carries-content", "rule": "body", "since": "0.4.0" }
+    { "check": "carries-content", "rule": "body", "since": "0.4.0" },
+    { "check": "subject-id", "rule": "subject", "since": "0.4.0" },
+    { "check": "approver-line", "rule": "body", "since": "0.4.0" }
   ],
   "commits": { "range": 0, "memory": 0, "other": 0, "gated": 0 },
   "findings": [
@@ -744,8 +831,8 @@ order; camelCase, as the script's report and `workflow list`'s `executableNow`:
 ```
 
 - `checks` lists every check the build ships, in §4's order, each with its category (`rule`) and `since`;
-  `workflow-record-authority` is listed under its first category, `body`, and its findings carry `body` or
-  `authority` as §4.10 says.
+  `workflow-record-authority` and `approver-line` are listed under their first category, `body`, and their findings
+  carry `body` or `authority` as §4.10 and §4.16 say.
 - `commits`: `range` every commit of the range, `memory` its Memory `wf()` commits, `other` its other commits (§0),
   `gated` every commit of the range that is not history under §5.1, whatever its kind. (The script's `gatedCommits`
   counts the Memory `wf()` commits only, `:1179`; the script keeps its own count, §6.1 step 5.)
@@ -876,6 +963,14 @@ in a child process with the `spec-018` §1 environment markers removed. "Gated" 
 | T-39 | hand submits whose line names `frontmatter fields 'x'`; declares `the body` on a pure transition; lists two items out of order; holds two lines; writes `carries content:`; and an `approve` with a `Carries content:` line outside its `Reason:` block | one `carries-content` finding each, the §4.14 messages |
 | T-40 | `memory submit` of a document whose only change is a CRLF conversion the tool declares as `the line endings`, and, after it, a hand submit that converts another document without declaring it | no finding on the first; the second: the fifth row's finding naming `the line endings` |
 | T-41 | this repository at the task's merge candidate: `carries-content` on every commit reachable from `HEAD` that is a `submit` or carries a `Carries content:` line, read through `createGitHistoryReader` with `commits` (the check reads only the commit, its parent and its ancestry, so the range does not change its answer); every `Reason:` block reachable from any ref under the reason rule of `spec-008` §2; and the range parity of T-30 (`--base`) | `carries-content` findings on `7a48bc2f0` and `0aa55f0c0` only; no `Reason:` block refused; the range's findings unchanged but for the task's own commits |
+| T-42 | (`task-377`) a hand commit `docs: drop t-1` deleting a task's document; the same deletion inside a merge's resolution | `status-outside-wf`: `<path>: its status went <status> → (none) in a commit that is not a wf() Memory operation (dl-139)`; none on the merge (§0) |
+| T-43 | an `adr` approved with `supersedes:`, its target finalized `[accepted → superseded]` in the next commit and deprecated later; the same approve with the target never superseded and deprecated | no `supersedes-pair` finding on the first; the second: the §4.8 finding, the target `'deprecated'` at `HEAD` |
+| T-44 | a `sync [in-review → in-progress]` of `b-1` citing a reject of task `t-1` whose `bug:` holds `b-1`; citing a reject of `t-2`, which lists no `b-1`; citing a reject of `b-1` itself | a finding only on the second, §4.6's sixth-row message naming `b-1` |
+| T-45 | a hand `wf(bug): sync b-1 [in-progress → in-review]` changing the document whose id is `b-1-slug`; a subject naming `b-9` while changing that document; the same two through `memory history b-1`'s mark | `subject-id`: the short-form message with `'b-1-slug'`, the no-document message for `b-9`; the mark carries the first and not the second |
+| T-46 | a `docs:` commit, a `wf(dna): set` commit and a merge, each with `Approver: Mallory <m@x.invalid> (approver)` by a non-approver; an `agent: record` commit with `Approver:` on its second body line | `approver-line` findings: the §4.4 authority rows on the three; the first-body-line row on the fourth |
+| T-47 | a `workflow: finalize` record of a phase whose workflow declares `approval:`, with no `Approver:` line; the same phase declaring no `approval:`; a `workflow: rekey` record with no `Approver:` line | `workflow-record-authority`, category `body`: the §4.10 finalize row on the first, none on the second, the rekey row on the third |
+| T-48 | the script on a conflicted merge committed with `--cleanup=whitespace`, its `Co-Authored-By:` above the `# Conflicts:` block naming no team entry; the same with a team entry | `co-author-identity` on the first (§6.1 step 4); none on the second |
+| T-49 | this repository at the task's merge candidate: T-30's range parity with `--base`, and the whole history with the script's introduction | the new rows of §4.6–§4.8 and §4.10 add no finding; `subject-id` and `approver-line` add the history findings §4.15 and §4.16 count, none gated by the script |
 
 ### 10. Acceptance criteria
 
@@ -911,6 +1006,10 @@ The w1 task(s) built from this spec take these, each classified red-first or cha
     REQ-SEC-02 and REQ-SEC-03.
 14. **AC-14** (`task-378`) `memory history`'s mark and `memory search --verify` run §4's checks through §4.13's reader,
     and `carries-content` judges exactly the commits §4.14 names with its pinned messages (T-34, T-36 to T-41).
+15. **AC-15** (`task-377`) The rows `task-377` adds to §4.6, §4.7, §4.8 and §4.10, the checks `subject-id` (§4.15) and
+    `approver-line` (§4.16), each with its marker in the script's `CHECKS` in the same commit (§6.1 step 3), and
+    `co-author-identity`'s reading of a merge (§6.1 step 4) judge exactly the commits their sections name, with their
+    pinned messages (T-42 to T-49).
 
 ## Consequences
 
@@ -1135,3 +1234,16 @@ function of `src/core/governance-check.ts`, as §4.13 describes (`checkSubject`,
 `checkAuthority`, `checkState`, `checkVerbEdge`, `checkApprovalAgentTrailer`, `checkWorkflowRecordAuthority`), so those
 citations record the code the checks moved from, not the code that runs them. Edited in place without a supersede or a
 state change (`dl-047`), pending the approver's `memory amend`.
+
+**Revision (2026-11-26, `task-377`, the task that closes the governance-check rule gaps) — four rows and two checks.**
+As `task-377`'s design gate rules (`bug-319`, `bug-458`, `bug-467`, `bug-540`; each check's verdict in §4.12 and its
+`since`, `0.4.0`, the release that ships the others, §5.3): (1) §4.7 judges a deletion, its status after `(none)`;
+(2) §4.8 passes an approve whose target entered `superseded` at the approve or after it, whatever the target's state at
+`HEAD`; (3) §4.6 gains a sixth row, a `sync` citation that names a `reject` of none of the subject's ids nor of an
+element that lists one; (4) §4.10 judges a `workflow: finalize` record of an `approval:` phase, and a `workflow: rekey`
+record, that carry no `Approver:` line; (5) §4.15 `subject-id` and §4.16 `approver-line` are new checks, shipped, listed
+last in §7's `checks`, and §4.12 classifies them; §4.13 states that the mark leaves `subject-id`'s second row out;
+(6) §6.1 step 4: the extension's `co-author-identity` reads a merge's final paragraph without git's comment lines. T-42
+to T-49 and AC-15 are added. Each widened row was measured over this repository's history at `ffad37db8` and adds no
+finding there; the two new checks add history findings only, behind their markers' introduction. Edited in place
+without a supersede or a state change (`dl-047`), pending the approver's `memory amend`.
