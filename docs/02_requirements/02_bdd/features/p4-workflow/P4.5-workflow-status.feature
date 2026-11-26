@@ -1,5 +1,7 @@
 # Revised 2026-11-24 (task-374, bug-341, bug-487, spec-017 §5.1 and §7.4): the ungated elements are counted by type
 # with --full for the list, and an element whose field names an open run's iteration is held, not uncarried.
+# Revised 2026-11-26 (task-383, bug-485, spec-017 §7.13 and §8): wingfoil workflow tree reads one run as a tree — a
+# closed run at its end, an open run's nested phases with their evidence, and a preview of a start that writes nothing.
 Feature: P4.5 (US-2-01) - wingfoil workflow status
   As Sam, I want to see the state of all open main workflows and pending approvals so I
   find the reviews to do.
@@ -43,3 +45,25 @@ Feature: P4.5 (US-2-01) - wingfoil workflow status
     When I run "wingfoil workflow status --full"
     Then bug "bug-1-crash" is listed "held by sw-life-cycle-1-plan's release release-1, no step of it approves it now"
     And it is not reported as carried by no open workflow
+
+  Scenario: Read a closed run at its end
+    Given the workflow run "bug-ingest-1-plan" captured and triaged bug "bug-1-crash", recorded "close-out" and was ended
+    And bug "bug-1-crash" was closed after the run ended
+    When I run "wingfoil workflow tree bug-ingest-1-plan"
+    Then the output says the run is closed, with its start commit, its end commit and the commit it is deduced at
+    And every phase is complete, "capture" with its created bug and "close-out" with its record commit
+    And bug "bug-1-crash" is shown "triaged", its status when the run ended, not "closed"
+
+  Scenario: Read an open run's nested tree
+    Given an open workflow "sw-life-cycle-1-plan" iterates over release lines "rl-1" and "rl-2", and "rl-1" over releases "release-1" and "release-2"
+    When I run "wingfoil workflow tree sw-life-cycle-1-plan"
+    Then each phase is printed on its own line with its state, indented under the workflow and the iteration element it runs in
+    And a phase that waits on a missing evidence names it, as "sprint-review current (missing: state)"
+    And the frontier steps are listed after the tree
+
+  Scenario: Preview what a start would deduce, writing nothing
+    Given workflow "sw-life-cycle" is not started and its phase "seed-release-line" adds a release line, while "rl-1" and "rl-2" exist
+    When I run "wingfoil workflow tree sw-life-cycle --preview"
+    Then the output is the tree a start would deduce, marked as a preview
+    And it lists the adoption "seed-release-line" needs, with the candidates "rl-1" and "rl-2"
+    And no commit, file or ref is written

@@ -12,6 +12,8 @@
  *   `diagnostics`, compared with a literal array, and for `agent list`'s stderr).
  * - D4: an instance only the pre-marker rule keeps open is reported by `workflow status` as a stderr line, the last of
  *   its warnings; stdout no longer carries `kept by the pre-marker rule`.
+ * - task-383 (`spec-017` §7.13): `workflow tree <ref>` joins the readers (red-first: today it is an unknown command);
+ *   it reports no `W_INSTANCE_PRE_MARKER`, which `spec-017` §2 gives to `workflow status` only.
  *
  * Fixture: the step fixture (`test/agent/helpers/agent-execute-step-fixture.ts`) with `delivery-1` open, so `agent
  * list --waiting` lists its two steps, and `docs/04_memory/v0.1/task-203-sibling.md` edited and not committed: the
@@ -49,6 +51,8 @@ const READERS: readonly { readonly name: string; readonly args: readonly string[
   { name: 'workflow status', args: ['workflow', 'status'], cls: 'red-first' },
   { name: 'workflow next', args: ['workflow', 'next'], cls: 'red-first' },
   { name: 'agent list --waiting', args: ['agent', 'list', '--waiting'], cls: 'characterization' },
+  // task-383 (`spec-017` §7.13: `tree`'s diagnostics are presented as `status`'s, `dl-176` (a)).
+  { name: 'workflow tree delivery-1', args: ['workflow', 'tree', 'delivery-1'], cls: 'red-first' },
 ];
 
 /** Open `delivery-1` with a commit that carries the start marker, as `workflow start` writes it (`spec-017` §3.1). */
@@ -76,9 +80,10 @@ describe('task-373 — the deduction readers write each diagnostic on stderr, st
     expect(run.stdout).not.toMatch(COUNT_LINE);
   });
 
-  it('AC 1 — the three readers write the same bytes on stderr for the same deduction', () => {
+  it('AC 1 — the readers write the same bytes on stderr for the same deduction', () => {
     const stderrs = READERS.map(({ args }) => runCliEntry(repo, args).stderr);
-    expect(stderrs).toEqual([`${WARNING_LINE}\n`, `${WARNING_LINE}\n`, `${WARNING_LINE}\n`]);
+    expect(stderrs).toEqual(READERS.map(() => `${WARNING_LINE}\n`));
+    expect(stderrs).toHaveLength(4);
   });
 
   it.each(READERS)('AC 2 ($name, stderr $cls; payload characterization) — --format json: diagnostics unchanged on stdout, one {"warning"} line on stderr', ({ args }) => {
@@ -128,6 +133,16 @@ describe('task-373 D4 — the pre-marker rule is a stderr warning of workflow st
     const run = runCliEntry(repo, ['workflow', 'status', '--format', 'json']);
     expect(run.status).toBe(0);
     expect(run.stderr).toBe(`${JSON.stringify({ warning: WARNING_TEXT })}\n${JSON.stringify({ warning: PRE_MARKER_TEXT })}\n`);
+  });
+
+  it('task-383 — workflow tree raises no W_INSTANCE_PRE_MARKER (status only, spec-017 §2): its payload and its stderr hold the one uncommitted input', () => {
+    const json = runCliEntry(repo, ['workflow', 'tree', 'delivery-1', '--format', 'json']);
+    expect(json.status).toBe(0);
+    expect((JSON.parse(json.stdout) as { diagnostics: unknown }).diagnostics).toEqual([DIAGNOSTIC]);
+    const run = runCliEntry(repo, ['workflow', 'tree', 'delivery-1']);
+    expect(run.status).toBe(0);
+    expect(run.stderr).toBe(`${WARNING_LINE}\n`);
+    expect(run.stdout).not.toContain('W_INSTANCE_PRE_MARKER');
   });
 
   it('workflow next raises no W_INSTANCE_PRE_MARKER (status only): its payload and its stderr hold the one uncommitted input', () => {
