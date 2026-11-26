@@ -752,6 +752,95 @@ tool-call timeout should exceed the `timeout` it passes. Sources, read 2026-11-2
   `Tests: 342 passed, 342 total`.
 - `npx eslint scripts/check-mcp-registration.cjs` → exit 0.
 
+### refactor (developer, 2026-11-26)
+
+**Change.** `20393b607`: `src/mcp/server.ts`'s module doc said `test/mcp/server.test.ts` holds "the read-only-only
+scope assertion"; it now names the Tool list that suite pins. Doc text only. Nothing else was refactored: the stamp
+functions are already one pure function per verdict, and git is confined to `devStampVerdict`.
+
+**Gates** (this worktree, head `20393b607`, the task's PATH shim first, `node --version` → `v22.21.0`; each heavy gate
+after `waitslot.sh`, one at a time, `--maxWorkers=2`; `bug-351`'s Retrospective uncommitted in the tree, see below):
+- `npm run build` → exit 0; `node dist/cli.js --version` → `0.3.2 (20393b607b4601a2aa0973486fe168d055577f57)`, equal
+  to `git rev-parse HEAD`.
+- `npm test -- --maxWorkers=2` → exit 0, `Test Suites: 766 passed, 766 total`, `Tests: 14048 passed, 14048 total`
+  (baseline `ffad37db8`: 762 suites, 13986 tests). `test/cli/workflow-unbound-none.integration.test.ts` passed with
+  the bug file uncommitted: no `bug-534` failure.
+- `npm run test:coverage -- --maxWorkers=2` → exit 0, same counts; `All files` statements 99.1, branches 97.1,
+  functions 98.79, lines 99.54.
+- `npm run lint` → exit 0. `npm run docs:api` → exit 0. `npm run typecheck` → exit 0 (both tsc configurations).
+- `npm run -s check:mcp` → exit 0: the pinned build `tools: 0`; the build under development `tools: 22`, every Resource
+  read and Prompt get answered, no stamp note (the stamp is `HEAD`).
+- `npm run -s check:governance -- --base origin/main` → exit 0, `gated: 0 findings`, `history: 0 findings`.
+- The document-parity suites (`test/docs/`) and `test/docs/cli-reference.test.ts` ran inside `npm test`, all passing;
+  no command, option or help text changed, so `docs/cli-reference.md` is not touched.
+
+**Coverage against the baseline** `ffad37db869ebaf798ecb7d6e9bccd7c6b91b133` (`sha256sum -c
+coverage-summary.json.sha256` inside it → `coverage-summary.json: OK`; its Node `v22.21.0`). covered/total, and
+the uncovered count:
+
+| Scope | Lines | Statements | Functions | Branches |
+|---|---|---|---|---|
+| total, baseline | 11711/11764 (53) | 14118/14247 (129) | 2792/2826 (34) | 8944/9213 (269) |
+| total, `20393b607` | 11715/11768 (53) | 14123/14251 (128) | 2791/2825 (34) | 8950/9217 (267) |
+| `src/agent/execute.ts`, baseline | 278/282 (4) | 343/356 (13) | 54/56 (2) | 218/243 (25) |
+| `src/agent/execute.ts`, `20393b607` | 283/287 (4) | 348/361 (13) | 54/56 (2) | 222/247 (25) |
+| `src/mcp/server.ts`, baseline | 25/25 | 25/25 | 4/4 | 6/6 |
+| `src/mcp/server.ts`, `20393b607` | 24/24 | 24/24 | 3/3 | 6/6 |
+| `src/mcp/registrar.ts`, both | 35/35 | 38/38 | 8/8 | 14/14 |
+
+No uncovered count grows. `src/mcp/index.ts` has no row in either summary (re-exports only). `server.ts` loses the
+filter's arrow function, hence one function and one statement fewer.
+
+**`scripts/` is outside jest's coverage**; each new branch of `scripts/check-mcp-registration.cjs` and what reaches it:
+- `isFullSha`: 40/64 hex vs the rest → `isFullSha and readBuildStampFile` cases of `test/cli/mcp-registration.test.ts`.
+- `readBuildStampFile`: valid file; absent; not JSON; numeric `commit`; missing `version` → the `readBuildStampFile`
+  cases there. The `parsed` not-an-object branch (a JSON `null` or number) is reached by no test.
+- `stampCommit` and `evaluateBuildStamp`: every row of the addendum's table, `-dirty` with a malformed sha included
+  (`0123456`, upper case) → the "build under development's stamp" cases.
+- `evaluatePinnedStamp`: missing, no pin, version, unclean commit, ok → the "pinned build's stamp" cases.
+- `readProblems`: the error-matched known failure, the error-mismatched one (D7) → the known-failure cases.
+- `gitOutput`, `devStampVerdict` and the wiring in `checkMcpRegistration` (HEAD; note line; dev refusal; pinned
+  refusal through `withRegistrationProblem`, both its branches): the "against the real pinned build" cases reach the
+  HEAD path, the passing verdict and, in the temporary repository with no pinned build installed, the pinned refusal
+  joined to a failing registration; the other paths were run by hand on a scratch clone (`### green 2`, the wiring
+  list), not by a test.
+
+### self-review (developer, 2026-11-26)
+
+Against `code-review`, on `git diff 7cd1ae1d9..HEAD`:
+- **AC 1** met: `createMcpServer` registers `CORE_MODULES` whole, no per-operation list (`src/mcp/server.ts`);
+  `test/mcp/mcp-all-tools.test.ts` passes (the 22 in order, the bijection, the schemas, the four successes, the six
+  gated refusals).
+- **AC 2** met: `test/core/parity.test.ts`'s two production cases pass on `createMcpServer`.
+- **AC 3** met: `MCP_INTERACTIVE` at §3.2 step 7, keyed on the surface alone; `test/mcp/mcp-agent-execute-tool.test.ts`
+  (in process and the spawned headless work run) and `test/core/agent-execute-mcp.test.ts` pass, and the CLI suites
+  `test/cli/agent-execute-launch-kind.integration.test.ts`, `test/cli/agent-execute-headless.integration.test.ts`,
+  `test/agent/launch-kind.test.ts` pass unedited (`### green 1`). The `spec-004` §4.1 amendment is the approver's
+  `8cd521d65`.
+- **AC 4** met: the stamp check, the error match and the CI step; `test/cli/mcp-registration.test.ts` 47/47 and
+  `test/cli/ci-workflow.test.ts` pass; `check:mcp` exits 0 here.
+- **AC 5** met: `test/docs/mcp-gateway-note.test.ts` 6/6. Positive case of the absence claims: `grep -c 'no Tools'
+  docs/user-guide.md` → `0`, while `git show main:docs/user-guide.md | grep -c 'no Tools'` → `1`.
+- Scope: `git diff --name-only 7cd1ae1d9..HEAD` names the eight files of the design's "Files expected to change" (but
+  `scripts/check-mcp-registration.d.cts`, frozen) plus this file. Not touched: `src/mcp/tools.ts`, `src/core/`,
+  `docs/agents.md`, `.wingfoil/`, `test/core/parity.test.ts`, `test/docs/enumeration-parity.allowlist.ts`, `spec-017`.
+- Same class, fixed in files touched: §9.1's table lacked `wingfoil://capabilities`, and §0's interaction-layer row
+  said "read-only" (`docs/user-guide.md`); the refactor's module-doc line.
+- Determinism: the stamp verdicts are pure; the git diff output is git's own path order; no clock.
+- T4: `git log --first-parent --no-merges --format=%h 7cd1ae1d9..HEAD -- <the 15 files of the red and red-2>` → no
+  line (run at `20393b607`).
+- The invisible-character grep on every changed file → no match.
+- Open point, not a defect of the behaviour: `scripts/check-mcp-registration.d.cts`'s `KnownReadFailure` declares no
+  `error`, while the script requires it (D7). The declaration file is frozen by the red, so it is left for the approver.
+
+### Pending amendments (approver)
+
+- `bug-351-check-mcp-does-not-compare-the-dev-build-s-commit-with-head-matches-known-read-failures-on-the-uri-only-and-runs-in-no-ci-job`
+  — its `### Retrospective` ("None." replaced by the item on this task's fix and the addendum its step 1 needed),
+  uncommitted — `--reason "Record bug-351's Retrospective now that task-368 closes it: the three steps fixed by green
+  2, and the design addendum and second red its step 1 needed because the bug named no verdict per case."`
+  (`reasonRefusalMessage(<reason>, { approval: true })` from `dist/memory/commit-message.js` → `null`).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -763,3 +852,9 @@ tool-call timeout should exceed the `timeout` it passes. Sources, read 2026-11-2
 - The checkpoint's list of shared files (plan, 2026-11-26) left out `test/core/parity.test.ts`, which `task-383`'s
   `Files:` line names at its end and this task changes (AC 2); found at design by `git show main:<task-383 file> |
   grep -n parity.test` → its line 47.
+- Split green (D12) worked as a seam: green 1's commit left the AC 4–5 suites red with exactly the red's counts
+  (`npx jest … --json` → 6/2/18 failed), so green 2 started from a known state.
+- The red-2 declarations of `scripts/check-mcp-registration.d.cts` omitted the `error` field the design gives
+  `KnownReadFailure` (D7), and the frozen set kept green from adding it; the test type-checks only because its literals
+  go through a `const`. Proposal: a red that writes a declaration file declares every field the design changes.
+- mcpd's documentation site answered 404 on 2026-11-26; the configuration was read from the repository at `v0.7.0`.
