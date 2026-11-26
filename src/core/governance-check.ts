@@ -1365,11 +1365,12 @@ export function createGitHistoryReader(root: string, range: GitHistoryRange): Gi
       });
       let citation: RejectCitation | null = null;
       if (run.status === 0) {
-        const [sha, subject, names] = run.stdout.split('\0') as [string, string, string | undefined];
+        // `%H%x00%s%x00` ends in a NUL, so the third field (the names, after git's newline) is always present.
+        const [sha, subject, names] = run.stdout.split('\0') as [string, string, string];
         if (parseMemoryOperation(subject.trim()) === 'reject') {
           const ids = subjectIds(subject.trim(), 'reject') ?? [];
           const isNamed = subjectNames(subject.trim(), ids);
-          const paths = (names ?? '')
+          const paths = names
             .split('\n')
             .filter((path) => path.endsWith('.md') && isNamed(path))
             .sort();
@@ -1424,7 +1425,8 @@ export function createGitHistoryReader(root: string, range: GitHistoryRange): Gi
       locateTrees(commits.filter((commit) => commit.subject.startsWith('workflow: finalize')).flatMap((commit) => commit.parents.slice(0, 1)));
     }
     locateTrees([rev]);
-    const tree = wingfoilTrees.get(rev) ?? null;
+    // `locateTrees` answered every revision it was given, `rev` included.
+    const tree = wingfoilTrees.get(rev) as string | null;
     if (tree === null) return null;
     if (!registries.has(tree)) {
       let phases: Map<string, boolean> | null = null;
