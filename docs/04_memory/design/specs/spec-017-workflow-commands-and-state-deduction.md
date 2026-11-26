@@ -1036,15 +1036,19 @@ names, one per record, one per adoption), and the instance's new next step.
   plan must be an open instance (§3.2). A plan with no end commit (one never open, a `done` plan written as `done`) or
   that is no instance at its end commit's parent answers `workflow run never opened: <ref>` (`NOT_FOUND`, exit `1`).
 - **A preview** (`--preview`). `<ref>` is a startable workflow's name, and `--element` is read as `start` reads it
-  (§3.4, §3.5, §7.1), with `start`'s refusals but those of the git identity and the write guard: the tree is the
+  (§3.4, §3.5, §7.1), with `start`'s refusals but those of the git identity (its membership in `team.members`
+  included) and the write guard: the tree is the
   deduction at `HEAD` with the instance `workflow start <ref>` would record added as the active instance, its plan id
-  the one §7.1 derives, its start marker set (§3.1) and its walk empty — no linkage, record or adoption yet. Nothing
+  the one §7.1 derives, its start marker set (§3.1) and its walk empty — no linkage, record or adoption yet. It has no
+  start commit: the run's `startCommit` is `null` and its instance's `startCommit` is the empty string. Nothing
   is written; the output says `preview: true`.
 
 Each **phase node** carries its `phase` and its state (`complete` | `current` | `pending` | `skipped`, §4.4, §4.10),
 `vacuous` as §8's `PhaseProgress` does; a phase the deduction evaluated (complete or current) also carries its
 content: a leaf, its step key (§4.9) and its `evidence` — the kinds and the missing ones (§4.3), the element and the
-commit that put it in its status for `state` evidence (§4.8), the created elements (§4.8 linkage or adoption), each
+commit that put it in its status for `state` evidence (for an element a re-entry names, the commit §4.8 finds;
+otherwise the newest commit of the run's walk whose subject's bracket leaves the element in that status; `null` when
+neither names one, as for a status a bracketless `add` or `submit` wrote), the created elements (§4.8 linkage or adoption), each
 `produces` entry with its resolved paths and whether they exist, and the record commit (§7.9) when a record counts; a
 plain `include`, its sub's tree (§4.5); an `iterate_over`, its counts (§4.6) and one entry per complete, entered or
 eligible candidate, in iteration order, each with its scope, its state and its sub's tree. A pending or skipped phase
@@ -2103,3 +2107,13 @@ element whose own field names its parent is held by that ancestor), and §7.4's 
 role, §5.1's routing error in place of the members, as the code already prints it. No payload key, exit code,
 diagnostic code or other deduction rule changes. Edited in place without a supersede or a state change (`dl-047`),
 pending the approver's `memory amend`.
+
+**Revision (2026-11-26, `task-383-read-a-workflow-run-with-workflow-tree-a-closed-run-an-open-instance-s-phase-tree-and-what-a-start-would-deduce-bug-485`,
+design) — §7.13: the commit of a `state` evidence, and a preview's start.** The node's `state` commit was "the commit
+that put it in its status (§4.8)", which §4.8 determines only for an element a re-entry names; for any other element it
+is now the newest commit of the run's walk whose subject's bracket leaves the element in that status, read from the
+walk the deduction already reads, so no git read is added (REQ-PERF-03), and `null` when no such subject names it. A
+preview has no start commit: the run's `startCommit` is `null` and its instance's `startCommit` the empty string, and the
+git identity whose check a preview skips includes its membership in `team.members`. No payload key, exit code,
+diagnostic code or deduction rule changes. Edited in place without a supersede or a state change (`dl-047`), pending the
+approver's `memory amend` at `task-383`'s design gate.
