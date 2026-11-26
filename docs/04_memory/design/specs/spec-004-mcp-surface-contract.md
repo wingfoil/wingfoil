@@ -304,7 +304,7 @@ wingfoil workflow create        → workflow.create      (v0.4, P5.2.3; spec-017
 wingfoil workflow remove        → workflow.remove      (v0.4, P5.2.3; spec-017 §7.8, §9)
 wingfoil workflow adopt         → workflow.adopt       (v0.4, P5.2.3; spec-017 §7.11, §9; command from patch-v0.3.1)
 wingfoil workflow rekey         → workflow.rekey       (v0.4, P5.2.3; spec-017 §7.12, §9; command from patch-v0.3.1)
-wingfoil agent execute          → agent.execute        (v0.4; refuses every call until v1.0, spec-016 §7)
+wingfoil agent execute          → agent.execute        (v0.4; a headless work run only, spec-016 §7; dl-181)
 ```
 
 Read-only CLI query commands (`memory search`, `memory history`, `dna show`, `paths`, `workflow
@@ -419,9 +419,18 @@ refuses and writes nothing. Each Tool call:
    item 4's `{error, details}`; a refusal keeps the ones raised before it (item 4). The text content stays the payload's JSON, so a client that reads
    only `content` sees what it always saw. A success with no warnings carries no `structuredContent`.
    A Resource read and a Prompt carry theirs as a top-level `warnings` array (§2.2, §3.2).
-   This is the registrar's rule (`src/mcp/registrar.ts`). The shipped `wingfoil mcp` server serves the
-   Memory Tools from v0.4 (`spec-014` §3). A flag such as
+   This is the registrar's rule (`src/mcp/registrar.ts`). The shipped `wingfoil mcp` server serves every
+   Tool of §4.1 from v0.4, derived from `CORE_MODULES` with no list of its own (`spec-014` §3). A flag such as
    `directive assign`'s `--force` is a Tool input by the derivation above.
+
+**`agent.execute` launches a headless work run only** (`dl-181`; `spec-016` §3.2 step 7, §7). Its call resolves the
+launch kind as the CLI does — `headless` or `interactive` given, else the step's phase `launch`, else `interactive` —
+and a run that resolves `interactive` is refused at that step, a `CoreResult.error` (item 4), before anything is
+spawned or written: an MCP caller has no terminal, and the server's own stdin and stdout carry the protocol, which an
+interactive agent would inherit. A verification run (`spec-016` §3.5, v1.0) is never launched through this Tool: the
+workflow engine alone selects one, and no Tool argument does. A work run's result is the `{ "run": <record> }` payload
+as text; its launch notices and the agent's forwarded output (`spec-016` §3.5) go to the server's stderr, never into
+the result.
 
 **The `[{from} → {to}]` bracket belongs to the verbs of the `spec-003` verb table that carry one**
 (`dl-079` (A); the list and each verb's bracket rule are `spec-008-cli-grammar` §2's). Those are the
@@ -728,3 +737,11 @@ Prompts or the argument check is amended. Edited in place without a supersede or
 read-only command `wingfoil verify`; §4.1 gains the paragraph that names it among the read-only queries with no Tool
 and says why it is no Resource, and that the production server registers nothing for it. No URI, Tool or rule
 changes. Edited in place without a supersede or a state change (`dl-047`), pending the approver's `memory amend`.
+
+**Revision (2026-11-26, `task-368-register-the-dna-directive-workflow-and-agent-tools-and-hold-req-sys-05-s-bijection-the-mcp-packaging-note-w1-r14`)
+— every Tool of §4.1 is served, and `agent.execute` launches a headless work run only.** `dl-181` unlocks the
+`agent.execute` Tool for work runs: §4.1's row no longer says that it refuses every call until v1.0, and §4.3 gains the
+paragraph that states the work run only, the refusal of a run that resolves `interactive`, that no Tool argument selects
+a verification run, and where a run's notices and output go. Item 5's last sentence says that the shipped server serves
+every Tool of §4.1, derived from `CORE_MODULES` (`spec-014` §3). No URI, Prompt, Tool name, input schema or argument
+rule changes. Edited in place without a supersede or a state change (`dl-047`), pending the approver's `memory amend`.
