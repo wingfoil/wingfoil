@@ -10,17 +10,21 @@
 # (`npm run build`): without it the governance check cannot run, so the push is refused (task-366 D7).
 #
 # git passes the remote's name (or the URL pushed to, when no remote is named) as $1, and one line per pushed ref on
-# stdin: <local ref> <local sha> <remote ref> <remote sha>. The range checked is <remote sha>..HEAD for the ref whose
-# local sha is HEAD. A new remote ref (all-zero sha, or a remote sha unknown here) is checked from the line the
-# branch was cut from (dl-185 C3 (i), git-conventions §9): the merge-base of HEAD with <remote>/main and with each
-# <remote>/release/X.Y, the nearest to HEAD winning — for a push to origin, origin/main for a branch of main,
+# stdin: <local ref> <local sha> <remote ref> <remote sha>. Every pushed ref is checked (task-377, bug-319), whatever
+# HEAD is: the range is <remote sha>..<tip>, the tip being the local sha (a tag peeled to its commit); a deletion
+# (local sha all zeros) is skipped. A tip that is HEAD runs the script on this checkout (--root the top level); any
+# other tip runs it in a temporary worktree at that tip with no files checked out (the verb reads committed history
+# only), with GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE unset for the child (git exports GIT_DIR to a hook), the
+# worktree removed afterwards; the script and dist/ are this checkout's. A new remote ref (all-zero sha, or a remote
+# sha unknown here) is checked from the line the branch was cut from (dl-185 C3 (i), git-conventions §9): the
+# merge-base of the tip with <remote>/main and with each <remote>/release/X.Y, the nearest to the tip winning — for a push to origin, origin/main for a branch of main,
 # origin/release/X.Y for a branch of a patch line, origin/main for a new release/X.Y itself. Candidates come from the
 # local tracking refs of the remote pushed to, $1, and only when `git remote` lists it (bug-417; a push to a URL has
 # none), with no fetch, by full name (refs/remotes/<remote>/main, refs/remotes/<remote>/release/<n>.<n>, so a local
 # branch with a look-alike name is never taken for one), in refname order (main first); the tracking ref of the
 # pushed ref itself is skipped; a later merge-base replaces the current one only when it differs and the current one
 # is its ancestor, so a tie keeps the earlier. No candidate → no base, the whole history (as CI does on a
-# branch-creating push). A ref other than HEAD is not checked.
+# branch-creating push). The exit status is that of the last failing check.
 top=$(git rev-parse --show-toplevel) || exit 1
 script="$top/scripts/check-governance.cjs"
 if [ ! -f "$top/dist/memory/index.js" ]; then
@@ -35,8 +39,18 @@ done
 head=$(git rev-parse HEAD) || exit 1
 zero=0000000000000000000000000000000000000000
 status=0
+tmp=""
+cleanup() {
+  if [ -n "$tmp" ]; then
+    git worktree remove --force "$tmp/tree" >/dev/null 2>&1
+    rm -rf "$tmp"
+    tmp=""
+  fi
+}
+trap 'cleanup; exit 1' INT TERM HUP
 while read -r local_ref local_sha remote_ref remote_sha; do
-  [ "$local_sha" = "$head" ] || continue
+  [ "$local_sha" = "$zero" ] && continue
+  tip=$(git rev-parse --verify --quiet "$local_sha^{commit}") || continue
   if [ "$remote_sha" = "$zero" ] || ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
     base=""
     candidates=""
@@ -56,7 +70,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         *) continue ;;
       esac
       [ "$line" = "$pushed" ] && continue
-      mb=$(git merge-base HEAD "$line" 2>/dev/null) || continue
+      mb=$(git merge-base "$tip" "$line" 2>/dev/null) || continue
       if [ -z "$base" ]; then
         base="$mb"
       elif [ "$mb" != "$base" ] && git merge-base --is-ancestor "$base" "$mb" 2>/dev/null; then
@@ -66,10 +80,24 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   else
     base="$remote_sha"
   fi
-  if [ -n "$base" ]; then
-    node "$script" --root "$top" --base "$base" || status=$?
+  if [ "$tip" = "$head" ]; then
+    root="$top"
   else
-    node "$script" --root "$top" || status=$?
+    tmp=$(mktemp -d) || exit 1
+    if ! git worktree add --quiet --no-checkout --detach "$tmp/tree" "$tip" >/dev/null 2>&1; then
+      echo "pre-push: cannot create a worktree at $tip to check $local_ref, so the push is refused" >&2
+      rm -rf "$tmp"
+      tmp=""
+      status=1
+      continue
+    fi
+    root="$tmp/tree"
   fi
+  if [ -n "$base" ]; then
+    ( unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE; node "$script" --root "$root" --base "$base" ) || status=$?
+  else
+    ( unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE; node "$script" --root "$root" ) || status=$?
+  fi
+  cleanup
 done
 exit "$status"

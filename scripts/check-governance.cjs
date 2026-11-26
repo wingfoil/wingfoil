@@ -31,7 +31,9 @@
  *   the body's final paragraph is `Name <email>` and names a `team.agents` or `team.members` entry of the
  *   `.wingfoil/dna.yaml` committed at the commit's first parent — the name exact, the email ignoring case; no
  *   `dna.yaml` there, or one that does not validate, is a finding (`git-conventions` §7). The same paragraph
- *   carries no two `Co-Authored-By:` lines naming the same co-author and at most one `AI-Model:` line.
+ *   carries no two `Co-Authored-By:` lines naming the same co-author and at most one `AI-Model:` line. A merge's
+ *   lines starting `#` are dropped before its final paragraph is read, as git's trailer reader does (task-377,
+ *   `bug-540`: a conflicted merge's `# Conflicts:` block).
  *
  * **Starting mode** (`dl-103` §1, `spec-020` §6.1 step 3). A finding on a commit that is not the introduction commit
  * nor one of its ancestors is gated, and fails the check (exit 1); a finding on history is reported and does not
@@ -318,6 +320,20 @@ function finalParagraphLines(body) {
 }
 
 /**
+ * A merge's body as git's trailer reader reads it (task-377, `bug-540`): its lines starting `#` dropped — the
+ * `# Conflicts:` block a conflicted merge committed with `--cleanup=whitespace` keeps — then trailing whitespace
+ * trimmed. A non-merge commit's body is read as written.
+ */
+function trailerBody(commit) {
+  if (!commit.merge) return commit.body;
+  return commit.body
+    .split('\n')
+    .filter((line) => !line.startsWith('#'))
+    .join('\n')
+    .replace(/\s+$/, '');
+}
+
+/**
  * Whether `name` <`email`> is a `team.agents` or `team.members` entry of `dna`: the name equal, the email equal
  * ignoring case; an entry without an email matches nothing (task-352 D5).
  */
@@ -564,7 +580,7 @@ function checkGovernance(root, options = {}) {
   // line is judged here, or it would escape both checks.
   const attributed = allCommits
     .filter((commit) => commit.merge || ![commit.subject, ...commit.body.split('\n')].some((line) => APPROVER_KEY_RE.test(line)))
-    .map((commit) => ({ commit, lines: finalParagraphLines(commit.body) }))
+    .map((commit) => ({ commit, lines: finalParagraphLines(trailerBody(commit)) }))
     .filter(({ lines }) => lines.some((line) => CO_AUTHOR_KEY_RE.test(line) || AI_MODEL_KEY_RE.test(line)));
   const attributedDnaBlobs = readBlobIds(root, attributed.map(({ commit }) => `${commit.parent ?? commit.sha + '^'}:${DNA_YAML}`));
   attributed.forEach(({ commit, lines }, index) => {

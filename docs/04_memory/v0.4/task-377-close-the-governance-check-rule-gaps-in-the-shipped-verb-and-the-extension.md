@@ -603,6 +603,65 @@ commit, and the two shared hunks D11 and D12 rule. Base: green 1's `88eda5439`, 
 - `npx tsc --noEmit -p tsconfig.json` → exit `0`, no diagnostic. `npx jest test/lint --maxWorkers=2` → `Tests: 165 passed`.
   `npx eslint src/core/governance-check.ts src/core/index.ts` → exit `0`.
 
+### green 3 (developer, 2026-11-26)
+
+**Scope.** Green 3 of the split (D8): design items 7–9 and 11, AC 4, AC 5 and AC 9, with the directive text. Base: green
+2's `7a62ce6c4`, `main` not merged (`git rev-parse main` → `dbc65883f`).
+
+**What changed:**
+- AC 4 (item 7, D7 (a)): `.githooks/pre-push` checks every pushed ref.
+  - Per stdin line, a local sha of all zeros (a deletion) is skipped. The tip is `git rev-parse --verify --quiet
+    "$local_sha^{commit}"` (a tag is peeled to its commit). The base is computed as before, with the tip in place of `HEAD`.
+  - A tip equal to `HEAD` runs the script with `--root` the top level, as before. Any other tip runs it in `git worktree add
+    --quiet --no-checkout --detach "$tmp/tree" <tip>`, with `GIT_DIR`, `GIT_WORK_TREE` and `GIT_INDEX_FILE` unset in a
+    subshell; that worktree is removed afterwards with `git worktree remove --force` and `rm -rf`, and a `trap` covers an
+    interrupted run.
+  - A worktree that cannot be created refuses the push with one stderr line.
+  - Exit status: the last failing check's. The header says every pushed ref is checked, replacing "A ref other than HEAD
+    is not checked".
+- AC 5 (item 8, D9 (a)): under `--base`, `scripts/lint-claims.cjs` reads only the Execution Notes items of each changed
+  document.
+  - `splitItems` marks each item `notes` when it lies in a section opened by `## Execution Notes` or `## Triage & Execution
+    Notes`. A section ends at the next heading of level 1 or 2; `###` subsections stay inside it. Headings in fenced blocks
+    and HTML comments are never read.
+  - It also counts such sections. `lintMarkdownItems(text, lines, true)` keeps only those items and returns `null` for a
+    document with none, which is then not in `files`.
+  - Files given by name are read whole. The header, the `--base` usage text and `NOTHING_READ` now say "only the items of
+    their Execution Notes sections holding an added line".
+- AC 9 (item 9, D5 (a)): in `scripts/check-governance.cjs`, `co-author-identity` reads a merge through `trailerBody`. That
+  drops the merge's lines starting `#` and trims trailing whitespace before `finalParagraphLines`. A non-merge commit is
+  read as before. The header says so.
+- Text (item 11):
+  - `.wingfoil/directives/custom/git-conventions.md` goes from 3.0 to 3.1, its `**Date:**` 2026-11-26, and the version
+    entry names task-377 and the four bugs (`(prev 3.0` kept, parentheses balanced 52/52).
+  - §9 now covers the deletion, the pair judged by what followed the approve, and the citation of the right element.
+  - §9 also covers `subject-id`, the records that must carry an `Approver:` line (replacing "the record needs none: …
+    is not judged"), `approver-line`, and a merge read without its `#` lines.
+  - §9 also covers the lint's Execution Notes scope and the hook checking every pushed ref, including what a push from a
+    worktree of another line runs. The base sentence now reads "the pushed tip".
+  - §1 rule 6 gains one sentence: step (4)'s push runs the detached worktree's own hook. Rule 6's commands are unchanged,
+    and so is `npm run build`, which stays `bug-554`'s.
+  - `.github/workflows/governance.yml`: header comments only — the two checks, the records, the deletion, the merge
+    reading, the lint's scope and the hook's every-ref check.
+
+**Red → green** (the task's PATH shim first):
+- `npx jest test/cli/git-hooks.test.ts test/cli/lint-claims.test.ts test/cli/check-governance-conflicted-merge.test.ts
+  --maxWorkers=2` → `Tests: 46 passed, 46 total`.
+  - `git-hooks` was 4 failed / 25 passed at red and is now 29 / 29; AC 4 (a), (b), (d), (e) are green, and (c), (f) still pass.
+  - `lint-claims` was 5 / 8 and is now 13 / 13.
+  - `check-governance-conflicted-merge` was 1 / 3 and is now 4 / 4 (T-48).
+- After `waitslot.sh`: `npm test -- test/directives test/cli/governance-workflow.test.ts test/lint test/docs --maxWorkers=2` →
+  `Test Suites: 76 passed`, `Tests: 1097 passed`. That run includes `test/directives/git-conventions.test.ts` (the §9 and
+  rule 6 pins), `test/lint/version-bump.test.ts` and `typecheck.clean`.
+- `npx eslint scripts/lint-claims.cjs scripts/check-governance.cjs` → exit `0`; `sh -n .githooks/pre-push` → exit `0`.
+
+**`.wingfoil/` on the pinned build** (dl-205):
+- The scratch clone was cut at `7a62ce6c4` with this `git-conventions.md` (3.1) committed and `node_modules` linked. There,
+  `npm run -s wingfoil -- --version` → `0.3.2 (6de2e13c0…)`, and `npm run -s wingfoil -- directives list --format json` →
+  exit `0`, `git-conventions` at `"version":"3.1"`, stderr 0 bytes (`wc -c`).
+- In the worktree, `npm run -s check:mcp` → exit `0` (`pinned wingfoil 0.3.2 … (prompts: 9, resources: 4, tools: 0)`; the
+  build under development `(prompts: 9, resources: 5, tools: 7)`).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
