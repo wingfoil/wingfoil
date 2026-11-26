@@ -841,6 +841,41 @@ Against `code-review`, on `git diff 7cd1ae1d9..HEAD`:
   2, and the design addendum and second red its step 1 needed because the bug named no verdict per case."`
   (`reasonRefusalMessage(<reason>, { approval: true })` from `dist/memory/commit-message.js` → `null`).
 
+### qa send-back after green (qa, 2026-11-26)
+
+**Why.** D7 (design record `e061fb2e9`) makes a known read failure match on its URI and its error, so every
+`KNOWN_READ_FAILURES` entry carries an `error` string. The red-2 declaration of `KnownReadFailure` in
+`scripts/check-mcp-registration.d.cts` named `version`, `uri` and `reason` only, and the file was frozen for green.
+The approver ruled (2026-11-26) that a short qa send-back adds the field, and, on this send-back's first stop, that
+the field stays required and the one test literal lacking it is fixed in the same commit.
+
+**Commit `cef5f164e`.** Two files:
+- `scripts/check-mcp-registration.d.cts`: one member added after `readonly uri: string;`, the TSDoc "The error text
+  the read must fail with; another error on the same URI is a problem (D7)." and `readonly error: string;`. Nothing
+  else in the file changed (`git show --stat cef5f164e` → 2 insertions there). The black box held: the file was
+  located with `grep -n -A8 'export interface KnownReadFailure'` and edited with an insertion after its line 42; the
+  script itself and the source tree were not opened.
+- `test/mcp/workflow-state-resources-review-fixes.test.ts` (task-239's review case "check:mcp refuses a known failure
+  for a URI the server does not list", not a red file of this task): its `known` literal gains
+  `error: 'MCP error -32603: E_VALIDATION phases.0.produces.0'`. With the field required, `npx tsc --noEmit -p
+  tsconfig.json` exited 2 on that literal (TS2345 at `:115`, "Property 'error' is missing"); a grep of `test/` for a
+  known-failure literal with `reason:` and no `error:` found only this one. The scenario never reads
+  `wingfoil://workflows` (the server lists only `wingfoil://dna`, and the assertion is the "does not list it: remove
+  the entry" refusal), so its exact error is never compared. The text is the read error bug-292 records in its
+  reproduction step 3 (`readResource wingfoil://workflows` on the pinned 0.2.2 → `MCP error -32603: E_VALIDATION
+  phases.0.produces.0 …`), without the bug's trailing ellipsis. The test's expectations are unchanged.
+
+**Runs** (the task's PATH shim first, `node --version` → `v22.21.0`):
+- `npx tsc --noEmit -p tsconfig.json` → exit 0.
+- `npx jest test/cli/mcp-registration.test.ts test/mcp/workflow-state-resources-review-fixes.test.ts --maxWorkers=2`
+  → `Tests: 0 failed, 52 passed, 52 total`.
+- `npx jest test/lint --maxWorkers=2` → `Tests: 0 failed, 165 passed, 165 total`.
+- `npx jest test/validation/secret-scan.test.ts --maxWorkers=2` → `Tests: 0 failed, 85 passed, 85 total`.
+- The invisible-character grep on both changed files → no match (exit 1).
+
+**Classification.** Characterization: the declaration now matches the implemented D7 contract and the literal now
+satisfies it; no assertion changed, and both suites pass on first run.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
