@@ -793,6 +793,118 @@ test/core/workflow-start-end.test.ts test/core/workflow-start-end-arms.test.ts t
 test/core/workflow-start-marker.test.ts --maxWorkers=2` → `Tests: 244 passed`. `npx tsc --noEmit -p tsconfig.json` →
 exit 0; `npx eslint` on the three files → exit 0.
 
+### refactor (developer, 2026-11-26)
+
+**First coverage run, at `f71c736ac` (G3).** `npm run test:coverage -- --maxWorkers=2`, run after the heavy-gate slot
+wait, passed (`Tests: 14091 passed`). Uncovered counts went from 129/269/34/53 to 138/291/40/57 (statements,
+branches, functions, lines), so uncovered grew. Read from `coverage/lcov.info`, the new uncovered items were:
+- the five barrel getters of the new exports in `src/core/index.ts`;
+- the refusal arm and the spread `preview` arm of `workflowTreeFn`;
+- in `workflow-tree.ts`, lines and branches reached only through the spawned CLI;
+- in `deduce.ts`, the `trees` default, the `stateTransitions ?? []` and parents fallbacks, the merge arm of the
+  walk-exclusion loop, the leaf-node spreads of the two unexpanded `iterate_over` steps and the abandoned tree's
+  null scope;
+- in `workflow-deduction.ts`, one log-line default.
+
+**Changes (two commits).**
+- `414079f36` removes the unreachable arms:
+  - the `trees` default (one caller);
+  - `parents.get(start) ?? []` (the caller checked `has`);
+  - the `node` spreads become `node: leaf.node` (`PhaseEval` is internal);
+  - the preview's `resolveInstanceRef(…)` is never null, so the check goes;
+  - the open run's `planStatus` is `instance.planStatus`;
+  - the path comparator loses its equal arm (paths are distinct);
+  - the console's `planStatus ?? 'none'` becomes `String(…)` (only a preview has none, and it prints `preview`);
+  - `readPathCommits` loses its `parents = ''` default (`%x00` is always printed).
+
+  It also covers the reachable arms with tests:
+  - in `test/workflow/deduce-tree.test.ts` (2 cases): a parked element's state commit is §4.8's; a snapshot without
+    `stateTransitions`; two instances across a merge, where the amend counts for `ship-1-plan` and not for
+    `ship-2-plan`;
+  - in `test/core/workflow-tree-render.test.ts` (6 cases): an element-scoped entry and a frontier in the console;
+    plans written `done` and plans with no status read as `never opened`; a taken preview id is `CONFLICT`; the barrel
+    re-exports; the registered fn with no `<ref>` and with a spread `preview`.
+- `af895210d`: the abandoned tree's scope is `{ element: element! }` (only a bound element abandons), and a registry
+  error through the fn is `VALIDATION`.
+- None of these changes touches a shared file.
+
+**Gates (this worktree, each run after the heavy-gate slot wait, `--maxWorkers=2`, at `af895210d` with the `bug-485`
+pending amendment in the working tree).**
+- `npm run build` → exit 0; `node dist/cli.js --version` → `0.3.2 (af895210dc7b9536944d9e3660c416add5680f45)` =
+  `git rev-parse HEAD`.
+- `npm run test:coverage -- --maxWorkers=2` → exit 0, `Test Suites: 770 passed, 770 total`, `Tests: 14100 passed,
+  14100 total`, `All files | 99.1 | 97.14 | 98.81 | 99.55`.
+- `npm test -- --maxWorkers=2` → exit 0, `Test Suites: 770 passed, 770 total`, `Tests: 14100 passed, 14100 total`
+  (`Time: 1496.103 s`). `test/cli/workflow-unbound-none.integration.test.ts` passed with the amendment uncommitted
+  (no `bug-534` trip), so no clean-clone run was owed.
+- `npm run lint` → exit 0; `npm run docs:api` → exit 0, no warning line (`grep -ci warn` → `0`); `npm run typecheck`
+  (both tsc configs) → exit 0.
+- `npm run -s check:governance -- --base origin/main` → exit 0, `gated: 0 findings`, `history: 0 findings`.
+
+**Coverage against the baseline of the merge base** `ffad37db869ebaf798ecb7d6e9bccd7c6b91b133`. The baseline
+checksum was checked first with `sha256sum -c coverage-summary.json.sha256` → `coverage-summary.json: OK`. Each cell
+is covered/total, baseline → head (uncovered baseline → head):
+
+| | statements | branches | functions | lines |
+|---|---|---|---|---|
+| total | 14118/14247 → 14348/14477 (129→129) | 8944/9213 → 9140/9409 (269→269) | 2792/2826 → 2842/2876 (34→34) | 11711/11764 → 11893/11946 (53→53) |
+| `src/workflow/deduce.ts` | 747/748 → 800/801 (1→1) | 590/593 → 647/650 (3→3) | 172/173 → 179/180 (1→1) | 599/600 → 644/645 (1→1) |
+| `src/core/workflow-deduction.ts` | 286/287 → 298/299 (1→1) | 124/127 → 131/134 (3→3) | 74/75 → 80/81 (1→1) | 226/226 → 236/236 (0→0) |
+| `src/core/index.ts` | 938/947 → 953/962 (9→9) | 437/448 → 445/456 (11→11) | 225/243 → 232/250 (18→18) | 754/757 → 763/766 (3→3) |
+| `src/core/workflow-start-end.ts` | 203/204 → 205/206 (1→1) | 152/155 → 152/155 (3→3) | 19/19 → 19/19 (0→0) | 162/162 → 164/164 (0→0) |
+| `src/core/workflow-tree.ts` (new) | 148/148 (0) | 124/124 (0) | 30/30 (0) | 116/116 (0) |
+
+No uncovered count grows. All four columns are above 80 % and none is below the baseline's own uncovered count.
+
+### self-review (developer, 2026-11-26)
+
+- **The ACs, each checked.**
+  - AC 1: `workflow-tree-closed` passes 12 cases, including the deprecate variant and the four refusals; the CLI suite
+    covers json, console, `--element`, no `<ref>` and `--help`.
+  - AC 2: `workflow-tree-open` passes 6 cases; the CLI console prints the 29 lines; the `READERS` row and the
+    pre-marker case in `deduction-readers-diagnostics` pass.
+  - AC 3: `workflow-tree-preview` passes 13 cases, and the 4 CLI preview cases pass (no write; the identity check
+    against `start --dry-run`).
+  - AC 4: `workflow-tree-not-served` passes 6 cases; `docs/cli-reference.md` is pinned by
+    `test/docs/cli-reference.test.ts`, which passed in the gates.
+  - The BDD title checks pass.
+- **Run:** `npx jest test/core/workflow-tree-closed.test.ts test/core/workflow-tree-open.test.ts
+  test/core/workflow-tree-preview.test.ts test/cli/workflow-tree.integration.test.ts
+  test/mcp/workflow-tree-not-served.test.ts --maxWorkers=2` (G3) printed `56 passed` with my render file. In the
+  gates, the full suite passed.
+- **D4 (other readers keep their bytes).** The deduction builds no node without `{ tree: true }` (`this.trees`
+  guards every one). `deduce-tree.test.ts` checks that `JSON.stringify` of the answer is equal with and without the
+  option. The status, next, list and show suites passed unchanged in the full run.
+- **T4.** `git log --first-parent --no-merges 3227ad5fc..HEAD -- <the twelve files of 58c6b79ce>` → empty (exit 0, no
+  line), run at `af895210d`.
+- **Same-class instances in the files I touched.** The two `node` spreads became one form. The open-run
+  `planStatus` and the preview's lookup lost their unreachable fallbacks. No other reader in `workflow-tree.ts` keeps
+  such an arm (the lcov list above is empty for the file).
+- **R4 hunks across the task.**
+  - `src/core/index.ts` has the five hunks named under G2.
+  - `docs/cli-reference.md` has the one entry hunk.
+  - `test/docs/enumeration-parity.allowlist.ts` has the one deleted line.
+  - G3 and the refactor add none to a shared file, and `spec-017` is untouched.
+- **Decisions for the review and the approver, each with its reason.**
+  - Open-run `adoptions` come from `planAdoptions(snapshot, id)`, not `[]`: §7.13 gives the run "the adoptions the
+    frontier needs", and only a closed run is `[]` there. The design named the builder only under the preview. The
+    held fixture's open run gives `[]`, as AC 2 pins.
+  - A plain include's sub is printed only under a current node. Design item 6 gives the rule "a complete entry on its
+    one line, its sub not printed" for iteration entries and none for an include, and the same rule keeps a complete
+    include to one line. The render test pins both (`check complete` alone; `check current` with `look` nested).
+  - `docs/cli-reference.md` and `X_cli-cmds.md` describe the preview as §7.13 states it. They were written in G2,
+    ahead of G3, and are true since `f71c736ac`: the preview suites pass at this head.
+- **Candidate findings (not fixed, not filed).** The design's own finding stays: a plan file renamed after its end
+  reads as `workflow run never opened`. The approver's gate turns it into a bug before the task's approval.
+
+### Pending amendments (approver)
+
+Left uncommitted in this worktree (`git status --short` lists exactly this file besides the task's own commits):
+- `bug-485-no-read-command-returns-a-closed-workflow-run-an-open-instance-s-nested-phase-tree-or-what-a-start-would-deduce-without-committing`
+  — its `### Retrospective` (it read `- None.`) gains three items: what closes it, the new rule for a `state`
+  commit, and the renamed-plan gap. `--reason "Record bug-485's retrospective at task-383's close: the workflow tree
+  read that closes it, the state-commit rule the tree needed, and the gap of a plan renamed after its end."`
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -800,3 +912,11 @@ exit 0; `npx eslint` on the three files → exit 0.
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+- The green ran in three steps (G1 deduction tree, G2 open and closed runs, G3 preview) with a full gate pass only
+  at the end. The first coverage run after G3 showed uncovered growth (129/269/34/53 → 138/291/40/57), and fixing it
+  took two refactor commits and two more full runs (about 28 and 25 minutes each under load). Proposal: run a
+  targeted coverage check of the changed files at each green step, so the gate pass at the end confirms rather than
+  discovers.
+- A new `git log` reader in a new file trips `test/lint/git-log-readers.test.ts`'s pinned list of readers (G2), and
+  that test was in no file list of the design. A design that adds a git read could name that suite or place the
+  read in an existing reader module, as G2 did with `readPathCommits`.
