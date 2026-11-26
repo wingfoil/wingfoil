@@ -17,7 +17,8 @@
  *
  * **The preview** (`--preview`, §7.13's third form): `<ref>` is a workflow name, `--element` is read as `start` reads
  * it, and `start`'s refusals at `HEAD` apply but those of the writer — the git identity, the team membership, the agent
- * context — and of the write guard: an initialized project, a loaded and startable workflow, the `plan` type, the
+ * context — and of the write side (the write guard and `memory add`'s checks of the plan type's `id_pattern` and
+ * template): an initialized project, a loaded and startable workflow, the `plan` type, the
  * element (`resolveStartElement`) and the id (`planTokens`, with no `--set` and no `--title`), both from
  * `./workflow-start-end`. The plan `start` would add is put into the `HEAD` snapshot — a `draft` document at the path
  * the `plan` type's pattern gives, in path order, its start the empty commit at position `-1`, marked (D6) — so it is
