@@ -876,6 +876,64 @@ the field stays required and the one test literal lacking it is fixed in the sam
 **Classification.** Characterization: the declaration now matches the implemented D7 contract and the literal now
 satisfies it; no assertion changed, and both suites pass on first run.
 
+### fix round after review (developer, 2026-11-26)
+
+The review of `6de33e78d` returned APPROVE WITH FIXES (0 blockers, 2 should-fix, 2 follow-ups). The approver ruled all
+four fixed in this round. Start: HEAD `6de33e78d`, `git status --short` → bug-351's file only. The task's PATH shim
+was first in every call, and `node --version` → `v22.21.0`. The task stays `in-review`.
+
+- **Should-fix 1, `docs/user-guide.md` §9.1** (`1dfa246af`).
+  - Before: "`wingfoil mcp` serves the repository it is started in, so run the daemon from the project root".
+    After: the same first clause, then "Not verified with mcpd v0.7.0: run the daemon from the project root, which
+    this note assumes is the server's working directory."
+  - Before: "with it registered as `wingfoil`, hide the four:". After: the same, then "Whether the profile accepts a
+    Tool name that itself holds a dot, as `wingfoil.memory.amend` does, is not stated by Docker's page and was not
+    verified:".
+  - `test/docs/mcp-gateway-note.test.ts` is unedited and passes 6/6.
+  - Correction to `### green 2`'s sources: the `docker mcp gateway run` page this note cites is
+    `https://docs.docker.com/reference/cli/docker/mcp/gateway/gateway_run/`, the page the guide links, not
+    `…/gateway/run.md`.
+- **Should-fix 2, `scripts/check-mcp-registration.cjs` and a new suite** (`64f0880fc`).
+  - Wording before: a refused stamp of the build under development, with every channel, read and get answering,
+    failed under "The build under development does not serve what it lists:". After: a new `devHeader(serving,
+    stamped)` picks the header:
+    - "The build under development is not built from this checkout:" when the stamp is the only problem;
+    - "The build under development does not serve what it lists:" when only serving fails, as before;
+    - "…does not serve what it lists, and is not built from this checkout:" when both fail.
+  - The new suite `test/cli/mcp-registration-wiring.test.ts` runs on a local clone of `HEAD`, with `dist/` copied,
+    `node_modules/` linked and the pinned build copied. It adds one commit touching `src/wiring-fixture.ts`. Its cases:
+    - a stamp naming `HEAD` and a clean pinned stamp → `ok`, no stamp line;
+    - `HEAD-dirty` → `ok`, the note as the last line;
+    - the pre-commit sha → exactly the stamp-only header, then `  - the build under development (dist/cli.js): dist/
+      was built from <base>, but HEAD is <head> and src/wiring-fixture.ts changed since: run npm run build`;
+    - a pinned `<sha>-dirty` stamp on an otherwise passing registration → exactly the registration header and the
+      "names no clean commit" line;
+    - `readBuildStampFile` on `null` and `42` → `undefined`.
+  - The red file `test/cli/mcp-registration.test.ts` is unedited.
+- **Follow-up 3, the Tool count** (`1dfa246af`). Before: "`tools/list` names the twenty-two, from `agent.execute` to
+  `workflow.start`". After: "`tools/list` names one Tool per such command, from `agent.execute` to `workflow.start`".
+- **Follow-up 4, a comment** (`64f0880fc`). In `test/mcp/workflow-state-resources-review-fixes.test.ts`, one line
+  above the `known` literal: "`error` is never compared here: the URI is unlisted, so no read of it is matched
+  against the declared error." Nothing else in the file changed (`git show --stat 64f0880fc` → `1 +` for it).
+
+**Runs** (in this worktree):
+- `npx jest test/cli/mcp-registration-wiring.test.ts test/cli/mcp-registration.test.ts --maxWorkers=2` → `Tests: 52
+  passed, 52 total`.
+- `npx jest test/docs/mcp-gateway-note.test.ts test/cli/ci-workflow.test.ts
+  test/mcp/workflow-state-resources-review-fixes.test.ts --maxWorkers=2` → `Tests: 28 passed, 28 total`.
+- `npx tsc --noEmit -p tsconfig.json` → exit 0.
+- `npx jest test/lint --maxWorkers=2` → `Tests: 165 passed, 165 total`.
+- `npx eslint` on the three changed code and test files → exit 0.
+- `npm run -s check:mcp` → exit 0, `tools: 22`, no stamp line.
+- After `waitslot.sh`: `npm test -- test/docs/mcp-gateway-note.test.ts test/docs/agent-output-secrets.test.ts
+  test/docs/l0-attribution-text.test.ts test/docs/project-option-docs.test.ts test/docs/llms-txt.test.ts
+  test/docs/user-guide-scaffold.test.ts test/docs/pages-render.test.ts test/docs/hand-driven-cycle.test.ts
+  test/validation/secret-scan.test.ts --maxWorkers=2` → `Test Suites: 9 passed`, `Tests: 183 passed, 183 total`.
+- The invisible-character grep on the changed files → no match.
+- T4: `git log --first-parent --no-merges --format=%h 7cd1ae1d9..HEAD -- <the union of e1277acff and d6fe15bc4>` →
+  `cef5f164e` only, the qa's send-back.
+- No full suite was run in this round: the light re-review runs it.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
