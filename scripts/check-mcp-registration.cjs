@@ -518,9 +518,23 @@ async function checkMcpRegistration(dir, expectedChannels = EXPECTED_CHANNELS) {
   }
   const problems = devProblems.map((problem) => `  - ${problem}`);
   if (registered.ok) {
-    return { ok: false, message: ['The build under development does not serve what it lists:', ''].concat(problems).join('\n') };
+    return { ok: false, message: [devHeader(dev.problems.length > 0, stamp.verdict === 'refuse'), ''].concat(problems).join('\n') };
   }
   return { ok: false, message: [registered.message].concat(problems).join('\n') };
+}
+
+/**
+ * The header of a failing verdict on the build under development alone (task-368 review): what it serves, its stamp,
+ * or both. A stamp-only refusal does not say the build fails to serve what it lists, since it serves all of it.
+ *
+ * @param {boolean} serving whether a channel, read or get of the build failed
+ * @param {boolean} stamped whether its `dist/build-info.json` was refused
+ * @returns {string}
+ */
+function devHeader(serving, stamped) {
+  if (serving && stamped) return 'The build under development does not serve what it lists, and is not built from this checkout:';
+  if (stamped) return 'The build under development is not built from this checkout:';
+  return 'The build under development does not serve what it lists:';
 }
 
 /**
