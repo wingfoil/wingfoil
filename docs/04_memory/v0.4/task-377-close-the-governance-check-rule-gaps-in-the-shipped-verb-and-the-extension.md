@@ -408,6 +408,92 @@ this design gate, before red:
 
 - `spec-020-the-governance-check-verb-the-authority-and-state-rules-over-a-commit-range` — `--reason "Record task-377's design in sections 4.6, 4.7, 4.8, 4.10, 4.12, 4.13, 4.15, 4.16, 6.1, 7, 9 and 10: a deletion is judged, the supersede pair by what followed the approve, a sync citation must be of the synced element, a record of an approval phase or a rekey must carry its Approver line, the new checks subject-id and approver-line ship, and the extension reads a merge's trailers without git's comment lines (bug-319, bug-458, bug-467, bug-540)."` (`reasonRefusalMessage(<reason>, { approval: true })` from `dist/memory` → `null`). It follows the gate's rulings: a ruling other than the recommended one (D1–D7, D13, D14) changes the amendment before red.
 
+### red (qa, 2026-11-26)
+
+**Base and guard.** Branch head `74bed566f` (the design gate), `main` at `dbc65883f`, which `git diff --name-only HEAD...main`
+shows is ahead by `docs/04_memory/bugs/` and `docs/05_plans/` files only (not merged). PATH guard: `command -v wingfoil` → the
+task's PATH shim; `wingfoil --version` and `node dist/cli.js --version` → `0.3.2 (27a53c57fe0c2b332cbd4872c152929b075908a2)`;
+`node --version` → `v22.21.0`. Black box: no file under the production source or script trees was opened before the red commit;
+expected values come from `spec-020` as amended (`d66f9f713`), the design and its gate (`74bed566f`, D1–D14 as recommended), and
+real runs named below. **Red commit: `19f5d9d89`** (`test(governance): task-377 — failing test: …`), test files only.
+
+**Files.** New: `test/cli/check-governance-conflicted-merge.test.ts`. Changed: `test/core/governance-check.test.ts`,
+`test/core/helpers/in-memory-history-reader.ts`, `test/core/governance-check-git-reader.test.ts`,
+`test/core/governance-check-structure.test.ts`, `test/cli/verify.integration.test.ts`,
+`test/cli/check-governance-workflow-records.test.ts`, `test/cli/check-governance-enforcement.test.ts`, `test/cli/git-hooks.test.ts`,
+`test/cli/lint-claims.test.ts`.
+
+**The reader helper.** `rejectCitation` replaces `isRejectCommit` (`null`, or the reject subject's `ids` and the string values of
+the frontmatter of each touched `.md` its subject names, in path order); `supersededSince(id, sha)` (a non-merge commit at `sha`
+or descending from it whose tree holds the id's `HEAD` path at `superseded` while its first parent's did not);
+`approvalPhaseAt(rev, phase)` (the canned `ReaderOptions.approvalPhases`, rev → phase → boolean, looked up by `rev` and by the
+commit it resolves to; `null` otherwise). The header lists the three.
+
+**Per AC** (test names abridged; every row below fails today unless marked "passes on first run").
+
+| AC | Class | Tests | First failing assertion today |
+|----|-------|-------|-------------------------------|
+| 1 | red-first | `governance-check.test.ts` › status-outside-wf "task-377 AC 1 — a deletion is judged" (the `:472` row rewritten); "…non-Memory .md under the roots, and a Memory-shaped file outside them" and "…deleted by a merge" (pass on first run, guards); `verify.integration` T-42 ×2 (the merge case passes on first run) | `- Expected … "docs/memory/task/t-1.md: its status went pending → (none) …" + Array []`; T-42: the same with `backlog → (none)` |
+| 2 | red-first | `governance-check.test.ts` › supersedes-pair "T-43 — the target finalized … deprecated later: no finding" (red); "…deprecated with no supersede" and "…entered superseded only before the approve" (pass on first run); `verify.integration` T-43 ×2 (the second passes on first run); git reader `supersededSince` | `- Array [] + Array [ … 'deprecated' at HEAD …]`; git reader `TypeError: reader.supersededSince is not a function` |
+| 3 | red-first | `governance-check.test.ts` › "task-377 AC 3 — verb-edge …" (six cases: t-1 lists `b-1`, t-2 does not, `b-1` itself, t-3 lists `b-1-slug`, two citations, an unknown token); `verify.integration` T-44; git reader `rejectCitation`; `check-governance-enforcement.test.ts` › verb ↔ edge pairing (`syncCited` now reported, a new linked citation `syncLinked` accepted) | in-memory: `TypeError: reader.isRejectCommit is not a function` (the helper no longer has it; the existing T-15 "same sync citing the reject commit by sha" fails the same way until green); T-44 `- Expected … no reject commit the body cites is of b-1 … + Array []`; enforcement `- ["state"] + []` |
+| 4 | red-first (a, b, d, e); (c) and (f) pass on first run | `git-hooks.test.ts` › "task-377 AC 4 — every pushed ref is checked, whatever HEAD is" (a)–(f), a stub recording `{ argv, head, gitDir }` | (a) `Expected length: 1 Received length: 0`; (b) heads `[<main>]` without `<task/x>`; (d) `+ Array []`; (e) `+ Array []`. (c): today's hook already runs nothing for a deletion line — characterization, not a red |
+| 5 | red-first | `lint-claims.test.ts` › the `--base` case rewritten with an Execution Notes section (passes on first run: `bug-330` kept); "task-377 AC 5 — added claims in Description and in Execution Notes …"; "…no Execution Notes section reads no file"; the three usage-line cases | `+ … ["docs/memory/bug/b-1.md", 8] …` (today every item is read); `- Array [] + … line 6`; usage `Expected substring: "Execution Notes"` |
+| 6 | red-first | `governance-check.test.ts` › "task-377 AC 6 — subject-id" (4 rows, subject order, `partial`, 6 no-finding cases); `verify.integration` T-45 (with `memory history b-1`'s mark) | `TypeError: check is not a function` (`checkSubjectId` not exported; `tsc` TS2724); T-45 `- Expected … 'b-1-slug' … + Array []` |
+| 7 | red-first | `governance-check.test.ts` › "task-377 AC 7 — approver-line" (6 rows, 4 no-finding); `verify.integration` T-46, T-18/T-19 (D6 (a): the merge now gives the two authority rows) and T-20 (the `chore: finalize` commit's two rows) | `TypeError: check is not a function` (`checkApproverLine`, TS2305); T-46 `- Expected … approver-line …`; T-18/T-19 `Expected: 1 Received: 0` |
+| 8 | red-first | `governance-check.test.ts` › "task-377 AC 8 — workflow-record-authority …" (2 rows, 7 no-finding); `verify.integration` T-47 (a committed `release-cycle` registry, phase `go` with `approval:`); `check-governance-workflow-records.test.ts` › rekey (d) rewritten; git reader `approvalPhaseAt`; `governance-check-structure.test.ts` `GIT_CALLS` gains `loadWorkflowRegistryAtCommit` (passes on first run) | `- Expected … the record completes 'dev-loop.design' … + Array []`; rekey (d) `- … a workflow: rekey record is the approver's … + Array []`; git reader `TypeError: reader.approvalPhaseAt is not a function` |
+| 9 | red-first | `check-governance-conflicted-merge.test.ts` (T-48: the shape pin, the unknown co-author, the team entry, a non-merge `#` paragraph; the last three but the second pass on first run) | `- Expected … the co-author Claude Opus 5.5 <noreply@anthropic.com> is neither … + Array []` |
+| 10 | characterization | the amendment `d66f9f713` | `test/docs/name-resolvability.test.ts` and `test/docs/api-docs.test.ts` pass (below) |
+
+Also: `GOVERNANCE_CHECKS` (`governance-check.test.ts`, fourteen entries), the console `CHECKS_LINE`, and T-28's `checks` gain
+`subject-id` and `approver-line` last (`- Expected - 10 + Received + 0`); `governance-check-git-reader.test.ts` gains the barrel
+pin "the rule module exports checkSubjectId and checkApproverLine, and src/core re-exports both" (`["checkSubjectId",
+"undefined"]`), which pins `src/core/index.ts` (D11, the barrel shared with `task-383`); no test of this red pins
+`docs/cli-reference.md`.
+
+**Beyond the design's list.** The design's "Existing tests that pin what changes" did not name
+`test/cli/check-governance-enforcement.test.ts` › verb ↔ edge pairing: its `syncCited` (a `sync` of `t-12` citing the reject of
+`t-9`) is a finding under the sixth row ruled at D2 (a), so red moved it to the reported list and added `syncLinked` (a reject of
+`t-14` whose `bug:` lists `t-15`, cited by `t-15`'s sync) to the accepted list. The prototype left item 3 out, which is why it
+did not surface there.
+
+**Fixture values from real runs** (scratch repositories, the code build `node dist/cli.js` of this worktree at `0.3.2
+(27a53c57f…)`, run from the task's PATH shim):
+- `node dist/cli.js verify --base <rev> --format json` on: T-42's shape (`findings: []`, exit 0); T-43's two shapes (both:
+  one `supersedes-pair` finding, `a-0 is 'deprecated' at HEAD … [deprecated → superseded]`, exit 1 — the message copied);
+  T-44's shape (`findings: []`, three `stateUnchecked` entries "no document it touches is named by its subject"); T-45's
+  shape (`findings: []`); T-46's and T-47's commits (`findings: []`, `pass`); the merge deletion (`findings: []`, `pass`).
+- `node dist/cli.js workflow show release-cycle --format json` on T-47's registry → exit 0, `go` with
+  `"approval":{"byRole":"approver"}`, `ship` with `null` (with `element: release` and no `release` type it refused with
+  `E_WORKFLOW_ELEMENT_TYPE_UNKNOWN`, so the fixture declares no `element:`).
+- `node dist/cli.js memory history b-1 --format json` on T-45's shape → exit 0, `"id":"b-1-slug"` (the short id resolves).
+- `bug-540`'s steps with git 2.43.0: the message ends `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, a blank
+  line, `# Conflicts:`, `#<TAB>f`; `git log -1 --format='%(trailers:key=Co-Authored-By,valueonly)'` → the co-author;
+  `node scripts/check-governance.cjs --root <scratch> --json` → `findings: []` there, and on a `--no-ff` merge whose final
+  paragraph is the same trailer → one `co-author-identity` finding whose message T-48 copies; a non-merge commit whose final
+  paragraph is a `#` block → `findings: []`.
+
+**Runs** (`--noStackTrace --json`, read through a summary that prints no source line):
+- `npx jest test/core/governance-check.test.ts --maxWorkers=2` → `Tests: 36 failed, 105 passed, 141 total`.
+- after the heavy-gate slot was granted (16:17:36; the wait began at 16:08:57, load `22.56`): `npm test -- <15 suites: the
+  git reader, structure, verify.integration, workflow-records, enforcement, git-hooks, lint-claims, the new conflicted-merge,
+  carries-content-reason-block, memory-history-mark (cli and core), carries-content-check, governance-check-script-cases,
+  history-reader-commits, verify-registration> --maxWorkers=2` → `Tests: 26 failed, 268 passed, 294 total`: conflicted-merge
+  1/3, enforcement 2/27, verify.integration 9/53, git reader 4/32, workflow-records 1/32, git-hooks 4/25, lint-claims 5/8
+  (failed/passed); the other seven suites all pass.
+- `npx tsc --noEmit -p tsconfig.json` → exit 2, 17 errors, all intended: TS2305 `checkApproverLine` and TS2724 `checkSubjectId`
+  (`governance-check.test.ts`), TS2353 `rejectCitation` (the helper's object literal), 14 × TS2339 `rejectCitation` /
+  `supersededSince` / `approvalPhaseAt` on `GitHistoryReader` (the git reader suite).
+- `npx jest test/lint --maxWorkers=2` → `Tests: 1 failed, 164 passed`: the one failure is `typecheck.clean`, which lists
+  exactly those 17 errors (the expected red of the missing members, cleared by green).
+- `npx jest test/validation/secret-scan.test.ts --maxWorkers=2` → `85 passed`; `npx jest test/docs/name-resolvability.test.ts`
+  → `11 passed`; `npx jest test/docs/api-docs.test.ts` → `1 passed`.
+- The invisible-character grep over the ten files → no hit (exit 1).
+
+**Ambiguities, stated.** The claim lint's usage line: the design names what it must say, not its words, so the three usage
+cases pin its fixed head and tail and require the `--base` clause to name `<rev>...HEAD`, `Execution Notes` and `added line`.
+`rejectCitation`'s `values` order within a document is not fixed by the design: the git reader case uses
+`expect.arrayContaining`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
