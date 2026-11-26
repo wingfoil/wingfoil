@@ -688,6 +688,70 @@ merged (`git rev-parse main` → `dbc65883f…`; `git diff --name-only HEAD...ma
 - T4: `git log --first-parent --no-merges --format=%h 7cd1ae1d9..HEAD -- <the red's and red-2's files>` → no line.
 - The invisible-character grep on the four changed files and this file → no match.
 
+### green 2 (developer, 2026-11-26)
+
+**Scope.** Green 2 of the split green (gate `e061fb2e9`, D12): AC 4 and AC 5, design items 3–4 and the design
+addendum. Start head `d3da24d71`, clean tree; the task's PATH shim first, then `/usr/local/bin`; `node --version` →
+`v22.21.0`. `main` not merged.
+
+**AC 4 (`bug-351`, D6–D8).**
+- `scripts/check-mcp-registration.cjs` gains the addendum's four exports: `isFullSha`, `readBuildStampFile`,
+  `evaluateBuildStamp` (the nine rows, first match in the table's order) and `evaluatePinnedStamp`, with the eleven
+  messages word for word. Git stays in the caller: a private `devStampVerdict(dir)` runs `git rev-parse --verify
+  HEAD^{commit}` and, for a stamp naming another clean commit, `git diff --name-only <sha> <HEAD> -- <BUILD_INPUTS>`
+  (`BUILD_INPUTS` required from `scripts/write-build-info.cjs`; `null` when git exits non-zero). Wiring in
+  `checkMcpRegistration`, as the addendum says: the dev stamp only when `dist/cli.js` exists; a dev `refuse` joins the
+  dev problems as `the build under development (dist/cli.js): <message>`; a `note` is one more `  - <message>` line
+  after the dev summary; a pinned `refuse` joins the registration's problems.
+- D7: `readProblems` takes a declared failure as known only when the observed error equals its `error`; the same
+  URI failing with another error is the problem `the read of <uri> fails with <observed>, but KNOWN_READ_FAILURES
+  declares it failing on <version> with <declared>`.
+- `.github/workflows/ci.yml`, job `packaging-gate`: the step `npm run check:mcp` after `npm run typecheck`, before
+  `npm run check:audit`, under typecheck's `if:`, and a header paragraph.
+- `scripts/check-mcp-registration.d.cts` is not edited (frozen by the red). Its `KnownReadFailure` declares no
+  `error` field (`grep -n "error" scripts/check-mcp-registration.d.cts` shows none in that interface): the script reads
+  `entry.error`, and the test's literals type-check because they are assigned to a `const` before the call. A
+  decision for the approver (report).
+- The wiring, run by hand on a scratch clone of `d3da24d71` with `dist/` copied and `dist/build-info.json` rewritten
+  (`node scripts/check-mcp-registration.cjs <clone>`): stamp `HEAD` → exit 0, no note; `HEAD-dirty` → exit 0 and the
+  note line; `7cd1ae1d9` → exit 1, naming `src/agent/execute.ts, src/mcp/index.ts, src/mcp/registrar.ts,
+  src/mcp/server.ts`; `7cd1ae1d9-dirty` → exit 1; an all-zero sha → exit 1, "a commit this repository does not have";
+  `unknown` → exit 1; no stamp → exit 1; after an empty commit on the clone, the stamp of its parent → exit 0 and the
+  "no build input changed since" note. With a copied pinned build: its stamp `-dirty` → exit 1, "names no clean
+  commit"; version `0.3.1` → exit 1; no stamp → exit 1, "run npm ci".
+- In this worktree, `node scripts/check-mcp-registration.cjs` → exit 0, `tools: 22` for the build under development.
+
+**AC 5 (D5).** `docs/user-guide.md` §9.1: the "all **read-only**" header and the "no Tools" paragraph are rewritten
+for 0.4 (one Tool per mutating command, the approver-gated calls refused, `agent.execute` a headless work run only);
+the table gains the Tool row and the `wingfoil://capabilities` row (same class: §9.1's list of what the server
+exposes); §0's interaction-layer row no longer says "read-only" (same class). The new subsection `#### Behind mcpd or
+the Docker MCP Gateway` says to hide `memory.amend`, `memory.approve`, `memory.reject` and `workflow.rekey`, to keep
+`workflow.finalize` and `workflow.adopt`, that the server itself keeps serving every Tool, and that a client's
+tool-call timeout should exceed the `timeout` it passes. Sources, read 2026-11-26:
+- mcpd `v0.7.0` (latest release, `gh api repos/mozilla-ai/mcpd/releases/latest` → `v0.7.0 2026-11-13`):
+  `docs/configuration.md` (the `[[servers]]` sample with `name`, `package`, `tools`; "the daemon updates the allowed
+  tools"), `docs/requirements.md` (the `npx::` package prefix), `docs/tutorial.md` (`mcpd add time --tool …`), and
+  the README's `mcpd config args set time -- …`. The documentation site `https://mozilla-ai.github.io/mcpd/configuration`
+  answered 404, so the files were read from the repository at the tag.
+- Docker: `https://docs.docker.com/reference/cli/docker/mcp/profile/tools.md` ("dot notation:
+  <serverName>.<toolName>", `--disable` repeatable) and `https://docs.docker.com/reference/cli/docker/mcp/gateway/run.md`
+  (`--catalog`, `--tools` "List of tools to enable", whose name format the page does not state, so the note does not
+  use it).
+- Not verified (no gateway is installed here): that mcpd starts the server in the daemon's working directory (the note
+  says to run the daemon from the project root), and that Docker's `<serverName>.<toolName>` accepts a Tool name that
+  itself holds a dot (`wingfoil.memory.amend`). WingFoil ships no Docker image or catalog entry; the note says so.
+
+**Red → green** (targeted).
+- `npx jest test/docs/mcp-gateway-note.test.ts test/cli/ci-workflow.test.ts --maxWorkers=2` → `Tests: 23 passed, 23
+  total` (red: 8 failed).
+- `npx jest test/cli/mcp-registration.test.ts --maxWorkers=2` → `Tests: 47 passed, 47 total` (red-2: 18 failed).
+- The suites that read the user guide, the secret scan and the lint gates: `npm test -- test/docs/agent-output-secrets.test.ts
+  test/docs/l0-attribution-text.test.ts test/docs/project-option-docs.test.ts test/docs/llms-txt.test.ts
+  test/docs/user-guide-scaffold.test.ts test/docs/pages-render.test.ts test/docs/hand-driven-cycle.test.ts
+  test/validation/secret-scan.test.ts test/lint --maxWorkers=2` (after `waitslot.sh`) → `Test Suites: 24 passed`,
+  `Tests: 342 passed, 342 total`.
+- `npx eslint scripts/check-mcp-registration.cjs` → exit 0.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
