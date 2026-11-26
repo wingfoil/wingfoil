@@ -647,6 +647,47 @@ the declarations are already in place.
 - `npx jest test/validation/secret-scan.test.ts --maxWorkers=2` → `Tests: 0 failed, 85 passed, 85 total`.
 - The invisible-character grep on the test file and the `.d.cts` → no match (exit 1).
 
+### green 1 (developer, 2026-11-26)
+
+**Scope.** Green 1 of the split green (gate `e061fb2e9`, D12): AC 1–3, design items 1–2. Every call ran the task's
+PATH shim first, then `/usr/local/bin`; `node --version` → `v22.21.0`; start head `7cd1ae1d9`, clean tree. `main` is not
+merged (`git rev-parse main` → `dbc65883f…`; `git diff --name-only HEAD...main` names only `docs/04_memory/bugs/` and
+`docs/05_plans/` files).
+
+**Changes.**
+- `src/mcp/server.ts`: `registerCoreTools(server, CORE_MODULES, …)`, the `memory` module filter removed (W1-R4); the
+  module doc and `createMcpServer`'s doc say every Tool derived from `CORE_MODULES` is served, the approver-gated calls
+  refusing and `agent.execute` launching a headless work run only.
+- `src/mcp/registrar.ts`, `src/mcp/index.ts`: doc text only, "the Memory Tools" → every Tool derived from
+  `CORE_MODULES` (registrar lines 25 and 102, index lines 19, 30 and 90 of the design).
+- `src/agent/execute.ts`: the exported `MCP_INTERACTIVE` and `MCP_INTERACTIVE_HINT` (the texts of `spec-016` §3.7),
+  and at §3.2 step 7, after `resolveLaunchKind` and its warning, before the `LOG_INTERACTIVE` check: `kind ===
+  'interactive'` and `currentAgentInvocation().surface === 'mcp'` → `coreErr({ code: 'VALIDATION', message:
+  MCP_INTERACTIVE, hint: MCP_INTERACTIVE_HINT })` (D1, D2). The CLI sets no surface, so its path is unchanged.
+  Not touched: `src/mcp/tools.ts`, `src/core/index.ts`, `src/core/agent-execute.ts`, `src/core/agent-context.ts`.
+
+**Red → green** (targeted runs).
+- `bash waitslot.sh && npm test -- test/mcp/mcp-all-tools.test.ts test/mcp/mcp-agent-execute-tool.test.ts
+  test/core/agent-execute-mcp.test.ts test/mcp/server.test.ts test/mcp/read-only-agent-channel.test.ts
+  test/docs/mcp-surface-parity.test.ts test/mcp/mcp-memory-tools.test.ts test/mcp/session-context-resource.test.ts
+  test/core/parity.test.ts test/docs/enumeration-parity.allowlist.test.ts test/cli/mcp-registration.test.ts
+  test/cli/ci-workflow.test.ts test/docs/mcp-gateway-note.test.ts --maxWorkers=2` → `Test Suites: 3 failed, 10
+  passed, 13 total`, `Tests: 26 failed, 130 passed, 156 total`. The ten AC 1–3 suites pass whole (at red: 36 failed
+  across them and the AC 4–5 suites). The three failing suites are the AC 4–5 seam, as D12 expects:
+  `npx jest test/docs/mcp-gateway-note.test.ts test/cli/ci-workflow.test.ts test/cli/mcp-registration.test.ts
+  --maxWorkers=2 --json` → `mcp-gateway-note` 6 failed / 0 passed, `ci-workflow` 2 / 15, `mcp-registration` 18 / 29:
+  the counts red and red-2 recorded.
+- Unedited suites that pin the CLI and the other Tools: `npm test -- test/mcp/tools-agent-model.test.ts
+  test/mcp/registrar.test.ts test/mcp/verify-not-served.test.ts test/mcp/mcp-tools.feature.test.ts
+  test/mcp/mcp-deprecate-tool.test.ts test/mcp/start-mcp-server.test.ts test/agent/launch-kind.test.ts
+  test/cli/agent-execute-launch-kind.integration.test.ts test/cli/agent-execute-headless.integration.test.ts
+  test/agent/execute.test.ts test/core/agent-execute-step.test.ts test/core/agent-context.test.ts --maxWorkers=2`
+  (after `waitslot.sh`) → `Test Suites: 12 passed, 12 total`, `Tests: 153 passed, 153 total`.
+- `npx tsc --noEmit -p tsconfig.json` → exit 0 (the red's four TS2305 are gone).
+- `npx jest test/lint --maxWorkers=2` → `Test Suites: 16 passed, 16 total`, `Tests: 165 passed, 165 total`.
+- T4: `git log --first-parent --no-merges --format=%h 7cd1ae1d9..HEAD -- <the red's and red-2's files>` → no line.
+- The invisible-character grep on the four changed files and this file → no match.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
