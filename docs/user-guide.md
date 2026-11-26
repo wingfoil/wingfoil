@@ -690,7 +690,7 @@ changes something:
 | Prompt | `<role>-session` (one per role, e.g. `developer-session`) | session instructions for the role, embedding its directives |
 | Tool | `<module>.<verb>` (one per mutating command, e.g. `memory.add`, `workflow.start`, `agent.execute`) | runs the command, as the CLI would, and commits as an agent (new in 0.4) |
 
-From 0.4 the server has **one Tool per mutating command** (new in 0.4): `tools/list` names the twenty-two, from
+From 0.4 the server has **one Tool per mutating command** (new in 0.4): `tools/list` names one Tool per such command, from
 `agent.execute` to `workflow.start`, and each takes the command's options as its arguments. Every Tool call is an
 agent's call: its commits carry the agent trailers, and the approver-gated calls — `memory.approve`, `memory.reject`,
 `memory.amend`, `workflow.rekey`, `workflow.finalize` on an approval phase and `workflow.adopt` with `plan` and
@@ -736,13 +736,15 @@ mcpd lists the Tools it passes on in its `.mcpd.toml`, per server (`tools`, an a
 ```
 
 and the server's argument, `mcpd config args set wingfoil -- mcp`. `wingfoil mcp` serves the repository it is
-started in, so run the daemon from the project root.
+started in. Not verified with mcpd v0.7.0: run the daemon from the project root, which this note assumes is the
+server's working directory.
 
 The Docker MCP Gateway enables and disables Tools per profile, named `<serverName>.<toolName>`
 ([`docker mcp profile tools`](https://docs.docker.com/reference/cli/docker/mcp/profile/tools/), read 2026-11-26).
 WingFoil ships no container image or catalog entry, so the server must first be in a catalog you maintain
 ([`docker mcp gateway run`](https://docs.docker.com/reference/cli/docker/mcp/gateway/gateway_run/) `--catalog`);
-with it registered as `wingfoil`, hide the four:
+with it registered as `wingfoil`, hide the four. Whether the profile accepts a Tool name that itself holds a dot,
+as `wingfoil.memory.amend` does, is not stated by Docker's page and was not verified:
 
 ```console
 docker mcp profile tools my-profile --disable wingfoil.memory.amend --disable wingfoil.memory.approve \
