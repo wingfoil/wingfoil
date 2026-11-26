@@ -97,3 +97,30 @@ export function observeServer(dir: string, entry: McpServerEntry): Promise<McpSe
 
 /** Read `dir`'s `package.json` and `.mcp.json`, start the registered server and the build under development, and judge both. */
 export function checkMcpRegistration(dir: string, expectedChannels?: readonly string[]): Promise<McpRegistrationCheck>;
+
+/** `dist/build-info.json` as `scripts/write-build-info.cjs` writes it (`dl-111` Q2 (a)). */
+export interface BuildStamp {
+  /** `package.json`'s version at build time. */
+  readonly version: string;
+  /** The full sha built from, that sha plus `-dirty`, or `unknown`. */
+  readonly commit: string;
+}
+
+/** A judgement of one build stamp: `refuse` fails the check, `note` is named in a passing verdict, `ok` says nothing. */
+export interface StampVerdict {
+  readonly verdict: 'ok' | 'note' | 'refuse';
+  /** The text of a `note` or a `refuse`; `''` for `ok`. */
+  readonly message: string;
+}
+
+/** The stamp at `file`, or `undefined` when it is absent, not JSON, or lacks a string `version` or `commit`. */
+export function readBuildStampFile(file: string): BuildStamp | undefined;
+
+/** Whether `value` is a full hex object name, SHA-1 (40) or SHA-256 (64). */
+export function isFullSha(value: string): boolean;
+
+/** Judge the build under development's stamp against `HEAD` (`null`: git cannot name it) and the build inputs changed since its commit (`null`: git does not know that commit). */
+export function evaluateBuildStamp(stamp: BuildStamp | undefined, head: string | null, changedInputs: readonly string[] | null): StampVerdict;
+
+/** Judge the pinned build's stamp: the pinned version and a clean full sha; never compared with `HEAD`. */
+export function evaluatePinnedStamp(stamp: BuildStamp | undefined, pin: string | undefined): StampVerdict;

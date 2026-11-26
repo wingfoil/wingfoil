@@ -27,12 +27,16 @@ import {
   KNOWN_READ_FAILURES,
   channelSet,
   checkMcpRegistration,
+  evaluateBuildStamp,
   evaluateDevBuild,
+  evaluatePinnedStamp,
   evaluateRegistration,
+  isFullSha,
   pinnedVersion,
+  readBuildStampFile,
   registrationProblems,
 } from '../../scripts/check-mcp-registration.cjs';
-import type { McpConfig, McpServerObservation } from '../../scripts/check-mcp-registration.cjs';
+import type { BuildStamp, McpConfig, McpServerObservation } from '../../scripts/check-mcp-registration.cjs';
 
 const REPO_ROOT = join(__dirname, '..', '..');
 const SCRIPT = join(REPO_ROOT, 'scripts', 'check-mcp-registration.cjs');
@@ -228,6 +232,152 @@ describe('scripts/check-mcp-registration.cjs — every Resource is read, every P
     const failing = { ...dev, resourceReads: { 'wingfoil://dna': true, 'wingfoil://workflows/-/next': { error: 'boom' } } } as const;
     expect(evaluateDevBuild(failing).problems).toEqual([expect.stringContaining('wingfoil://workflows/-/next')]);
     expect(evaluateDevBuild({ error: 'dist/cli.js is not built' }).problems).toEqual([expect.stringContaining('dist/cli.js is not built')]);
+  });
+});
+
+/**
+ * task-368 (bug-351 step 1, D6 and its design addendum): the build stamps `check:mcp` judges. `H` is `HEAD`, `S`
+ * another commit; both are fixed full shas, so no case runs git. The messages are the addendum's item 3, word for word.
+ */
+const H = '0123456789abcdef0123456789abcdef01234567';
+const S = 'fedcba9876543210fedcba9876543210fedcba98';
+const H64 = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+const stampOf = (commit: string): BuildStamp => ({ version: '0.3.2', commit });
+
+describe('scripts/check-mcp-registration.cjs — the build under development’s stamp (task-368, bug-351 step 1)', () => {
+  it('refuses when git cannot name HEAD, before any other case', () => {
+    const refusal = { verdict: 'refuse', message: 'git cannot name HEAD, so dist/ cannot be compared with it' };
+    expect(evaluateBuildStamp(stampOf(H), null, [])).toEqual(refusal);
+    expect(evaluateBuildStamp(undefined, null, [])).toEqual(refusal);
+  });
+
+  it('refuses a missing or unreadable stamp', () => {
+    expect(evaluateBuildStamp(undefined, H, [])).toEqual({
+      verdict: 'refuse',
+      message: 'dist/build-info.json is missing or unreadable: run npm run build',
+    });
+  });
+
+  it('refuses a stamp that names no commit: `unknown`, an abbreviated sha, an upper-case sha', () => {
+    for (const commit of ['unknown', '0123456', H.toUpperCase()]) {
+      expect(evaluateBuildStamp(stampOf(commit), H, [])).toEqual({
+        verdict: 'refuse',
+        message: `dist/build-info.json names no commit dist/ was built from (commit: ${commit}): run npm run build`,
+      });
+    }
+  });
+
+  it('says nothing of a build of HEAD, a 64-hex HEAD included', () => {
+    expect(evaluateBuildStamp(stampOf(H), H, [])).toEqual({ verdict: 'ok', message: '' });
+    expect(evaluateBuildStamp(stampOf(H64), H64, [])).toEqual({ verdict: 'ok', message: '' });
+  });
+
+  it('notes a build of HEAD with uncommitted changes to its build inputs', () => {
+    expect(evaluateBuildStamp(stampOf(`${H}-dirty`), H, [])).toEqual({
+      verdict: 'note',
+      message: `dist/ was built from HEAD ${H} with uncommitted changes to its build inputs`,
+    });
+  });
+
+  it('notes a build of another commit when no build input changed since', () => {
+    expect(evaluateBuildStamp(stampOf(S), H, [])).toEqual({
+      verdict: 'note',
+      message: `dist/ was built from ${S}, not HEAD ${H}, and no build input changed since`,
+    });
+  });
+
+  it('refuses a build of another commit when build inputs changed since, naming them', () => {
+    expect(evaluateBuildStamp(stampOf(S), H, ['package.json', 'src/x.ts'])).toEqual({
+      verdict: 'refuse',
+      message: `dist/ was built from ${S}, but HEAD is ${H} and package.json, src/x.ts changed since: run npm run build`,
+    });
+  });
+
+  it('refuses a build of a commit git does not know (`changedInputs` null)', () => {
+    expect(evaluateBuildStamp(stampOf(S), H, null)).toEqual({
+      verdict: 'refuse',
+      message: `dist/ was built from ${S}, a commit this repository does not have (HEAD is ${H}): run npm run build`,
+    });
+  });
+
+  it('refuses a dirty build of another commit, whatever `changedInputs` says, `[]` included', () => {
+    for (const changed of [[], ['package.json'], null]) {
+      expect(evaluateBuildStamp(stampOf(`${S}-dirty`), H, changed)).toEqual({
+        verdict: 'refuse',
+        message: `dist/ was built from ${S} with uncommitted changes, but HEAD is ${H}: run npm run build`,
+      });
+    }
+  });
+});
+
+describe('scripts/check-mcp-registration.cjs — the pinned build’s stamp (task-368, bug-351 step 1)', () => {
+  it('says nothing of a clean stamp of the pinned version', () => {
+    expect(evaluatePinnedStamp(stampOf(S), '0.3.2')).toEqual({ verdict: 'ok', message: '' });
+  });
+
+  it('refuses a missing stamp, before looking at the pin', () => {
+    const refusal = {
+      verdict: 'refuse',
+      message: 'node_modules/wingfoil-released/dist/build-info.json is missing or unreadable: run npm ci',
+    };
+    expect(evaluatePinnedStamp(undefined, '0.3.2')).toEqual(refusal);
+    expect(evaluatePinnedStamp(undefined, undefined)).toEqual(refusal);
+  });
+
+  it('refuses a stamp of another version than the pin', () => {
+    expect(evaluatePinnedStamp({ version: '0.3.1', commit: S }, '0.3.2')).toEqual({
+      verdict: 'refuse',
+      message: "the pinned build's stamp names version 0.3.1, but package.json pins 0.3.2: run npm ci",
+    });
+  });
+
+  it('refuses a stamp that names no clean commit: `-dirty` and `unknown`', () => {
+    for (const commit of [`${S}-dirty`, 'unknown']) {
+      expect(evaluatePinnedStamp(stampOf(commit), '0.3.2')).toEqual({
+        verdict: 'refuse',
+        message: `the pinned build's stamp names no clean commit (commit: ${commit}), so it is no published build`,
+      });
+    }
+  });
+
+  it('says nothing when there is no pin: that problem is evaluateRegistration’s, reported once', () => {
+    expect(evaluatePinnedStamp(stampOf(S), undefined)).toEqual({ verdict: 'ok', message: '' });
+  });
+});
+
+describe('scripts/check-mcp-registration.cjs — isFullSha and readBuildStampFile (task-368, bug-351 step 1)', () => {
+  it('accepts a full SHA-1 or SHA-256 hex name, and nothing else', () => {
+    expect([H, H64].map(isFullSha)).toEqual([true, true]);
+    expect([H.slice(0, 39), H.toUpperCase(), `${H}-dirty`, 'unknown'].map(isFullSha)).toEqual([false, false, false, false]);
+  });
+
+  describe('readBuildStampFile', () => {
+    let dir: string;
+    beforeAll(() => {
+      dir = mkdtempSync(join(tmpdir(), 'wf-build-stamp-'));
+    });
+    afterAll(() => {
+      rmSync(dir, { recursive: true, force: true });
+    });
+
+    it('returns the stamp a valid file holds', () => {
+      const file = join(dir, 'valid.json');
+      writeFileSync(file, `${JSON.stringify({ version: '0.3.2', commit: S }, null, 2)}\n`);
+      expect(readBuildStampFile(file)).toEqual({ version: '0.3.2', commit: S });
+    });
+
+    it('returns undefined for an absent file, a file that is not JSON, and a non-string `commit` or `version`', () => {
+      expect(readBuildStampFile(join(dir, 'absent.json'))).toBeUndefined();
+      const notJson = join(dir, 'not-json.json');
+      writeFileSync(notJson, 'version: 0.3.2\n');
+      expect(readBuildStampFile(notJson)).toBeUndefined();
+      const numericCommit = join(dir, 'numeric-commit.json');
+      writeFileSync(numericCommit, JSON.stringify({ version: '0.3.2', commit: 42 }));
+      expect(readBuildStampFile(numericCommit)).toBeUndefined();
+      const noVersion = join(dir, 'no-version.json');
+      writeFileSync(noVersion, JSON.stringify({ commit: S }));
+      expect(readBuildStampFile(noVersion)).toBeUndefined();
+    });
   });
 });
 
