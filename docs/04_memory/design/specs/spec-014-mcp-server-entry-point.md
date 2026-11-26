@@ -93,7 +93,7 @@ startMcpServer(options): Promise<McpServer>
   start-time read the server depends on, the DNA role set, happens before construction, in the
   pre-flight of `wingfoil mcp` (§1, `dl-049` (b)), and arrives as `roles`.
 
-### 3. Channel scope — read-only Resources and Prompts, and the Memory Tools
+### 3. Channel scope — read-only Resources and Prompts, and the Tools
 
 `createMcpServer` registers exactly these channels (`spec-004` §1):
 
@@ -101,8 +101,8 @@ startMcpServer(options): Promise<McpServer>
 registerReadOnlyResources(server, { resolveRoot });          // spec-004 §2 — Memory, DNA, Workflow Resources + write refusal (P5.2.1, v0.1)
 registerRolePrompts(server, { resolveRoot, roles });         // spec-004 §3 — one {role}-session Prompt per role (P5.2.2, v0.2)
 registerCapabilitiesResource(server);                        // spec-004 §2.1, spec-019 §6 — wingfoil://capabilities, no project read (P5.1.5, v0.4)
-registerCoreTools(server, <the memory module of CORE_MODULES>, { resolveRoot, buildParams: buildCoreParams });
-                                                             // spec-004 §4 — the Memory Tools, derived (P5.2.3, v0.4)
+registerCoreTools(server, CORE_MODULES, { resolveRoot, buildParams: buildCoreParams });
+                                                             // spec-004 §4 — every Tool, derived (P5.2.3, v0.4)
 ```
 
 The capabilities Resource takes no `resolveRoot`: its document is the build's, not the project's (`spec-019`
@@ -110,11 +110,11 @@ The capabilities Resource takes no `resolveRoot`: its document is the build's, n
 role set before the server starts (§1).
 
 The Tools are derived from `CORE_MODULES`, never registered by hand: `registerCoreTools` is the Tools half of the
-registrar (`spec-004` §4.3), so `tools/list` lists one Tool per `mutates: true` operation of the modules it is given —
-for the `memory` module, `memory.add`, `amend`, `approve`, `deprecate`, `park`, `reject` and `submit` — and `tools/call`
-runs each call as an agent context (`spec-018` §1.2). The server passes it the `memory` module alone in this
-revision; the DNA, directive, workflow and agent Tools follow in v0.4 (P5.2.3), when it passes `CORE_MODULES` whole,
-with no other change. An unknown Tool name is an `isError` result `Tool <name> not found`.
+registrar (`spec-004` §4.3), so `tools/list` lists one Tool per `mutates: true` operation of `CORE_MODULES` — the
+`spec-004` §4.1 rows, `agent.execute`, the `directive`, `dna`, `memory` and `workflow` Tools — and `tools/call` runs
+each call as an agent context (`spec-018` §1.2). The server passes it `CORE_MODULES` whole, with no module filter and no
+list of operation names (`spec-006` §4.2), so a mutating operation a later task adds is a Tool with no change here
+(approver ruling W1-R4, `dev-loop-rel-v0.4-plan`). An unknown Tool name is an `isError` result `Tool <name> not found`.
 
 Neither the Prompts nor the Tools capability declares `listChanged`: the role set is fixed at start (§1), and so is
 the Tool list.
@@ -186,3 +186,11 @@ Tools the registrar derives from the `memory` module of `CORE_MODULES` (`memory.
 other modules' Tools follow in v0.4. §3 also states that the server removes the SDK's `MCP error <code>: ` prefix from
 the errors it sends. No rule of the entry point, the pre-flight or the transport is amended. Edited in place without a
 supersede or a state change, per `dl-047` (no `version:` field), pending the approver's `memory amend`.
+
+**Revision (2026-11-26, `task-368-register-the-dna-directive-workflow-and-agent-tools-and-hold-req-sys-05-s-bijection-the-mcp-packaging-note-w1-r14`)
+— §3: every Tool, not the Memory Tools alone.** The server now passes `CORE_MODULES` whole to `registerCoreTools`: the
+module filter the previous revision staged is gone, and `tools/list` holds the `agent.execute`, `directive`, `dna`,
+`memory` and `workflow` Tools of `spec-004` §4.1, whose bijection with the CLI's mutating commands (REQ-SYS-05) the
+parity test checks on this server. §3's title, its code block and its Tools paragraph follow. No rule of the entry point,
+the pre-flight, the transport or the other channels is amended. Edited in place without a supersede or a state change,
+per `dl-047` (no `version:` field), pending the approver's `memory amend`.
