@@ -494,6 +494,63 @@ cases pin its fixed head and tail and require the `--base` clause to name `<rev>
 `rejectCitation`'s `values` order within a document is not fixed by the design: the git reader case uses
 `expect.arrayContaining`.
 
+### green 1 (developer, 2026-11-26)
+
+**Scope.** Green 1 of the split ruled at the design gate (`74bed566f`, D8): design items 1–3, AC 1–3, in the shipped verb
+`src/core/governance-check.ts`, with the git reader's two new members. Items 4–6 and 10 (AC 6–8, the markers) are green 2's;
+items 7–9 and 11 (AC 4, 5, 9) green 3's; the refactor, the gates and the submit follow green 3.
+
+**Base and guard.** Branch head `feab44fdb` (the red record), not merged with `main` (`git rev-parse main` → `dbc65883f`;
+`git diff --name-only HEAD...main` names files under `docs/04_memory/bugs/` and `docs/05_plans/` only). PATH guard:
+`command -v wingfoil` → the task's PATH shim; `wingfoil --version` and `node dist/cli.js --version` → `0.3.2
+(74bed566feabaa27535848519a288b723525ae18)`; `node --version` → `v22.21.0`.
+
+**What changed** (`src/core/governance-check.ts`):
+- AC 1 (item 1): `checkStatusOutsideWf` no longer skips a deletion (`change.to === null`): the after-state is `null`,
+  printed `(none)`, the path the deleted one; `statusOutsideWfRequests` prefetches no blob after a deletion.
+- AC 2 (item 2): `HistoryReader.supersededSince(id, sha)`; `checkSupersedesPair` fires only when the target is not
+  `superseded` at `HEAD` and `supersededSince(target, commit.sha)` is false, message unchanged. Git reader: the `HEAD`
+  documents `headDocumentStatus` already loaded now keep their path beside the status (one map, `headDocument`), the walk
+  is `transitions(path)` (memoized; a `ValidationError` answers `false`), and each candidate transition into `superseded`
+  is tested with `git merge-base --is-ancestor <sha> <transition sha>` (exit `0`/`1`).
+- AC 3 (item 3): `HistoryReader.isRejectCommit` is replaced by `rejectCitation(token)`, returning the exported
+  `RejectCitation` (`{ ids, values }`) or `null`. Git reader: one `git log -1 --format=%H%x00%s%x00 --name-only --no-renames
+  <token>^{commit} --` per distinct token (memoized, exit 128 accepted as before); `ids` from `subjectIds`, the named
+  documents by `subjectNames` (§4.5's rule), sorted by path, their frontmatter's string values and string list items read
+  at the reject through `blob`. `checkVerbEdge`: no cited reject → the fifth row as before; some, but a subject id (in
+  subject order, `MemoryReading` now carries `ids`) that no citation's ids or values name under `sameElement` (equal, or
+  one a prefix of the other followed by `-`) → the sixth row naming that id; one finding per commit at most.
+- `src/core/index.ts` (the R4 exception, D11): one hunk, `RejectCitation` added to the `export type { … } from
+  './governance-check'` list between `HistoryReader` and `StateUncheckedEntry` (alphabetical). No other barrel change in
+  green 1; `checkSubjectId` and `checkApproverLine` are green 2's.
+
+**Red → green** (targeted runs, the task's PATH shim first):
+- `npx jest test/core/governance-check.test.ts test/core/governance-check-git-reader.test.ts --maxWorkers=2` → `Tests: 29
+  failed, 148 passed, 177 total`. `governance-check.test.ts` 27 failed / 114 passed (red: 36 / 105): turned green the AC 1
+  deletion row, the AC 2 "T-43 — the target finalized … deprecated later", the six AC 3 sixth-row cases and T-15's "the same
+  sync citing the reject commit by sha". `governance-check-git-reader.test.ts` 2 failed / 34 passed (red: 4 / 32): turned
+  green `rejectCitation` and `supersededSince`.
+- `npx jest test/cli/verify.integration.test.ts test/cli/check-governance-enforcement.test.ts --maxWorkers=2` → `Tests: 6
+  failed, 85 passed, 91 total`: `verify.integration` 6 / 56 (red: 9 / 53), T-42 (×2), T-43 (×2) and T-44 green;
+  `check-governance-enforcement` 0 / 29 (red: 2 / 27), the verb ↔ edge pairing green.
+- After `waitslot.sh`: `npm test -- <24 suites: governance-check-structure, governance-check-script-cases,
+  verify-registration, carries-content-check, history-reader-commits, memory-history-mark (core and cli),
+  memory-search-verify, carries-content-reason-block, the thirteen test/cli/check-governance*.test.ts, measure,
+  p02-plan-retrospective> --maxWorkers=2` → `Test Suites: 2 failed, 22 passed, 24 total`, `Tests: 2 failed, 364 passed, 366
+  total`: the two are AC 9's T-48 (`check-governance-conflicted-merge`) and AC 8's rekey (d) (`check-governance-workflow-records`).
+- **Still red, as the seam expects:** AC 6 (`subject-id`, 12 in-memory cases, T-45), AC 7 (`approver-line`, 10 cases, T-46,
+  T-18/T-19, T-20), AC 8 (the finalize and rekey rows, T-47, rekey (d), `approvalPhaseAt` through git), the check list pins
+  (`GOVERNANCE_CHECKS`, the console `checks:` line ×2, T-28), the barrel pin of the two new checks; AC 4 (`git-hooks`),
+  AC 5 (`lint-claims`) and AC 9 (T-48) were not run here and are unchanged by this commit (no file of theirs changed).
+- `npx tsc --noEmit -p tsconfig.json` → 9 errors, all green 2's members: 6 × TS2339 `approvalPhaseAt` on `GitHistoryReader`
+  (`governance-check-git-reader.test.ts:484-489`), TS2305 `checkApproverLine` and TS2724 `checkSubjectId`
+  (`governance-check.test.ts:43`, `:50`), TS2353 `approvalPhaseAt` (`in-memory-history-reader.ts:414`). The red's 17 less
+  the 8 `rejectCitation` / `supersededSince` ones.
+- `npx jest test/lint --maxWorkers=2` → `Tests: 1 failed, 164 passed, 165 total`: `typecheck.clean`, listing those 9.
+- `npx eslint src/core/governance-check.ts src/core/index.ts` → exit `0`.
+- T4: `git log --first-parent --no-merges --format=%h feab44fdb..HEAD -- <the ten files of git show --name-only --format=
+  19f5d9d89>` → empty before this commit. The invisible-character grep over the two changed sources → no hit (exit `1`).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not

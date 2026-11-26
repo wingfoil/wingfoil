@@ -117,8 +117,19 @@ export interface HistoryReader {
    * @throws `ValidationError` on the same revisions as {@link HistoryReader.transitionFindings}.
    */
   transitions(path: string): readonly MemoryTransition[];
-  /** Whether `token`, a hex token of a body, names a commit whose subject reads as a `reject` (§4.6 row 5). */
-  isRejectCommit(token: string): boolean;
+  /**
+   * The reject a hex token of a body cites (§4.6, the fifth and sixth rows, `task-377`): `null` when `token` names no
+   * commit whose subject reads as a `reject`; else `ids`, the ids of that subject, and `values`, every string value and
+   * string list item of the frontmatter of each `.md` the reject touches and its subject names (§4.5's naming rule),
+   * read at the reject, in path order.
+   */
+  rejectCitation(token: string): RejectCitation | null;
+  /**
+   * Whether the document whose frontmatter `id` is `id` at `HEAD` has a frontmatter walk entering `superseded` (from
+   * another state) at `sha` or at a commit that descends from it (§4.8, `task-377`); `false` when no document has the
+   * id or its walk does not read.
+   */
+  supersededSince(id: string, sha: string): boolean;
   /** The `status:` of the document whose `id` is `id` at `HEAD`: `null` without one, `undefined` when no document has the id. */
   headDocumentStatus(id: string): string | null | undefined;
   /**
@@ -126,6 +137,14 @@ export interface HistoryReader {
    * block (`spec-020` §4.14, `task-378`): from then on a submit that carries content and declares none is a finding.
    */
   carriesLineBefore(sha: string): boolean;
+}
+
+/** The reject commit a `sync` body cites ({@link HistoryReader.rejectCitation}). */
+export interface RejectCitation {
+  /** The ids of the reject's subject. */
+  readonly ids: readonly string[];
+  /** The string values of the frontmatter of the documents the reject touches and names, in path order. */
+  readonly values: readonly string[];
 }
 
 /** What a check knows of the commit beyond the history: whether it is gated under the starting mode (§5.1). */
@@ -270,6 +289,11 @@ function isMemoryCommit(commit: HistoryCommit): boolean {
   return scope === undefined || !CONFIGURATION_SCOPES.includes(scope);
 }
 
+/** Whether two ids name the same element (§4.6's sixth row): equal, or one is a short form of the other (a prefix followed by `-`). */
+function sameElement(a: string, b: string): boolean {
+  return a === b || a.startsWith(`${b}-`) || b.startsWith(`${a}-`);
+}
+
 /** Whether `commit` is an other commit (§0): not a merge and not a Memory `wf()` commit. */
 function isOtherCommit(commit: HistoryCommit): boolean {
   return !isMerge(commit) && !isMemoryCommit(commit);
@@ -405,6 +429,26 @@ function readFrontmatterFields(text: string | null, label: string): FrontmatterF
   return { status: field('status'), type: field('type'), supersedes: field('supersedes'), id: field('id') };
 }
 
+/** Every string value and string list item of a document's frontmatter, in the order written; none when it does not parse (§4.6's sixth row). */
+function frontmatterStrings(text: string | null): string[] {
+  if (text === null) return [];
+  const { frontmatter } = splitFrontmatter(text);
+  if (!frontmatter) return [];
+  let parsed: unknown;
+  try {
+    parsed = parseYaml(frontmatter, 'frontmatter');
+  } catch {
+    return [];
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return [];
+  const values: string[] = [];
+  for (const value of Object.values(parsed as Record<string, unknown>)) {
+    if (typeof value === 'string') values.push(value);
+    else if (Array.isArray(value)) for (const item of value) if (typeof item === 'string') values.push(item);
+  }
+  return values;
+}
+
 /** The first line of an error's message. */
 function firstLine(error: unknown): string {
   return (error as Error).message.split('\n')[0] as string;
@@ -432,6 +476,8 @@ interface TouchedDocument {
 /** The state reading of a Memory `wf()` commit whose subject has the `wf()` head (§4.5–§4.8). */
 interface MemoryReading {
   readonly op: string | null;
+  /** The ids the subject lists (§4.2), in subject order; none when they do not parse. */
+  readonly ids: readonly string[];
   readonly type: string;
   readonly memoryYaml: ConfigRead<MemoryYamlValue> | null;
   readonly machine: StateMachine | undefined;
@@ -472,7 +518,7 @@ function readMemoryCommit(commit: HistoryCommit, reader: HistoryReader): MemoryR
     const writtenAt = isNamed(path) ? path : previous?.writtenAt;
     documents.set(atHead, writtenAt === undefined ? { named: false } : { named: true, writtenAt });
   }
-  return { op, type, memoryYaml, machine, bracketed, hops, documents };
+  return { op, ids, type, memoryYaml, machine, bracketed, hops, documents };
 }
 
 /** Whether a path is a Markdown file under the content roots of `memoryYaml` (§4.1, `computeMemoryContentRoots`). */
@@ -662,7 +708,8 @@ export const checkState: GovernanceCheckFn = (commit, reader, context) => {
 /**
  * `verb-edge` (`spec-020` §4.6, category `state`): a single-hop `approve` along a forward edge, `start` along a forward
  * edge not into the last state, `finalize` along the forward edge into it, `reject` along a `gates` reject edge; a hop
- * of another verb along a reject edge cites the approver's reject commit by sha; a named document gone at `HEAD` has
+ * of another verb along a reject edge cites the approver's reject commit by sha, a reject of each element the subject
+ * names or of an element whose frontmatter lists it (`task-377`); a named document gone at `HEAD` has
  * its bracket compared with its frontmatter before and after the commit.
  */
 export const checkVerbEdge: GovernanceCheckFn = (commit, reader) => {
@@ -696,8 +743,13 @@ export const checkVerbEdge: GovernanceCheckFn = (commit, reader) => {
     });
     if (crossing !== undefined) {
       const tokens = [...new Set(commit.body.match(SHA_TOKEN_RE) ?? [])];
-      if (!tokens.some((token) => reader.isRejectCommit(token))) {
-        add(`${crossing.from} → ${crossing.to} is a reject edge of the '${type}' machine: the body must cite the approver's reject commit by sha (dl-061 B.1)`);
+      const cited = tokens.map((token) => reader.rejectCitation(token)).filter((citation): citation is RejectCitation => citation !== null);
+      const what = `${crossing.from} → ${crossing.to} is a reject edge of the '${type}' machine`;
+      if (cited.length === 0) {
+        add(`${what}: the body must cite the approver's reject commit by sha (dl-061 B.1)`);
+      } else {
+        const unlinked = reading.ids.find((id) => !cited.some((citation) => [...citation.ids, ...citation.values].some((value) => sameElement(id, value))));
+        if (unlinked !== undefined) add(`${what}: no reject commit the body cites is of ${unlinked} or of an element that lists it (dl-061 B.1, bug-319)`);
       }
     }
   }
@@ -731,7 +783,8 @@ export const checkVerbEdge: GovernanceCheckFn = (commit, reader) => {
 /**
  * `status-outside-wf` (`spec-020` §4.7, category `state`, `dl-139` (a)): an other commit changes no Memory document's
  * `status` and creates none — a Memory document being a `.md` under the content roots of the first parent's
- * `memory.yaml` whose frontmatter `type` is one of its types; renames followed, a deletion not judged.
+ * `memory.yaml` whose frontmatter `type` is one of its types; renames followed, a deletion judged with its status
+ * after `(none)` and the deleted path (`task-377`, `bug-319`).
  */
 export const checkStatusOutsideWf: GovernanceCheckFn = (commit, reader) => {
   if (!isOtherCommit(commit)) return EMPTY;
@@ -743,9 +796,9 @@ export const checkStatusOutsideWf: GovernanceCheckFn = (commit, reader) => {
   const isMemory = (fields: FrontmatterFields | null): boolean => fields !== null && fields.type !== null && hasOwn(types, fields.type);
   const findings: CheckFinding[] = [];
   for (const change of reader.fileChanges(commit.sha)) {
-    if (change.to === null || !(inRoots(change.from) || inRoots(change.to))) continue;
+    if (!(inRoots(change.from) || inRoots(change.to))) continue;
     const before = change.from === null || parent === null ? null : readFrontmatterFields(reader.blob(parent, change.from), change.from);
-    const after = readFrontmatterFields(reader.blob(commit.sha, change.to), change.to);
+    const after = change.to === null ? null : readFrontmatterFields(reader.blob(commit.sha, change.to), change.to);
     if (before?.unreadable !== undefined || after?.unreadable !== undefined) continue;
     if (!isMemory(before) && !isMemory(after)) continue;
     const from = before?.status ?? null;
@@ -754,7 +807,7 @@ export const checkStatusOutsideWf: GovernanceCheckFn = (commit, reader) => {
     findings.push({
       rule: 'state',
       check: 'status-outside-wf',
-      message: `${change.to}: its status went ${from ?? '(none)'} → ${to ?? '(none)'} in a commit that is not a wf() Memory operation (dl-139)`,
+      message: `${change.to ?? change.from}: its status went ${from ?? '(none)'} → ${to ?? '(none)'} in a commit that is not a wf() Memory operation (dl-139)`,
     });
   }
   return outcome(findings);
@@ -763,7 +816,8 @@ export const checkStatusOutsideWf: GovernanceCheckFn = (commit, reader) => {
 /**
  * `supersedes-pair` (`spec-020` §4.8, category `state`, `bug-218`): an `approve` that leaves a named document in a
  * state whose forward edge leads to `superseded`, with a non-empty `supersedes:`, needs its target `superseded` at
- * `HEAD`; the finding names the `finalize` that completes the pair.
+ * `HEAD`, or entering `superseded` at the approve or at a commit descending from it (`task-377`); the finding names the
+ * `finalize` that completes the pair.
  */
 export const checkSupersedesPair: GovernanceCheckFn = (commit, reader) => {
   const reading = readMemoryCommit(commit, reader);
@@ -779,7 +833,8 @@ export const checkSupersedesPair: GovernanceCheckFn = (commit, reader) => {
     const target = (approved.supersedes ?? '').trim();
     if (target === '') continue;
     const state = reader.headDocumentStatus(target) ?? null;
-    if (state === SUPERSEDED_STATE) continue;
+    // The pair is judged by what followed the approve (task-377, bug-319): a later deprecate does not undo it.
+    if (state === SUPERSEDED_STATE || reader.supersededSince(target, commit.sha)) continue;
     const approvedId = approved.id ?? basename(path, '.md');
     findings.push({
       rule: 'state',
@@ -1173,7 +1228,6 @@ export function createGitHistoryReader(root: string, range: GitHistoryRange): Gi
   for (const [path, walk] of range.walks ?? []) frontmatterWalks.set(path, { value: walk });
   const transitions = (path: string): readonly MemoryTransition[] =>
     memo(frontmatterWalks, path, () => reconstructMemoryTransitions(root, path, { strict: true }));
-  const rejectCommits = new Map<string, boolean>();
 
   // The commits a proper ancestor of which carries a `Carries content: ` line outside its `Reason:` block, read on the
   // first question: `--grep` finds every body holding the text, and a hit whose only such line sits in a reason is no
@@ -1200,7 +1254,69 @@ export function createGitHistoryReader(root: string, range: GitHistoryRange): Gi
     return afterLine.has(sha);
   };
 
-  let headStatuses: Map<string, string | null> | undefined;
+  // The documents at `HEAD` by frontmatter id (the first one of an id): its status and its path, read on the first question.
+  let headDocuments: Map<string, { readonly status: string | null; readonly path: string }> | undefined;
+  const headDocument = (id: string): { readonly status: string | null; readonly path: string } | undefined => {
+    if (headDocuments === undefined) {
+      headDocuments = new Map();
+      const memoryYaml = configAt(range.head, MEMORY_YAML_PATH, MemoryYaml);
+      const documents = memoryYaml !== null && memoryYaml.ok ? loadMemoryDocumentsAtRev(root, range.head, memoryYaml.value) : [];
+      for (const document of documents) {
+        const documentId = document.frontmatter.id;
+        if (typeof documentId !== 'string' || headDocuments.has(documentId)) continue;
+        const status = document.frontmatter.status;
+        headDocuments.set(documentId, { status: typeof status === 'string' ? status : null, path: document.path });
+      }
+    }
+    return headDocuments.get(id);
+  };
+
+  // The reject a body's token cites, memoized by token: one `git log -1` each, the named documents' blobs through `blob`.
+  const rejectCitations = new Map<string, RejectCitation | null>();
+  const rejectCitation = (token: string): RejectCitation | null => {
+    if (!rejectCitations.has(token)) {
+      // A token that names no commit (or an ambiguous one) is git's exit 128: no citation.
+      const run = runGitRead(root, ['-c', 'core.quotePath=false', 'log', '--no-show-signature', '-1', '--format=%H%x00%s%x00', '--name-only', '--no-renames', `${token}^{commit}`, '--'], {
+        accepted: [0, 128],
+      });
+      let citation: RejectCitation | null = null;
+      if (run.status === 0) {
+        const [sha, subject, names] = run.stdout.split('\0') as [string, string, string | undefined];
+        if (parseMemoryOperation(subject.trim()) === 'reject') {
+          const ids = subjectIds(subject.trim(), 'reject') ?? [];
+          const isNamed = subjectNames(subject.trim(), ids);
+          const paths = (names ?? '')
+            .split('\n')
+            .filter((path) => path.endsWith('.md') && isNamed(path))
+            .sort();
+          const values: string[] = [];
+          for (const path of paths) values.push(...frontmatterStrings(blob(sha.trim(), path)));
+          citation = { ids, values };
+        }
+      }
+      rejectCitations.set(token, citation);
+    }
+    return rejectCitations.get(token) as RejectCitation | null;
+  };
+
+  // Whether the walk of the document `id` names at HEAD enters superseded at `sha` or after it.
+  const supersededSince = (id: string, sha: string): boolean => {
+    const document = headDocument(id);
+    if (document === undefined) return false;
+    let walk: readonly MemoryTransition[];
+    try {
+      walk = transitions(document.path);
+    } catch (error) {
+      if (error instanceof ValidationError) return false;
+      throw error;
+    }
+    return walk.some(
+      (transition) =>
+        transition.toState === SUPERSEDED_STATE &&
+        transition.fromState !== SUPERSEDED_STATE &&
+        runGitRead(root, ['merge-base', '--is-ancestor', sha, transition.sha], { accepted: [0, 1] }).status === 0,
+    );
+  };
 
   return {
     head: range.head,
@@ -1223,29 +1339,11 @@ export function createGitHistoryReader(root: string, range: GitHistoryRange): Gi
       memo(consistencyWalks, `${path}\0${JSON.stringify(machine ?? null)}`, () => transitionConsistencyFindings(transitions(path), machine)),
     transitions,
     carriesLineBefore,
-    isRejectCommit: (token) => {
-      let cited = rejectCommits.get(token);
-      if (cited === undefined) {
-        // A token that names no commit (or an ambiguous one) is git's exit 128: no citation.
-        const run = runGitRead(root, ['log', '--no-show-signature', '-1', '--format=%s', `${token}^{commit}`, '--'], { accepted: [0, 128] });
-        cited = run.status === 0 && parseMemoryOperation(run.stdout.trim()) === 'reject';
-        rejectCommits.set(token, cited);
-      }
-      return cited;
-    },
+    rejectCitation,
+    supersededSince,
     headDocumentStatus: (id) => {
-      if (headStatuses === undefined) {
-        headStatuses = new Map();
-        const memoryYaml = configAt(range.head, MEMORY_YAML_PATH, MemoryYaml);
-        const documents = memoryYaml !== null && memoryYaml.ok ? loadMemoryDocumentsAtRev(root, range.head, memoryYaml.value) : [];
-        for (const document of documents) {
-          const documentId = document.frontmatter.id;
-          if (typeof documentId !== 'string' || headStatuses.has(documentId)) continue;
-          const status = document.frontmatter.status;
-          headStatuses.set(documentId, typeof status === 'string' ? status : null);
-        }
-      }
-      return headStatuses.has(id) ? (headStatuses.get(id) as string | null) : undefined;
+      const document = headDocument(id);
+      return document === undefined ? undefined : document.status;
     },
   };
 }
@@ -1268,9 +1366,10 @@ function statusOutsideWfRequests(reader: HistoryReader, commits: readonly Histor
     if (memoryYaml === null || !memoryYaml.ok) continue;
     const inRoots = contentRootTest(memoryYaml.value);
     for (const change of reader.fileChanges(commit.sha)) {
-      if (change.to === null || !(inRoots(change.from) || inRoots(change.to))) continue;
+      if (!(inRoots(change.from) || inRoots(change.to))) continue;
       if (change.from !== null) requests.push({ rev: parent, path: change.from });
-      requests.push({ rev: commit.sha, path: change.to });
+      // A deletion has no blob after it (task-377).
+      if (change.to !== null) requests.push({ rev: commit.sha, path: change.to });
     }
   }
   return requests;

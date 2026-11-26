@@ -269,6 +269,7 @@ export type {
   GovernanceRule,
   HistoryCommit,
   HistoryReader,
+  RejectCitation,
   StateUncheckedEntry,
   UnverifiedElement,
   UnverifiedEntry,
