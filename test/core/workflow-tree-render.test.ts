@@ -284,3 +284,20 @@ describe('workflow.workflowTree, the registered fn (task-383)', () => {
     }
   });
 });
+
+describe('workflow.workflowTree on a registry with an error (task-383)', () => {
+  it('maps the spec-003 error to VALIDATION, as workflow status does', async () => {
+    const fn = core.enumerateOperations(core.CORE_MODULES).find((entry) => entry.operation.name === 'workflowTree')!.operation.fn;
+    const repo = makeTempGitRepo();
+    try {
+      writeHeldUngatedProject(repo);
+      writeFixtureFile(repo, '.wingfoil/workflows/custom/sprint.yaml', 'name: sprint\nincludable: true\nphases: []\n');
+      commitAll(repo, 'break the sprint workflow');
+      const answer = (await fn({ root: repo, positional: 'sw-life-cycle' })) as core.CoreResult<TreeResult>;
+      expect(answer.ok).toBe(false);
+      expect(!answer.ok && answer.error.code).toBe('VALIDATION');
+    } finally {
+      removeTempDir(repo);
+    }
+  });
+});

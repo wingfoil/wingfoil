@@ -1954,7 +1954,8 @@ export function deduceWorkflowState(snapshot: DeductionSnapshot, options: Deduce
     // An archived bound element abandons the instance: nothing is deduced for it (§4.11).
     if (bound.element !== null && isArchivedStatus(bound.element.status)) {
       const abandoned = { instance: { ...base, element, context: bound.context, abandoned: true }, complete: false, phases: [], frontier: [], late: [] };
-      return trees ? { ...abandoned, tree: { workflow: workflowName, scope: element === null ? null : { element }, phases: [] } } : abandoned;
+      // The bound element is set here: only a bound element abandons an instance.
+      return trees ? { ...abandoned, tree: { workflow: workflowName, scope: { element: element! }, phases: [] } } : abandoned;
     }
     const result = deducer.run(plan.id, startCommit, workflow, bound.frames, bound.start, []);
     stepDiagnostics.push(...result.diagnostics);
