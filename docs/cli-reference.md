@@ -1674,10 +1674,12 @@ order:
 - an **open instance** (a workflow name or an open instance id, as `workflow status` selects it): its tree at `HEAD`;
 - the id of a **closed instance plan** (a `done` or `deprecated` plan): the run read at its **end** — the newest commit
   that moved the plan out of `draft`/`active` (`workflow end`'s `wf(plan): finalize`, or a `memory deprecate`) — and
-  deduced at that commit's first parent, so every status in the answer is the one the run ended with, not today's;
+  deduced at that commit's first parent, so every status in the answer is the one the run ended with, not today's,
+  except the run's `planStatus`, the plan's status at `HEAD`;
 - with `--preview`, a startable workflow's name: what `workflow start <ref>` would deduce, the instance it would record
   added as the active one, with no start commit, no linkage and no record yet, and nothing written; `--element` is
-  read as `workflow start` reads it. The preview checks `start`'s refusals but not the git identity or the team.
+  read as `workflow start` reads it. The preview checks `start`'s refusals but not the git identity or the team, and
+  not the write side: the write guard and `memory add`'s checks of the plan type (its `id_pattern` and template).
 
 The tree has one node per phase: its state (`complete`, `current`, `pending`, `skipped`); for a phase the deduction
 evaluated (complete or current), a leaf's step key and evidence — the kinds and the missing ones, the element of a
@@ -1713,7 +1715,8 @@ An open run nests its includes and iterations under their phase, two spaces per 
 ```
 
 One line per node, indented by its depth, with the counts `workflow status` prints or the missing evidence; a complete
-candidate is one line. `--format json|yaml` prints `{"baseline", "run": {"instance", "open", "planStatus",
+candidate or a complete include is one line, and the head line of an abandoned instance (its element `deprecated` or
+`superseded`) ends `, abandoned`. `--format json|yaml` prints `{"baseline", "run": {"instance", "open", "planStatus",
 "startCommit", "endCommit", "deducedAt"}, "preview", "tree": {"workflow", "scope", "phases"}, "frontier", "adoptions",
 "diagnostics"}`; each diagnostic is also a stderr `warning:` line, as for `workflow status` (no
 `W_INSTANCE_PRE_MARKER`: `workflow status` alone reports it).
