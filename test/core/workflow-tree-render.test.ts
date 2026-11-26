@@ -301,3 +301,24 @@ describe('workflow.workflowTree on a registry with an error (task-383)', () => {
     }
   });
 });
+
+describe('renderTreeConsole on an abandoned instance (task-383 review, follow-up 5)', () => {
+  it('ends the head line with ", abandoned", as workflow status flags it, and prints no phase', () => {
+    const deprecated = { type: 'release', id: 'rel-1', status: 'deprecated' };
+    const out = renderTreeConsole(
+      result({
+        run: { instance: { ...INSTANCE, element: deprecated, abandoned: true }, open: true, planStatus: 'active', startCommit: 'a'.repeat(40), endCommit: null, deducedAt: 'b'.repeat(40) },
+        tree: { workflow: 'ship', scope: { element: deprecated }, phases: [] },
+      }),
+    );
+    expect(out.split('\n')).toEqual([
+      'run ship-1-plan (ship) — open, plan active, abandoned',
+      '  element: release:rel-1 (deprecated)',
+      `  start: ${'a'.repeat(40)}, end: none, deduced at: ${'b'.repeat(40)}`,
+      'phases:',
+      'frontier: none',
+      'adoptions: none',
+      '',
+    ]);
+  });
+});

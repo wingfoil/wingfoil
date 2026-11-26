@@ -315,9 +315,11 @@ export function renderTreeConsole(result: TreeResult): string {
   const { run } = result;
   // An open or closed run always has its plan's status; only a preview has none.
   const standing = result.preview ? 'preview' : `${run.open ? 'open' : 'closed'}, plan ${String(run.planStatus)}`;
+  // An abandoned instance (its bound element archived, §4.11) has no phases: the head line says why, as `status` does.
+  const abandoned = run.instance.abandoned ? ', abandoned' : '';
   const element = run.instance.element;
   const lines = [
-    `run ${run.instance.id} (${run.instance.workflow}) — ${standing}`,
+    `run ${run.instance.id} (${run.instance.workflow}) — ${standing}${abandoned}`,
     `  element: ${element === null ? '(none)' : `${element.type}:${element.id} (${element.status})`}`,
     `  start: ${run.startCommit ?? 'none'}, end: ${run.endCommit ?? 'none'}, deduced at: ${run.deducedAt}`,
     'phases:',
