@@ -459,6 +459,12 @@ Secret sweep from a checkout with `dist/` (the known false positives of `bug-402
     - R4 — tasks that share a file never run in parallel; parallel lines are grouped by shared files.
     - R5 — each step is sized to fit 45 minutes, or the green is planned split.
   - The adoption run before `w2` (`dl-242` merged as `d030fc658`) is a decision of its own, outside these lanes.
+- 2026-11-26: the order above checked files only. `task-370`'s Implementation Notes also bar it from running together with a
+  task that pins console output, and `task-383` adds `workflow tree` with a console output of its own. The approver
+  ruled: `task-370` waits until `task-383` is merged. It returns to `backlog` with `memory park`, since it was started
+  (`a73fd0542`) with no work done. Its slot goes to `task-368`. `task-377` may run together with `task-370`, since
+  `verify` keeps its own console renderer (`task-370` AC 5). The rest of the order stands: `task-371` after `task-370`
+  and `task-383`, `task-369` after `task-368`, `task-361` in any free slot, and `task-372` after `task-371`.
 
 #### W0 measures
 
