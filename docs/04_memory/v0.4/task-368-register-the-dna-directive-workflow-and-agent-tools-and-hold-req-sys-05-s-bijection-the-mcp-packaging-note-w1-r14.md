@@ -355,6 +355,126 @@ qa runs `npx tsc --noEmit -p tsconfig.json` and `npx jest test/lint --maxWorkers
 - With them, uncommitted: `test/docs/name-resolvability.allowlist.ts`, one line for `spec-016`'s `MCP_INTERACTIVE`
   (`PLANNED`, `task-368`), committed by red after the `spec-016` amend.
 
+### red (qa, 2026-11-26)
+
+**Contract.** The design above, its AC table and "what qa pins" lists, the approver's amends `8cd521d65` (spec-004),
+`12b21ebe4` (spec-006), `2e56021ed` (spec-014), `c411869d3` (spec-016) and `474babd30` (spec-017), and the rulings
+of the design record `e061fb2e9` (D1–D15; D1 `MCP_INTERACTIVE`, D5 the note in `docs/user-guide.md` §9.1, D10 AC 5
+red-first and AC 3's verification-run half characterization). Black box: no file under the source or script trees
+was opened; expected values come from the design, the specs, the existing test helpers and the runs named below.
+
+**Commits.** `9595ee05b` — the pending allowlist line alone (`MCP_INTERACTIVE`, `PLANNED` by `task-368`, which the
+`spec-016` amend `c411869d3` names). **Red commit `e1277acff`** — the test files below. The task's PATH shim first
+in every call; `node --version` → `v22.21.0`; `git rev-list --count HEAD..main` → `0`.
+
+**Files.** New: `test/mcp/mcp-all-tools.test.ts`, `test/mcp/mcp-agent-execute-tool.test.ts`,
+`test/core/agent-execute-mcp.test.ts`, `test/docs/mcp-gateway-note.test.ts`. Edited: `test/mcp/helpers/production-tools.ts`
+(`ALL_TOOLS`, the twenty-two, beside `MEMORY_TOOLS`), `test/mcp/server.test.ts`, `test/mcp/read-only-agent-channel.test.ts`,
+`test/docs/mcp-surface-parity.test.ts`, `test/mcp/mcp-memory-tools.test.ts`, `test/mcp/session-context-resource.test.ts`,
+`test/core/parity.test.ts`, `test/docs/enumeration-parity.allowlist.ts` (the 15 `spec-004 §4.1 tools` entries, the
+`TOOLS_V04` constant and its doc bullet, and the now-unused `SPEC_004` constant, which ESLint flagged),
+`test/cli/mcp-registration.test.ts`, `test/cli/ci-workflow.test.ts`. Under the R4 exception, `test/core/parity.test.ts`
+changes only its first and third production cases, a helper and one import (the Resources case is untouched), and the
+allowlist only loses the 15 lines (the `workflow tree` row is untouched).
+
+**Per AC.**
+
+- **AC 1 (red-first).** `mcp-all-tools.test.ts`: `tools/list names the twenty-two Tools of spec-004 §4.1, in order`;
+  `… in bijection with the mutating operations of enumerateOperations(CORE_MODULES)`; `each listed Tool's inputSchema
+  equals deriveToolInputSchema`; `dna.set`, `directive.create`, `workflow.create`, `workflow.start` (`isError` falsy,
+  the commits equal to the CLI's on a twin `buildAttributionRepo` under `WINGFOIL_AGENT=Claude`, `Co-Authored-By:
+  Claude <noreply@anthropic.com>` once in the final paragraph; the invocations are those of
+  `test/cli/agent-attribution.integration.test.ts`'s `ATTRIBUTED_CASES`, which exit 0 on the CLI there); the six
+  `GATED_CASES` (CLI arguments mapped to Tool arguments by the derived schema: the positional is its first property,
+  `spec-004` §4.3), each `isError`, `agentContextRefusal(<command>, 'the call came through the MCP server')` as text
+  and as `structuredContent` `{ error, hint }`, `gitState` unchanged. `workflow.start` compares every new commit with
+  the CLI's, not one. Plus the five suites that pinned the seven, now `ALL_TOOLS` (`server.test.ts`'s unknown-Tool case
+  uses `dna.teleport`; `mcp-memory-tools.test.ts` pins the `memory.*` subset and the full list).
+- **AC 2 (red-first).** `parity.test.ts`: `reports 0 unmatched operations — every mutating op is a CLI command AND a
+  Tool of the production server (createMcpServer) …` and `every mutating operation's CLI parameters and the production
+  server's Tool input properties …`, both on `createMcpServer({ resolveRoot, roles: ['developer'], env: {} })` over
+  `InMemoryTransport`; the comments that said the production server serves none before v0.4 are corrected in those
+  two cases.
+- **AC 3 (red-first; the verification-run half characterization).** `mcp-agent-execute-tool.test.ts`: the exported
+  texts of `MCP_INTERACTIVE` / `MCP_INTERACTIVE_HINT` (the design's); stepless with no kind, `interactive: true`, and
+  `interactive: true` + `dry-run: true` → `isError`, text `MCP_INTERACTIVE`, `structuredContent` `{ error, hint }`,
+  nothing written, no `.wingfoil/run/` entry; `agent.execute {}` → `missing required argument: --next or --element`;
+  the served schema equals `deriveToolInputSchema(agentExecute)` and has no `verif…` property (characterization; red
+  today only because the Tool is not listed); one spawned case, `node dist/cli.js mcp` over `StdioClientTransport` on
+  the fake-adapter `seed()`, `headless: true` → the `{ run }` payload equal to the last line of
+  `docs/runs/task-202-explicit-override.jsonl` at `HEAD`, one commit `agent: record task-202-explicit-override/adhoc/1`,
+  `result: 'n/a'`, `exit_status: 0`, neither `"usage"` nor `session_id` (the fake's own output) in the text.
+  `agent-execute-mcp.test.ts`: inside `withAgentInvocation({ env: {}, surface: 'mcp' })`, `headless: true` under
+  `runAsDryRun` → `launch.kind` `headless` (passes on first run: the headless path is today's); no kind and
+  `interactive: true` → `VALIDATION`, `MCP_INTERACTIVE`, its hint; outside it, no kind → `launch.kind` `interactive`
+  (passes on first run: the CLI is unchanged). The design's parenthetical "a dry run prints the terminal warning" is
+  not pinned: the fixture's `fake` adapter declares `terminal: optional`, and its CLI dry run prints no warning (run
+  below).
+- **AC 4 (red-first, in part).** `mcp-registration.test.ts`: the two known-failure cases gain `error` (they pass on
+  first run, the field being ignored today), plus `task-368 (bug-351 step 2, D7): refuses a declared URI whose read
+  fails with another error than the declared one, naming both`. `ci-workflow.test.ts`: the run steps are `npm ci`,
+  `npm run prepublishOnly`, `npm run typecheck`, `npm run check:mcp`, `npm run check:audit`, and `check:mcp`'s `if:`
+  equals typecheck's. **Not written: the `evaluateBuildStamp` cases and the pinned-stamp cases** (bug-351 step 1).
+  The design names `evaluateBuildStamp(stamp, head, changedInputs)` but not its return value (how a problem is told
+  from a note), the types of `stamp` and `changedInputs`, how "a commit git does not know" reaches a pure function,
+  nor any export for the pinned-build stamp check; a test would have to invent that interface. Returned to the
+  orchestrator for a ruling before a red commit adds them.
+- **AC 5 (red-first, D10).** `mcp-gateway-note.test.ts`, by phrase: §9.1 no longer matches `no Tools` nor holds
+  `all **read-only**`; a `####` subsection of §9.1 whose heading names mcpd or the Docker MCP Gateway and whose text
+  names both; a line of it containing the word "hide" names, in backticks, `memory.amend`, `memory.approve`,
+  `memory.reject` and `workflow.rekey`; one fenced block of it (the gateway configuration) names exactly
+  `createMcpServer`'s `tools/list` minus those four; a sentence says the server keeps (or still) serves every Tool;
+  every `<module>.<verb>` the subsection spells is a served Tool. The "hide" line and the fenced allowlist block are
+  qa's reading of "the Tools it says to hide / expose" (the design pins by phrase without naming the form).
+
+**Runs** (targeted, `--maxWorkers=2 --noStackTrace --json`, read through the summary only).
+
+- The 13 test files above (the new four and the nine edited suites) → `Tests: 36 failed, 103 passed, 139 total`,
+  12 of 13 suites failing: `mcp-all-tools` 10 failed / 4 passed (the three `memory.*` gated cases and the mapping
+  case pass), `mcp-agent-execute-tool` 7 / 0, `agent-execute-mcp` 2 / 2, `mcp-gateway-note` 6 / 0, `server` 1 / 7,
+  `read-only-agent-channel` 1 / 6, `mcp-surface-parity` 2 / 1, `mcp-memory-tools` 1 / 17, `session-context-resource`
+  1 / 14, `parity` 2 / 5, `mcp-registration` 1 / 29, `ci-workflow` 2 / 15, `enumeration-parity.allowlist` 0 / 3.
+- First failing assertion of each red (jest; `tsc` reports TS2305 instead for the two constants):
+  - the twenty-two lists (`mcp-all-tools`, `server`, `read-only-agent-channel`, `mcp-surface-parity` engine case,
+    `mcp-memory-tools`, `session-context-resource`, `parity` first case): `toEqual` with `- Expected - 15`, the
+    fifteen non-memory names missing;
+  - `parity` third case: `expect(received).toBe(expected)` `Expected: 7` `Received: 22` (22 mutating commands,
+    7 Tools);
+  - `mcp-surface-parity` spec-004 gate: 15 unlisted `spec-004 §4.1 tools|…|surplus|<tool>` findings;
+  - the schema case: `inputSchema` `undefined` for `agent.execute`; the success and the three workflow gated cases:
+    text `Tool <name> not found`;
+  - `mcp-agent-execute-tool`: `MCP_INTERACTIVE` / `MCP_INTERACTIVE_HINT` `undefined`; every call `Tool agent.execute
+    not found`;
+  - `agent-execute-mcp`: `toMatchObject` received `{ ok: true }` (the call plans an interactive launch);
+  - `mcp-registration`: `Expected: false` `Received: true` (the mismatched error passes as the known failure);
+  - `ci-workflow`: the run steps lack `npm run check:mcp`; `expect(received).toBeDefined()` `Received: undefined`;
+  - `mcp-gateway-note`: `not.toMatch(/no Tools/)` on §9.1; `no heading matching /^#### .*(?:mcpd|Docker MCP
+    Gateway)/i`.
+- Unedited suites that must stay green: `test/mcp/tools-agent-model.test.ts test/mcp/registrar.test.ts
+  test/mcp/verify-not-served.test.ts test/mcp/mcp-tools.feature.test.ts test/mcp/mcp-deprecate-tool.test.ts
+  test/mcp/start-mcp-server.test.ts test/agent/launch-kind.test.ts test/cli/agent-execute-launch-kind.integration.test.ts
+  test/cli/agent-execute-headless.integration.test.ts` → `Tests: 0 failed, 67 passed, 67 total`.
+- `npx tsc --noEmit -p tsconfig.json` → exit 2, four errors, all intended: TS2305 `MCP_INTERACTIVE` and
+  `MCP_INTERACTIVE_HINT` from `../../src/agent/execute`, in `test/core/agent-execute-mcp.test.ts` and
+  `test/mcp/mcp-agent-execute-tool.test.ts`.
+- `npx jest test/lint --maxWorkers=2` → `Tests: 1 failed, 164 passed, 165 total`: `typecheck.clean`, the four
+  TS2305 above (a first run also failed ESLint on the unused `SPEC_004`, removed before the commit).
+- `npx jest test/docs/name-resolvability.test.ts test/docs/command-surface-specs.test.ts
+  test/docs/enumeration-parity.allowlist.test.ts test/docs/l0-traceability.test.ts test/docs/l0-attribution-text.test.ts
+  test/validation/secret-scan.test.ts test/docs/x-cli-cmds-citations.test.ts --maxWorkers=2` → `Tests: 0 failed,
+  144 passed, 144 total`, 7 of 7 suites.
+- The invisible-character grep on the changed files → no match (exit 1).
+
+**Command output behind the fixtures** (the code build, `node dist/cli.js`, in a scratch rebuild of the `seed()`
+repository): `agent execute --element task:task-202-explicit-override --role developer --headless --dry-run --format
+json` → exit 0, `"launch":{"kind":"headless","permissions":[]}`; the same without `--headless` → exit 0, an empty
+stderr; without `--dry-run`, `--headless` → exit 0, stdout `{"run":{…,"session":"…","exit_status":0,"result":"n/a",…}}`
+equal to the line committed in `docs/runs/task-202-explicit-override.jsonl` by `agent: record
+task-202-explicit-override/adhoc/1`, and the fake's own `{"session_id":…,"usage":{…}}` on stderr only.
+`node dist/cli.js workflow finalize --help`, `workflow adopt --help`, `workflow rekey --help`, `dna set --help`,
+`workflow create --help`, `agent execute --help`: the positional names (`ref`, `path`, `name`) and options the Tool
+argument mapping relies on.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
