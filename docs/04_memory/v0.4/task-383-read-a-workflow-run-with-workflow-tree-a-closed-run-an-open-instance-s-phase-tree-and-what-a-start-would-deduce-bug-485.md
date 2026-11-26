@@ -675,6 +675,84 @@ before the commit lists only `src/core/workflow-deduction.ts`, `src/workflow/ded
 files; the range check `git log --first-parent --no-merges 3227ad5fc..HEAD -- <those files>` is run on the G1 commit
 and reported with it.
 
+### green G2 (developer, 2026-11-26)
+
+**Base and inputs.** Head `9e4998c69` (G1); no `main` merge. PATH guard as in G1 (the task's PATH shim, `0.3.2
+(58c6b79cec65f533a335cebb4f919295899943f5)` twice, `node --version` → `v22.21.0`). Scope: items 3, 5 and 6 of "The
+change", the registration, the barrel export G1 left, the docs and the pinned lists; the preview (item 4) is G3.
+
+**What G2 changes.**
+- `src/core/workflow-tree.ts` (new): `workflowTreeAtHead(root, { ref, preview?, element? })` and `renderTreeConsole`.
+  `--element` without `--preview` throws `UsageError('invalid flag combination: --element needs --preview')` before
+  any read; `--preview` is refused `VALIDATION`, `workflow tree --preview is not available in this build yet` (the G2
+  seam, removed by G3). `<ref>` in §7.13's order on the `HEAD` snapshot deduced with `{ tree: true }`: an open
+  instance (`resolveInstanceRef`); an instance plan that is not one (the closed run); a phase plan; a loaded workflow
+  (`workflow is not open: <ref>` with the hint); `unknown workflow: <ref>`. The closed run: `readPathCommits` (one
+  `git log --no-show-signature --format=%H%x00%P HEAD -- :(literal)<plan path>`), one `readRevisionPaths` batch of the
+  plan at each listed commit and its first parent, the newest commit whose status is not `draft`/`active` while its
+  first parent's is; then `readDeductionSnapshotAtCommit(root, parent, parent, { dirty: head.dirty })` and the instance
+  of that id there, else `workflow run never opened: <ref>`. `TreeResult` in §8's key order; `frontier` with
+  `buildStep` over `readNextInputs` for an open run, `[]` for a closed one; `adoptions` for an open run from
+  `planAdoptions(snapshot, id)` (the not `recorded` steps: §7.13 gives an open run the adoptions its frontier needs),
+  `[]` for a closed one; `diagnostics` the deduced snapshot's, then `approvalDiagnostics` of the frontier, no
+  `W_INSTANCE_PRE_MARKER`. The console: the three head lines, one line per node indented by depth with `status`'s
+  detail or `missing: …`, iteration entries as `<scope> <state>` with their sub two spaces further in unless
+  complete, `frontier:` / `adoptions:` lists or `none`. A plain include's sub is printed under a current node and not
+  under a complete one, as a complete iteration entry (design item 6 names no rule for an include; this is the same
+  rule).
+- `src/core/workflow-deduction.ts`: `frontmatterStatus` exported, and the new `readPathCommits` (the `git log` lives
+  here so `test/lint/git-log-readers.test.ts`'s pinned list of readers does not change: a first version in
+  `workflow-tree.ts` made that suite fail with `+ "src/core/workflow-tree.ts"`, and that test is not in the design's
+  file list).
+- `src/core/index.ts` (rule R4, shared with `task-377`), five hunks, each at its group position: the import of
+  `./workflow-tree` after `./workflow-status`'s (`@@ -101,0 +102`); the barrel exports of `workflow-tree` after
+  `workflow-status`'s type export (`@@ -277,0 +279,3`); `readDeductionSnapshotAtCommit` and `SnapshotAtCommitOptions`
+  in the `workflow-deduction` export line, alphabetical (`@@ -282 +286,2`); `WorkflowTreeParams` and `workflowTreeFn`
+  after `workflowStatusFn` (`@@ -2788,0 +2794,27`); the `workflowTree` registration after `workflowStatus` (`@@
+  -3408,0 +3441,14`): `mutates: false`, positional `ref` required, option `element` (`type:id|none`), flag `preview`,
+  `renderConsole: renderTreeConsole`, its fn through `withDiagnosticWarnings`.
+- `docs/cli-reference.md` (R4, shared with `task-377`): one hunk, the `### \`wingfoil workflow tree\`` entry between
+  `workflow status` and `workflow show` (`@@ -1662,0 +1663,68`); the file has no command list. Its examples are the
+  closed fixture's console lines (pinned by `test/cli/workflow-tree.integration.test.ts`) and four lines of the held
+  fixture's; the entry documents the preview as §7.13 states it, which G3 builds.
+- `docs/01_vision/X_cli-cmds.md` 3.0 → **3.1** (date 2026-11-26): the `workflow tree` row, `tree` on `<ref>` and
+  `--element`, the `--preview` row, the v0.4 timeline line, the revision entry; `docs/01_vision/00_index.md`: `Last
+  indexed` 2026-11-26, the row `3.1 | 2026-11-26 | … | 567`, the `X_cli-cmds.md` section map re-counted (`grep -n` of
+  its headings). `AGENTS.md` §1: `tree` after `status`, 37 → 38 (D2).
+- Allowlists: the five `plannedBy: ['task-383']` rows of `test/docs/name-resolvability.allowlist.ts` and the
+  `spec-008 §11 commands` row of `test/docs/enumeration-parity.allowlist.ts` (R4, shared with `task-368`: one deleted
+  line, `@@ -71 +70,0`) removed. The red's pinned files (`test/core/parity.test.ts`, `production-registry.test.ts`,
+  `fixtures/capabilities-document.json`) needed no change: they pass as the red wrote them.
+- `test/core/workflow-tree-render.test.ts` (new, 5 tests): the renderer on hand-built values (a complete include and a
+  complete entry on one line, a current include's sub nested, `vacuous`, `skipped`, a collection scope, the three
+  adoption sentences, the closed and preview heads), the `--preview` seam, and `workflow run never opened` for a plan
+  with an end commit that was no instance (its workflow not loaded).
+
+**Runs (this worktree; targeted or filtered, no `gate` line).**
+- The red's suites, per file (`npx jest <file> --maxWorkers=2`): `workflow-tree-closed` `12 passed`,
+  `workflow-tree-open` `6 passed`, `workflow-tree-preview` `11 failed, 2 passed` (passing: the BDD title and the
+  `UsageError` case), `workflow-tree.integration` `4 failed, 11 passed` (failing: the four AC 3 preview cases),
+  `workflow-tree-not-served` `6 passed`. Together `15 failed, 37 passed, 52 total` (G1: `43 failed, 9 passed`): every
+  open and closed case is green, every preview case but the usage error stays red.
+- The D4 list of G1, the docs parity suites (name-resolvability, commands-parity, command-surface-specs,
+  enumeration-parity allowlist, mcp-surface-parity, x-cli-cmds, x-cli-cmds-citations, cli-reference, agents-md,
+  vision-index, api-docs, llms-txt, dry-run-documented, exit-codes-parity), `workflow-unbound-none`, the pinned lists
+  (parity, production-registry, capabilities, capabilities-baseline, deduction-readers-diagnostics,
+  read-only-agent-channel, changelog-lines) and my render test: the heavy-gate slot wait, then `npm test -- <66
+  files> --maxWorkers=2` → `Test Suites: 66 passed, 66 total`, `Tests: 707 passed, 707 total` (before the move of the
+  `git log` into `readPathCommits`); after it, `npx jest test/lint test/core/workflow-tree-closed.test.ts
+  test/core/workflow-tree-render.test.ts test/core/workflow-tree-open.test.ts
+  test/core/workflow-deduction-at-commit.test.ts --maxWorkers=2` → `Tests: 192 passed`, and `npx jest
+  test/cli/workflow-tree.integration.test.ts test/core/workflow-tree-preview.test.ts
+  test/cli/deduction-readers-diagnostics.integration.test.ts test/docs/api-docs.test.ts --maxWorkers=2` → `15 failed,
+  32 passed` (the 15 preview cases only).
+- `npx tsc --noEmit -p tsconfig.json` → exit 0; `npx jest test/lint --maxWorkers=2` → `165 passed` (in the 192 above);
+  `npx eslint` on the changed source and test files → exit 0; the invisible-character grep over every changed file →
+  no hit (exit 1).
+
+**T4.** `git log --first-parent --no-merges 3227ad5fc..HEAD -- <the twelve files of 58c6b79ce>` is run on the G2
+commit and reported with it; before the commit `git status --short` lists none of those files.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not

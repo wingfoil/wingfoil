@@ -1660,6 +1660,74 @@ them` line, so stdout carries only the answer.
 - **MCP:** the Resource `wingfoil://workflows/-/status` returns the same `--format json` payload (no `<ref>`, and
   `--full` has no Resource: the payload is the same either way).
 
+### `wingfoil workflow tree`
+
+Print one workflow run as a tree of its phases and their evidence: an open instance, a closed run, or what a start would deduce.
+
+```
+wingfoil workflow tree <ref> [--preview [--element <type:id>|none]]
+```
+
+New in 0.4. Read-only, and it reads `HEAD` from the same deduction as `workflow status`. `<ref>` is read in this
+order:
+
+- an **open instance** (a workflow name or an open instance id, as `workflow status` selects it): its tree at `HEAD`;
+- the id of a **closed instance plan** (a `done` or `deprecated` plan): the run read at its **end** — the newest commit
+  that moved the plan out of `draft`/`active` (`workflow end`'s `wf(plan): finalize`, or a `memory deprecate`) — and
+  deduced at that commit's first parent, so every status in the answer is the one the run ended with, not today's;
+- with `--preview`, a startable workflow's name: what `workflow start <ref>` would deduce, the instance it would record
+  added as the active one, with no start commit, no linkage and no record yet, and nothing written; `--element` is
+  read as `workflow start` reads it. The preview checks `start`'s refusals but not the git identity or the team.
+
+The tree has one node per phase: its state (`complete`, `current`, `pending`, `skipped`); for a phase the deduction
+evaluated (complete or current), a leaf's step key and evidence — the kinds and the missing ones, the element of a
+`state` evidence with the commit that put it in its status (or `null`), the elements the step created, each
+`produces` entry with its paths and whether they exist, and the record commit — a plain `include`'s sub tree, and an
+`iterate_over`'s counts with one entry per complete, entered or eligible candidate, each with its own tree. A pending
+or skipped phase carries nothing more. Then the frontier (the steps `workflow next` would print; none for a closed run)
+and the adoptions it needs (each step blocked on a creation, with its candidates, as `workflow adopt --plan` lists
+them).
+
+```console
+$ wingfoil workflow tree bug-ingest-1-plan
+run bug-ingest-1-plan (bug-ingest) — closed, plan done
+  element: bug:bug-1-crash (triaged)
+  start: <sha>, end: <sha>, deduced at: <sha>
+phases:
+  capture complete
+  triage complete
+  close-out complete
+frontier: none
+adoptions: none
+```
+
+An open run nests its includes and iterations under their phase, two spaces per level:
+
+```console
+  delivery current (eligible 1, entered 1)
+    release-line:rl-1 entered
+      approve complete
+      releases current (eligible 1, entered 1)
+        release:release-1 eligible
+          sprint-planning current (missing: state)
+```
+
+One line per node, indented by its depth, with the counts `workflow status` prints or the missing evidence; a complete
+candidate is one line. `--format json|yaml` prints `{"baseline", "run": {"instance", "open", "planStatus",
+"startCommit", "endCommit", "deducedAt"}, "preview", "tree": {"workflow", "scope", "phases"}, "frontier", "adoptions",
+"diagnostics"}`; each diagnostic is also a stderr `warning:` line, as for `workflow status` (no
+`W_INSTANCE_PRE_MARKER`: `workflow status` alone reports it).
+
+- **Exit `0`** for every run read.
+- **Errors:** an instance plan with no end commit, or not open at its end commit's first parent → `workflow run never
+  opened: <ref>`; a phase plan's id → `<ref> is a phase plan of <parent>, not a workflow run`; a workflow with no open
+  instance → `workflow is not open: <ref>`, with the hint `wingfoil workflow tree <ref> --preview shows what a start
+  would deduce`; anything else → `unknown workflow: <ref>`; under `--preview`, `workflow start`'s refusals; all exit
+  `1`, as does an error in the workflow files; no `<ref>`, or `--element` without `--preview` (`invalid flag
+  combination: --element needs --preview`) → exit `2`.
+- **Commit:** none.
+- **MCP:** not served, neither as a Resource nor as a Tool.
+
 ### `wingfoil workflow show`
 
 Print one workflow resolved, its included workflows nested under their phases, as committed at `HEAD`.

@@ -418,8 +418,11 @@ function readBracketlessStatuses(root: string, entries: readonly BracketlessComm
   return statuses;
 }
 
-/** The frontmatter `status` of a document's bytes, or `null` (absent, no frontmatter, unparsable, no string status). */
-function frontmatterStatus(raw: string | null, label: string): string | null {
+/**
+ * The frontmatter `status` of a document's bytes, or `null` (absent, no frontmatter, unparsable, no string status). Also
+ * `workflow tree`'s read of a plan at the commits of its file (task-383, `spec-017` §7.13).
+ */
+export function frontmatterStatus(raw: string | null, label: string): string | null {
   if (raw === null) return null;
   const { frontmatter } = splitFrontmatter(raw);
   if (frontmatter === null) return null;
@@ -558,6 +561,23 @@ function emptySnapshot(): DeductionSnapshot {
 /** Whether a document's frontmatter is a plan of the instance kind (§3.1): type `plan`, `parent` empty. */
 function isInstancePlan(frontmatter: Readonly<Record<string, unknown>>): boolean {
   return text(frontmatter['type']) === PLAN_TYPE && text(frontmatter['parent']) === null;
+}
+
+/**
+ * The commits reachable from `HEAD` that changed the file at `path`, newest first, each with its first parent (`null`
+ * for a root commit): one `git log -- <path>` (task-383, `spec-017` §7.13: a closed run's end commit is among them).
+ *
+ * @throws `StorageError` when git cannot answer.
+ */
+export function readPathCommits(root: string, path: string): { readonly commit: string; readonly parent: string | null }[] {
+  return runGitRead(root, ['log', '--no-show-signature', '--format=%H%x00%P', 'HEAD', '--', `:(literal)${path}`])
+    .stdout.split('\n')
+    .filter((line) => line !== '')
+    .map((line) => {
+      const [commit, parents = ''] = line.split('\0');
+      const parent = parents.split(' ').find((entry) => entry !== '') ?? null;
+      return { commit: requireCommitName(commit!, 'git log'), parent: parent === null ? null : requireCommitName(parent, 'git log %P') };
+    });
 }
 
 /**
