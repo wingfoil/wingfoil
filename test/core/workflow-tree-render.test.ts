@@ -2,9 +2,14 @@
  * task-383 G2 (`bug-485`; `spec-017` §7.13, §8's `tree` console sentence; design item 6, ruling D9) — the pure console
  * renderer of `workflow tree`, on hand-built `TreeResult` values: the cases the CLI suite's fixtures do not reach (a
  * plain include's sub, a complete include and a complete iteration entry on one line, a vacuous and a skipped node, a
- * collection-entry scope, the three adoption sentences, the preview head), and the refusal of `--preview` while the
- * preview is not built (the G2 seam), and a plan that has an end commit but was no instance before it.
+ * collection-entry scope, the three adoption sentences, the preview head), a plan that has an end commit but was no
+ * instance before it, and the preview's usage error and refusals the red suites do not reach (task-383 G3).
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { UsageError } from '../../src/core/usage-error';
+import { NO_PLAN_TYPE_MESSAGE } from '../../src/core/workflow-start-end';
 import { renderTreeConsole, workflowTreeAtHead, type TreeResult } from '../../src/core/workflow-tree';
 import type { Instance, RunTree } from '../../src/workflow/deduce';
 import { commitAll, makeTempGitRepo, removeTempDir, writeFixtureFile } from '../storage/helpers/git-fixture';
@@ -137,21 +142,6 @@ describe('renderTreeConsole (task-383 G2)', () => {
   });
 });
 
-describe('workflowTreeAtHead --preview while the preview is not built (task-383 G2 seam)', () => {
-  it('refuses the preview, VALIDATION, before any read', () => {
-    const repo = makeTempGitRepo();
-    try {
-      writeHeldUngatedProject(repo, { start: false });
-      expect(workflowTreeAtHead(repo, { ref: 'sw-life-cycle', preview: true })).toEqual({
-        ok: false,
-        error: { code: 'VALIDATION', message: 'workflow tree --preview is not available in this build yet', details: { ref: 'sw-life-cycle' } },
-      });
-    } finally {
-      removeTempDir(repo);
-    }
-  });
-});
-
 describe('workflowTreeAtHead on a plan that was never an instance (task-383 G2)', () => {
   it('answers "workflow run never opened" when the plan has an end commit but names a workflow the registry does not load', () => {
     const repo = makeTempGitRepo();
@@ -166,6 +156,38 @@ describe('workflowTreeAtHead on a plan that was never an instance (task-383 G2)'
         ok: false,
         error: { code: 'NOT_FOUND', message: 'workflow run never opened: x-1-plan', details: { ref: 'x-1-plan' } },
       });
+    } finally {
+      removeTempDir(repo);
+    }
+  });
+});
+
+describe('workflowTreeAtHead --preview: the usage error and the refusals before the element (task-383 G3)', () => {
+  it('a malformed --element is a usage error, before any read', () => {
+    expect(() => workflowTreeAtHead('/nonexistent-root', { ref: 'sw-life-cycle', preview: true, element: 'no-colon' })).toThrow(UsageError);
+  });
+
+  it('refuses a root with no .wingfoil/ (VALIDATION) and a memory.yaml with no plan type', () => {
+    const repo = makeTempGitRepo();
+    try {
+      expect(workflowTreeAtHead(repo, { ref: 'sw-life-cycle', preview: true })).toEqual({ ok: false, error: expect.objectContaining({ code: 'VALIDATION' }) });
+      writeHeldUngatedProject(repo, { start: false });
+      const memory = readFileSync(join(repo, '.wingfoil', 'memory.yaml'), 'utf-8');
+      writeFixtureFile(repo, '.wingfoil/memory.yaml', memory.slice(0, memory.indexOf('  plan:')));
+      commitAll(repo, 'drop the plan type');
+      expect(workflowTreeAtHead(repo, { ref: 'sw-life-cycle', preview: true })).toEqual({ ok: false, error: { code: 'VALIDATION', message: NO_PLAN_TYPE_MESSAGE } });
+    } finally {
+      removeTempDir(repo);
+    }
+  });
+
+  it('--element none on a workflow that declares no element previews it with no element', () => {
+    const repo = makeTempGitRepo();
+    try {
+      writeHeldUngatedProject(repo, { start: false });
+      const result = workflowTreeAtHead(repo, { ref: 'sw-life-cycle', preview: true, element: 'none' });
+      expect(result.ok && result.value.run.instance.element).toBeNull();
+      expect(result.ok && result.value.preview).toBe(true);
     } finally {
       removeTempDir(repo);
     }

@@ -753,6 +753,46 @@ change", the registration, the barrel export G1 left, the docs and the pinned li
 **T4.** `git log --first-parent --no-merges 3227ad5fc..HEAD -- <the twelve files of 58c6b79ce>` is run on the G2
 commit and reported with it; before the commit `git status --short` lists none of those files.
 
+### green G3 (developer, 2026-11-26)
+
+**Base.** Head `3309b57c1` (G2); no `main` merge. Scope: item 4 of "The change" (the preview), G2's `--preview`
+refusal removed.
+
+**What G3 changes.**
+- `src/core/workflow-start-end.ts`: `resolveStartElement` and `planTokens` exported, their bodies unchanged, with
+  the names they take or give (`GivenElement`, `StartPlan`, `DEFAULT_PHASE`, `NO_ELEMENT`); `git diff` of the file
+  shows only the six `export` keywords.
+- `src/core/workflow-tree.ts`: `previewTree`. `--element` parsed as `start` parses it (`parseElementRef`; `none`;
+  a malformed one a `UsageError`); then `start`'s refusals at `HEAD` but the writer's and the write guard's: an
+  initialized project (`requireInitializedProject`), a loaded workflow (`unknown workflow: <ref>`, so an instance id
+  is refused), a startable one (`cannot start a sub workflow directly: <ref>`), the `plan` type, the element
+  (`resolveStartElement`) and the id (`planTokens(root, name, id_pattern ?? '{workflow}-{phase}-plan', path, {},
+  base, undefined)`, `start`'s own default pattern). The synthetic plan (`draft`, `workflow`, `phase`, `element`,
+  `parent: ""`) goes into the `HEAD` snapshot's `documents` in path order, and `starts` gains its path with
+  `{ commit: '', position: -1, marker: 'marked' }` (D6); the deduction with `{ tree: true }` on that snapshot gives
+  the instance (active, `startCommit` `''`, an empty walk), its frontier and, through `planAdoptions` on the same
+  snapshot, its adoptions. The run is `{ open: true, planStatus: null, startCommit: null, endCommit: null, deducedAt:
+  HEAD }`, `preview: true`.
+- **The STOP condition does not arise.** The held fixture's `plan` type has no `id_pattern` and no template: the
+  refusal `workflow start --dry-run` gives there (`memory type 'plan' has no id_pattern/template in memory.yaml`) is
+  `memory add`'s, on the write side, and `workflow start` itself derives the id with the same default
+  `'{workflow}-{phase}-plan'` (`src/core/workflow-start-end.ts`, the `planTokens` call in `workflowStart`), so the
+  preview's ids `sw-life-cycle-1-plan` and `sw-life-cycle-1-2-plan` are `start`'s. `release-cycle --preview --element
+  release:minor-1` on `writeRefProject` is accepted: no `start` refusal before the write names it.
+- `test/core/workflow-tree-render.test.ts` (mine): the G2 seam test removed; three cases added (a malformed
+  `--element` throws `UsageError` before any read; no `.wingfoil/` and no `plan` type refused `VALIDATION`;
+  `--element none` previews with no element).
+- R4: G3 touches no shared file (`git diff --stat` lists `src/core/workflow-start-end.ts`, `src/core/workflow-tree.ts`
+  and my test only).
+
+**Runs (targeted).** `npx jest test/core/workflow-tree-preview.test.ts test/core/workflow-tree-render.test.ts
+test/core/workflow-tree-closed.test.ts test/core/workflow-tree-open.test.ts test/cli/workflow-tree.integration.test.ts
+test/mcp/workflow-tree-not-served.test.ts --maxWorkers=2` → `Tests: 56 passed, 56 total`: every red case of
+`58c6b79ce` in the five tree suites is green (52 of the red's, plus my render file). `npx jest test/lint
+test/core/workflow-start-end.test.ts test/core/workflow-start-end-arms.test.ts test/core/workflow-start-end-coverage.test.ts
+test/core/workflow-start-marker.test.ts --maxWorkers=2` → `Tests: 244 passed`. `npx tsc --noEmit -p tsconfig.json` →
+exit 0; `npx eslint` on the three files → exit 0.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not

@@ -15,8 +15,14 @@
  * 4. a **loaded workflow** — `workflow is not open: <ref>`, with the `--preview` hint;
  * 5. anything else — `unknown workflow: <ref>`. Each refusal is `NOT_FOUND`, exit `1`.
  *
- * **The preview** (`--preview`, §7.13's third form) is not built in this step of the task: it is refused as such.
- * `--element` without `--preview` is a usage error (exit `2`, `spec-008` §12), raised before any read.
+ * **The preview** (`--preview`, §7.13's third form): `<ref>` is a workflow name, `--element` is read as `start` reads
+ * it, and `start`'s refusals at `HEAD` apply but those of the writer — the git identity, the team membership, the agent
+ * context — and of the write guard: an initialized project, a loaded and startable workflow, the `plan` type, the
+ * element (`resolveStartElement`) and the id (`planTokens`, with no `--set` and no `--title`), both from
+ * `./workflow-start-end`. The plan `start` would add is put into the `HEAD` snapshot — a `draft` document at the path
+ * the `plan` type's pattern gives, in path order, its start the empty commit at position `-1`, marked (D6) — so it is
+ * the active instance with an empty walk; its adoptions are `workflow adopt --plan`'s on that snapshot. Nothing is
+ * written. `--element` without `--preview` is a usage error (exit `2`, `spec-008` §12), raised before any read.
  *
  * **Stdout carries only the answer** (`dl-176` (a)): the payload's `diagnostics` — the deduction's, then the approval
  * diagnostics of the frontier; no `W_INSTANCE_PRE_MARKER`, which `spec-017` §2 gives to `workflow status` only — are
@@ -40,19 +46,22 @@ import {
   type ScopeRef,
 } from '../workflow/deduce';
 import type { Diagnostic } from '../validation';
+import { expandFieldTokens, resolveElementReference, type ElementReferenceResolution } from '../memory';
+import type { MemoryDocumentSummary } from '../memory/query';
 import { readRevisionPaths } from '../storage';
+import { workflowFacts } from '../workflow/schema';
 
+import { parseElementRef } from './element-ref';
+import { requireInitializedProject } from './init';
 import { coreErr, coreOk, type CoreResult } from './types';
 import { UsageError } from './usage-error';
+import { DEFAULT_PHASE, NO_ELEMENT, NO_PLAN_TYPE_MESSAGE, planTokens, resolveStartElement, type GivenElement } from './workflow-start-end';
 import { frontmatterStatus, instancePlanIds, readDeductionSnapshotAtCommit, readDeductionSnapshotAtHead, readPathCommits } from './workflow-deduction';
 import { approvalDiagnostics, buildStep, readNextInputs, type Step } from './workflow-next';
 import { unknownWorkflowMessage } from './workflow-list-show';
 
 /** The usage error of `--element` without `--preview` (`spec-008` §12, `spec-017` §7.13). */
 export const ELEMENT_NEEDS_PREVIEW = 'invalid flag combination: --element needs --preview';
-
-/** The refusal of `--preview` while the preview is not built (task-383's split green: the preview is its last step). */
-export const PREVIEW_NOT_BUILT = 'workflow tree --preview is not available in this build yet';
 
 /** The hint of `workflow is not open: <ref>` under `tree` (`spec-017` §7.13, §10). */
 export function treePreviewHint(ref: string): string {
@@ -135,6 +144,7 @@ function treeResult(
   entry: InstanceDeduction,
   run: Omit<TreeRun, 'instance' | 'deducedAt'>,
   baseline: Baseline,
+  preview = false,
 ): TreeResult {
   const inputs = run.open ? readNextInputs(root, snapshot, deduction) : null;
   const frontier = inputs === null ? [] : entry.frontier.map((step) => buildStep(step, inputs));
@@ -146,7 +156,7 @@ function treeResult(
   return {
     baseline,
     run: { instance: entry.instance, ...run, deducedAt: deduction.baseline.commit },
-    preview: false,
+    preview,
     // Every instance carries its tree under `{ tree: true }`.
     tree: entry.tree!,
     frontier,
@@ -163,7 +173,7 @@ function treeResult(
  */
 export function workflowTreeAtHead(root: string, request: TreeRequest): CoreResult<TreeResult> {
   if (request.element !== undefined && request.preview !== true) throw new UsageError(ELEMENT_NEEDS_PREVIEW);
-  if (request.preview === true) return coreErr({ code: 'VALIDATION', message: PREVIEW_NOT_BUILT, details: { ref: request.ref } });
+  if (request.preview === true) return previewTree(root, request.ref, request.element);
   const { ref } = request;
 
   const snapshot = readDeductionSnapshotAtHead(root);
@@ -192,6 +202,67 @@ export function workflowTreeAtHead(root: string, request: TreeRequest): CoreResu
     return coreErr({ code: 'NOT_FOUND', message: `workflow is not open: ${ref}`, details: { ref }, hint: treePreviewHint(ref) });
   }
   return coreErr({ code: 'NOT_FOUND', message: unknownWorkflowMessage(ref), details: { ref } });
+}
+
+/** `--element` as `workflow start` reads it (`spec-008` §7): `<type>:<id>`, `none`, or absent; a malformed one is a usage error. */
+function givenElement(option: string | undefined): GivenElement {
+  if (option === undefined) return null;
+  if (option === NO_ELEMENT) return NO_ELEMENT;
+  const parsed = parseElementRef(option);
+  if (!parsed.ok) throw new UsageError(parsed.error.message);
+  return parsed.value;
+}
+
+/** Code-unit order of two paths, as the snapshot's documents are sorted. */
+function byPath(a: MemoryDocumentSummary, b: MemoryDocumentSummary): number {
+  return a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
+}
+
+/**
+ * `workflow tree <name> --preview [--element <type:id>|none]` (`spec-017` §7.13): the deduction at `HEAD` with the
+ * instance `workflow start <name>` would record added as the active instance (D6). Writes nothing.
+ */
+function previewTree(root: string, name: string, elementOption: string | undefined): CoreResult<TreeResult> {
+  const given = givenElement(elementOption);
+  const initialized = requireInitializedProject(root);
+  if (!initialized.ok) return initialized;
+
+  const snapshot = readDeductionSnapshotAtHead(root);
+  const workflow = snapshot.workflows.find((candidate) => candidate.name === name);
+  if (workflow === undefined) return coreErr({ code: 'NOT_FOUND', message: unknownWorkflowMessage(name), details: { ref: name } });
+  if (!workflowFacts(workflow).startable) return coreErr({ code: 'VALIDATION', message: `cannot start a sub workflow directly: ${name}` });
+  const memoryYaml = snapshot.memoryYaml;
+  const planType = memoryYaml?.types[PLAN_TYPE];
+  if (planType === undefined || memoryYaml === null) return coreErr({ code: 'VALIDATION', message: NO_PLAN_TYPE_MESSAGE });
+
+  const resolve = (type: string, reference: string): ElementReferenceResolution => resolveElementReference(snapshot.documents, memoryYaml, reference, { type });
+  const resolved = resolveStartElement(name, workflow.element, given, deduceWorkflowState(snapshot), snapshot.workflows, resolve);
+  if (!resolved.ok) return resolved;
+  const recorded = resolved.value.bound ?? resolved.value.context;
+  // The id `start` would derive, with its `id_pattern` default (§7.1); the write-side checks (`memory add`'s template)
+  // are not the preview's.
+  const plan = planTokens(root, name, planType.id_pattern ?? '{workflow}-{phase}-plan', planType.path, {}, recorded?.id ?? DEFAULT_PHASE, undefined);
+  if (!plan.ok) return plan;
+  const { id, title, tokens, phase } = plan.value;
+
+  // The plan `start` would add (§3.1), as a `draft` document at its path, and its start: no commit, before every real
+  // start (position -1, so the active instance), marked (D6).
+  const path = expandFieldTokens(planType.path, { ...tokens, id });
+  const document: MemoryDocumentSummary = {
+    path,
+    frontmatter: { id, type: PLAN_TYPE, title, status: 'draft', workflow: name, phase, element: recorded?.id ?? '', parent: '' },
+    body: '',
+  };
+  const previewSnapshot: DeductionSnapshot = {
+    ...snapshot,
+    documents: [...snapshot.documents.filter((entry) => entry.path !== path), document].sort(byPath),
+    starts: new Map([...snapshot.starts, [path, { commit: '', position: -1, marker: 'marked' as const }]]),
+  };
+  const deduction = deduceWorkflowState(previewSnapshot, { tree: true });
+  const entry = resolveInstanceRef(deduction, id);
+  // The plan is open, `parent` empty, its workflow loaded and startable, its start marked: always an instance.
+  if (entry === null) return coreErr({ code: 'NOT_FOUND', message: `workflow run never opened: ${id}`, details: { ref: name } });
+  return coreOk(treeResult(root, previewSnapshot, deduction, entry, { open: true, planStatus: null, startCommit: null, endCommit: null }, deduction.baseline, true));
 }
 
 // --- console --------------------------------------------------------------------------------------
