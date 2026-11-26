@@ -464,6 +464,144 @@ amendment keeps only D6's half.
   end commit there and answers `workflow run never opened`. `git log --diff-filter=R --name-status -- docs/05_plans` →
   no rename today. Expected: the run found across a rename, or the refusal saying the file moved. Severity: low.
 
+### red (qa, 2026-11-26)
+
+**Base and inputs.** Head `b79e66103` (the design record), `git rev-list --count HEAD..main` → `0`. PATH guard: `command -v
+wingfoil` → the task's PATH shim; `wingfoil --version` and `node dist/cli.js --version` → `0.3.2
+(e33fff5c7ffadfe44b887bce2ea5878da87208d5)`; `node --version` → `v22.21.0`. Contract: the design above, the amend
+`8d59ff414` (spec-017 §7.13 and its Revision) and the gate `b79e66103` (D1–D9 as recommended, D3 (b), D6, D8, D9).
+Black box: no implementation file was opened or named by a command before this commit; values come from the design,
+`spec-017` §7.13/§8/§9/§10 and real runs of the code build (below). Red commit: `58c6b79ce`.
+
+**Files (red commit `58c6b79ce`).**
+- new: `test/core/helpers/closed-run-fixture.ts` (`writeClosedRunProject(root, { end: 'finalize' | 'deprecate' })`,
+  returning the shas `add`, `bugSubmit`, `approve`, `record`, `end`, `closeBug`; `callTree` / `workflowTreeFn`, the
+  lookup of `workflow.workflowTree` through `enumerateOperations(CORE_MODULES)`), `test/core/workflow-tree-closed.test.ts`
+  (AC 1), `test/core/workflow-tree-open.test.ts` (AC 2), `test/core/workflow-tree-preview.test.ts` (AC 3),
+  `test/cli/workflow-tree.integration.test.ts` (AC 1–3 on the compiled CLI), `test/mcp/workflow-tree-not-served.test.ts`
+  (AC 4);
+- changed: `test/core/helpers/held-ungated-fixture.ts` (options `start?: boolean`, default `true`, and `creatingPhase?:
+  boolean`, adding `seed-release-line` after `specification`; the defaults keep the project byte for byte; exports
+  `HELD_TREE` and `HELD_FRONTIER`, the AC 2 tree and frontier the preview shares),
+  `test/cli/deduction-readers-diagnostics.integration.test.ts` (the `READERS` row `workflow tree delivery-1`, the
+  same-bytes case now over the four readers, and in the pre-marker fixture a case: `workflow tree delivery-1` reports
+  `W_UNCOMMITTED_INPUTS` and no `W_INSTANCE_PRE_MARKER`), `test/core/parity.test.ts` (the one line
+  `'wingfoil://workflow/tree/{ref}'` in the derived resource templates, rule R4's ruled exception; nothing else in the
+  file), `test/core/production-registry.test.ts` (`'workflow.workflowTree'` after `'workflow.workflowStatus'`, with a
+  comment line), `test/core/fixtures/capabilities-document.json` (`"workflow tree"` after `"workflow status"`),
+  `docs/02_requirements/02_bdd/features/p4-workflow/P4.5-workflow-status.feature` (a revision comment and the three
+  scenarios "Read a closed run at its end", "Read an open run's nested tree", "Preview what a start would deduce,
+  writing nothing").
+- Left to green (G2), as the design says: the five `plannedBy: ['task-383']` rows of
+  `test/docs/name-resolvability.allowlist.ts` and the `spec-008 §11 commands` row of
+  `test/docs/enumeration-parity.allowlist.ts`; the docs suites (`agents-md`, `x-cli-cmds`, `cli-reference`,
+  `commands-parity`, `vision-index`) derive from `CORE_MODULES` and turn red only when the command is registered, so
+  red pins nothing in them.
+
+**Real output the fixtures copy** (the helpers compiled into a scratch directory outside the worktree with `npx tsc
+--ignoreConfig --outDir <scratch> …`, the closed fixture's copy without its `CORE_MODULES` lookup, then the code build
+`node <worktree>/dist/cli.js` in each scratch project):
+- closed (`end: 'finalize'`), `git checkout <commit>` then `workflow status --format json`: after the bug's add,
+  `capture` current, step `bug-ingest.capture@bug:bug-1-crash`, evidence `{"kinds":["created"],"missing":["created"]}`,
+  produces `{"pattern":"docs/bugs/{id}.md","owner":"bug","resolved":["docs/bugs/bug-1-crash.md"],"exists":true}`; after
+  the bug's submit, `triage` current, `{"kinds":["state"],"missing":["state"]}`; after the approve, `close-out` current,
+  `{"kinds":["record"],"missing":["record"],"finalizable":true,"manualOnly":true}`; at the record, `complete true`, the
+  three phases `complete`, the instance `{"id":"bug-ingest-1-plan","workflow":"bug-ingest","created":[bug-1-crash
+  triaged],"planStatus":"active","startCommit":<add>,"active":true,"abandoned":false,"element":<bug-1-crash
+  triaged>,"context":null}` (the `run.instance` AC 1 pins); at the end commit and at `HEAD`, `no open workflows`. The
+  deprecate variant shares the commits up to the bug's submit (same state there).
+- open (default held fixture): `workflow status --format json` → phases `inception complete`, `specification
+  complete`, `delivery current {eligible 1, entered 1, complete 0, late 0}`, `sunset pending`; frontier
+  `sprint.sprint-planning@release:release-1`, `sprint.sprint-review@release:release-2`,
+  `release-line-cycle.approve@release-line:rl-2`, each `{"kinds":["state"],"missing":["state"]}`, scopes
+  `{"element":{type,id,status}}`; `workflow show sw-life-cycle --format json` → evidence kinds `inception`/`specification`
+  `["produces"]` (owner `null`), `approve`, `sprint-planning`, `sprint-execution`, `sprint-review`, `close` `["state"]`,
+  the two includes `["include"]`. `workflow status` (console) → `delivery current (eligible 1, entered 1)`, the detail the
+  tree console repeats.
+- preview with `creatingPhase` (started copy): `workflow adopt sw-life-cycle-1-plan --plan --format json` → `steps`
+  `[{"step":"sw-life-cycle.seed-release-line","type":"release-line","candidates":[rl-1 active, rl-2
+  planning],"recorded":false}]`; its console line `step sw-life-cycle.seed-release-line: 2 candidates
+  release-line:rl-1, release-line:rl-2`; `workflow status --format json` → `seed-release-line current`, its step
+  `{"kinds":["created","record"],"missing":["record"],"finalizable":true}`.
+- refusals: `workflow start sprint --dry-run` → `error: cannot start a sub workflow directly: sprint`; `workflow start
+  sw-life-cycle-1-plan --dry-run` → `error: unknown workflow: sw-life-cycle-1-plan`; on `writeRefProject`, `workflow
+  start release-cycle --dry-run --format json` → `{"error":"workflow 'release-cycle' needs a release element: give
+  --element release:<id>"}`; the codes `VALIDATION` / `NOT_FOUND` are `spec-017` §10's table.
+- the missing `<ref>` lines: `workflow show` → `error: missing required argument: <ref>` / `hint: usage: wingfoil
+  workflow show <ref>`, exit 2 (`workflow adopt` alike); `workflow tree --help` today prints the `workflow` group's help.
+- the identity contrast, `user.name` / `user.email` unset, `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1`:
+  `workflow start sw-life-cycle --dry-run` → `error: git identity not configured (user.name/user.email)`, exit 1.
+- the preview ids: `workflow start sw-life-cycle --dry-run --format json`, on copies whose `plan` type declares
+  `id_pattern: "{workflow}-{phase}-plan"` and a template → subject `wf(plan): add sw-life-cycle-1-plan` (no instance)
+  and `wf(plan): add sw-life-cycle-1-2-plan` (beside the open one). On the held fixture as it is (its `plan` type has
+  no `id_pattern` and no template) the same command answers `memory type 'plan' has no id_pattern/template in
+  memory.yaml`, exit 1: see the open point below.
+
+**Per AC.**
+- AC 1 (red-first) — `workflow-tree-closed.test.ts`: the key order, baseline, `preview` false, `frontier`/`adoptions`/
+  `diagnostics` `[]`; `run` (instance at the record, `open` false, `planStatus` `done`, start = add, end = the plan's
+  finalize, `deducedAt` = `<end>^1` = the record); the full `tree` (capture created + produces, triage `state` with the
+  approve's commit, D3 (b), close-out `record` = the record's sha); every bug status `triaged`, none `closed`; read-only;
+  the deprecate variant (`deprecated`, `deducedAt` = the bug's submit, all `open`, triage current missing `state`,
+  close-out exactly `{phase, state}`); the four refusals (`never opened`, `phase plan of release-cycle.ship`, `not open`
+  with the hint, `unknown workflow`). CLI: json, the console's nine lines exactly, the default format, `--element`
+  without `--preview` (exit 2), no `<ref>` (exit 2, the registrar's two lines), `--help`, the four refusals (exit 1,
+  stderr exactly, the hint line for `release-cycle`).
+- AC 2 (red-first) — `workflow-tree-open.test.ts`: `tree` deep-equals `HELD_TREE` (both iterations, entries in
+  candidate order, every `state.commit` `null`); name and instance id give the same value; `run` (instance as `workflow
+  status` reports it, `planStatus` `draft`, start = `HEAD^1`, end `null`, `deducedAt` `HEAD`); `frontier` deep-equals
+  `workflowStatus`'s; a pending node's keys exactly `phase`, `state`. CLI: the console's 29 lines exactly (D9),
+  json by name = by id. Diagnostics: the `READERS` row (console, json, yaml) and the pre-marker case.
+- AC 3 (red-first) — `workflow-tree-preview.test.ts`: on `{ start: false }`, `tree` = `HELD_TREE`, frontier keys,
+  `snapshotPersistence` / `assertPersistenceUnchanged` plus `rev-parse HEAD`, `status --porcelain=v1
+  --untracked-files=all`, `for-each-ref` equal, no `docs/plans/`; `preview` true, `run` `{ open: true, planStatus: null,
+  startCommit: null, endCommit: null, deducedAt: HEAD }`, `run.instance` id `sw-life-cycle-1-plan`, `startCommit` `''`,
+  `active` true, `planStatus` `draft`; adoptions on `{ start: false, creatingPhase: true }` and `phases[2]` current
+  missing `record`; beside the open instance the id `sw-life-cycle-1-2-plan`, active, every frontier step its own; the
+  refusals (`unknown workflow: sw-life-cycle-1-plan` NOT_FOUND, `cannot start a sub workflow directly: sprint`
+  VALIDATION, the element refusal VALIDATION) and `--element release:minor-1` accepted (instance element `minor-1`
+  `released`); `--element` without `--preview` a `UsageError` with exit 2. CLI: both formats write nothing, the
+  console's head lines and its `adoptions:` ending, the identity case (exit 0, same json) with the `start --dry-run`
+  contrast.
+- AC 4 (characterization) — `test/mcp/workflow-tree-not-served.test.ts`: no Resource, template or Tool for the tree on
+  `createMcpServer`; `spec-017` holds `**7.13 \`tree\`**`, the §9 row with `none served (below)`, and `interface
+  TreeResult`. Passes on first run (6 tests). The three BDD title checks pass on first run too (the feature file is in
+  this commit); the scenario-titled tests are red.
+
+**Runs (targeted; no heavy gate, so no `gate` line).** Every jest run in the Code-frames form, its summary read.
+- `npx jest test/core/workflow-tree-closed.test.ts test/core/workflow-tree-open.test.ts test/core/workflow-tree-preview.test.ts
+  test/cli/workflow-tree.integration.test.ts test/mcp/workflow-tree-not-served.test.ts --maxWorkers=2` → `Tests: 43
+  failed, 9 passed, 52 total`. First failing lines: every core case `Error: workflow.workflowTree is not registered`
+  (the lookup's runtime red, no TS2305), the `UsageError` case `Expected constructor: UsageError / Received constructor:
+  Error`; every CLI case on exit 2 / `error: unknown command 'tree'` (e.g. `Expected: 0 Received: 2`; the refusals
+  `- 1 + 2` with `+ "error: unknown command 'tree'`; `--help` `Expected substring: "Usage: wingfoil workflow tree [options]
+  <ref>"`). Passing: the 3 BDD title checks and the 6 AC 4 cases.
+- `npx jest test/cli/deduction-readers-diagnostics.integration.test.ts test/core/parity.test.ts test/core/production-registry.test.ts
+  test/core/capabilities.test.ts test/core/capabilities-baseline.test.ts test/cli/changelog-lines.test.ts
+  test/core/workflow-status-held.test.ts test/core/workflow-status-held-identity.test.ts test/core/workflow-status-held-nested.test.ts
+  test/core/workflow-status-held-order.test.ts test/cli/workflow-status-full.integration.test.ts
+  test/mcp/workflow-state-resources.test.ts --maxWorkers=2` → `Tests: 8 failed, 132 passed, 140 total`: the five
+  `workflow tree delivery-1` cases (exit `Received: 2`; the same-bytes case's fourth entry `error: unknown command
+  'tree'`), T-10 (the fixture's `"workflow tree"` against the derived document), parity (`- "wingfoil://workflow/tree/{ref}"`),
+  the registry list (`- "workflow.workflowTree"`). Every other suite of the held fixture passes: its defaults are
+  unchanged.
+- `npx tsc --noEmit -p tsconfig.json` → exit 0, no error (no red imports a missing export).
+- `npx jest test/lint --maxWorkers=2` → `Tests: 0 failed, 165 passed`.
+- The design's docs suites with `test/cli/workflow-unbound-none.integration.test.ts` and
+  `test/validation/secret-scan.test.ts` (14 files) → `Tests: 0 failed, 177 passed`; the suites that scan every feature
+  file (`test/docs/l0-traceability.test.ts`, `story-map-coverage`, `bdd-dna-sections`, `memory-store-location-text`,
+  `test/release-health/measure.test.ts`) → `Tests: 0 failed, 265 passed`.
+- The invisible-character grep over the twelve files → no hit (exit 1).
+
+**Open point for the coordinator (not reinterpreted).** The design runs the preview on the held fixture as it is, whose
+`plan` type declares no `id_pattern` and no template, and expects the ids `sw-life-cycle-1-plan` /
+`sw-life-cycle-1-2-plan`; `workflow start sw-life-cycle --dry-run` refuses that project (`memory type 'plan' has no
+id_pattern/template in memory.yaml`). The tests follow the design: they hold that this refusal belongs to the write
+side the preview skips (§7.13: start's refusals "but those of the git identity … and the write guard") and that the
+id is derived as `{workflow}-{phase}-plan` with no `id_pattern`. If green finds the preview must refuse there, the
+fixture needs an `id_pattern` and a template, and the task goes back to red. The same holds for `release-cycle
+--preview --element release:minor-1` on `writeRefProject`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
