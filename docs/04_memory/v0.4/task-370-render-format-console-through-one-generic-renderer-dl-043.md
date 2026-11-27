@@ -370,6 +370,107 @@ files, one feature):
 - The design report's two `gate` lines (`build exit=0`, `test exit=1`) came from the sentinel run in a throwaway clone
   outside this worktree; they were not claims about this worktree, where no heavy gate ran.
 
+### red (qa, 2026-11-27)
+
+**Red commit `84c7a96ac`** (`git log --oneline -1` → `84c7a96ac test(cli): task-370 — failing test: the generic console
+renderer of the read commands (dl-043)`), on `1330f74cd` (no merge of `main`). The task's PATH shim checked first:
+`command -v wingfoil` names the shim; `wingfoil --version` and `node dist/cli.js --version` both print
+`0.3.2 (1330f74cd679d3463676b3c2bf20c4f9bc7d06a9)`; `node --version` prints `v22.21.0`. Black box: no file under the
+production source or script directories was opened. No `.d.cts` was needed (the new names are TypeScript exports).
+
+**Files.**
+- new: `test/cli/console-render.test.ts` (44 cases, unit), `test/cli/console-read-commands.integration.test.ts` (34,
+  spawned), `test/cli/format-bytes.characterization.test.ts` (28, spawned), `test/cli/helpers/format-bytes-fixture.ts`
+  (the AC 4 repository and run list), `test/cli/fixtures/format-bytes/` (52 stored streams and `status.json`);
+- rewritten: `test/cli/output.test.ts`, `test/cli/registrar.test.ts`, `test/cli/program.test.ts` (the two help texts),
+  `test/cli/memory-history-mark.integration.test.ts` (2), `test/cli/memory-short-reference.integration.test.ts` (the
+  3 `memory history` console cases; `memory submit` unchanged), `test/core/workflow-agent-role-check.test.ts` ((h) split
+  into its json case, unchanged, and a console case);
+- retired: `test/cli/console-format-fallback.integration.test.ts` (`git rm`), its four commands and its colour cases
+  moved into `console-read-commands.integration.test.ts` under the new contract;
+- `docs/02_requirements/02_bdd/features/p5-interaction/P5.1.4-cli-ux.feature`: "Console - a read command's payload
+  prints through the generic renderer" and "Console - no colour when stdout is not a terminal, nor under --no-color or
+  NO_COLOR", each one test of `console-read-commands.integration.test.ts`, titled with its name.
+- unchanged, as the addendum says: `test/cli/success-warnings.test.ts` and the 16 "Mutating commands" suites.
+
+**AC 4 capture.** The stored bytes were written once, at this head, by a throwaway jest file (never committed, then
+deleted) that called `formatBytesFixture()` and, for each run of `formatBytesRuns(add)` and each of `json`, `yaml`,
+wrote `f.wingfoil([...args, '--format', format])`'s stdout, stderr and exit status to `test/cli/fixtures/format-bytes/`:
+`npx jest test/cli/format-bytes.capture.test.ts --maxWorkers=2` → `Tests: 0 failed, 1 passed, 1 total`. The runs are the
+design's thirteen (`paths`, `paths sources`, `dna show`, `directives list`, `memory search`, `memory search --verify`,
+`memory history t-1`, `workflow list`, `workflow show main`, `workflow next`, `workflow status`, `agent list`,
+`verify --base <add sha>`). `grep -l "wf-storage\|/tmp/\|1330f74\|0\.3\.2"` over the stored files prints nothing: no
+temp path and no build stamp. `status.json` holds `0` for every run but `verify-base-add` (`1`, its
+`E_VERIFY_FINDINGS` line on stderr). The fixture's `wf(task): add t-1` sha is `86c3df6bdad6641596eddf12518dd27ca8ca6f27`,
+pinned by the suite.
+
+**Runs** (every jest run in the form `--noStackTrace --json` read through a summary that prints no code frame):
+- `npx jest test/cli/console-render.test.ts test/cli/output.test.ts test/cli/registrar.test.ts test/cli/program.test.ts
+  test/cli/format-bytes.characterization.test.ts --maxWorkers=2` → `Tests: 47 failed, 150 passed, 197 total`
+  (console-render 44/44 failed, program 1/54, registrar 2/46, output 0/25, format-bytes 0/28).
+- `npx jest test/cli/console-read-commands.integration.test.ts --maxWorkers=2` → `Tests: 24 failed, 10 passed, 34 total`.
+- `npx jest test/cli/memory-history-mark.integration.test.ts --maxWorkers=2` → `2 failed, 7 passed, 9 total`;
+  `test/cli/memory-short-reference.integration.test.ts` → `3 failed, 12 passed, 15 total`;
+  `test/core/workflow-agent-role-check.test.ts` → `1 failed, 12 passed, 13 total`.
+- `npx tsc --noEmit -p tsconfig.json` → six errors, all TS2305 `has no exported member` on `src/cli/output`:
+  `renderGenericConsole` in `console-read-commands.integration.test.ts(37,10)`, `memory-history-mark…(31,10)`,
+  `memory-short-reference…(24,10)`, `workflow-agent-role-check.test.ts(16,10)`, `console-render.test.ts(18,31)`, and
+  `consoleColorEnabled` in `console-render.test.ts(18,10)`.
+- `npx jest test/lint test/core/latency-budget-placement.test.ts test/validation/secret-scan.test.ts
+  test/docs/name-resolvability.test.ts --maxWorkers=2` → `Tests: 1 failed, 2827 passed, 2828 total`; the one failure is
+  `typecheck.clean … tsconfig.json typechecks with zero diagnostics`, the six TS2305 above, and it goes green with G1.
+- `npx eslint` on the ten changed test files → no output.
+
+**Per AC** (first failing assertion of each red test):
+- **AC 1 (red-first).** `console-render.test.ts`, one `describe` per rule (1–7, 10) and the three worked examples on the
+  json copied from real runs → every case `TypeError: (0 , output_1.renderGenericConsole) is not a function` (TS2305 under
+  tsc). `console-read-commands.integration.test.ts`: "each generic-rendered read command prints renderGenericConsole of
+  its json payload", 8 cases (the seven commands and `memory search --verify`, on the AC 4 repository) → the same
+  `TypeError`; "the design's worked examples on the static fixture, literally": `paths`, `dna show`, `directives list` →
+  `expect(received).toEqual(expected)`, received `"stdout": "{` (today's indented JSON).
+- **AC 2 (red-first).** `console-render.test.ts` rule 8 (15 cases: scalar, table row with the header two spaces in, and
+  block, under each of the five keys; plus the non-finding key), rule 9 (3 cases), `consoleColorEnabled` (7 rows) →
+  `TypeError: … is not a function`. Spawned: 8 cases "the default, --no-color and NO_COLOR=1 print the same bytes, no
+  escape sequence" → the same `TypeError`; the stderr case (`paths` on a copy of the static fixture whose `dna.yaml`
+  gains `bogus: 1`, under the default, `--format console` and `--no-color`) → `toEqual`: stderr already
+  `warning: .wingfoil/dna.yaml: unknown field(s) ignored: bogus` (copied from `node test/cli/fixtures/cli-harness.cjs
+  $(pwd)/dist <copy> paths` at this head), stdout `"{` instead of `sources: src/`; its `--format json` twin passes
+  (characterization). `program.test.ts` "task-370 — `--help` states that `console` is for people…" → `Expected: "output
+  format (console|json|yaml); console is for people, json and yaml for scripts"`, `Received: "… console prints indented
+  JSON for now, unless the command defines its own"`.
+- **AC 3 (red-first).** `registrar.test.ts` "a successful read-only call renders … through the generic renderer" and
+  task-365's "console: stdout the payload through the generic renderer" → `toEqual`, expected `"hello: world` /
+  `"verdict: fail`, received `"{`. `memory-history-mark` (2), `memory-short-reference` (3), `workflow-agent-role-check`
+  (h) console → `TypeError: (0 , output_1.renderGenericConsole) is not a function`.
+- **AC 4 (characterization), passes on first run.** `format-bytes.characterization.test.ts` 28/28 (the add sha, the
+  run list, 26 json/yaml runs); `output.test.ts` "renderSuccess json and yaml bytes" (14 cases: `JSON.stringify(v) +
+  '\n'`, `js-yaml` `dump(v)`) and "console is still the indented JSON the commands that write and init print".
+- **AC 5 (characterization), passes on first run.** `console-read-commands.integration.test.ts`: the operations with
+  their own `renderConsole` are the fourteen of `spec-008` §2's `--format` row and none is `renderGenericConsole`; the
+  `mutates: false` operations with no `renderConsole` (and no `renderToStderr`) are the seven.
+- **AC 6 (characterization).** The two BDD scenarios: "a read command's payload prints through the generic renderer" →
+  `toBe`, received `{` …; "no colour when stdout is not a terminal…" → `toContain("✗ global")`, received the indented
+  JSON. These two are red until G2 (they execute the scenarios, which describe the new output);
+  `test/docs/name-resolvability.test.ts` passes.
+- **D1 (b) boundary (characterization), passes on first run.** `memory add --dry-run` (default, `--no-color`,
+  `NO_COLOR=1` equal to `--format json`'s plan indented), `memory add` (three adds, each indented JSON, stderr empty),
+  `init --template kanban` (default and `--no-color`), no escape anywhere; `registrar.test.ts` "a successful mutating
+  call under console still prints the payload as indented JSON". The adds run on `verbFixture()`, not on the AC 4
+  repository, whose `memory.yaml` has no `id_pattern` or template for `memory add`.
+
+**Ambiguity (for the developer, not reinterpreted).** Rule 8 on a *block* (an item that is not a table row or a
+scalar): "`⚠ ` before … its block's first line" does not say whether rule 7's `- ` stays (`⚠ - path: a.md` or
+`⚠ path: a.md`) nor how the block's other lines are indented. The red pins only the first line and accepts both
+readings (`/^  ⚠ (- )?path: a\.md$/`); no real payload of the seven commands has such a block today.
+
+**Unasserted here (T1).** Colour on through the CLI: every spawned child writes to a pipe; the colour rule is pinned
+by rule 9 and `consoleColorEnabled`'s table only, not the registrar's call of it on a terminal.
+
+**For the developer.** The expected bytes of every spawned console case are `renderGenericConsole(JSON.parse(<json
+stdout>), { color: false })`, so the renderer's own rules decide them; the literal worked examples on the static
+fixture and the unit cases fix those rules. `consoleColorEnabled` takes `{ color, env, isTTY }` and treats
+`isTTY: undefined` as not a terminal.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
