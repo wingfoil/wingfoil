@@ -289,6 +289,87 @@ no configuration file changes, and none of these documents carries a `version:` 
   `renderGenericConsole`, `plannedBy: ['task-370']`) in `test/docs/name-resolvability.allowlist.ts`, in the same
   uncommitted change. `--reason "Specify dl-043 (a)'s generic console renderer in §2 and §3 at task-370's design gate: its ten rules, the ✓/✗/⚠ prefixes on stdout only, colour on a terminal only, and the one-line-per-record table dl-215's compact listings print as, because console still printed indented JSON against §2's promise."`
 
+### design addendum (architect, 2026-11-27)
+
+**The approver's rulings at the design gate (2026-11-27).** D1 (b): the generic renderer reaches only the read
+commands (`mutates: false`) whose spec defines no console text — the seven of the table above (`paths`, `dna show`,
+`directives list`, `workflow list`, `workflow show`, `memory search`, `memory history`); the commands that write and
+`init` keep their current console output (the indented JSON); nothing else is filed now. D4 accepted: colour only on a
+terminal, on the glyphs only, `--no-color` and `NO_COLOR` still force it off. D2, D3, D5, D6, D7 and D8 as recommended.
+
+**What D1 (b) removes.**
+- From the red: the 16 suites of the "Mutating commands" list (`dry-run.integration` 15 cases, `agent-attribution`,
+  the six `agent-execute-*` dry-run cases, `directive-assign-force`, `dna-force`, the three `workflow-next-offers-*`,
+  `test/mcp/tool-arguments.test.ts`, `test/mcp/read-only-agent-channel.test.ts`), and the `memory submit` case of
+  `memory-short-reference`. Each pins a writing command's console, which stays the indented JSON, so each stays green
+  unchanged. The two `test/mcp/` suites failed in the sentinel run only through `memory add`'s default stdout
+  (`test/mcp/tool-arguments.test.ts:96`, in its `beforeAll`), so they leave the red's scope. `success-warnings.test.ts`
+  drives a `mutates: true` operation (`directiveAssign`, line 26), so it stays too.
+- From G2: no colour threading into `init` (`src/cli/init-command.ts` is not touched) and `renderSuccess` keeps its
+  console branch, the indented JSON, for the writing commands and `init`. The registrar picks, under `console`,
+  `operation.renderConsole` if declared, else `renderGenericConsole(value, { color })` when `operation.mutates` is
+  `false`, else `renderSuccess(value, 'console')`. The interface of the design table changes accordingly:
+  `renderSuccess(value, format)` keeps its signature; `renderGenericConsole` and `consoleColorEnabled` are as stated.
+  `CliCommand.run`'s optional fifth argument (`globals?: { color?: boolean }`) stays, filled by `src/cli/program.ts`.
+- From G3: the console examples of writing commands (15 in `docs/cli-reference.md`, 3 in `docs/user-guide.md`, 3 in
+  `README.md`) stay as they are. What remains: in `docs/cli-reference.md` the `--format` and `--no-color` rows, the
+  "indented JSON" sentence of the `memory history` entry (line 1083), and the four console examples of generic-rendered
+  commands (`dna show project`, `paths sources`, `memory history`, `memory search`). `README.md` and
+  `docs/user-guide.md` need no change (their console blocks are `init`, `dna set`, `memory add`, `memory approve`,
+  `memory park`, the workflow writes), so D8's README part is moot.
+
+**The red's file list under D1 (b)** (size **M**, down from L: six suites rewritten for 13 cases, three new test
+files, one feature):
+- rewritten: `test/cli/console-format-fallback.integration.test.ts` (or retired into the new suite);
+  `test/cli/memory-history-mark.integration.test.ts` (2); `test/cli/memory-short-reference.integration.test.ts` (the 3
+  `memory history` console cases; the `memory submit` case unchanged); `test/core/workflow-agent-role-check.test.ts`
+  ((h)); `test/cli/output.test.ts` (the console case becomes "`renderSuccess` console is still the indented JSON", a
+  characterization, plus AC 4's unit form); `test/cli/registrar.test.ts` (the two `mutates: false` cases);
+  `test/cli/program.test.ts:236-241` (the two help texts);
+- new: `test/cli/console-render.test.ts`, `test/cli/console-read-commands.integration.test.ts`,
+  `test/cli/format-bytes.characterization.test.ts` with `test/cli/fixtures/format-bytes/`;
+- `docs/02_requirements/02_bdd/features/p5-interaction/P5.1.4-cli-ux.feature` (the two scenarios);
+- **one boundary characterization added by (b):** in `test/cli/console-read-commands.integration.test.ts`, a writing
+  command (`memory add` on the AC 4 fixture, and its `--dry-run`) and `init` print `--format json`'s payload indented by
+  two spaces under the default format, with no escape under any colour switch — green before and after G2.
+
+**The spec-008 changes for D1 (b)** (uncommitted, in the same pending amendment):
+- §2's `--format` row — before: "**On success, `console` prints the payload `json` prints through one generic renderer
+  driven by the payload's structure, with the `✓`/`✗`/`⚠` prefixes and the colour rule of "The console rendering"
+  below** (from `minor-v0.4`, `dl-043` (a), P5.1.4);" — after: "**On success, a read command — an operation
+  registered `mutates: false` — whose spec defines no console text prints the payload `json` prints through one
+  generic renderer driven by the payload's structure, with the `✓`/`✗`/`⚠` prefixes and the colour rule of "The
+  console rendering" below** (from `minor-v0.4`, `dl-043` (a), P5.1.4). Every other command with no console text of
+  its own — the commands that write (`--dry-run`'s list below, their `--dry-run` plans included) and `init` — prints
+  the payload `json` prints, indented by two spaces, with no colour, as before `minor-v0.4`;".
+- "The console rendering" bullet — before: "A command with no console text of its own (the `--format` row) prints its
+  success payload — the value `--format json` prints — through one renderer, `renderGenericConsole`
+  (`src/cli/output.ts`). What it prints depends only on the value's structure, never on the command, so an operation
+  added later is rendered with no line of its own." — after: "A read command (an operation registered
+  `mutates: false`) with no console text of its own (the `--format` row) prints its success payload — the value
+  `--format json` prints — through one renderer, `renderGenericConsole` (`src/cli/output.ts`); a command that writes,
+  and `init`, keeps the indented JSON. What the renderer prints depends only on the value's structure, never on the
+  command, so a read operation added later is rendered with no line of its own."
+- The Revision paragraph — before: "§2's `--format` row no longer says that `console` prints indented JSON: it names
+  the generic renderer and every command whose spec defines its console text, which keeps it" — after: "§2's
+  `--format` row no longer says that every command's `console` prints indented JSON: a read command
+  (`mutates: false`) whose spec defines no console text prints through the generic renderer, the commands that write
+  and `init` keep the indented JSON (the approver's ruling at the design gate, D1 (b)), and the row names every command
+  whose spec defines its console text, which keeps it".
+- Everything else of the amendment is unchanged. The two `PLANNED` rows of `test/docs/name-resolvability.allowlist.ts`
+  (`consoleColorEnabled`, `renderGenericConsole`) stay right: both names are still in the amended text.
+- The proposed `--reason` stays true and is unchanged: `reasonRefusalMessage(<reason>, { approval: true })` from
+  `dist/memory/index.js` prints `null` (run at this head with the code build).
+
+**Corrections.**
+- Risks, `task-368`: "The red should merge main after task-368 merges" was wrong — a red never merges `main`. The red
+  waits until `task-368` has closed; the orchestrator then merges `main` into this branch, and only then launches the
+  red. Under D1 (b) the red no longer edits `test/mcp/`; the overlap with `task-368` that remains is
+  `docs/cli-reference.md` (G3's two rows, one sentence and four examples), plus `src/core/index.ts` only as a read (this
+  task does not edit it).
+- The design report's two `gate` lines (`build exit=0`, `test exit=1`) came from the sentinel run in a throwaway clone
+  outside this worktree; they were not claims about this worktree, where no heavy gate ran.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
