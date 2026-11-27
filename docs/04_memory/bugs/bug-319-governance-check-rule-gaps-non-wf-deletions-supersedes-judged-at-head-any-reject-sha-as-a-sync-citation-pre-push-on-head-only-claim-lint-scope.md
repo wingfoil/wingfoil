@@ -66,4 +66,4 @@ Captured on 2026-10-10 by `bug-ingest-rel-v0.3-w3b4-review-findings-plan` (item 
 
 ### Retrospective
 
-None.
+- Closed by `task-377` (`fix`, v0.4 w1) in three green steps of one design and a fix round after the review's reject `da98ade0a`, which made a sync citation's short form require the shape of an id and the hook name a pushed ref it cannot check. Items 1–3 (the deletion, the supersede pair judged by what followed the approve, the sync citation of the synced element) are in the shipped verb, `src/core/governance-check.ts`; item 4 is in `.githooks/pre-push`, which checks every pushed ref; item 5 is in `scripts/lint-claims.cjs`, which reads the Execution Notes under `--base`. The design measured each predicate over the history at `ffad37db8`, and none adds a gated finding. The hook gap stays on the `release/0.3` line, whose own hook is unchanged (`git show origin/release/0.3:.githooks/pre-push`), until a patch takes it.
