@@ -234,7 +234,7 @@ describe('task-370 AC 5 (characterization) — the commands whose spec defines t
         'workflow tree',
       ].sort(),
     );
-    for (const { path, operation } of own) expect({ path, generic: operation.renderConsole === renderGenericConsole }).toEqual({ path, generic: false });
+    for (const { path, operation } of own) expect({ path, generic: (operation.renderConsole as unknown) === (renderGenericConsole as unknown) }).toEqual({ path, generic: false });
   });
 
   it('the read operations with no renderConsole are the seven the generic renderer prints', () => {
