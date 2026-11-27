@@ -1078,37 +1078,13 @@ marked, never as a genuine operation:
 
 ```console
 $ wingfoil memory history task-001-my-first-task
-{
-  "id": "task-001-my-first-task",
-  "path": "docs/memory/task/task-001-my-first-task.md",
-  "entries": [
-    {
-      "sha": "cc871612ce9ec0120644e97e4a6281b552b99b02",
-      "author": "Ada Lovelace <ada@example.com>",
-      "timestamp": "2026-09-25T16:56:39+02:00",
-      "operation": "add",
-      "from": null,
-      "to": "draft",
-      "approver": null,
-      "reason": null,
-      "subject": "wf(task): add task-001-my-first-task",
-      "wingfoil": "0.3.0 (6ca54978a01dc29c81e395d363efcdeac8a513fd)"
-    },
-    …
-    {
-      "sha": "ef9669e07a182feb3bddc964aa1d7a2e16f7e7f2",
-      "author": "Ada Lovelace <ada@example.com>",
-      "timestamp": "2026-09-25T16:56:43+02:00",
-      "operation": "approve",
-      "from": "pending",
-      "to": "approved",
-      "approver": "Ada Lovelace <ada@example.com> (approver)",
-      "reason": "Scope and acceptance criteria are clear.",
-      "subject": "wf(task): approve task-001-my-first-task [pending → approved]",
-      "wingfoil": "0.3.0 (6ca54978a01dc29c81e395d363efcdeac8a513fd)"
-    }
-  ]
-}
+id: task-001-my-first-task
+path: docs/memory/task/task-001-my-first-task.md
+entries:
+  sha                                       author                          timestamp                  operation  from     to        approver                                   reason                                    carries                             subject                                                        wingfoil
+  cef7a24d3c4f7ac9834dc31e033ca79b5dd2e39b  Ada Lovelace <ada@example.com>  2026-11-27T16:40:33+01:00  add        (none)   draft     (none)                                     (none)                                    (none)                              wf(task): add task-001-my-first-task                           0.3.2 (4b5b0e64a215f82727c4583295389282647c2153-dirty)
+  …
+  77424ccad08adff2285476d056f45e4da6915299  Ada Lovelace <ada@example.com>  2026-11-27T18:48:40+01:00  approve    pending  approved  Ada Lovelace <ada@example.com> (approver)  Scope and acceptance criteria are clear.  (none)                              wf(task): approve task-001-my-first-task [pending → approved]  0.3.2 (5901f5fb5fc7841062a36e436d983cf5d15ae064)
 ```
 
 New in 0.3: a revision of the document whose frontmatter is not valid YAML no longer fails the
@@ -1137,22 +1113,10 @@ browse by metadata.
 
 ```console
 $ wingfoil memory search --status approved --type task
-{
-  "query": "",
-  "matches": [
-    {
-      "path": "docs/memory/task/task-001-my-first-task.md",
-      "id": "task-001-my-first-task",
-      "title": "My first task",
-      "type": "task",
-      "status": "approved",
-      "tags": [
-        "demo",
-        "quickstart"
-      ]
-    }
-  ]
-}
+query: ""
+matches:
+  path                                        id                      title          type  status    tags
+  docs/memory/task/task-001-my-first-task.md  task-001-my-first-task  My first task  task  approved  demo, quickstart
 ```
 
 No match is still a success (exit `0`), with `"matches": []` and
