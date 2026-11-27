@@ -1000,6 +1000,63 @@ describe('task-377 — the rule gaps through the built CLI (spec-020 T-42 to T-4
     expect(run.status).toBe(1);
   });
 
+  // task-377 AC 3 after the review reject (`da98ade0a`, red-first): T-44 with this repository's id shape,
+  // `task-<n>-<slug>` / `bug-<n>-<slug>` documents carrying `type:`, through the real git reader.
+  it('T-44 with real-shaped ids — a sync of bug-1-one citing a reject of task-1-alpha (bug: [bug-1-one]), of task-2-beta, of bug-1-one itself: the sixth row on the second only (AC 3)', () => {
+    const { f, base } = bugGoverned({
+      [TASK('task-1-alpha')]: linkedTaskDoc('task-1-alpha', 'in-review', ['bug-1-one']),
+      [TASK('task-2-beta')]: taskDoc('in-review', '', 'task-2-beta'),
+      [BUG('bug-1-one')]: bugDoc('bug-1-one', 'in-review'),
+    });
+    const reject = (subject: string, files: Record<string, string>): string => f.commit(`${subject}\n\n${approvalBody('Fix it.')}`, files, APPROVER);
+    const ofT1 = reject('wf(task): reject task-1-alpha [in-review → in-progress]', { [TASK('task-1-alpha')]: linkedTaskDoc('task-1-alpha', 'in-progress', ['bug-1-one']) });
+    const ofT2 = reject('wf(task): reject task-2-beta [in-review → in-progress]', { [TASK('task-2-beta')]: taskDoc('in-progress', '', 'task-2-beta') });
+    const ofB1 = reject('wf(bug): reject bug-1-one [in-review → in-progress]', { [BUG('bug-1-one')]: bugDoc('bug-1-one', 'in-progress') });
+    f.commit(`wf(bug): sync bug-1-one [in-review → in-progress]\n\nFollows the reject ${ofT1.slice(0, 12)} of task-1-alpha.`);
+    const viaOther = f.commit(`wf(bug): sync bug-1-one [in-review → in-progress]\n\nFollows the reject ${ofT2.slice(0, 12)} of task-2-beta.`);
+    f.commit(`wf(bug): sync bug-1-one [in-review → in-progress]\n\nFollows the reject ${ofB1.slice(0, 12)} of bug-1-one.`);
+    const run = verify(f.root, ['--base', base, '--format', 'json']);
+    expect(findings(reportOf(run))).toEqual([
+      gatedFinding(
+        viaOther,
+        'state',
+        'verb-edge',
+        "in-review → in-progress is a reject edge of the 'bug' machine: no reject commit the body cites is of bug-1-one or of an element that lists it (dl-061 B.1, bug-319)",
+      ),
+    ]);
+    expect(run.status).toBe(1);
+  });
+
+  it('T-44 with real-shaped ids — a sync of task-1-alpha citing the reject of task-2-beta, a sync of bug-1-one citing the reject of bug-2-two: the sixth row on each (AC 3)', () => {
+    const { f, base } = bugGoverned({
+      [TASK('task-1-alpha')]: linkedTaskDoc('task-1-alpha', 'in-review', ['bug-1-one']),
+      [TASK('task-2-beta')]: taskDoc('in-review', '', 'task-2-beta'),
+      [BUG('bug-1-one')]: bugDoc('bug-1-one', 'in-review'),
+      [BUG('bug-2-two')]: bugDoc('bug-2-two', 'in-review'),
+    });
+    const reject = (subject: string, files: Record<string, string>): string => f.commit(`${subject}\n\n${approvalBody('Fix it.')}`, files, APPROVER);
+    const ofT2 = reject('wf(task): reject task-2-beta [in-review → in-progress]', { [TASK('task-2-beta')]: taskDoc('in-progress', '', 'task-2-beta') });
+    const ofB2 = reject('wf(bug): reject bug-2-two [in-review → in-progress]', { [BUG('bug-2-two')]: bugDoc('bug-2-two', 'in-progress') });
+    const taskSync = f.commit(`wf(task): sync task-1-alpha [in-review → in-progress]\n\nFollows the reject ${ofT2.slice(0, 12)} of task-2-beta.`);
+    const bugSync = f.commit(`wf(bug): sync bug-1-one [in-review → in-progress]\n\nFollows the reject ${ofB2.slice(0, 12)} of bug-2-two.`);
+    const run = verify(f.root, ['--base', base, '--format', 'json']);
+    expect(findings(reportOf(run))).toEqual([
+      gatedFinding(
+        taskSync,
+        'state',
+        'verb-edge',
+        "in-review → in-progress is a reject edge of the 'task' machine: no reject commit the body cites is of task-1-alpha or of an element that lists it (dl-061 B.1, bug-319)",
+      ),
+      gatedFinding(
+        bugSync,
+        'state',
+        'verb-edge',
+        "in-review → in-progress is a reject edge of the 'bug' machine: no reject commit the body cites is of bug-1-one or of an element that lists it (dl-061 B.1, bug-319)",
+      ),
+    ]);
+    expect(run.status).toBe(1);
+  });
+
   it('T-45 — a sync naming b-1 that changes b-1-slug, an add naming b-9 that changes it: the two subject-id rows; memory history b-1 marks the first only (AC 6)', () => {
     const { f, base } = bugGoverned({ [BUG('b-1-slug')]: bugDoc('b-1-slug', 'open') });
     f.commit('wf(bug): sync b-1-slug [open → in-progress]', { [BUG('b-1-slug')]: bugDoc('b-1-slug', 'in-progress') });

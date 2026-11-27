@@ -213,6 +213,30 @@ describe('verb ↔ edge pairing (bug-192, spec-008 §2)', () => {
   });
 });
 
+/**
+ * task-377 AC 3 after the review reject (`da98ade0a`, red-first; `bug-319` item 3, `spec-020` §4.6's sixth row):
+ * `syncCited` with this repository's id shape — `task-<n>-<slug>` documents carrying `type: task` — end to end through
+ * the script's report and exit. Expected red today: no finding on the citation, exit 0.
+ */
+describe('verb ↔ edge pairing with real-shaped ids: a sync citing the reject of another task (task-377, bug-319)', () => {
+  const f = fixture();
+  f.task('task-9-host', 'in-review', 'wf(task): add task-9-host');
+  // The range starts after the two adds, so the citation is the only commit that can fail it.
+  const base = f.task('task-12-other', 'in-review', 'wf(task): add task-12-other');
+  const hostReject = f.task('task-9-host', 'in-progress', 'wf(task): reject task-9-host [in-review → in-progress]' + approval('Fix it.'), APPROVER);
+  const syncCited = f.task('task-12-other', 'in-progress', `wf(task): sync task-12-other [in-review → in-progress]\n\nFollows the reject ${hostReject.slice(0, 10)}.`);
+  const report = checkGovernance(f.root, { base });
+
+  it('reports the citation as a state finding naming the synced task, and the script exits 1', () => {
+    expect(rulesOf(report, hostReject)).toEqual([]);
+    expect(rulesOf(report, syncCited)).toEqual(['state']);
+    expect(messagesOf(report, syncCited)).toBe(
+      "in-review → in-progress is a reject edge of the 'task' machine: no reject commit the body cites is of task-12-other or of an element that lists it (dl-061 B.1, bug-319)",
+    );
+    expect(exitCodeFor(report)).toBe(1);
+  });
+});
+
 describe('a document gone at HEAD still has its bracket compared with its frontmatter (bug-192)', () => {
   const f = fixture();
   f.task('t-1', 'pending', 'wf(task): add t-1');

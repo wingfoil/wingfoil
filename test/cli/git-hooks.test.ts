@@ -11,8 +11,8 @@
  * task-377 AC 4 (`bug-319` item 4, design item 7, D7 (a)): every pushed ref is checked at its own tip, whatever `HEAD`
  * is (the describe of that name, below).
  */
-import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
@@ -570,6 +570,100 @@ describe('task-291 — the base of a new remote ref (dl-185 C3 (i))', () => {
       expect((run.lines[0] as StubLine).head).toBe(shaM1);
       expect(flag((run.lines[0] as StubLine).argv, '--root')).toBe(top);
     });
+
+    /*
+     * task-377 AC 4 after the review reject (`da98ade0a`): a pushed ref the hook cannot check is never passed silently,
+     * and the hook's failure and interruption paths leave nothing behind. (g) and (h) are red-first (today the first
+     * exits 0 with an empty stderr, the second prints git's own error, which names the sha and not the ref); (i) and
+     * (j) pin paths that exist, characterization.
+     */
+    const stderrLines = (stderr: string): string[] => stderr.split('\n').filter((line) => line.trim() !== '');
+
+    it('(g) a local sha that resolves to no object: the push is refused, one stderr line naming the ref', () => {
+      const unknown = '1234567890123456789012345678901234567890';
+      const run = push(`refs/heads/bad ${unknown} refs/heads/bad ${ZERO}\n`);
+      expect(run.status).not.toBe(0);
+      expect(run.status).not.toBeNull();
+      const lines = stderrLines(run.stderr);
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toContain('refs/heads/bad');
+    });
+
+    it("(h) a ref whose object is not a commit (a tag pointing at a tree): one stderr line naming the ref (the exit is the hook's choice)", () => {
+      const tree = git(work, ['rev-parse', `${shaM1}^{tree}`]).trim();
+      git(work, ['tag', 'tree-tag', tree]);
+      try {
+        const run = push(`refs/tags/tree-tag ${tree} refs/tags/tree-tag ${ZERO}\n`);
+        const lines = stderrLines(run.stderr);
+        expect(lines).toHaveLength(1);
+        expect(lines[0]).toContain('refs/tags/tree-tag');
+      } finally {
+        git(work, ['tag', '-d', 'tree-tag']);
+      }
+    });
+
+    it('(i) characterization: git worktree add failing (a read-only .git/worktrees): exit 1, one stderr line, no check, nothing left behind', () => {
+      const worktreesDir = join(work, '.git', 'worktrees');
+      const tmpdir = mkdtempSync(fixtureDirPrefix());
+      dirs.push(tmpdir);
+      mkdirSync(worktreesDir, { recursive: true });
+      chmodSync(worktreesDir, 0o555);
+      try {
+        const run = push(newRef(), { TMPDIR: tmpdir });
+        expect(run.status).toBe(1);
+        expect(stderrLines(run.stderr)).toHaveLength(1);
+        expect(run.lines).toEqual([]);
+        expect(readdirSync(tmpdir)).toEqual([]);
+        expect(readdirSync(worktreesDir)).toEqual([]);
+      } finally {
+        chmodSync(worktreesDir, 0o755);
+      }
+      expect(worktrees()).toEqual([`worktree ${top}`]);
+    });
+
+    it('(j) characterization: a TERM sent to the hook while the check runs in the temporary worktree: the worktree is removed', async () => {
+      const sync = mkdtempSync(fixtureDirPrefix());
+      dirs.push(sync);
+      const ready = join(sync, 'ready');
+      const release = join(sync, 'release');
+      // The stub reports its --root through a file renamed into place, then waits until the test releases it.
+      const waiting = [
+        "const fs = require('node:fs');",
+        'const argv = process.argv.slice(2);',
+        "fs.writeFileSync(process.env.STUB_READY + '.part', argv[argv.indexOf('--root') + 1]);",
+        "fs.renameSync(process.env.STUB_READY + '.part', process.env.STUB_READY);",
+        'const timer = setInterval(() => { if (fs.existsSync(process.env.STUB_RELEASE)) { clearInterval(timer); process.exit(0); } }, 20);',
+        '',
+      ].join('\n');
+      writeFixtureFile(work, 'scripts/check-governance.cjs', waiting);
+      try {
+        expect(git(work, ['rev-parse', 'HEAD']).trim()).toBe(shaM1);
+        const child = spawn('sh', [join(REPO_ROOT, HOOK), 'origin', 'https://example.invalid/r.git'], {
+          cwd: work,
+          env: { ...cleanEnv(), STUB_READY: ready, STUB_RELEASE: release },
+          stdio: ['pipe', 'ignore', 'ignore'],
+        });
+        const closed = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve) => child.on('close', (code, signal) => resolve({ code, signal })));
+        child.stdin.end(newRef());
+        const deadline = Date.now() + 60_000;
+        while (!existsSync(ready)) {
+          if (Date.now() > deadline) throw new Error('the stub never started');
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        const root = readFileSync(ready, 'utf-8');
+        expect(root).not.toBe(top);
+        expect(existsSync(root)).toBe(true);
+        child.kill('SIGTERM');
+        writeFileSync(release, '');
+        const end = await closed;
+        expect(end.code).not.toBe(0);
+        expect(existsSync(root)).toBe(false);
+        expect(worktrees()).toEqual([`worktree ${top}`]);
+      } finally {
+        writeFileSync(release, '');
+        writeFixtureFile(work, 'scripts/check-governance.cjs', STUB_377);
+      }
+    }, 90_000);
   });
 
   it("D-A: governance.yml's header no longer states the old base and names the line the branch was cut from", () => {

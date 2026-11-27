@@ -868,6 +868,60 @@ describe("task-377 AC 3 — verb-edge: a sync's cited reject must be of the sync
   });
 });
 
+/**
+ * task-377 AC 3 after the review reject (`da98ade0a`, red-first; `bug-319` item 3, `spec-020` §4.6's sixth row, D2 (a)):
+ * the same citations with this repository's id shape — `task-<n>-<slug>` and `bug-<n>-<slug>` documents carrying
+ * `type: task` / `type: bug` — so a citation of another element of the same type is not mistaken for one of the synced
+ * element. Pins the behaviour only: which frontmatter values count is the green's. Expected red: no finding today on
+ * the citation of task-2-beta, of bug-2-two, and on the task's sync citing task-2-beta's reject.
+ */
+describe("task-377 AC 3 — verb-edge with real-shaped ids: a reject of another element of the same type is no citation (spec-020 §4.6's sixth row, bug-319 item 3)", () => {
+  const V = (message: string): Finding => finding('state', 'verb-edge', message);
+  const SIXTH = (machine: string, id: string): string =>
+    `in-review → in-progress is a reject edge of the '${machine}' machine: no reject commit the body cites is of ${id} or of an element that lists it (dl-061 B.1, bug-319)`;
+  const model = governedModel({ memoryYaml: BUG_MEMORY_YAML });
+  model.commit({
+    subject: 'docs: seed',
+    files: {
+      [TASK('task-1-alpha')]: linkedTaskDoc('task-1-alpha', 'in-review', ['bug-1-one']),
+      [TASK('task-2-beta')]: taskDoc('in-review', '', 'task-2-beta'),
+      [BUG('bug-1-one')]: bugDoc('bug-1-one', 'in-review'),
+      [BUG('bug-2-two')]: bugDoc('bug-2-two', 'in-review'),
+    },
+  });
+  const reject = (subject: string, files: Record<string, string>): HistoryCommit => model.commit({ subject, body: approvalBody('Fix it.'), author: APPROVER, files });
+  const ofT1 = reject('wf(task): reject task-1-alpha [in-review → in-progress]', { [TASK('task-1-alpha')]: linkedTaskDoc('task-1-alpha', 'in-progress', ['bug-1-one']) });
+  const ofT2 = reject('wf(task): reject task-2-beta [in-review → in-progress]', { [TASK('task-2-beta')]: taskDoc('in-progress', '', 'task-2-beta') });
+  const ofB1 = reject('wf(bug): reject bug-1-one [in-review → in-progress]', { [BUG('bug-1-one')]: bugDoc('bug-1-one', 'in-progress') });
+  const ofB2 = reject('wf(bug): reject bug-2-two [in-review → in-progress]', { [BUG('bug-2-two')]: bugDoc('bug-2-two', 'in-progress') });
+  const cite = (commit: HistoryCommit): string => commit.sha.slice(0, 12);
+  const sync = (body: string): HistoryCommit => model.commit({ subject: 'wf(bug): sync bug-1-one [in-review → in-progress]', body });
+  const viaTask = sync(`Follows the reject ${cite(ofT1)} of task-1-alpha.`);
+  const viaOther = sync(`Follows the reject ${cite(ofT2)} of task-2-beta.`);
+  const own = sync(`Follows the reject ${cite(ofB1)} of bug-1-one.`);
+  const viaOtherBug = sync(`Follows the reject ${cite(ofB2)} of bug-2-two.`);
+  const taskSync = (body: string): HistoryCommit => model.commit({ subject: 'wf(task): sync task-1-alpha [in-review → in-progress]', body });
+  const taskViaOther = taskSync(`Follows the reject ${cite(ofT2)} of task-2-beta.`);
+  const taskOwn = taskSync(`Follows the reject ${cite(ofT1)} of task-1-alpha.`);
+  const reader = model.reader();
+
+  it.each<[string, HistoryCommit, Finding[]]>([
+    ['the T-44 twin — a sync of bug-1-one citing the reject of task-2-beta, whose document lists no bug-1-one: the sixth row, naming bug-1-one', viaOther, [V(SIXTH('bug', 'bug-1-one'))]],
+    ['a sync of bug-1-one citing the reject of bug-2-two, another bug: the sixth row, naming bug-1-one', viaOtherBug, [V(SIXTH('bug', 'bug-1-one'))]],
+    ['a wf(task): sync of task-1-alpha citing the reject of task-2-beta, another task: the sixth row of the task machine, naming task-1-alpha', taskViaOther, [V(SIXTH('task', 'task-1-alpha'))]],
+  ])('%s', (_label, commit, expected) => {
+    expect(findingsOf(checkVerbEdge, commit, reader)).toEqual(expected);
+  });
+
+  it.each<[string, HistoryCommit]>([
+    ['the T-44 twin — citing the reject of task-1-alpha, whose bug: lists bug-1-one', viaTask],
+    ['the T-44 twin — citing the reject of bug-1-one itself', own],
+    ['a wf(task): sync of task-1-alpha citing its own reject', taskOwn],
+  ])('judges nothing on %s', (_label, commit) => {
+    expect(findingsOf(checkVerbEdge, commit, reader)).toEqual([]);
+  });
+});
+
 describe('task-377 AC 6 — subject-id (spec-020 §4.15, category subject; bug-458, D13 (a), D14 (a))', () => {
   const I = (message: string): Finding => finding('subject', 'subject-id', message);
   const SHORT = (id: string, full: string): string => `the subject names '${id}', not the full id of the document the commit changes: ${full} (spec-008 §7, bug-458)`;
