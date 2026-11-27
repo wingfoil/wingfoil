@@ -621,6 +621,31 @@ notes), no merge of `main`. The task's PATH shim checked first: `command -v wing
 - T4: `git log --first-parent --no-merges --format=%h 4b5b0e64a..HEAD -- <the 65 paths of 84c7a96ac>
   test/cli/console-read-commands.integration.test.ts` → empty.
 
+### qa send-back during the refactor gates (qa, 2026-11-27)
+
+The full suite had one failure in a test no design listed: `test/core/memory-search-type-warnings.test.ts:107`, task-314's
+case "(red-first) --format console: exit 0, and one warning line on stderr, the unreadable bug file". Its last line
+pinned the old indented JSON, while under this task's contract (`spec-008` §2, "The console rendering", read commands
+only) `memory search` prints the generic rendering. The approver ruled a short qa send-back on 2026-11-27.
+
+- Change (commit `805c9bea8`, that test file only): the last `toContain` is replaced, following the red's rule-1
+  pattern, by a run of the same search with `--format json` on the same `root` and an equality with the generic
+  renderer's output; the import `import { renderGenericConsole } from '../../src/cli/output';` is added. The exit-code
+  and stderr assertions are unchanged.
+  - Before (line 107): `expect(run.stdout).toContain('"id": "bug-001-valid"');`
+  - After (lines 108-109): `const json = runCliEntry(root, ['memory', 'search', '--type', 'bug', '--format', 'json']);`
+    and `expect(run.stdout).toBe(renderGenericConsole(JSON.parse(json.stdout), { color: false }));`
+- Classification: **characterization** of the new contract. The case's intent (exit 0, exactly one `warning:` line on
+  stderr) is unchanged; only the stdout pin follows the ruled behaviour.
+- Runs (node `v22.21.0`):
+  - `npx jest test/core/memory-search-type-warnings.test.ts test/core/latency-budget-placement.test.ts --maxWorkers=2`
+    → `Test Suites: 2 passed, 2 total`, `Tests: 2573 passed, 2573 total`; the first file alone → `Tests: 6 passed, 6
+    total`.
+  - `npx tsc --noEmit -p tsconfig.json` → no output, exit `0`.
+  - `npx jest test/lint --maxWorkers=2` → `Test Suites: 16 passed, 16 total`, `Tests: 165 passed, 165 total`.
+  - Invisible-character grep (`grep -nP` for U+200B–U+200F, U+202A–U+202E, U+2060–U+2064, U+FEFF, U+00AD) on the
+    test file → no match, exit `1`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
