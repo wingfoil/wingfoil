@@ -41,4 +41,5 @@ Only `wf(...)` commits and the three record subjects are judged, and only when t
   uncovered commits); release proposed v0.4 in the approval queue.
 
 ### Retrospective
-- None.
+
+- Closed by `task-377`. Part 1 is the new shipped check `approver-line` (`spec-020` §4.16): any commit outside the Memory `wf()` commits and the `workflow:` records, merges included. Part 2 is two rows of `workflow-record-authority` (§4.10): a finalize record of an `approval:` phase, read from the registry committed at its parent, and a rekey record, each with no `Approver:` line. The gap the rows report after the fact stays open in the workflow deduction, which completes a phase from a record's trailers whatever its body holds; the design gate ruled that it becomes a bug before `task-377`'s approval, and it is `bug-559-the-workflow-deduction-completes-an-approval-phase-from-a-finalize-record-that-carries-no-approver-line`.
