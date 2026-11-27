@@ -646,6 +646,94 @@ only) `memory search` prints the generic rendering. The approver ruled a short q
   - Invisible-character grep (`grep -nP` for U+200B–U+200F, U+202A–U+202E, U+2060–U+2064, U+FEFF, U+00AD) on the
     test file → no match, exit `1`.
 
+### refactor and submit (developer, 2026-11-27)
+
+**Green 3, the docs** (`docs/cli-reference.md` only; D8: `README.md` and `docs/user-guide.md` need no change).
+- `24f55ccb7`: the `--format` and `--no-color` rows of "Global options", as spec-008 §2 states them at this head (the
+  read commands' text rendering and its signs, the fourteen commands with their own console text, the indented JSON of
+  the commands that write and `init`, no sign on stderr, colour on a terminal only, `NO_COLOR`); the `memory history`
+  sentence on `--format console`; the `dna show project` and `paths sources` examples.
+- `33ed284f6`: the `memory history` (an excerpt: header, the `add` row, `…`, the `approve` row) and `memory search`
+  examples.
+- Every example is the real console output of the code build on a sample project outside the worktree,
+  `<scratch project>`, built with: `git init`, identity `Ada Lovelace <ada@example.com>`,
+  `node <worktree>/dist/cli.js init --template Scrum`, `… dna set project.name --value "My Project"`,
+  `… dna add paths.sources --value src`, `… memory add --type task --title "My first task"`, then the tags
+  `[demo, quickstart]` and a one-line body by hand and `… memory submit task-001-my-first-task`. The captures:
+  `node <worktree>/dist/cli.js dna show project`, `… paths sources`, `… memory history task-001-my-first-task`,
+  `… memory search --status approved --type task`, each run in `<scratch project>`.
+- **The stop.** The last two examples need the sample task approved; in this session
+  `… memory approve task-001-my-first-task --reason "Scope and acceptance criteria are clear." --dry-run` exits `1` with
+  `error: E_AGENT_CONTEXT: 'memory approve' needs the approver and does not run in an agent's session …`. The
+  developer stopped and reported; the approver ruled that they run the one approve in the sample: the orchestrator
+  added the member (`dna add team.members --value "Ada Lovelace" --entry-email ada@example.com --entry-roles
+  approver,developer`, sample commit `6e148c0`), the approver ran the approve (sample commit `77424cc`,
+  `Approver: Ada Lovelace <ada@example.com> (approver)`). The two captures followed, read-only.
+- `npx jest test/docs/cli-reference.test.ts --maxWorkers=2` → `Tests: 4 passed, 4 total`.
+- Other documents: `grep -rniE 'indented|pretty-printed|no human rendering|colou?red yet'` over `README.md`,
+  `docs/user-guide.md`, `docs/agents.md`, `docs/comparison.md`, `docs/case-study.md`, `CHANGELOG.md`, `llms.txt`
+  finds only two past release notes in `CHANGELOG.md` (lines 370, 405): no candidate finding.
+
+**The stop on the task-314 pin.** The first full `npm test` (under the lock, at `33ed284f6`): `Test Suites: 1 failed,
+776 passed, 777 total`, `Tests: 1 failed, 14292 passed, 14293 total`, exit `1`. The one failure,
+`test/core/memory-search-type-warnings.test.ts:107` (task-314's `--format console` case of `memory search --type
+bug`), expected the stdout to contain the indented JSON's `"id": "bug-001-valid"` and received the generic table. The
+file is not among the design's files, so the developer stopped without editing it; the approver ruled a short qa
+send-back: `805c9bea8` (the console case's stdout assertion pins the generic rendering), notes `41ed58b62`. The
+design's sentinel missed it because it only prefixed the old JSON with a marker line, so a `toContain` of a JSON
+substring survived it.
+
+**Refactor.** The first gate run at `41ed58b62` measured `src/cli/output.ts` with 1 line, 5 statements and 8 branches
+uncovered (the baseline file had none): dead branches (a length check `isFlatRecordList`'s callers never need, two
+destructuring defaults no input reaches) and edges no red case reaches. `03dc6ceaf` (`refactor(cli)`, no output change)
+hangs block lines through one helper, `hang()`, and drops the dead check; `0cc98477c` adds
+`test/cli/console-render-edges.test.ts` (5 cases: an empty or `undefined` root, key-less objects, nested-array, scalar
+and multi-line items of a non-flat array, an empty line in a finding block, rule 8 reading (i)).
+`npx jest test/cli/console-render-edges.test.ts test/cli/console-render.test.ts --maxWorkers=2 --noStackTrace
+--coverage=false` → `Tests: 49 passed, 49 total` (a slip: the `--coverage=false` option, which by the kit's rule makes
+it a heavy run; it ran outside the slot, about a minute); `npx eslint` on both files and `npx tsc --noEmit -p
+tsconfig.json` → no output, exit `0`.
+
+**T4.** `git log --first-parent --no-merges --format=%h 4b5b0e64a..HEAD -- <the 65 paths of git show --name-only
+--format= 84c7a96ac> test/cli/console-read-commands.integration.test.ts` → empty;
+`git log --first-parent --no-merges --format=%h 805c9bea8..HEAD -- test/core/memory-search-type-warnings.test.ts` →
+empty.
+
+**Gates** (this worktree, each after `waitslot.sh`, `--maxWorkers=2`, with the spec-008 amendment uncommitted):
+- at `33ed284f6`: `npm run -s build` exit `0`, `node dist/cli.js --version` → `0.3.2 (33ed284f6e60e1924eeea9eab8dddd933701acd9)`;
+  `npm test` exit `1` (above).
+- at `41ed58b62`: build exit `0` (`--version` names `41ed58b621db959c743c9ab466cbfef5bc4e23ae`); `npm test` →
+  `Test Suites: 777 passed, 777 total`, `Tests: 14293 passed, 14293 total`; `npm run test:coverage` → the same counts;
+  `npm run lint`, `npm run docs:api`, `npm run typecheck` exit `0`. The coverage drop above led to the refactor.
+- at `0cc98477c`, the gates of record: `npm run -s build` exit `0`, `node dist/cli.js --version` →
+  `0.3.2 (0cc98477cb34e79ec10a0aa4f89a896abe612293)`; `npm test` → `Test Suites: 778 passed, 778 total`,
+  `Tests: 14301 passed, 14301 total`, exit `0`; `npm run test:coverage` → the same counts, exit `0`, `All files`
+  statements 99.12, branches 97.19, functions 98.83, lines 99.55; `npm run lint`, `npm run docs:api`,
+  `npm run typecheck` (both tsc configs) exit `0`. `test/cli/workflow-unbound-none.integration.test.ts` passed in both
+  full runs with the amendment in the tree (no `bug-534` trip).
+
+**Coverage** against the baseline `df370e38d` (its `sha256sum -c coverage-summary.json.sha256` → `OK`), covered/total,
+uncovered in parentheses:
+
+| File | lines | statements | functions | branches |
+|------|-------|------------|-----------|----------|
+| total | 11894/11947 → 11985/12038 (53 → 53) | 14349/14478 → 14479/14607 (129 → 128) | 2842/2876 → 2880/2914 (34 → 34) | 9142/9411 → 9249/9516 (269 → 267) |
+| `src/cli/output.ts` | 9/9 → 90/90 (0 → 0) | 11/11 → 128/128 (0 → 0) | 3/3 → 42/42 (0 → 0) | 7/7 → 106/106 (0 → 0) |
+| `src/cli/registrar.ts` | 87/88 → 93/94 (1 → 1) | 99/100 → 107/108 (1 → 1) | 18/19 → 18/19 (1 → 1) | 93/93 → 95/95 (0 → 0) |
+| `src/cli/program.ts` | 180/180 → 180/180 (0 → 0) | 219/219 → 219/219 (0 → 0) | 51/51 → 51/51 (0 → 0) | 131/137 → 131/137 (6 → 6) |
+| `src/core/directives-list.ts` | 46/46 → 46/46 (0 → 0) | 57/57 → 57/57 (0 → 0) | 9/9 → 9/9 (0 → 0) | 34/34 → 34/34 (0 → 0) |
+
+`src/cli/index.ts` (re-exports only) is in neither summary. From `main` (task-368, merged at `1330f74cd`, not this
+task): `src/agent/execute.ts` 278/282 → 283/287 lines, 218/243 → 222/247 branches, uncovered unchanged;
+`src/mcp/server.ts` 25/25 → 24/24 lines, 4/4 → 3/3 functions; `src/mcp/registrar.ts` unchanged; `src/mcp/index.ts` in
+neither summary.
+
+**Pending amendment (approver).** `spec-008-cli-grammar`, the rule-8 sentence and its Revision paragraph of design
+addendum 2, uncommitted (`git diff | grep -v '^index ' | sha256sum` → `453a5def…` before and after this phase):
+`--reason "Clarify rule 8 of spec-008 §2's console rendering at task-370's red: a finding item that rule 7 prints as a block keeps its - after the ⚠ prefix, and its other lines take two spaces in the prefix's place, so the block stays aligned as a table's header does."`
+
+**Candidate findings.** None.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -654,3 +742,5 @@ only) `memory search` prints the generic rendering. The approver ruled a short q
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
 - design: the existing pins of the console fallback were listed by a sentinel full suite in a throwaway clone (54 min under the heavy-gate lock), because `grep` cannot tell a test that parses default-format stdout from one that passes `--format json`; proposal: a helper that every spawned test uses for "the payload of this run" would make such a list a `grep`.
+- refactor gates: the design's sentinel prefixed the old console JSON with a marker line, so a test asserting `toContain` of a JSON substring of console stdout (`test/core/memory-search-type-warnings.test.ts:107`) survived it and failed only in the full suite (`npm test` at `33ed284f6`: 1 failed, 14292 passed), a stop and a qa send-back (`805c9bea8`); proposal: a sentinel that changes the bytes (for example, prints the payload as YAML), not one that prefixes them.
+- green 3: two console examples of `docs/cli-reference.md` show an approved task, which an agent's session cannot produce (`E_AGENT_CONTEXT`); the approver ran one approve in the sample project (`77424cc`); proposal: keep a reference sample project with its approvals recorded, from which docs examples are captured.
