@@ -12,8 +12,10 @@
 # git passes the remote's name (or the URL pushed to, when no remote is named) as $1, and one line per pushed ref on
 # stdin: <local ref> <local sha> <remote ref> <remote sha>. Every pushed ref is checked (task-377, bug-319), whatever
 # HEAD is: the range is <remote sha>..<tip>, the tip being the local sha (a tag peeled to its commit); a deletion
-# (local sha all zeros) is skipped. A tip that is HEAD runs the script on this checkout (--root the top level); any
-# other tip runs it in a temporary worktree at that tip with no files checked out (the verb reads committed history
+# (local sha all zeros) is skipped. A local sha that names no object here refuses the push, one stderr line naming
+# the ref; a ref whose object is no commit and peels to none (a tag of a tree or a blob) carries no commit to check
+# and is skipped, one stderr line naming it. A tip that is HEAD runs the script on this checkout (--root the top
+# level); any other tip runs it in a temporary worktree at that tip with no files checked out (the verb reads committed history
 # only), with GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE unset for the child (git exports GIT_DIR to a hook), the
 # worktree removed afterwards; the script and dist/ are this checkout's. A new remote ref (all-zero sha, or a remote
 # sha unknown here) is checked from the line the branch was cut from (dl-185 C3 (i), git-conventions §9): the
@@ -50,7 +52,15 @@ cleanup() {
 trap 'cleanup; exit 1' INT TERM HUP
 while read -r local_ref local_sha remote_ref remote_sha; do
   [ "$local_sha" = "$zero" ] && continue
-  tip=$(git rev-parse --verify --quiet "$local_sha^{commit}") || continue
+  if ! git cat-file -e "$local_sha" 2>/dev/null; then
+    echo "pre-push: $local_ref: its local sha $local_sha names no object in this clone, so it cannot be checked and the push is refused" >&2
+    status=1
+    continue
+  fi
+  if ! tip=$(git rev-parse --verify --quiet "$local_sha^{commit}" 2>/dev/null); then
+    echo "pre-push: $local_ref: its object $local_sha is no commit and leads to none, so it carries no commit to check and is skipped" >&2
+    continue
+  fi
   if [ "$remote_sha" = "$zero" ] || ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
     base=""
     candidates=""

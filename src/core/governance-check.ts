@@ -302,9 +302,21 @@ function isMemoryCommit(commit: HistoryCommit): boolean {
   return scope === undefined || !CONFIGURATION_SCOPES.includes(scope);
 }
 
-/** Whether two ids name the same element (§4.6's sixth row): equal, or one is a short form of the other (a prefix followed by `-`). */
+/**
+ * The shape a short form must have to name an element (§4.6's sixth row, `task-377`): one or more words of letters
+ * joined by `-`, then `-` and digits — `task-377`, `bug-319`, `t-1` — so a frontmatter value such as `type: task` or
+ * `status: in-review` is never read as the short form of an id.
+ */
+const SHORT_FORM_RE = /^[A-Za-z]+(?:-[A-Za-z]+)*-\d+$/;
+
+/**
+ * Whether two ids name the same element (§4.6's sixth row): equal, or the shorter is a short form of the longer — a
+ * prefix of it followed by `-`, with the id shape of `SHORT_FORM_RE`.
+ */
 function sameElement(a: string, b: string): boolean {
-  return a === b || a.startsWith(`${b}-`) || b.startsWith(`${a}-`);
+  if (a === b) return true;
+  const [short, long] = a.length < b.length ? [a, b] : [b, a];
+  return long.startsWith(`${short}-`) && SHORT_FORM_RE.test(short);
 }
 
 /** Whether `commit` is an other commit (§0): not a merge and not a Memory `wf()` commit. */
