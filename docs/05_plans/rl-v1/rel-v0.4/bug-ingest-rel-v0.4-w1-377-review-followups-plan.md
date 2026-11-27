@@ -45,6 +45,10 @@ Memory operations run on the code build of `main`; the pinned build is `npm run 
   orchestrator at `43b37275c` (and, for `bug-563`'s count, at `df370e38d`). `bug-563` records 14 suffixed headings
   where the review counted seven.
 
+- triage: the approver ran `memory approve` on `bug-562` (`5db8e9080`), `bug-563` (`524c13f5c`) and `bug-564`
+  (`fabf27e11`), each `open → triaged`, from their own terminal. The orchestrator then assigned each to `v0.4` with
+  `wf(bug): assign release v0.4 to …` (`38da55248`, `718a06da1`, `553f83c4a`), the release line only.
+
 ### Retrospective
 
 - None yet.
