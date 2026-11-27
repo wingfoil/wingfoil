@@ -43,6 +43,10 @@ Memory operations run on the code build of `main`; the pinned build is `npm run 
 - capture: `bug-565` add `573facfdd`, `bug-566` add `687259df3`; each one's step 1 was re-run by the orchestrator at `21d53953e`,
   step 2 of `bug-566` is the re-review's fixture run.
 
+- triage: the approver ran `memory approve` on `bug-565` (`f9027318a`) and `bug-566` (`bedd982a9`), each `open →
+  triaged`, from their own terminal. The orchestrator then assigned each to `v0.4` with `wf(bug): assign release v0.4
+  to …` (`69d0d0f83`, `6bc027f0e`), the release line only.
+
 ### Retrospective
 
 - None yet.
