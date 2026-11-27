@@ -73,6 +73,7 @@ import { findMemoryDocumentByTypeAndIdAtRev, loadMemoryDocumentsAtRev } from '..
 import { isHumanOnlyRole, isRoleDefined } from '../dna/roles';
 import type { AgentEntry, DnaYaml } from '../dna/schema';
 import type { MemoryYaml } from '../memory/schema';
+import { currentAgentInvocation } from '../core/agent-context';
 import { assembleExecutionContext, type ExecutionContextElement } from '../core/context';
 import { requireGitIdentity } from '../core/git-identity';
 import { requireTeamMembership } from '../core/team-membership';
@@ -109,6 +110,16 @@ export const MCP_PREFLIGHT_TIMEOUT_MS = 30000;
 
 /** §3.3 step 12's dry-run warning (`bug-392`): a dry run spawns nothing, so it needs no terminal. */
 export const DRY_RUN_TERMINAL_WARNING = 'interactive launch needs a terminal on stdin and stdout: a run without --dry-run is refused here';
+
+/**
+ * §3.7 `MCP_INTERACTIVE` (task-368, `dl-181`, `spec-016` §7): a call of the `agent.execute` MCP Tool whose run
+ * resolves `interactive` is refused at §3.2 step 7 — an MCP caller has no terminal, and the server's own stdin and
+ * stdout carry the JSON-RPC channel.
+ */
+export const MCP_INTERACTIVE = 'agent execute over MCP launches a headless work run only: an MCP caller has no terminal';
+
+/** {@link MCP_INTERACTIVE}'s hint. */
+export const MCP_INTERACTIVE_HINT = "give headless: true, or run 'wingfoil agent execute' from a terminal";
 
 /** The order `launch: any` tries the adapter's kinds in (`dl-183` Q3 (a)). */
 const ANY_LAUNCH_ORDER: readonly LaunchKindRun[] = ['interactive', 'headless'];
@@ -782,6 +793,11 @@ async function runPipeline<T>(
   const launchKind = resolveLaunchKind(step?.launch ?? null, request.launch, manifest);
   if (launchKind.warning !== undefined && step !== undefined) reportWarning(`phase '${step.workflow}.${step.phase}' ${launchKind.warning}`);
   const kind = launchKind.kind;
+  // §3.2 step 7 — a Tool call (the MCP Tools channel marker, `spec-018` §1.2) launches a headless work run only
+  // (task-368, `dl-181`): one that resolves interactive is refused first. The CLI carries no surface, so it is unchanged.
+  if (kind === 'interactive' && currentAgentInvocation().surface === 'mcp') {
+    return coreErr({ code: 'VALIDATION', message: MCP_INTERACTIVE, hint: MCP_INTERACTIVE_HINT });
+  }
   // §3.2 step 7 — `--log` on a run that resolves interactive: its output is the terminal's, and nothing copies it
   // (task-336, `dl-182` Q4 (a)). A usage error, exit 2, as `--log` with `--interactive` is at step 1.
   if (request.log !== undefined && kind === 'interactive') throw new UsageError(LOG_INTERACTIVE);

@@ -23,6 +23,7 @@ import { WRITE_REFUSAL_MESSAGE } from '../../src/mcp';
 import { createMcpServer } from '../../src/mcp/server';
 import { commitAll, makeTempGitRepo, removeTempDir, writeFixtureFile } from '../storage/helpers/git-fixture';
 import { assertFilesUnchanged, attemptEveryResourceWrite, snapshotFiles } from './helpers/channel-enumeration';
+import { ALL_TOOLS } from './helpers/production-tools';
 
 const DNA_YAML = `
 version: 1.1
@@ -151,37 +152,28 @@ describe('task-030 — production MCP server (createMcpServer), spec-014 §2', (
     expect(String((error as Error).message)).not.toContain(WRITE_REFUSAL_MESSAGE);
   });
 
-  it('scope (spec-014 §3): the server exposes the read-only Resources and Prompts channels and the seven Memory Tools (task-367)', async () => {
+  it('scope (spec-014 §3): the server exposes the read-only Resources and Prompts channels and every Tool derived from CORE_MODULES (task-368)', async () => {
     const caps = client.getServerCapabilities();
     expect(caps?.resources).toBeDefined();
     // task-058-mcp-prompts-role-based (P5.2.2, v0.2): spec-014 §3 "when Prompts ship (P5.2.2, v0.2),
     // it adds their registrar" — the role-scoped Prompts channel (spec-004 §3) is now wired on.
     expect(caps?.prompts).toBeDefined();
-    // task-174 (`bug-151`): the Tools channel is declared, without `listChanged`, and lists nothing —
-    // in particular the task-025 `dna.set` Tool is NOT registered on the read-only server (Tools are
-    // P5.2.3/v0.4 scope). A client probing `tools/list` gets an empty list, not a -32601.
+    // task-174 (`bug-151`): the Tools channel is declared, without `listChanged`.
     expect(caps?.tools).toEqual({});
-    // task-367 (P5.2.3, spec-014 §3 as amended, ruling D6): the Memory Tools derived from CORE_MODULES are served, and
-    // only they — still no `dna.set` (task-368).
+    // task-367 served the seven Memory Tools (ruling D6); task-368 (P5.2.3, spec-014 §3 as amended, W1-R4) serves the
+    // Tool of every mutating operation of CORE_MODULES, the twenty-two of spec-004 §4.1, `dna.set` among them.
     const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name)).toEqual([
-      'memory.add',
-      'memory.amend',
-      'memory.approve',
-      'memory.deprecate',
-      'memory.park',
-      'memory.reject',
-      'memory.submit',
-    ]);
+    expect(tools.map((tool) => tool.name)).toEqual([...ALL_TOOLS]);
   });
 
   it('scope (spec-014 §3): a tools/call names a tool that does not exist, and is refused as a Tool refusal (spec-004 §4.3)', async () => {
     const tracked = ['.wingfoil/dna.yaml', '.wingfoil/memory.yaml', 'docs/04_memory/design/dls/decision-12.md'];
     const before = snapshotFiles(root, tracked);
 
-    const result = await client.callTool({ name: 'dna.set', arguments: { path: 'project.name', value: 'x' } });
+    // task-368: `dna.set` is served from v0.4, so the name that does not exist is one no operation derives.
+    const result = await client.callTool({ name: 'dna.teleport', arguments: { path: 'project.name', value: 'x' } });
 
-    expect(result).toEqual({ content: [{ type: 'text', text: 'Tool dna.set not found' }], isError: true });
+    expect(result).toEqual({ content: [{ type: 'text', text: 'Tool dna.teleport not found' }], isError: true });
     assertFilesUnchanged(root, before);
   });
 

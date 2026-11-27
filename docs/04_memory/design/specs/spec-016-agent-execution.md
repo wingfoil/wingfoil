@@ -689,7 +689,9 @@ In this order, each a gating read at `HEAD` (`spec-006` §6):
    option names the other kind than the one the phase declares, one `warning:` line says so: `phase
    '<workflow>.<phase>' declares launch: <declared>; launching <kind> (--<kind>)`. A phase that declares no
    `launch`, or `any`, contradicts no option, and no warning is printed. The adapter must declare
-   `launch.<kind>` (§3.3 step 4). A run that resolves to `interactive` and was given `--log` is refused here, a
+   `launch.<kind>` (§3.3 step 4). A run started through the `agent.execute` MCP Tool (a call that carries the MCP
+   Tools channel marker, `spec-018` §1.2) that resolves to `interactive` is refused here, first (`MCP_INTERACTIVE`,
+   §3.7, §7). A run that resolves to `interactive` and was given `--log` is refused here, a
    usage error (exit `2`), with §3.1's `invalid flag combination: --log needs a headless launch, and this run launches
    interactive` (`dl-182` Q4 (a)): its output belongs to the terminal, and nothing copies it.
 
@@ -947,6 +949,7 @@ in what ends them (`dl-181`):
 | `NO_ADAPTER` (`--agent` names an agent without `adapter`) | `VALIDATION` | `1` | `agent '<name>' declares no adapter` |
 | the agent's `adapter` is in neither directory at `HEAD` | `NOT_FOUND` | `1` | `adapter '<name>': no .wingfoil/agents/built-in/<name>.yaml or .wingfoil/agents/custom/<name>.yaml at HEAD` |
 | manifest invalid | `VALIDATION` | `1` | `adapter '<name>': <zod issue>` (`dl-055` detail lines) |
+| `MCP_INTERACTIVE` (§3.2 step 7: a call of the `agent.execute` MCP Tool, `spec-018` §1.2, whose run resolves `interactive`; `dl-181`, §7) | `VALIDATION` | `1` | `agent execute over MCP launches a headless work run only: an MCP caller has no terminal`, `hint:` `give headless: true, or run 'wingfoil agent execute' from a terminal` — nothing spawned, nothing recorded |
 | `LOG_INTERACTIVE` (§3.2 step 7: `--log` given and the kind resolved `interactive` from the phase's `launch` or the default; `dl-182` Q4 (a)) | — (usage) | `2` | `invalid flag combination: --log needs a headless launch, and this run launches interactive` |
 | `NO_LAUNCH_KIND` (step 4: the adapter declares no `launch.headless` for a headless launch; `dl-183` Q3 (a)) | `VALIDATION` | `1` | `adapter '<name>' declares no headless launch` — and its interactive counterpart, `adapter '<name>' declares no interactive launch`, once a format makes `launch.interactive` optional |
 | `AGENT_NOT_FOUND` | `IO` | `1` | `agent command '<command>' not found (adapter '<name>')` |
@@ -1276,15 +1279,22 @@ alive); the rest of this section is fixed here so that v0.3 does not foreclose i
   `dl-040` option 1 gives it `spec-004`'s `wingfoil://agent/…` form, derived by the registrar (§8). The
   Resource that addresses one run takes the run id (it contains `/`, §4.3) as one percent-encoded
   segment, `wingfoil://agent/show/{run-id}`, which the registrar decodes (`task-364`'s design gate,
-  D8). The `agent.execute` Tool refuses
-  every call until headless launch exists (v1.0, §3.5), because an MCP caller has no terminal:
-  `VALIDATION`, `agent execute over MCP needs a headless launch (v1.0)`.
+  D8). The `agent.execute` Tool (served from v0.4, `spec-014` §3) launches the **work run** only (`dl-181`): a
+  Tool call is told apart from a CLI run by the MCP Tools channel marker every Tool call carries (`spec-018` §1.2);
+  it resolves its launch kind as the CLI does (§3.2 step 7), and a run that resolves `interactive` is refused there
+  (§3.7 `MCP_INTERACTIVE`), because an MCP caller has no terminal and the server's own stdin and stdout carry the
+  protocol, which an interactive agent would inherit (§3.4). The verification run (§3.5, v1.0) is never launched
+  through the Tool: the engine alone selects one, and no Tool argument does; its verdict has its own Tool,
+  `gate.report`. A work run started through the Tool returns `{ "run": <record> }` as the Tool's text (§3.5); its
+  notices and the agent's forwarded output go to the server's stderr, never into the Tool result, since the output
+  may hold secrets (§3.5). A client that stops waiting before the run ends loses the result, not the record: the
+  run goes on and is recorded (§4.4); `--timeout` (§3.1) bounds it.
 
 ### 8. Core API rows (`spec-006` §3 style)
 
 | function | module | mutates | CLI | MCP |
 |---|---|---|---|---|
-| `agentExecute` | `agent` | true | `wingfoil agent execute` | Tool `agent.execute` *(v0.4; refuses until v1.0, §7)* |
+| `agentExecute` | `agent` | true | `wingfoil agent execute` | Tool `agent.execute` *(v0.4; a headless work run only, §7)* |
 | `agentList` | `agent` | false | `wingfoil agent list` | Resource `wingfoil://agent/list` *(v0.4)* |
 | `agentShow` | `agent` | false | `wingfoil agent show` | Resource `wingfoil://agent/show/{run-id}` *(v0.4; the run id percent-encoded in one segment)* |
 
@@ -1796,3 +1806,13 @@ amend` at `task-337`'s design gate.
 percent-encoded segment the registrar decodes, instead of leaving the choice to the v0.4 task; §8's `agentList` and
 `agentShow` MCP cells lose their "URI per `dl-040`" and "encoding per §7" placeholders and read as the amended `spec-006`
 §3 does. Edited in place without a supersede or a state change (`dl-047`), pending the approver's `memory amend`.
+
+**Revision (2026-11-26, `task-368-register-the-dna-directive-workflow-and-agent-tools-and-hold-req-sys-05-s-bijection-the-mcp-packaging-note-w1-r14`)
+— the `agent.execute` Tool launches a headless work run only.** `dl-181` (`ready`) unlocks the Tool for work runs and
+keeps refusing verification runs: §7's MCP bullet no longer refuses every call until v1.0; it states how a Tool call
+is told apart from a CLI run (the MCP Tools channel marker, `spec-018` §1.2), the refusal of a run that resolves
+`interactive`, that no Tool argument selects a verification run, and where a run's result, notices and output go.
+§3.2 step 7 places the refusal first among that step's checks, §3.7 gains its row, `MCP_INTERACTIVE`, before
+`LOG_INTERACTIVE`, and §8's `agentExecute` MCP cell follows. The CLI's launch-kind resolution, its options and its
+other refusals do not change. Edited in place without a supersede or a state change (`dl-047`), pending the approver's
+`memory amend`.

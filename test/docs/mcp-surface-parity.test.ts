@@ -27,6 +27,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { CORE_MODULES } from '../../src/core';
 import { createMcpServer } from '../../src/mcp';
 import { connectCoreModuleSurface } from '../mcp/helpers/channel-enumeration';
+import { ALL_TOOLS } from '../mcp/helpers/production-tools';
 import { type ParityFinding, compareEnumeration, fencedBlocks, markdownSection, parityKey } from './support/enumeration-parity';
 import { expectAllowlisted } from './support/parity-gate';
 
@@ -87,9 +88,9 @@ beforeAll(async () => {
 });
 
 describe('MCP-surface parity — the engine, on a fixture', () => {
-  it('reads the server side: the registered Resources, the production Memory Tools (task-367), the derived Tools', () => {
+  it('reads the server side: the registered Resources, the production Tools — every one derived from CORE_MODULES (task-368) —, the derived Tools', () => {
     expect(surface.resources).toEqual(expect.arrayContaining(['wingfoil://dna', 'wingfoil://memory/{type}/{id}']));
-    expect(surface.tools).toEqual(['memory.add', 'memory.amend', 'memory.approve', 'memory.deprecate', 'memory.park', 'memory.reject', 'memory.submit']);
+    expect(surface.tools).toEqual([...ALL_TOOLS]);
     expect(surface.coreModuleTools).toEqual(expect.arrayContaining(['memory.add', 'memory.approve']));
   });
 

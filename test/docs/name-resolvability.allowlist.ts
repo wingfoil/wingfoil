@@ -201,6 +201,7 @@ export const NAME_ALLOWLIST: readonly AllowlistEntry[] = [
   { document: 'docs/04_memory/design/specs/spec-016-agent-execution.md', nameClass: 'path', name: 'test/fixtures/agents/fake-agent.cjs', reason: PLANNED, plannedBy: ['task-200'] },
   { document: 'docs/04_memory/design/specs/spec-016-agent-execution.md', nameClass: 'symbol', name: 'AGENT_NOT_FOUND', reason: PLANNED, plannedBy: ['task-218'] },
   { document: 'docs/04_memory/design/specs/spec-016-agent-execution.md', nameClass: 'symbol', name: 'INVALID_CONTEXT', reason: PLANNED, plannedBy: ['task-218'] },
+  { document: 'docs/04_memory/design/specs/spec-016-agent-execution.md', nameClass: 'symbol', name: 'MCP_INTERACTIVE', reason: PLANNED, plannedBy: ['task-368'] },
   { document: 'docs/04_memory/design/specs/spec-016-agent-execution.md', nameClass: 'symbol', name: 'MCP_UNREACHABLE', reason: PLANNED, plannedBy: ['task-218'] },
   { document: 'docs/04_memory/design/specs/spec-016-agent-execution.md', nameClass: 'symbol', name: 'NO_AGENT', reason: PLANNED, plannedBy: ['task-218'] },
   { document: 'docs/04_memory/design/specs/spec-016-agent-execution.md', nameClass: 'symbol', name: 'NO_NEXT_STEP', reason: UNTRIAGED },
