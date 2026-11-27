@@ -45,3 +45,255 @@ nothing.
 ## Execution Notes
 
 <!-- Filled by the dev-loop. -->
+
+### design (architect, 2026-11-27)
+
+**Baseline.** Branch `task/task-370-render-format-console-through-one-generic-renderer-dl-043` at `a00348716` (the
+restart `wf(task): start`), on `main` `df370e38d` through the merge `61dce5d89`. Coverage baseline sha: `df370e38d`.
+The task's PATH shim checked first: `command -v wingfoil` names the shim, `wingfoil --version` and
+`node dist/cli.js --version` both print `0.3.2 (61dce5d89aa08c1473baba5ad4ccd9df0e831b81)`; `node --version` prints
+`v22.21.0`.
+
+**Contract at this head.** `dl-043` (a), `ready` (`521fb6cdb`: "console gets a generic human renderer driven by the
+payload's structure, specified in spec-008 §2 together with dl-215's compact listings"); `dl-215` (A), `ready`
+(`98537b394`); `spec-008` `approved`, last amended `53026cc8d` and `823acd3f6` (task-378), `dd59c7e6b` (task-365);
+REQ-INT-05; P5.1.4 (`P5.1.4-cli-ux.feature`). `task-371` (`backlog`, `depends_on: [task-370]`) owns the compact
+fields; this design fixes only how a listing of flat records renders.
+
+**What the code does today** (read at this head). `renderSuccess` (`src/cli/output.ts`) prints
+`JSON.stringify(value, null, 2)` for `console`; the registrar (`src/cli/registrar.ts`, the `result.ok` branch) calls
+it unless the operation declares `renderConsole` or `renderToStderr`; `init` calls it from `src/cli/init-command.ts`.
+`--no-color` is registered (`src/cli/program.ts:200`, help text `disable ANSI colors (accepted; no output is colored
+yet)`) and read by nothing: `program.opts()` reaches `command.run` with `format` only (`program.ts:327`). The registry
+at this head (`node -e` over `dist/core/index.js` `CORE_MODULES`, every operation's `mutates` / `renderConsole` /
+`renderToStderr`) holds 37 operations: 14 read (`mutates: false`), 23 mutating.
+
+#### dl-015 — the Execution Notes read, and which console text a spec defines
+
+| Task | What it fixes for this task | Console text: spec-defined (kept, AC 5) or the generic renderer's |
+|------|-----------------------------|------------------------------------------------------------------|
+| `task-375` (`depends_on`) | One console warning prefix: `WARNING_PREFIX` / `formatWarningLine` (`src/validation/warning.ts`), which `emitWarning` writes; the details rule `errorDetails` (`src/core/error-details.ts`, `spec-005` §3.1) and `CoreError.hint`. Its notes list what a later task may rely on: `emitWarning`, `emitWarnings`, `emitError` keep their signatures and json/yaml shapes. | stderr, spec-defined (`spec-008` §6, `spec-005` §3.1): unchanged here. Nothing on stdout. |
+| `task-378` | `memory history` entries gain `carries` (always present: a list of strings or `null`) and `unverified` (present only with findings: a list of `{rule, check, message}`); `memory search --verify` gives a match `unverified` (a list of shas). Its Risks name this task: the console of those fields was left as the indented JSON, and "`task-370` rewrites them with its renderer" (`test/cli/memory-history-mark.integration.test.ts`). | No spec defines their console text: the generic renderer's. `unverified` is a finding key (rule 8 below), so each item prints with `⚠ `. |
+| `task-383` | `workflow tree`, `renderTreeConsole` (`src/core/workflow-tree.ts`); its gate's D9 (`b79e66103`) leaves port-or-keep to this design. | Spec-defined: `spec-017` §8 states the tree's lines (amended `15755d19f`: a complete include on one line, `, abandoned`). **Kept** (D2). |
+| `task-374` | `workflow status --full` and the ungated summary; `renderConsole(value, call?)` carries the invocation's flags (`spec-006` §2). Its notes keep `workflow list` and `show` "JSON on the console" for this task. | `workflow status`: spec-defined word for word (`spec-017` §7.4): kept. `workflow list` / `workflow show`: the generic renderer's. |
+| `task-365` | `wingfoil verify`, `renderVerifyConsole` (`src/core/governance-check.ts`); its Risks: "`task-370` … must keep `verify`'s own `renderConsole` (`spec-020` §7)". A `failed` result prints the payload, then the `error:` line (`emitStderrDocument`). | Spec-defined (`spec-020` §7): kept. |
+| `task-366` | `scripts/check-governance.cjs` runs `verify --format json` and parses stdout and each stderr line as JSON (`runVerb`); `.githooks/pre-push` reads only the exit status. | No console parsing (see "Scripts and docs" below). |
+
+`capabilities` is excluded by its own spec (`spec-019` §3.2: "`dl-043`'s generic console renderer does not apply to
+this command"; text §3.5). `agent list` / `agent show` are `spec-016` §5 / §6.
+
+#### The read commands and the test that pins each one's console today (AC 3)
+
+The 14 read operations of `CORE_MODULES` at this head, and the pin, found by the sentinel run below and by
+`grep -rlE "renderAgentListConsole|…|renderVerifyConsole" test`:
+
+| Command | Console today | Pinned by |
+|---------|---------------|-----------|
+| `paths` | indented JSON | `test/cli/console-format-fallback.integration.test.ts` |
+| `dna show` | indented JSON | `test/cli/console-format-fallback.integration.test.ts` |
+| `directives list` | indented JSON | `test/cli/console-format-fallback.integration.test.ts` |
+| `workflow list` | indented JSON | `test/cli/console-format-fallback.integration.test.ts`; `test/core/workflow-agent-role-check.test.ts` (h) |
+| `workflow show` | indented JSON | **none** |
+| `memory search` | indented JSON | `test/cli/memory-history-mark.integration.test.ts` (`--verify` only); none without `--verify` |
+| `memory history` | indented JSON | `test/cli/memory-history-mark.integration.test.ts`; `test/cli/memory-short-reference.integration.test.ts` (3 cases) |
+| `agent list` | `spec-016` §5 | `test/cli/agent-list.integration.test.ts`, `agent-list-edges`, `agent-list-active` |
+| `agent show` | `spec-016` §6 | `test/cli/agent-show.integration.test.ts` |
+| `capabilities` | `spec-019` §3.5 | `test/core/capabilities.test.ts`, `test/cli/capabilities.integration.test.ts` |
+| `verify` | `spec-020` §7 | `test/core/governance-check.test.ts`, `test/cli/verify.integration.test.ts` |
+| `workflow next` | `spec-017` §7.3 | `test/core/workflow-next-render.test.ts` and the `workflow-next-*` suites |
+| `workflow status` | `spec-017` §7.4 | `test/cli/workflow-status-full.integration.test.ts`, `test/core/workflow-status-*.test.ts` |
+| `workflow tree` | `spec-017` §8 | `test/cli/workflow-tree.integration.test.ts`, `test/core/workflow-tree-render.test.ts` |
+
+So the red's scope is the seven generic-rendered read commands (the first seven rows): three have no full pin
+(`workflow show`; `memory search` without `--verify`; and `memory history`'s console is pinned only as JSON), and the
+four in `console-format-fallback` are pinned to the bytes that change. The seven spec-defined renderers already have
+byte pins; the red adds nothing for them but the AC 5 identity checks below.
+
+#### The sentinel run — every existing test that pins the contract this task changes (R1 (a))
+
+To list the pins by evidence rather than by `grep`, a throwaway clone of this branch at `a00348716`, outside the
+worktree, changed one line — `renderSuccess`'s console branch prefixed its output with a marker line — and ran the
+full suite there (`npm run build`, then `npm test -- --maxWorkers=2`, both under the heavy-gate
+lock): `Test Suites: 22 failed, 748 passed, 770 total`, `Tests: 53 failed, 14048 passed, 14101 total`,
+`Time: 3252.287 s`, exit `1`. Each of the 53 failures prints the marker or `SyntaxError: Unexpected token 'C'` from a
+`JSON.parse` of console stdout, but one whose title says "the plan as indented JSON": every failure is a pin of the
+fallback, none is unrelated. They are:
+
+- **Read commands (the contract of AC 1–3):**
+  `test/cli/console-format-fallback.integration.test.ts` (4: `paths`, `dna show`, `directives list`, `workflow list`);
+  `test/cli/memory-history-mark.integration.test.ts` (2: "console prints the json form, yaml parses to it");
+  `test/cli/memory-short-reference.integration.test.ts` (3 `memory history` console cases, and 1 `memory submit`);
+  `test/core/workflow-agent-role-check.test.ts` ((h) `workflow list --format console`);
+  `test/cli/output.test.ts` ("console is the default human shape — same structure, pretty-printed");
+  `test/cli/registrar.test.ts` (2: the read-only dispatch case, and task-365's `failed` console case);
+  `test/cli/success-warnings.test.ts` (1: "stdout is the unchanged payload").
+- **Mutating commands (D1):** `test/cli/dry-run.integration.test.ts` (15, one per mutating operation but the
+  workflow writes, which have their own console text); `agent-attribution` (T-20, `memory submit --dry-run --format
+  console`); `agent-execute-cli-shim`, `agent-execute-step`, `agent-execute-worktree`, `agent-execute-plan-element`,
+  `agent-execute-permissions`, `agent-execute-dry-run-terminal` (one `--dry-run --format console` case each: the
+  launch plan is an ordinary stdout payload); `directive-assign-force` (AC2), `dna-force` (the flow-mapping case);
+  `workflow-next-offers-reserved-tokens`, `-shell-literals` (2), `-shell-bytes` (a `memory add` run with no
+  `--format`, parsed as JSON); `test/mcp/tool-arguments.test.ts` (9: its `beforeAll` parses `memory add`'s default
+  stdout, line 96) and `test/mcp/read-only-agent-channel.test.ts` (1).
+- **Not reached by the sentinel, pinned by text:** `test/cli/program.test.ts:236-241` (the `--format` and `--no-color`
+  help descriptions); the `NO_COLOR` entry of `test/docs/name-resolvability.allowlist.ts` (its reason says no code
+  reads it), which goes stale when the green reads `NO_COLOR`.
+
+No test pins a phase list, a step list or a workflow count this task changes: it changes no `.wingfoil/` file, so
+no `npm run check:mcp` and no pinned-build workflow read is owed.
+
+#### Decisions (for the approver at the design gate)
+
+- **D1 — Which commands the generic renderer reaches.** (a) Every command whose spec defines no console text, the
+  mutating ones (`memory add`/`submit`/…, the `dna` and `directive` verbs, `init`, every `--dry-run` plan) included:
+  the renderer replaces `renderSuccess`'s console branch, the one place the fallback lives. (b) Only `mutates: false`
+  operations; the mutating ones keep the indented JSON. **Recommendation (a):** `dl-043` (a) asks for one renderer so
+  that "adding an operation reopens nothing"; (b) keeps two console contracts in `spec-008` §2 and a registrar branch
+  on `mutates`, and the dry-run plan (`message`, `diff`, multi-line strings) is the payload a person reads most and
+  reads worst as JSON. Cost of (a): 16 more suites in the red (the "Mutating commands" list above; most are a
+  `--format json` added to a setup run, see the red's rule 3) and the console examples of the mutating commands in
+  `docs/cli-reference.md` (15 blocks), `docs/user-guide.md` (3) and `README.md` (3). The amendment is written for (a);
+  under (b) its first sentence names the read commands and the Revision says so.
+- **D2 — `workflow tree`: keep `renderTreeConsole` (task-383's D9).** `spec-017` §8 states its lines and the
+  approver amended them at `15755d19f`; a port would change pinned bytes for no gain. **Recommendation: keep**, with
+  every other spec-defined renderer (AC 5). AC 1's "every read command" then reads "every read command whose spec
+  defines no console text": seven of the fourteen. The amendment says so in the `--format` row.
+- **D3 — Where `✓`, `⚠` and `✗` appear (AC 2).** `spec-008` §2 today only promises them (the `--format` row: "its
+  human rendering (colour, `✓`/`⚠`/`✗` prefixes) is P5.1.4's"); no section places them; `spec-005` §2 says console
+  "may include prefixes". The amendment places them on **stdout, in the generic rendering only**: a boolean key prints
+  as `✓ <key>` / `✗ <key>` (a cell `✓`/`✗`), each item under a closed list of finding keys (`diagnostics`, `issues`,
+  `unreadable`, `unverified`, `warnings`) gets `⚠ `. The stderr lines stay `error:` / `hint:` / `warning:` as
+  `spec-008` §6 pins them and task-375 made them one prefix (`formatWarningLine`); a glyph there would break every
+  stderr pin and the "greppable `warning: `" rule. **Recommendation: as amended.** The alternative, a `✓` summary
+  line on stderr after each success, adds a line to every command's stderr and is not "driven by the payload".
+- **D4 — Colour only on a terminal.** `spec-008` §2's `--no-color` row says colour is "on unless `--no-color` is
+  passed" or `NO_COLOR` is set. Taken literally, a pipe and every spawned test would receive escape sequences. The
+  amendment adds "and when stdout is not a terminal" and colours only the three glyphs. **Recommendation: as amended**;
+  without it every console pin would depend on the colour switches. `src/cli/warning.ts` writes no colour today (it
+  writes `formatWarningLine(text)`, which holds no escape), so it honours `--no-color` by having nothing to remove;
+  under D3 it stays so.
+- **D5 — The console shows every key `json` shows** (rule 1), the payload's `diagnostics` and `warnings` included
+  (they print with `⚠ `): nothing is dropped, so no console reader misses a field. **Recommendation: as amended.**
+- **D6 — A list of scalars on one line** (rule 5, `a, b, c`, `spec-005` §3.1's join): compact (`dl-215`'s aim) but a
+  long list (`init`'s `files`) makes one long line. The alternative is one item per line. **Recommendation: one line**,
+  as amended.
+- **D7 — The split green (R5).** Size L; three steps with named seams:
+  - **G1 — the renderer** (≈ 30 min): `renderGenericConsole` and `consoleColorEnabled` in `src/cli/output.ts`, pure;
+    `renderSuccess(value, format, options?)` keeps json/yaml as is. Seam: the unit suite of the red goes green and no
+    command changes yet (`renderSuccess`'s console branch still returns the indented JSON at the end of G1).
+  - **G2 — the commands onto it** (≈ 40 min): `renderSuccess`'s console branch calls the renderer; `CliCommand.run`
+    gains an optional fifth argument `globals?: { color?: boolean }` that `src/cli/program.ts` fills from
+    `program.opts().color`; the registrar computes `consoleColorEnabled({ color, env: process.env, isTTY:
+    process.stdout.isTTY })` once and passes it; `src/cli/init-command.ts` the same; the two help descriptions;
+    comments in `src/cli/registrar.ts`, `src/cli/output.ts`, `src/core/directives-list.ts`; the stale allowlist entries
+    removed (`NO_COLOR`, `consoleColorEnabled`, `renderGenericConsole`). Seam: the integration suites go green.
+  - **G3 — the documentation** (≈ 30 min): `docs/cli-reference.md` (the `--format` and `--no-color` rows, the
+    "indented JSON" sentences at the `memory history` and `agent show` entries, every console example of a
+    generic-rendered command, re-run and copied from the code build), `docs/user-guide.md` (§10 and its three
+    blocks), and `README.md`'s three blocks (D8).
+- **D8 — `README.md` and the CHANGELOG.** `README.md` is `align-user-docs`' (AGENTS.md §2), and the CHANGELOG's
+  0.4.0 section is `user-docs`' (W1 "Owed outside the tasks"). Their console examples become wrong at this merge.
+  **Recommendation:** this task updates the three README blocks (a fact the merge makes false) and leaves the
+  CHANGELOG line "the default console output is now a human rendering; scripts pass `--format json`" to `user-docs`,
+  named in the hand-off.
+
+#### Per-AC classification and what qa must pin
+
+Interfaces (new exports of `src/cli/output.ts`; the red is TS2305 under `tsc` and a runtime `TypeError` under jest's
+`isolatedModules` until G1):
+
+```ts
+export function renderGenericConsole(value: unknown, options: { readonly color: boolean }): string;
+export function consoleColorEnabled(input: { readonly color: boolean; readonly env: Readonly<Record<string, string | undefined>>; readonly isTTY: boolean | undefined }): boolean;
+export function renderSuccess(value: unknown, format: OutputFormat, options?: { readonly color?: boolean }): string; // console → renderGenericConsole(value, { color: options?.color ?? false })
+```
+
+| AC | Class | What qa pins | Where |
+|----|-------|--------------|-------|
+| 1 | red-first | Each of the ten rules of the amended "The console rendering" on hand-built values through `renderGenericConsole(value, { color: false })`: key order kept (a payload whose keys are not sorted); `null` → `(none)`, `""` → `""`; `✓ <key>` / `✗ <key>`; nested object indented two spaces; empty object/array → `<key>: (none)`; list of scalars `a, b, c`; a table of flat records (header in first-seen key order, padding, last column unpadded, a missing key an empty cell, a list cell joined, an empty list cell `(none)`); a non-flat array as `- ` blocks; a multi-line string indented under `<key>:`; a root array and a root scalar; one final newline; no line ending in a space (a value with a trailing space). Then, through the CLI, on the fixture of AC 4, for each of the seven generic-rendered read commands: `--format console` stdout equals `renderGenericConsole(JSON.parse(<--format json stdout>), { color: false })`, and the default format equals `--format console`. Worked examples, from `--format json` on `test/cli/fixtures/wingfoil-root/` (`node test/cli/fixtures/cli-harness.cjs $(pwd)/dist $(pwd)/test/cli/fixtures/wingfoil-root <cmd> --format json` at this head), to be pinned literally: `paths` → `sources: src/\n`; `dna show` (json `{"version":1.1,"modules":[{"name":"core","path":"src/core"}],"stacks":{"technologies":[{"name":"TypeScript","category":"language"}]},"team":{"members":[{"name":"Test User","roles":["developer"]}],"roles":[{"name":"developer"}]},"paths":{"sources":["src/"]}}`) → the lines `version: 1.1`, `modules:`, `  name  path`, `  core  src/core`, `stacks:`, `  technologies:`, `    name        category`, `    TypeScript  language`, `team:`, `  members:`, `    name       roles`, `    Test User  developer`, `  roles:`, `    name`, `    developer`, `paths:`, `  sources: src/`; `directives list` (json `{"entries":[{"path":"directives/custom/sample.md","frontmatter":{"id":"sample","name":"Sample","type":"directive","kind":"custom","title":"Sample","tags":["custom"],"ref":[]},"roles":[],"global":false,"assignment":"unassigned"}],"warnings":[]}`) → `entries:`, `  - path: directives/custom/sample.md`, `    frontmatter:`, `      id: sample`, `      name: Sample`, `      type: directive`, `      kind: custom`, `      title: Sample`, `      tags: custom`, `      ref: (none)`, `    roles: (none)`, `    ✗ global`, `    assignment: unassigned`, `warnings: (none)`. | new `test/cli/console-render.test.ts` (unit); new `test/cli/console-read-commands.integration.test.ts` (spawned); rewrite `test/cli/console-format-fallback.integration.test.ts` to the new contract (or delete it, its cases moved) |
+| 2 | red-first | Rule 8: an item under each of the five finding keys starts with `⚠ ` (a table row, a block, a scalar on its own line; the header line two spaces in its place). Rule 9: with `{ color: true }`, `✓` → `\u001b[32m✓\u001b[0m`, `✗` → `\u001b[31m✗\u001b[0m`, `⚠` → `\u001b[33m⚠\u001b[0m`, nothing else escaped; with `{ color: false }` the same bytes, escapes removed. `consoleColorEnabled`: `false` when `color` is `false`, when `env.NO_COLOR` is non-empty, when `isTTY` is not `true`; `true` with `NO_COLOR=''` and a terminal. Spawned: the seven commands under the default, `--no-color` and `NO_COLOR=1` print no `\u001b` and the same bytes (a pipe is not a terminal). stderr unchanged: a command with a warning prints `warning: <text>` with no glyph (reuse `success-warnings.test.ts`'s case through the new expectation). | `test/cli/console-render.test.ts`; `test/cli/console-read-commands.integration.test.ts` |
+| 3 | red-first | The seven generic-rendered read commands each pinned (AC 1's spawned cases, `workflow show <name>` and `memory search` without `--verify` included); the existing pins of the "Read commands" list rewritten from "the indented JSON" to `renderGenericConsole(JSON.parse(json))` — `memory-history-mark` (2), `memory-short-reference` (the 3 history cases: byte equality between short and full reference stays; the "is JSON" step goes), `workflow-agent-role-check` (h), `output.test.ts`, `registrar.test.ts` (2), `success-warnings.test.ts`. For D1 (a), the "Mutating commands" list the same way: a case whose point is the console keeps `--format console` and compares with the renderer; a case that only reads fields off the payload passes `--format json` (rule 3 below). The seven spec-defined commands keep their pins. | the files named |
+| 4 | characterization | `--format json` and `--format yaml` stdout (and stderr) of every read command on one deterministic fixture equal bytes stored at red from a real run of the code build at red's head: the files are written once by qa, the producing command in the notes, and the test only compares. **Fixture:** `t9()` of `test/core/helpers/history-mark-fixture.ts` (fixed-date hand commits, fixed identity, so every sha is the same on every machine; no `WingFoil-Version` trailer, so no build sha in the payload), plus one more `f.commit(…)` adding the static fixture's `.wingfoil/directives/`, `workflows.yaml` and `workflows/custom/main.yaml` copied from `test/cli/fixtures/wingfoil-root/`. Commands: `paths`, `paths sources`, `dna show`, `directives list`, `memory search`, `memory search --verify`, `memory history t-1`, `workflow list`, `workflow show main`, `workflow next`, `workflow status`, `agent list`, `verify --base <add sha>`; `capabilities` is left out (its document holds the build's commit), and `agent show` / `workflow tree` need a run or an instance the fixture lacks (their json path is the same `renderSuccess` call). Plus the unit form: `renderSuccess(v, 'json') === JSON.stringify(v) + '\n'` and `renderSuccess(v, 'yaml') === yamlDump(v)` for values with every JSON type, `options.color` true and false. | new `test/cli/format-bytes.characterization.test.ts`, stored files under `test/cli/fixtures/format-bytes/`; `test/cli/output.test.ts` |
+| 5 | characterization | For each of the 14 operations with `renderConsole` (the seven read ones and the workflow writes), `--format console` stdout is the operation's own renderer's text: an identity check on the registry (each `renderConsole` defined and not `renderGenericConsole`) and, for `capabilities` and `verify`, the existing "console equals renderer(json)" cases stay green unchanged. `agent execute` stays on stderr. | new cases in `test/cli/console-read-commands.integration.test.ts`; existing `test/core/verify-registration.test.ts`, `test/core/capabilities-wiring.test.ts` unchanged |
+| 6 | characterization | The amendment (below) is approved at this gate; `test/docs/name-resolvability.test.ts` passes with it (the two `PLANNED` names). BDD: two scenarios added to `P5.1.4-cli-ux.feature` — "Console - a read command's payload prints through the generic renderer" (`wingfoil paths` → `sources: src/`, no `{`) and "Console - no colour when stdout is not a terminal, nor under --no-color or NO_COLOR" — executed by the new integration test, its header naming them. | `docs/02_requirements/02_bdd/features/p5-interaction/P5.1.4-cli-ux.feature`; `test/cli/console-read-commands.integration.test.ts` |
+
+Rules for the red:
+1. Expected console bytes of a real command are either `renderGenericConsole(JSON.parse(jsonStdout), { color:
+   false })` (the `verify` / `capabilities` pattern, `test/cli/verify.integration.test.ts:587`) or a literal derived
+   from a json copied from a real run, never hand-invented payloads for a spawned run.
+2. Never `stderr: ''` as a stand-in; where a command warns, pin the warning line.
+3. A test that parses a default-format stdout only to read a field (`test/mcp/tool-arguments.test.ts:96`,
+   `workflow-next-offers-*`, the `agent-execute-*` dry runs that inspect `run.*`) passes `--format json`; it is then
+   green before and after G2 (a characterization change, not a red).
+4. Before the red commit: `npx tsc --noEmit -p tsconfig.json` (the expected TS2305 on the new imports, nothing else)
+   and `npx jest test/lint --maxWorkers=2`.
+
+#### `--no-color` and the prefixes (AC 2)
+
+`spec-008` §2 defines no placement for `✓`/`⚠`/`✗` at this head (the `--format` row's promise, line 110; §3's
+pattern; nothing in §6). `src/cli/warning.ts` writes `formatWarningLine(text)` (`src/validation/warning.ts`), which
+holds no escape sequence: it reads neither `--no-color` nor `NO_COLOR` and has nothing to remove (D4). The amendment
+places the glyphs (D3) and the colour rule (D4).
+
+#### Scripts and docs that read console output
+
+`grep -rnE "(wingfoil|cli\.js|\$WINGFOIL)[^|]*\| *(grep|sed|awk|head|tail|wc|cut)"` over `scripts/`,
+`docs/examples/`, `docs/cli-reference.md`, `docs/user-guide.md`, `.github/workflows/`, `.githooks/` prints nothing.
+Every script that runs the CLI passes `--format json`: `scripts/check-governance.cjs` (`runVerb`),
+`scripts/e2e-smoke.cjs`, `scripts/check-role-directives.cjs`, `scripts/changelog-section.cjs`,
+`scripts/release-health/compare.cjs`; `docs/examples/lib.sh` reads values through `json_field` on `--format json`
+output, and its `expect_exit` matches stderr refusals (unchanged); `docs/examples/06-workflow-approval/run.sh:50`
+matches `workflow start`'s own console text (kept). `.githooks/pre-push` reads only an exit status. So no script
+changes. The examples' `step` lines print the console of mutating commands to the reader: under D1 (a) what they show
+changes, nothing they assert does; `docs/examples/01-first-project/demo.tape` (the demo GIF) is `user-docs`' to
+re-record. `docs/user-guide.md` §10 already tells scripts to pass `--format json`.
+
+#### Files to touch
+
+`src/cli/output.ts`, `src/cli/registrar.ts`, `src/cli/program.ts`, `src/cli/init-command.ts`, `src/cli/index.ts` (the
+two exports), `src/core/directives-list.ts` (a comment); tests as listed above; `test/docs/name-resolvability.allowlist.ts`;
+`docs/02_requirements/02_bdd/features/p5-interaction/P5.1.4-cli-ux.feature`; `docs/cli-reference.md`,
+`docs/user-guide.md`, `README.md` (D8); `spec-008` (pending amendment). No `.wingfoil/` file. **Version bumps:** none —
+no configuration file changes, and none of these documents carries a `version:` (`head` of each at this head).
+
+#### Overlap with the open tasks (R1 (b))
+
+- **`task-377`** (review REJECT, rework pending): its console is `wingfoil verify`'s findings, `renderVerifyConsole`,
+  which this task keeps (AC 5) and does not touch; no file in common (`src/core/governance-check.ts`,
+  `scripts/check-governance.cjs`, `scripts/lint-claims.cjs`, `.githooks/pre-push`, `git-conventions.md`, `spec-020`).
+  The script reads `verify --format json`, whose bytes AC 4 keeps.
+- **`task-368`** (in review, merging next): `docs/cli-reference.md` and `test/mcp/` in common — under D1 (a) the red
+  edits `test/mcp/tool-arguments.test.ts` and `test/mcp/read-only-agent-channel.test.ts` (a `--format json` on a setup
+  run). The red merges `main` after `task-368`'s merge, before it starts.
+- **`task-371`** (backlog, after this task): `spec-008` (§12, its compact fields), `docs/cli-reference.md`; it builds
+  on rule 6 (the table) and must keep `--full`'s spelling.
+- **`task-372`** (backlog): `docs/cli-reference.md`, `spec-008`; its new read commands (`memory show`, `memory types`,
+  `memory validate`) get the generic rendering with no line of their own.
+- **`task-369`**, **`task-361`** (backlog): no file in common.
+
+#### Tests run at this head (design)
+
+- `npx jest test/cli/output.test.ts test/cli/console-format-fallback.integration.test.ts test/cli/success-warnings.test.ts test/cli/registrar.test.ts test/cli/program.test.ts test/validation/warning.test.ts test/docs/warning-prefix.test.ts --maxWorkers=2`
+  → `Test Suites: 7 passed, 7 total`, `Tests: 145 passed, 145 total` (before the amendment).
+- With the pending amendment in the tree: `npx jest test/docs/name-resolvability.test.ts test/docs/enumeration-parity.allowlist.test.ts test/docs/commands-parity.test.ts test/docs/exit-codes-parity.test.ts test/docs/warning-prefix.test.ts test/docs/cli-reference.test.ts --maxWorkers=2`
+  → `Test Suites: 6 passed, 6 total`, `Tests: 28 passed, 28 total`.
+- The sentinel full suite in a throwaway clone (above): 22 suites / 53 tests failed, each a fallback pin.
+- `bug-534` class: the pending amendment is an uncommitted deduction input, so
+  `test/cli/workflow-unbound-none.integration.test.ts` fails in this worktree's full suite until the approver records
+  it (not run here).
+
+### Pending amendments (approver)
+
+- `spec-008-cli-grammar` — §2's `--format` and `--no-color` rows, the Notes bullet "The console rendering", §3's
+  example and closing paragraph, and a Revision paragraph; with it, two `PLANNED` entries (`consoleColorEnabled`,
+  `renderGenericConsole`, `plannedBy: ['task-370']`) in `test/docs/name-resolvability.allowlist.ts`, in the same
+  uncommitted change. `--reason "Specify dl-043 (a)'s generic console renderer in §2 and §3 at task-370's design gate: its ten rules, the ✓/✗/⚠ prefixes on stdout only, colour on a terminal only, and the one-line-per-record table dl-215's compact listings print as, because console still printed indented JSON against §2's promise."`
+
+### Retrospective
+
+<!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
+     reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
+     printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
+     Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
+     here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+- design: the existing pins of the console fallback were listed by a sentinel full suite in a throwaway clone (54 min under the heavy-gate lock), because `grep` cannot tell a test that parses default-format stdout from one that passes `--format json`; proposal: a helper that every spawned test uses for "the payload of this run" would make such a list a `grep`.
