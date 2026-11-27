@@ -471,6 +471,44 @@ stdout>), { color: false })`, so the renderer's own rules decide them; the liter
 fixture and the unit cases fix those rules. `consoleColorEnabled` takes `{ color, env, isTTY }` and treats
 `isTTY: undefined` as not a terminal.
 
+### design addendum 2 (architect, 2026-11-27)
+
+**The point** (the red's notes, AC 2; the approver's ruling of 2026-11-27 that the architect clarifies it before the
+first green). `spec-008` §2 "The console rendering", rule 8 (as amended at `dd9e79a63`), puts `⚠ ` "before its table
+row, its block's first line, or its scalar", and does not say, for an item rule 7 prints as a block (an object that is
+not a flat record, over several lines), whether rule 7's `- ` stays and how the block's other lines are indented. No
+command at this head prints such a block; the red pins only the first line, with `/^  ⚠ (- )?path: a\.md$/`.
+
+**The two readings.**
+- (i) The `- ` stays: `⚠ - path: a.md`; the other lines take two spaces in the prefix's place before rule 7's two
+  (four spaces past the key's content indent).
+- (ii) The prefix replaces the `- `: `⚠ path: a.md`; the other lines take rule 7's two spaces only, since `⚠ ` and
+  `- ` are both two columns wide.
+
+**Recommendation: (i).** Rule 7 stays unconditional — every block of a non-flat array starts with `- `, finding key or
+not — so rule 8 only adds, as it does for table rows and scalars, and a reader still sees where one item ends and the
+next begins; the "two spaces in the prefix's place" is the rule rule 8 already gives a table's header line, so the
+block's lines stay aligned under its first line's content by the same rule. (ii) would make rule 8 remove part of
+rule 7 under five keys only. Both satisfy the red's regex; (i) changes no other rule.
+
+**The text** (uncommitted, `docs/04_memory/design/specs/spec-008-cli-grammar.md`). Appended to rule 8, after "A
+table's header line takes two spaces in the prefix's place, so its columns stay aligned.": "A block keeps rule 7's
+`- ` after the prefix, and its other lines take two spaces in the prefix's place before rule 7's two, so they stay
+aligned under its first line: an item `{path: a.md, at: {line: 3}}` under `issues` prints `⚠ - path: a.md`, `    at:`
+and `      line: 3`, each line also indented as deep as `issues:`'s content." (The example's item is not a flat record —
+`at` is an object — so rule 6's table does not apply.) Plus a Revision paragraph, "design addendum 2 — rule 8: a
+finding item that renders as a block", stating that no other rule, no `json`/`yaml` byte and no command's output
+changes.
+
+**Pending amendment (approver), at the task's approval.** `spec-008-cli-grammar`:
+`--reason "Clarify rule 8 of spec-008 §2's console rendering at task-370's red: a finding item that rule 7 prints as a block keeps its - after the ⚠ prefix, and its other lines take two spaces in the prefix's place, so the block stays aligned as a table's header does."`
+— `node -e` with `reasonRefusalMessage(<reason>, { approval: true })` from `dist/memory/index.js` at this head prints
+`null`.
+
+**Checks.** `npx jest test/docs/name-resolvability.test.ts test/cli/console-render.test.ts --maxWorkers=2` with the
+text in the tree: `Test Suites: 1 failed, 1 passed, 2 total`, `Tests: 44 failed, 11 passed, 55 total` —
+`name-resolvability` 11 passed, `console-render` 44 of 44 failing, the red's own count (red by design, no green yet).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
