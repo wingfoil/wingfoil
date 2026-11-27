@@ -765,6 +765,75 @@ synced `[in-progress → in-review]` by its status line alone. Each reason was c
 - `bug-467-the-governance-check-judges-an-approver-line-only-on-wf-commits-and-the-three-workflow-records-and-no-record-must-carry-one-on-an-approval-phase` — `--reason "Record the retrospective of bug-467, closed by task-377: the new check approver-line and the two new rows of workflow-record-authority hold every Approver line, and every record that must carry one, to the approval rule."`
 - `bug-540-a-conflicted-merge-committed-with-cleanup-whitespace-keeps-git-s-conflicts-comment-block-as-its-final-paragraph-so-co-author-identity-reads-no-trailer-there` — `--reason "Record the retrospective of bug-540, closed by task-377: co-author-identity drops a merge's comment lines before reading its final paragraph, and the seven older merges it now reads are history."`
 
+### red after review reject (qa, 2026-11-27)
+
+**Base and guard.** Branch head `8e30e8a11` (the reject `da98ade0a` and the four bug syncs `6089ce381`, `d82aa41f0`,
+`c3e05ed6d`, `8e30e8a11`), `main` at `abd283315`, not merged. `git status --short` → the four pending amendments only (the
+`### Retrospective` of bug-319, bug-458, bug-467, bug-540), left untouched; both commits of this phase use `git commit --only`.
+PATH guard: `command -v wingfoil` → the task's PATH shim; `wingfoil --version` → `0.3.2 (16d46262d…)`, and `node dist/cli.js
+--version` printed the same sha, not `HEAD`, so `dist/` was rebuilt (`npm run build` after the slot, exit 0; then `0.3.2
+(8e30e8a11394ac61dbf3de8fe5c609dc2cb79846)`); `node --version` → `v22.21.0`. Black box: no file under the production source
+or script trees was opened; the hook `.githooks/pre-push` was read (it is neither). Contract: the design, the gate
+`74bed566f`, the reject's reason and the review's findings F1 and F2. **Red commit: `cf45e9d30`** (test files only).
+
+**Files** (lines added only, but the two import lines of `test/cli/git-hooks.test.ts`, which gain `spawn`, `chmodSync`,
+`mkdirSync`, `readdirSync`, `writeFileSync`): `test/core/governance-check.test.ts`, `test/cli/verify.integration.test.ts`,
+`test/cli/check-governance-enforcement.test.ts`, `test/cli/git-hooks.test.ts`. No existing assertion changed; the helper
+`test/core/helpers/in-memory-history-reader.ts` is unchanged.
+
+**Per case** (F1 is AC 3, F2 is AC 4).
+
+| AC | Case | Class | First failing assertion today |
+|----|------|-------|-------------------------------|
+| 3 | `governance-check.test.ts` › "verb-edge with real-shaped ids" › the T-44 twin, the citation of task-2-beta: the sixth row naming bug-1-one | characterization (passes on first run) | — |
+| 3 | › a sync of bug-1-one citing the reject of bug-2-two: the sixth row naming bug-1-one | red-first | `- Expected - 7 + Received + 1` … `+ Array []` |
+| 3 | › a `wf(task): sync` of task-1-alpha citing the reject of task-2-beta: the sixth row of the `task` machine | red-first | `- Expected - 7 + Received + 1` … `+ Array []` |
+| 3 | › three no-finding guards (the twin's citations of task-1-alpha and of bug-1-one; the task's own reject) | characterization | — |
+| 3 | `verify.integration.test.ts` › "T-44 with real-shaped ids — … the sixth row on the second only" (the twin, the real git reader) | characterization (passes on first run) | — |
+| 3 | › "T-44 with real-shaped ids — a sync of task-1-alpha citing the reject of task-2-beta, a sync of bug-1-one citing the reject of bug-2-two: the sixth row on each" | red-first | `- Expected - 16 + Received + 1` … `+ Array []` |
+| 3 | `check-governance-enforcement.test.ts` › "verb ↔ edge pairing with real-shaped ids" (`syncCited` with `task-9-host` / `task-12-other`, range from the second add): `['state']`, the exact sixth-row message, `exitCodeFor` 1 | red-first | `- Array [ "state", ] + Array []` |
+| 4 | `git-hooks.test.ts` › (g) an unknown local sha: exit non-zero, one stderr line naming `refs/heads/bad` | red-first | `expect(received).not.toBe(expected)` `Expected: not 0` |
+| 4 | › (h) a tag pointing at a tree: one stderr line naming `refs/tags/tree-tag`, the exit not asserted | red-first | `Expected substring: "refs/tags/tree-tag"`, received git's own `error: <tree sha>^{commit}: expected commit type, but the object dereferences to tree type` |
+| 4 | › (i) a read-only `.git/worktrees`: exit 1, one stderr line, no check run, the hook's `TMPDIR` empty, no worktree left | characterization (passes on first run) | — |
+| 4 | › (j) a TERM sent to the hook's pid while the stub runs in the temporary worktree: exit not 0, the worktree removed | characterization (passes on first run) | — |
+
+**The T-44 twin passes on first run, by its shape.** With `task-<n>-<slug>` / `bug-<n>-<slug>` ids, a reject of a task
+cited by a bug's sync is already a finding (the task's frontmatter holds no value that reads as the bug's id); what slips
+through is a reject of another element of the same type, whose `type:` value (`task`, `bug`) reads as a prefix of every
+id of that type — the reject's reason. So the twin is kept as asked (three citations, a finding on the second) and is a
+guard, and the reds are the same-type pair, in memory, through the built CLI and through the script. `(j)` is made
+deterministic by a stub that writes its `--root` to a file renamed into place and then waits for a release file the test
+writes after `child.kill('SIGTERM')`; the shell runs its trap once that foreground child exits (an untrapped shell would
+die with the worktree left behind, and the normal path would exit 0).
+
+**Where the fix may sit.** The in-memory cases run `checkVerbEdge` over the unchanged helper, whose `rejectCitation`
+returns every string value of the named documents' frontmatter, `type` included: they pass when the check itself counts
+only the values that can name an element. A fix made only in the git reader would leave them red.
+
+**Fixture values from real runs** (scratch repositories, the code build at `8e30e8a11`, from the task's PATH shim):
+- the T-44 shape with real-shaped ids plus the same-type pair (two tasks, two bugs, four rejects, five syncs):
+  `node dist/cli.js verify --base <seed> --format json` → exit 1, one finding, on the citation of task-2-beta, message
+  `in-review → in-progress is a reject edge of the 'bug' machine: no reject commit the body cites is of bug-1-one or of an
+  element that lists it (dl-061 B.1, bug-319)` (copied); nothing on the citation of bug-2-two nor on the task's sync citing
+  task-2-beta; `node scripts/check-governance.cjs --root <scratch> --base <seed> --json` → exit 1, the same single finding;
+- the enforcement shape (`task-9-host`, `task-12-other`): the script with `--base <second add>` → exit 0, `findings: []`;
+  the same shape with `t-9` / `t-12` → exit 1, `in-review → in-progress is a reject edge of the 'task' machine: no reject
+  commit the body cites is of t-12 or of an element that lists it (dl-061 B.1, bug-319)` — the `task` machine's wording the
+  new cases copy, with the id of `spec-020` §4.6's sixth row; without `--base` the fixture's adds into `in-review` are
+  gated `state` findings already, which is why the case takes a range;
+- the hook, from the worktree against a scratch bare remote: `printf 'refs/heads/bad 1234…7890 refs/heads/bad 0000…0000\n' |
+  sh .githooks/pre-push origin <bare>` → exit 0, stderr empty; the same with `refs/tags/tt <HEAD^{tree}> …` → exit 0,
+  stderr `error: <tree sha>^{commit}: expected commit type, but the object dereferences to tree type`.
+
+**Runs** (`--noStackTrace --json`, read through a summary that prints no source line):
+- `npx jest test/core/governance-check.test.ts test/cli/check-governance-enforcement.test.ts test/cli/git-hooks.test.ts
+  test/cli/verify.integration.test.ts --maxWorkers=2` → `Tests: 6 failed, 268 passed, 274 total`: the six red-first rows
+  above, nothing else;
+- `npx tsc --noEmit -p tsconfig.json` → exit 0 (no new export or member is needed);
+- `npx jest test/lint --maxWorkers=2` → `Tests: 0 failed, 165 passed`;
+- `npx jest test/validation/secret-scan.test.ts --maxWorkers=2` → `85 passed`;
+- the invisible-character grep over the four files → no hit (exit 1).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
