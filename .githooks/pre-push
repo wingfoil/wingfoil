@@ -15,9 +15,9 @@
 # (local sha all zeros) is skipped. A local sha that names no object here refuses the push, one stderr line naming
 # the ref; a ref whose object is no commit and peels to none (a tag of a tree or a blob) carries no commit to check
 # and is skipped, one stderr line naming it. A tip that is HEAD runs the script on this checkout (--root the top
-# level); any other tip runs it in a temporary worktree at that tip with no files checked out (the verb reads committed history
-# only), with GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE unset for the child (git exports GIT_DIR to a hook), the
-# worktree removed afterwards; the script and dist/ are this checkout's. A new remote ref (all-zero sha, or a remote
+# level); any other tip runs it in a temporary worktree at that tip with no files checked out (the verb reads
+# committed history only), with GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE unset for the child (git exports GIT_DIR
+# to a hook), the worktree removed afterwards; the script and dist/ are this checkout's. A new remote ref (all-zero sha, or a remote
 # sha unknown here) is checked from the line the branch was cut from (dl-185 C3 (i), git-conventions §9): the
 # merge-base of the tip with <remote>/main and with each <remote>/release/X.Y, the nearest to the tip winning — for a push to origin, origin/main for a branch of main,
 # origin/release/X.Y for a branch of a patch line, origin/main for a new release/X.Y itself. Candidates come from the
