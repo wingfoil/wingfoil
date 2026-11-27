@@ -64,4 +64,4 @@ hand-resolved conflicted merge carrying an agent pair, and no commit on `main` s
 
 ### Retrospective
 
-None yet.
+- Closed by `task-377` in the extension, `scripts/check-governance.cjs`: `co-author-identity` drops a merge's lines starting `#` before reading its final paragraph, as git's trailer reader does (D5 (a)). The design found 20 merges of this history ending in a `#` block. With the block dropped, 6 of them show a `Co-Authored-By:` naming no team entry; all 6 precede the check's introduction `96b288723`, so they are history.
