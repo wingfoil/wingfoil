@@ -78,13 +78,13 @@ Accepted by every command, except `--dry-run`, which only the commands that chan
 
 | Option | Effect |
 |---|---|
-| `--format <console\|json\|yaml>` | Output format. On success, `console` (default) prints the result `json` prints, indented by two spaces — it has no human rendering yet (New in 0.3: except the commands whose entry shows their own console text — `agent list`, `agent show`, `workflow next`, `workflow status`, `workflow start`, `workflow end`, `workflow finalize`, `workflow adopt`, `workflow rekey`); errors and warnings keep their `error:`/`warning:` lines on stderr. A human rendering is planned with the CLI UX work (P5.1.4, `dl-043`), and will change what the default prints. `json` prints compact single-line JSON; `yaml` prints YAML. `json`/`yaml` write only the result — nothing else — so scripts can parse stdout directly: a script should pass `--format json` rather than parse the default. |
+| `--format <console\|json\|yaml>` | Output format. `console` (default) is for people, `json` and `yaml` for scripts. On success, a command that only reads (`paths`, `dna show`, `directives list`, `memory search`, `memory history`, `workflow list`, `workflow show`) prints, new in 0.4, the result `json` prints as text: one `key: value` line per field in the order `json` prints them, nested fields indented two spaces, `(none)` for an empty or `null` value, a list of values on one line (`a, b, c`), a list of records as a table with a header line, a `true` field as `✓ <field>` and a `false` one as `✗ <field>`, and each item of a `diagnostics`, `issues`, `unreadable`, `unverified` or `warnings` list after `⚠ `. Every field `json` prints is shown. The commands whose entry shows their own console text print that text instead — `capabilities`, `verify`, `agent list`, `agent show`, `workflow next`, `workflow status`, `workflow tree`, `workflow start`, `workflow end`, `workflow finalize`, `workflow adopt`, `workflow rekey`, `workflow create`, `workflow remove`. The commands that change the project (their `--dry-run` plans included) and `init` print the result `json` prints, indented by two spaces. Errors and warnings keep their `error:`/`hint:`/`warning:` lines on stderr, with no `✓`/`✗`/`⚠`. The console text may change from one release to the next: a script passes `--format json` rather than parse the default. `json` prints compact single-line JSON; `yaml` prints YAML; both write only the result — nothing else — and print the same bytes as before 0.4. |
 | `--dry-run` | New in 0.3. Show the commit the command would make, and make nothing. Taken by every command that changes the project — `memory add`, `submit`, `approve`, `reject`, `deprecate`, `park`, `amend`, `dna set`, `add`, `update`, `remove`, `directive create`, `assign`, `remove`, `workflow start`, `end`, `finalize`, `create`, `remove`, `adopt`, `rekey`, `agent execute` — after the verb (`wingfoil memory submit task-001-my-first-task --dry-run`); any other command refuses it as an unknown option (exit `2`). The command runs all its checks, then prints `{"dryRun": true, "subject", "message", "paths", "diff"}`: the commit subject, its full message, the files it would contain, and the unified diff from the last commit — and exits `0`, leaving the working tree, the index and the branch untouched. If the real run would be refused, the dry run is refused the same way, with the same exit code; the warnings the real run would print are printed too, a rewrite warning worded as a plan (`dna.yaml would be rewritten as a whole file (--force): …`). The diff is of what the commit would store — after your `core.autocrlf` or `.gitattributes` line-ending conversion — and is laid out with git's default diff settings, whatever your own git configuration says, so `git show` with a customized `diff.*` configuration can group the same changes into different hunks. It does not run git hooks, for a `memory approve` that also moves a superseded document it shows only the approve commit, and for `workflow start` only the plan's `add` commit. `workflow finalize`'s, `workflow adopt`'s and `workflow rekey`'s commits change no file, so their `paths` is `[]` and their `diff` is empty. `agent execute` prints the launch it would make instead, with no `message` or `diff`: its commit records how the agent's run ended, which cannot be known beforehand (see [`agent execute`](#wingfoil-agent-execute)). |
 | `--co-author <name>` | New in 0.4. Says the command runs in an agent's session, as the `team.agents` entry `<name>`. Taken by every command that takes `--dry-run` except `agent execute`, after the verb; any other command refuses it as an unknown option (exit `2`), and a blank `<name>` is refused at exit `2` (`error: invalid flag value: --co-author must not be blank`). It is one of the agent markers (`spec-018` §1), beside the `WINGFOIL_AGENT`, `CLAUDE_CODE_CHILD_SESSION` and `CODEX_SANDBOX` environment variables, defined with any value, the empty one included (`CLAUDECODE` is not one): with any of them present, the commands that need the approver — `memory approve`, `reject`, `amend`, `workflow finalize` on an approval phase, `workflow adopt --plan --apply`, `workflow rekey` — are refused (exit `1`, `error: E_AGENT_CONTEXT: '<command>' needs the approver and does not run in an agent's session (<markers>): …`, with a `hint:` line), before anything is written. Run them yourself, from a terminal no agent started. On the other commands their commit names the agent: `Co-Authored-By: <name> <<email>>` and `AI-Model:` (see `--ai-model`) after `WingFoil-Version:`, in the same final paragraph, from the `team.agents` entry `<name>` — without `--co-author`, the entry a non-blank `WINGFOIL_AGENT` names, else the one whose `adapter` matches the session (`CLAUDE_CODE_CHILD_SESSION` → `claude-code`, `CODEX_SANDBOX` → `codex-cli`), else the first entry, said in the commit body's first line and by `warning: W_AGENT_ENTRY_GUESSED: …`. A `<name>` naming no `team.agents` entry exits `1` (`error: unknown team.agents entry …`), and so does an entry with no `email`, with nothing written; with no `team.agents` entry at all the commit names no co-author and `warning: W_NO_AGENT_ENTRY: …` is printed. Without any marker every commit is what it was before 0.4. |
 | `--ai-model <id>` | New in 0.4. The model identifier the agent's `AI-Model:` trailer records. Taken by the commands that take `--co-author`, after the verb; without it the `WINGFOIL_AGENT_MODEL` environment variable's value, and without either `not-reported`. It is not an agent marker. Refused at exit `2` before anything is read: a blank value (`error: invalid flag value: --ai-model must not be blank`), a value holding a line break or another control character, tab included (`error: invalid flag value: --ai-model must be one line`), and the option given in a session no agent marker marks (`error: invalid flag combination: --ai-model needs an agent context (--co-author, or a session an agent started)`). `WINGFOIL_AGENT_MODEL` follows the same one-line rule (`error: invalid environment value: WINGFOIL_AGENT_MODEL must be one line`), and a blank one counts as unset. The value is written trimmed. |
 | `--project <dir>` | New in 0.4. Run on the project rooted at `<dir>` instead of the current directory, before or after the verb; `<dir>` must itself be a git root (see [Where to run it](#where-to-run-it)). `--help` and `--version` keep their precedence: with either, the value is not checked. `wingfoil capabilities` reads no project, so it does not check a non-blank value either; a blank one exits `2` there too. |
 | `--verbose` | Emit diagnostic logs to stderr. |
-| `--no-color` | Disable ANSI colors. Accepted, but no output is colored yet, so it changes nothing; neither does the `NO_COLOR` environment variable. Both will apply once `console` has a colored rendering (P5.1.4, `dl-043`). |
+| `--no-color` | Disable ANSI colors. New in 0.4: the only colored output is the `✓` (green), `✗` (red) and `⚠` (yellow) of the `console` text of the commands that only read (see `--format`); `--no-color` removes the color, never the sign. Color is also off when the `NO_COLOR` environment variable is set to a non-empty value (an empty `NO_COLOR=` keeps it on), and whenever stdout is not a terminal — a pipe, a file — so what a script reads holds no escape sequence. No other output is ever colored: not stderr, not `--help`, not `json` or `yaml`. |
 | `--no-interactive` | Fail on a missing argument instead of prompting for it. |
 | `-h`, `--help` | Show help for the command. |
 | `-V`, `--version` | Print the version (top level only). New in 0.3: prints `<version> (<commit>)`, e.g. `0.3.0 (6ca54978a01dc29c81e395d363efcdeac8a513fd)` — the commit the build was made from, as every commit it writes records it. |
@@ -394,11 +394,9 @@ accepted here — `dna show team.members` fails with `error: no DNA key named 't
 
 ```console
 $ wingfoil dna show project
-{
-  "name": "My Project",
-  "description": "",
-  "methodology": "Scrum"
-}
+name: My Project
+description: ""
+methodology: Scrum
 ```
 
 - **Commit:** none.
@@ -547,12 +545,8 @@ needs it.
 
 ```console
 $ wingfoil paths sources
-{
-  "category": "sources",
-  "paths": [
-    "src"
-  ]
-}
+category: sources
+paths: src
 ```
 
 - **Commit:** none.
@@ -1080,7 +1074,7 @@ marked, never as a genuine operation:
 }
 ```
 
-`--format console` prints the same value as indented JSON, and `--format yaml` the same structure.
+`--format console` prints the same value as text (new in 0.4, see [`--format`](#global-options)), each `unverified` finding after `⚠ `, and `--format yaml` the same structure.
 
 ```console
 $ wingfoil memory history task-001-my-first-task
