@@ -78,6 +78,8 @@ describe('CORE_MODULES — production registry', () => {
       // task-225 (`spec-017` §7.4): read-only.
       'workflow.workflowStart',
       'workflow.workflowStatus',
+      // task-383 (`spec-017` §7.13, §9): `workflow tree`, read-only, served on no MCP channel until `dl-040`.
+      'workflow.workflowTree',
     ]);
   });
 

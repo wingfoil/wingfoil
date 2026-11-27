@@ -1,7 +1,7 @@
 # CLI Commands Reference — WingFoil
 
-**Version:** 3.0
-**Date:** 2026-11-25  
+**Version:** 3.1
+**Date:** 2026-11-26  
 **Status:** Approved
 
 ---
@@ -172,6 +172,7 @@ instance and makes the previous one active. The Memory verbs take a document `<i
 | Command | Description | Actors | Journeys | Notes |
 |---------|-------------|--------|----------|-------|
 | `wingfoil workflow status [<ref>] [--full]` | Show state of all open workflows and pending approvals | Morgan, Casey, Sam | 2, 3, 4, 5, 6 | Dashboard view; the active instance first and marked, each with its phase progress, frontier and pending approvals and who they are routed to; then the elements waiting at a gate, counted per type on one line, one line each with `--full`, an element an open workflow holds naming its holder (`spec-017` §5.1, §7.4) |
+| `wingfoil workflow tree <ref> [--preview] [--element <type:id\|none>]` | Show one workflow run as a tree: an open instance, a closed run, or what a start would deduce | Morgan, Casey, Sam | 2, 3, 4, 5, 6 | Read-only. Each phase with its state and evidence, includes and iterations nested under their phase; a closed instance plan is read at its end commit's first parent; `--preview` writes nothing (`spec-017` §7.13; new in 0.4) |
 | `wingfoil workflow next [<ref>] [--assigned-to <who>]` | Show next step of the active workflow, its element + directives | Alex, Morgan, Jordan | 1, 4 | Reports the **element of the current step** (e.g. REL in planning, TASK in implementation), next action, and auto-loaded directives for the role. `--assigned-to` keeps the steps whose role `me`, a member or a role holds |
 | `wingfoil workflow start <name> [--element <type>:<id>] [--title <title>] [--set phase=<v>] [--set scope=<v>]` | Open a startable workflow; set it as the active context; init first step | Morgan, Alex | 0a, 0b | Only startable workflows are startable. Records the instance as a `plan` element (an `add` and a `submit` commit). `--set` overrides a derived plan token (`spec-017` §7.1) |
 | `wingfoil workflow end [<ref>]` | Close the active (or selected) workflow; restore previous context | Morgan, Alex | 0a, 0b | Refused while the instance is not complete. Moves its plan `active → done`; the previous open instance becomes active. Creates git commit |
@@ -188,14 +189,15 @@ instance and makes the previous one active. The Memory verbs take a document `<i
 | Parameter | Type | Description | Where Found | How Managed | Where Saved |
 |-----------|------|-------------|-------------|-------------|-------------|
 | `<name>` | string | Positional on `start` and `create`: workflow name | Listed via `workflow list` or defined in YAML | Matches `[a-z][a-z0-9-]*` | Filename `.wingfoil/workflows/[built-in or custom]/<name>.yaml` |
-| `<ref>` | string | Positional on `end`, `next`, `status`, `finalize`, `show`, `remove`, `adopt`, `rekey`: a workflow name (its most recently started open instance) or an open instance id (`spec-017` §3.3) | `workflow status` output | Required on `show`, `remove`, `adopt` and `rekey`; on `status` the default is every open instance, elsewhere the active instance | N/A (selector) |
+| `<ref>` | string | Positional on `end`, `next`, `status`, `tree`, `finalize`, `show`, `remove`, `adopt`, `rekey`: a workflow name (its most recently started open instance) or an open instance id (`spec-017` §3.3); on `tree` also a closed instance plan's id, and with `--preview` a workflow name only (§7.13) | `workflow status` output | Required on `tree`, `show`, `remove`, `adopt` and `rekey`; on `status` the default is every open instance, elsewhere the active instance | N/A (selector) |
 | `--assigned-to` | string | On `workflow next`: `me`, a member name or email, or a role name | User specifies via flag | Matched against DNA team members and roles | N/A (query parameter only) |
-| `--element` | `<type>:<id>` / `<type>` | On `start`: the element the workflow runs on; on `create`: the Memory type it runs on | User specifies via flag | `spec-008` §7 element-ref | The plan's `element`; the workflow's `element:` |
+| `--element` | `<type>:<id>` / `<type>` | On `start`: the element the workflow runs on; on `tree --preview`: the same, as `start` reads it; on `create`: the Memory type it runs on | User specifies via flag | `spec-008` §7 element-ref | The plan's `element`; the workflow's `element:` |
 | `--title`, `--set` | string | On `start`: the plan's title, and `phase=<v>` / `scope=<v>` overriding a derived plan token | User specifies via flag | `spec-017` §7.1 | The plan element |
 | `--step`, `--reason` | string | On `finalize`: the frontier step to record, by its key, and the reason (required on an approval phase) | `workflow next` output | `spec-017` §7.9 | The finalize commit |
 | `--from`, `--to` | `<workflow>.<phase>` | On `rekey`: the renamed step key, no longer declared, and the key it was renamed to, a declared step of the instance's workflow or of a workflow it includes | The workflow file's history; `W_PROVENANCE_ORPHAN` names the old key | `spec-008` §12, `spec-017` §7.12 | The rekey commit's trailers |
 | `--kind`, `--startable`, `--includable`, `--description` | enum / flag / string | On `create`: the declaration (`--kind main\|sub`, or one or both of the two flags) and the description | User specifies via flag | `spec-008` §12 | `.wingfoil/workflows/custom/<name>.yaml` |
 | `--all` | flag | On `workflow list`; shows every defined workflow instead of only executable-now | User specifies via flag | If set, lists all defined workflows; otherwise only executable-now | N/A (affects query scope only) |
+| `--preview` | flag | On `workflow tree`: shows what `workflow start <ref>` would deduce, the instance it would record added as the active one | User specifies via flag | `--element` needs it (`spec-008` §12); checks `start`'s refusals, not the git identity (`spec-017` §7.13) | N/A (writes nothing) |
 | `--full` | flag | On `workflow status`: lists the ungated elements one per line instead of the summary line | User specifies via flag | Console only: `--format json` and `yaml` are the same with or without it (`spec-017` §7.4) | N/A (affects the console only) |
 
 ---
@@ -343,6 +345,7 @@ Every command accepts these, except `--dry-run`, which only the commands that ch
 
 - Pillar 1: `memory import`, `verify`
 - Pillar 2: `dna infer`
+- Pillar 4: `workflow tree` (P4.5, `bug-485`)
 - Pillar 5: `audit`, `init --mode infer`, `init --template`, `capabilities`
 
 **v1.0 (Aug 7):**
@@ -401,6 +404,10 @@ Every command accepts these, except `--dry-run`, which only the commands that ch
 ---
 
 ## Revision history
+
+**Version 3.1 (2026-11-26) — `workflow tree`, per `task-383` (`bug-485`, `spec-017` §7.13).** Pillar 4 gains the
+`workflow tree` row (an open instance, a closed run, or a preview of a start, as a tree); the parameters table names
+`tree` on `<ref>` and `--element` and gains `--preview`; the v0.4 timeline lists the command.
 
 **Version 3.0 (2026-11-25) — `memory search --verify` and the history mark, per `task-378` (`bug-496`, `bug-287`,
 `spec-020` §4.13).** The `memory search` row gains `--verify`, and the `memory history` row says each entry carries

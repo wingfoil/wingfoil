@@ -244,6 +244,12 @@ export interface DeductionSnapshot {
   readonly history: ReadonlyMap<string, InstanceHistory>;
   /** The transition commits in the walk that name a re-entered element, newest first. */
   readonly transitions: readonly TransitionCommit[];
+  /**
+   * Every bracketed transition of the union walk, newest first, whatever element it names (task-383, `spec-017`
+   * §7.13): the commit of a tree node's `state` evidence when §4.8 names none. Read from the subjects the walk
+   * already parses, with no git call. Absent: none read (the tree's `state` commits are then §4.8's only).
+   */
+  readonly stateTransitions?: readonly TransitionCommit[];
   /** The latest commit in the walk that changed each re-entered element's file, by `<type>:<id>` (one lookup each). */
   readonly lastChanges: ReadonlyMap<string, WalkPosition>;
   /**
@@ -460,6 +466,61 @@ export interface PhaseProgress {
   readonly iterations?: IterationCounts;
 }
 
+/**
+ * The evidence of an evaluated leaf in a run's tree (`spec-017` §7.13, §8 `PhaseEvidence`; task-383, `bug-485`).
+ */
+export interface PhaseEvidence {
+  readonly kinds: readonly EvidenceKind[];
+  readonly missing: readonly EvidenceKind[];
+  /**
+   * For `state` evidence on an element: the element and the commit that put it in its status — §4.8's for a re-entered
+   * element, otherwise the newest bracketed transition of the instance's walk leaving it in that status, else `null`
+   * (D3 (b)). `null` without `state` evidence, or with no element in scope.
+   */
+  readonly state: { readonly element: ElementRef; readonly commit: string | null } | null;
+  /** The elements the step created (§4.8 linkage or adoption), ascending `(type, id)`. */
+  readonly created: readonly ElementRef[];
+  /** Every `produces` entry, implicit-owner and typed ones included, resolved. */
+  readonly produces: readonly { readonly pattern: string; readonly resolved: readonly string[]; readonly exists: boolean }[];
+  /** The record commit (§7.9) that counts for the step, or `null`. */
+  readonly record: string | null;
+}
+
+/** One candidate of an `iterate_over` phase in a run's tree: complete, entered or eligible (§4.6). */
+export interface IterationEntry {
+  readonly scope: ScopeRef;
+  readonly state: 'complete' | 'entered' | 'eligible';
+  readonly tree: RunTree;
+}
+
+/**
+ * One phase of a run's tree (`spec-017` §7.13, §8 `PhaseNode`). A `pending` or `skipped` phase carries only its name and
+ * state; an evaluated one (complete or current) carries, as a leaf, its step key and evidence, as a plain `include`
+ * its sub's tree, as an `iterate_over` its counts and one entry per counted candidate.
+ */
+export interface PhaseNode {
+  readonly phase: string;
+  readonly state: 'complete' | 'current' | 'pending' | 'skipped';
+  readonly vacuous?: boolean;
+  readonly step?: string;
+  readonly evidence?: PhaseEvidence;
+  readonly sub?: RunTree;
+  readonly iterations?: { readonly counts: IterationCounts; readonly entries: readonly IterationEntry[] };
+}
+
+/** A workflow's run on one scope, as a tree (`spec-017` §8 `RunTree`). */
+export interface RunTree {
+  readonly workflow: string;
+  readonly scope: ScopeRef | null;
+  readonly phases: readonly PhaseNode[];
+}
+
+/** What {@link deduceWorkflowState} adds on request (D4: nothing by default, so every other reader keeps its bytes). */
+export interface DeduceOptions {
+  /** Attach {@link InstanceDeduction.tree} to every instance (`workflow tree`, task-383). */
+  readonly tree?: boolean;
+}
+
 /** One open instance, deduced. */
 export interface InstanceDeduction {
   readonly instance: Instance;
@@ -469,6 +530,8 @@ export interface InstanceDeduction {
   readonly frontier: readonly DeducedStep[];
   /** The elements a live query matches after a later phase closed it (§4.7), ascending `(type, id)`. */
   readonly late: readonly ElementRef[];
+  /** The instance's run as a tree (`spec-017` §7.13), only under {@link DeduceOptions.tree}. */
+  readonly tree?: RunTree;
 }
 
 /**
@@ -827,6 +890,8 @@ interface WorkflowResult {
   readonly diagnostics: Diagnostic[];
   /** The late elements (§4.7) of the phases that ran, unsorted. */
   readonly late: ElementRef[];
+  /** The run as a tree, only when the deducer builds trees (task-383). */
+  readonly tree?: RunTree;
 }
 
 /** The history of an instance with nothing in its walk. */
@@ -885,6 +950,16 @@ interface PhaseEval {
   readonly late: ElementRef[];
   /** When a later phase closes it (§4.7): the elements reported `late`, and how many candidates that is. */
   readonly closed: { readonly late: ElementRef[]; readonly count: number };
+  /** The tree content of the phase, only when the deducer builds trees (task-383). */
+  readonly node?: NodeContent;
+}
+
+/** What an evaluated phase adds to its {@link PhaseNode}: a leaf's step and evidence, an include's sub, an iteration's entries. */
+interface NodeContent {
+  readonly step?: string;
+  readonly evidence?: PhaseEvidence;
+  readonly sub?: RunTree;
+  readonly entries?: readonly IterationEntry[];
 }
 
 /** The read-only context of one deduction. */
@@ -897,6 +972,8 @@ class Deducer {
   private children: Map<string, string[]> | null = null;
   /** The strict descendants in the walk of each re-entry commit asked about. */
   private readonly descendantsOf = new Map<string, ReadonlySet<string>>();
+  /** The commits of the union walk outside each instance's walk (its start's ancestors), by start commit (task-383). */
+  private readonly outsideOf = new Map<string, ReadonlySet<string>>();
 
   constructor(
     private readonly snapshot: DeductionSnapshot,
@@ -905,6 +982,8 @@ class Deducer {
     private readonly histories: ReadonlyMap<string, InstanceHistory>,
     /** The elements, by `<type>:<id>`, that have an owner or are in a conflict (§4.8): never adoption candidates. */
     private readonly owned: ReadonlySet<string>,
+    /** Build each run's tree beside its progress (`workflow tree`, task-383, D4). */
+    private readonly trees: boolean,
   ) {
     // Names are unique: the registry refuses a duplicate at load time (`spec-003`), so no entry is overwritten.
     snapshot.workflows.forEach((workflow, i) => {
@@ -972,6 +1051,41 @@ class Deducer {
   private stateCommit(element: Element): string | null {
     const named = this.snapshot.transitions.find((entry) => entry.type === element.type && entry.id === element.id && entry.to === element.status);
     return named?.commit ?? this.snapshot.lastChanges.get(keyOf(element))?.commit ?? null;
+  }
+
+  /**
+   * The commit of a tree node's `state` evidence (`spec-017` §7.13, D3 (b)): §4.8's {@link Deducer.stateCommit} when it
+   * names one; otherwise the newest bracketed transition of the instance's walk that names `element` and leaves it in
+   * its status ({@link DeductionSnapshot.stateTransitions}); else `null`.
+   */
+  private treeStateCommit(startCommit: string, element: Element): string | null {
+    const named = this.stateCommit(element);
+    if (named !== null) return named;
+    // A start the walk does not hold (a preview's empty start, or no history read) has an empty walk.
+    if (!this.snapshot.parents.has(startCommit)) return null;
+    const outside = this.outside(startCommit);
+    const found = (this.snapshot.stateTransitions ?? []).find(
+      (entry) => entry.type === element.type && entry.id === element.id && entry.to === element.status && !outside.has(entry.commit),
+    );
+    return found?.commit ?? null;
+  }
+
+  /** The commits of the union walk reachable from `start`'s parents: outside the instance's walk (§4.8). */
+  private outside(start: string): ReadonlySet<string> {
+    const known = this.outsideOf.get(start);
+    if (known !== undefined) return known;
+    const found = new Set<string>();
+    // `start` is in the walk: the caller checked it.
+    const pending = [...this.snapshot.parents.get(start)!];
+    while (pending.length > 0) {
+      const commit = pending.pop()!;
+      const parents = this.snapshot.parents.get(commit);
+      if (parents === undefined || found.has(commit)) continue;
+      found.add(commit);
+      pending.push(...parents);
+    }
+    this.outsideOf.set(start, found);
+    return found;
   }
 
   /** The strict descendants of `commit` within the walk, through its parent links (§4.8, review F1). */
@@ -1080,6 +1194,12 @@ class Deducer {
     };
 
     const phases: PhaseProgress[] = [];
+    // The tree (task-383): one node per phase, built from its progress entry and, when evaluated, its content.
+    const nodes: PhaseNode[] = [];
+    const push = (entry: PhaseProgress, evaluation?: PhaseEval): void => {
+      phases.push(entry);
+      if (this.trees) nodes.push(nodeOf(entry, evaluation));
+    };
     let frontier: DeducedStep[] = [];
     let diagnostics: Diagnostic[] = [];
     const late: ElementRef[] = [];
@@ -1088,12 +1208,12 @@ class Deducer {
 
     workflow.phases.forEach((phase, p) => {
       if (current) {
-        phases.push({ phase: phase.name, state: 'pending' });
+        push({ phase: phase.name, state: 'pending' });
         return;
       }
       const evaluation = evaluated(p);
       if (evaluation.complete) {
-        phases.push(progress(phase.name, 'complete', evaluation.vacuous, evaluation.iterations));
+        push(progress(phase.name, 'complete', evaluation.vacuous, evaluation.iterations), evaluation);
         late.push(...evaluation.late);
         progressed ||= !evaluation.vacuous;
         return;
@@ -1101,17 +1221,17 @@ class Deducer {
       if (evaluation.liveQuery && closedFrom(p)) {
         const { iterations } = evaluation;
         const closed = iterations === undefined ? undefined : { eligible: 0, entered: 0, complete: iterations.complete, late: evaluation.closed.count };
-        phases.push(progress(phase.name, 'complete', false, closed));
+        push(progress(phase.name, 'complete', false, closed), evaluation);
         late.push(...evaluation.closed.late);
         progressed = true;
         return;
       }
       if (phase.optional && closedFrom(p)) {
-        phases.push({ phase: phase.name, state: 'skipped' });
+        push({ phase: phase.name, state: 'skipped' });
         return;
       }
       current = true;
-      phases.push(progress(phase.name, 'current', false, evaluation.iterations));
+      push(progress(phase.name, 'current', false, evaluation.iterations), evaluation);
       late.push(...evaluation.late);
       frontier = [...evaluation.frontier];
       diagnostics = [...evaluation.diagnostics];
@@ -1124,7 +1244,7 @@ class Deducer {
         if (!workflow.phases[q]!.optional) break;
       }
     });
-    return { complete: !current, progressed, phases, frontier, diagnostics, late };
+    return { complete: !current, progressed, phases, frontier, diagnostics, late, ...(this.trees ? { tree: { workflow: workflow.name, scope, phases: nodes } } : {}) };
   }
 
   /** Evaluate phase `p` on its own: a plain `include`, an `iterate_over` or a leaf step. */
@@ -1156,6 +1276,7 @@ class Deducer {
         diagnostics: result.diagnostics,
         late: result.late,
         closed: { late: [], count: 0 },
+        ...(result.tree === undefined ? {} : { node: { sub: result.tree } }),
       };
     }
     const leaf = this.leaf(instanceId, startCommit, workflow, p, frames, exit, trail, scope, reentries);
@@ -1172,6 +1293,7 @@ class Deducer {
       diagnostics: leaf.diagnostics,
       late: [],
       closed: { late: leaf.selected, count: leaf.selected.length },
+      ...(leaf.node === undefined ? {} : { node: leaf.node }),
     };
   }
 
@@ -1250,7 +1372,7 @@ class Deducer {
     const wanted = this.wanted(phase, p, frames, this.reporter(workflow, `${workflow.name}.${phase.name}`, whereDiagnostics));
     if (wanted === null) {
       const leaf = this.leaf(instanceId, startCommit, workflow, p, frames, exit, trail, scope, reentries);
-      return { complete: false, vacuous: false, liveQuery: true, frontier: [leaf.step], diagnostics: [...whereDiagnostics, ...leaf.diagnostics], late: [], closed: { late: [], count: 0 } };
+      return { complete: false, vacuous: false, liveQuery: true, frontier: [leaf.step], diagnostics: [...whereDiagnostics, ...leaf.diagnostics], late: [], closed: { late: [], count: 0 }, node: leaf.node };
     }
 
     // Each candidate: the frame it adds, the state its sub starts from, whether it passes the entry filter.
@@ -1263,7 +1385,7 @@ class Deducer {
         // Undecided, like a `where` token with no value: one unexpanded step, reported.
         whereDiagnostics.push({ code: W_UNRESOLVED_TOKEN, severity: 'warning', file: this.fileOf.get(workflow.name)!, path: `phases[${p}].iterate_over`, message: read.reason });
         const leaf = this.leaf(instanceId, startCommit, workflow, p, frames, exit, trail, scope, reentries);
-        return { complete: false, vacuous: false, liveQuery: true, frontier: [leaf.step], diagnostics: [...whereDiagnostics, ...leaf.diagnostics], late: [], closed: { late: [], count: 0 } };
+        return { complete: false, vacuous: false, liveQuery: true, frontier: [leaf.step], diagnostics: [...whereDiagnostics, ...leaf.diagnostics], late: [], closed: { late: [], count: 0 }, node: leaf.node };
       }
       label = read.label;
       entries = read.entries;
@@ -1300,19 +1422,26 @@ class Deducer {
     const late: ElementRef[] = [];
     const completeLate: ElementRef[] = [];
     const open: ElementRef[] = [];
+    const entryNodes: IterationEntry[] = [];
     let openCount = 0;
     for (const candidate of candidates) {
       // No cutoff is handed to an iteration: each iterated element has its own re-entries, which its sub's
       // run finds (§4.8; approver ruling 2026-10-09).
       const result = this.run(instanceId, startCommit, sub, [...frames, candidate.frame], candidate.start, trail);
+      // A counted candidate's entry in the tree (task-383): its scope — a candidate frame always names one — and state.
+      const entryNode = (state: IterationEntry['state']): void => {
+        if (result.tree !== undefined) entryNodes.push({ scope: result.tree.scope!, state, tree: result.tree });
+      };
       if (result.complete) {
         counts.complete += 1;
         completeLate.push(...result.late);
+        entryNode('complete');
         continue;
       }
       if (result.progressed) counts.entered += 1;
       else if (candidate.entry) counts.eligible += 1;
       else continue;
+      entryNode(result.progressed ? 'entered' : 'eligible');
       openCount += 1;
       if (candidate.ref !== null) open.push(candidate.ref);
       frontier.push(...result.frontier);
@@ -1329,6 +1458,7 @@ class Deducer {
       iterations: { ...counts, late: 0, ...(counted === 0 ? { note: NO_ITERATION_NOTE } : {}) },
       late: [...completeLate, ...late],
       closed: { late: [...completeLate, ...open], count: openCount },
+      ...(this.trees ? { node: { entries: entryNodes } } : {}),
     };
   }
 
@@ -1343,7 +1473,7 @@ class Deducer {
     trail: readonly TrailEntry[],
     scope: ScopeRef | null,
     reentries: readonly ReachingReentry[],
-  ): { step: DeducedStep; diagnostics: Diagnostic[]; selected: ElementRef[] } {
+  ): { step: DeducedStep; diagnostics: Diagnostic[]; selected: ElementRef[]; node?: NodeContent } {
     const phase = workflow.phases[p]!;
     const stepName = `${workflow.name}.${phase.name}`;
     const key = scope === null ? stepName : `${stepName}@${scopeKey(scope)}`;
@@ -1451,15 +1581,31 @@ class Deducer {
     const approvalRecord = phase.approval !== undefined && exit.held.length === 0;
     const checkpoint = kinds.length === 0;
     const recordNeeded = phase.awaits !== undefined || approvalRecord || checkpoint || (created.length === 0 && !kinds.some((kind) => kind !== 'created'));
+    let record: string | null = null;
     if (recordNeeded) {
       kinds.push('record');
-      if (!this.hasRecord(instanceId, startCommit, stepName, scope, frame?.selfBound === true, reentries)) missing.push('record');
+      record = this.hasRecord(instanceId, startCommit, stepName, scope, frame?.selfBound === true, reentries);
+      if (record === null) missing.push('record');
     }
 
     const pendingCreated = missing.includes('created') ? this.pendingCreated(exit, created, missingPaths) : [];
     const actions = this.actionsOf(instanceId, startCommit, workflow, p, frames, exit, scope, created, selected, report);
     const additions = this.additionsOf(phase, frames, created);
     const reentry = newest(reentries);
+    const stateElement = kinds.includes('state') ? (frame?.element ?? null) : null;
+    const node: NodeContent | undefined = this.trees
+      ? {
+          step: key,
+          evidence: {
+            kinds: [...kinds],
+            missing: [...missing],
+            state: stateElement === null ? null : { element: refOf(stateElement), commit: this.treeStateCommit(startCommit, stateElement) },
+            created: created.map(refOf),
+            produces: produces.map(({ pattern, resolved, exists }) => ({ pattern, resolved, exists })),
+            record,
+          },
+        }
+      : undefined;
 
     return {
       step: {
@@ -1484,6 +1630,7 @@ class Deducer {
       },
       diagnostics,
       selected,
+      ...(node === undefined ? {} : { node }),
     };
   }
 
@@ -1665,14 +1812,15 @@ class Deducer {
   }
 
   /**
-   * Whether the instance's walk holds a record of step `stepName` on `scope` (§4.8 records) — its
-   * `WingFoil-Element` or `WingFoil-Item` — newer than every re-entry that reaches the step (a descendant
-   * of each). A self-bound scope also accepts a record with no element, written before the element existed.
+   * The record of step `stepName` on `scope` the instance's walk holds (§4.8 records) — its `WingFoil-Element` or
+   * `WingFoil-Item` — newer than every re-entry that reaches the step (a descendant of each): the newest such record's
+   * commit, or `null` when there is none. A self-bound scope also accepts a record with no element, written before the
+   * element existed.
    */
-  private hasRecord(instanceId: string, startCommit: string, stepName: string, scope: ScopeRef | null, selfBound: boolean, reentries: readonly WalkPosition[]): boolean {
+  private hasRecord(instanceId: string, startCommit: string, stepName: string, scope: ScopeRef | null, selfBound: boolean, reentries: readonly WalkPosition[]): string | null {
     const element = scope !== null && 'element' in scope ? scopeKey(scope) : null;
     const item = scope !== null && 'item' in scope ? scopeKey(scope) : null;
-    return this.history(startCommit).records.some(
+    const found = this.history(startCommit).records.find(
       (record) =>
         record.phase === stepName &&
         record.instance === instanceId &&
@@ -1680,6 +1828,7 @@ class Deducer {
         record.item === item &&
         this.newerThan(record.commit, reentries),
     );
+    return found?.commit ?? null;
   }
 
   /** The frames an instance of `workflow` starts with, its bound element and its context (§3.4, §3.5). */
@@ -1716,6 +1865,23 @@ class Deducer {
   }
 }
 
+/**
+ * A phase's tree node (`spec-017` §8 `PhaseNode`, task-383): its progress entry's name, state and `vacuous`, then, for
+ * an evaluated phase, its content — a leaf's step and evidence, an include's sub, an iteration's counts (those the
+ * progress entry reports) and entries. A pending or skipped phase carries nothing more.
+ */
+function nodeOf(entry: PhaseProgress, evaluation: PhaseEval | undefined): PhaseNode {
+  const base: PhaseNode = { phase: entry.phase, state: entry.state, ...(entry.vacuous === true ? { vacuous: true } : {}) };
+  const content = evaluation?.node;
+  if (content === undefined) return base;
+  if (content.entries !== undefined) {
+    // An evaluated `iterate_over` reports its counts (`progress` is given them for every such phase).
+    return { ...base, iterations: { counts: entry.iterations!, entries: content.entries } };
+  }
+  if (content.sub !== undefined) return { ...base, sub: content.sub };
+  return { ...base, step: content.step!, evidence: content.evidence! };
+}
+
 /** A phase's progress entry, with `vacuous` and `iterations` only where they apply. */
 function progress(phase: string, state: PhaseProgress['state'], vacuous: boolean, iterations: IterationCounts | undefined): PhaseProgress {
   return { phase, state, ...(vacuous ? { vacuous: true } : {}), ...(iterations !== undefined ? { iterations } : {}) };
@@ -1730,9 +1896,11 @@ function progress(phase: string, state: PhaseProgress['state'], vacuous: boolean
  * start order of the open plans it names (ties by id), then the step-attached `W_UNRESOLVED_TOKEN` in
  * frontier order. An instance is an open plan (`parent` empty) whose workflow is loaded and startable and
  * whose start is not `after-marker` (§3.2, task-345). Never throws on a Memory document it cannot use: it
- * leaves the document out and reports it (§1.4).
+ * leaves the document out and reports it (§1.4). Under `options.tree` each instance also carries its run as a tree
+ * ({@link InstanceDeduction.tree}, `spec-017` §7.13, task-383), built in the same evaluation; without it the answer is
+ * the same value, byte for byte, it always was (D4).
  */
-export function deduceWorkflowState(snapshot: DeductionSnapshot): Deduction {
+export function deduceWorkflowState(snapshot: DeductionSnapshot, options: DeduceOptions = {}): Deduction {
   const { elements, diagnostics: memoryDiagnostics } = readElements(snapshot);
   const plans = elements.filter((element) => element.type === PLAN_TYPE);
 
@@ -1765,7 +1933,8 @@ export function deduceWorkflowState(snapshot: DeductionSnapshot): Deduction {
     open.flatMap(({ plan, start }) => (start === undefined ? [] : [{ id: plan.id, startCommit: start.commit }])),
   );
   const owned = new Set([...provenance.owners.keys(), ...provenance.conflicts.map((conflict) => keyOf(conflict.element))]);
-  const deducer = new Deducer(snapshot, elements, provenance.history, owned);
+  const trees = options.tree === true;
+  const deducer = new Deducer(snapshot, elements, provenance.history, owned, trees);
   const provenanceDiagnostics = provenanceDiagnosticsOf(provenance, open, plans);
 
   const stepDiagnostics: Diagnostic[] = [];
@@ -1784,7 +1953,9 @@ export function deduceWorkflowState(snapshot: DeductionSnapshot): Deduction {
     const element = bound.element === null ? null : refOf(bound.element);
     // An archived bound element abandons the instance: nothing is deduced for it (§4.11).
     if (bound.element !== null && isArchivedStatus(bound.element.status)) {
-      return { instance: { ...base, element, context: bound.context, abandoned: true }, complete: false, phases: [], frontier: [], late: [] };
+      const abandoned = { instance: { ...base, element, context: bound.context, abandoned: true }, complete: false, phases: [], frontier: [], late: [] };
+      // The bound element is set here: only a bound element abandons an instance.
+      return trees ? { ...abandoned, tree: { workflow: workflowName, scope: { element: element! }, phases: [] } } : abandoned;
     }
     const result = deducer.run(plan.id, startCommit, workflow, bound.frames, bound.start, []);
     stepDiagnostics.push(...result.diagnostics);
@@ -1795,6 +1966,7 @@ export function deduceWorkflowState(snapshot: DeductionSnapshot): Deduction {
       phases: result.phases,
       frontier: result.frontier,
       late: [...late.values()].sort(compareRefs),
+      ...(result.tree === undefined ? {} : { tree: result.tree }),
     };
   });
 

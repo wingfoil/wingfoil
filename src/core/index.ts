@@ -99,6 +99,7 @@ import { renderFinalizeConsole, workflowFinalizeAtHead, type FinalizeResult } fr
 import { renderAdoptConsole, workflowAdoptAtHead, type AdoptPlanResult, type AdoptResult } from './workflow-adopt';
 import { renderRekeyConsole, workflowRekeyAtHead, type RekeyResult } from './workflow-rekey';
 import { renderStatusConsole, workflowStatusAtHead, type StatusConsoleCall, type StatusResult } from './workflow-status';
+import { renderTreeConsole, workflowTreeAtHead, type TreeResult } from './workflow-tree';
 import {
   renderCreateConsole,
   renderRemoveConsole,
@@ -275,11 +276,15 @@ export type {
 } from './governance-check';
 export { renderStatusConsole, statusWorkflow, workflowStatusAtHead } from './workflow-status';
 export type { PendingApproval, StatusConsoleCall, StatusEntry, StatusResult, UngatedCount, UngatedElement } from './workflow-status';
+// task-383: `workflow tree` (`spec-017` §7.13, §8 `TreeResult`); the operation is `CORE_MODULES`' `workflowTree`.
+export { ELEMENT_NEEDS_PREVIEW, renderTreeConsole, treePreviewHint, workflowTreeAtHead } from './workflow-tree';
+export type { TreeAdoption, TreeRequest, TreeResult, TreeRun } from './workflow-tree';
 export { W_WORKFLOW_CHECKS_NOT_RUN, workflowCoreDiagnostics } from './workflow-core-checks';
 export type { CheckedRegistry, WorkflowCoreInputs } from './workflow-core-checks';
 export { iterationStartState, machineStates, workflowExitStates } from './workflow-exit-state';
 export type { ExitStart, HeldGate, InstanceState, PhaseExitState, UndeterminedAction } from './workflow-exit-state';
-export { deduceWorkflowStateAtHead, readDeductionSnapshotAtHead } from './workflow-deduction';
+export { deduceWorkflowStateAtHead, readDeductionSnapshotAtCommit, readDeductionSnapshotAtHead } from './workflow-deduction';
+export type { SnapshotAtCommitOptions } from './workflow-deduction';
 export {
   deduceWorkflowState,
   NO_ITERATION_NOTE,
@@ -2786,6 +2791,33 @@ const workflowStatusFn: CoreFn<unknown, StatusResult> = async (params) => {
   const result = loadOrError(() => workflowStatusAtHead(root, positional));
   return result.ok ? withDiagnosticWarnings(result.value) : result;
 };
+
+/**
+ * `wingfoil workflow tree <ref> [--preview [--element <type:id>]]` params (task-383): `<ref>` rides the bare positional;
+ * the CLI spreads the flag `preview` into the params, an in-process caller may pass it under `flags`.
+ */
+export interface WorkflowTreeParams {
+  readonly root: string;
+  readonly positional?: string;
+  readonly options?: Readonly<Record<string, string>>;
+  readonly preview?: boolean;
+  readonly flags?: { readonly preview?: boolean };
+}
+
+/**
+ * `workflowTree` `CoreOperation.fn` (P4.5, `spec-017` §7.13): {@link workflowTreeAtHead}, refusals mapped — a `spec-003`
+ * error at a commit read is `VALIDATION` (exit 1), a `<ref>` naming no run `NOT_FOUND` (exit 1); a missing `<ref>` and
+ * `--element` without `--preview` are usage errors (exit 2). Its diagnostics are success warnings, as `status`'s.
+ */
+const workflowTreeFn: CoreFn<unknown, TreeResult> = async (params) => {
+  const { root, positional, options, preview, flags } = params as WorkflowTreeParams;
+  if (positional === undefined) throw new UsageError(missingOperandReason('ref'));
+  const element = options?.['element'];
+  const result = loadOrError(() =>
+    workflowTreeAtHead(root, { ref: positional, preview: preview === true || flags?.preview === true, ...(element === undefined ? {} : { element }) }),
+  );
+  return result.ok ? withDiagnosticWarnings(result.value) : result;
+};
 /**
  * `wingfoil capabilities` (`spec-019` §1, task-362): the capabilities document of this build — `CORE_MODULES`, read
  * at call time, and the build identity `--version` reads. It takes no parameter and reads no project (the operation
@@ -3405,6 +3437,20 @@ export const CORE_MODULES: readonly CoreModule[] = [
         example: 'wingfoil workflow status',
         fn: workflowStatusFn,
         renderConsole: renderStatusConsole as (value: unknown, call?: StatusConsoleCall) => string,
+      },
+      // task-383 (`spec-017` §7.13, `bug-485`): reads one run as a tree, writes nothing — an open instance at `HEAD`, a
+      // closed run at its end commit's first parent, or (`--preview`) what a start would deduce. Not a Tool and served
+      // on no MCP channel until `dl-040` (§9).
+      workflowTree: {
+        name: 'workflowTree',
+        mutates: false,
+        description: 'print one workflow run as a tree of its phases and their evidence: an open instance, a closed run, or what a start would deduce',
+        positional: { name: 'ref', required: true, description: 'a workflow name or an open instance id, or the id of a closed instance plan (with --preview: a workflow name)' },
+        options: [{ name: 'element', valueName: 'type:id|none', description: 'with --preview: the element the start would bind, as workflow start reads it' }],
+        flags: [{ name: 'preview', description: 'show what workflow start <ref> would deduce, and write nothing' }],
+        example: 'wingfoil workflow tree sw-life-cycle-1-plan',
+        fn: workflowTreeFn,
+        renderConsole: renderTreeConsole as (value: unknown) => string,
       },
       workflowShow: {
         name: 'workflowShow',
