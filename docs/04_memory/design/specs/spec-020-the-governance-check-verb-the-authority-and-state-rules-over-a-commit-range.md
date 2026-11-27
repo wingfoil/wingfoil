@@ -387,7 +387,9 @@ of the four (`:815-823`); the seventh judges a named document gone at `HEAD`, wh
 one of the ids of its own subject, or one frontmatter value of a document it changes and its subject names (§4.5's
 naming rule, the document read at that `reject` commit; a string value, or a string item of a list value), is `<id>`
 or a short form of it, or `<id>` is a short form of that value — a short form being a prefix followed by `-`, as §4.5
-names a document. So a bug's `sync` that follows its task's reject cites the reject of the task whose `bug:` list holds
+names a document, that has the shape of an id: one or more words of letters joined by `-`, then `-` and digits
+(`task-377`, `bug-319`, `t-1`). A value of another shape (`type: task`, `status: in-review`, a tag) is never the short
+form of an id, so a reject of another element of the same type does not satisfy the row by its `type:` value. So a bug's `sync` that follows its task's reject cites the reject of the task whose `bug:` list holds
 the bug, as `dev-loop` writes it, and a task's own `sync` cites the reject of that task; a reject of another element
 does not satisfy the row. Over this repository's history, at `ffad37db8`, every one of the nine `sync` commits that
 cite a reject across a reject edge cites the reject of the task whose `bug:` list holds the synced bug, so the row adds
@@ -784,7 +786,9 @@ step 3) arrive in the same commit.
 `.github/workflows/governance.yml` and `.githooks/pre-push` keep invoking the script with the same arguments: the
 switch is inside the script. Their header comments change to say that the script runs `wingfoil verify` and adds this
 repository's checks, and which build (§6.3); `test/cli/governance-workflow.test.ts` and `test/cli/git-hooks.test.ts`
-follow if a pinned line changes. A consumer project's CI calls the verb directly (`npx wingfoil verify --base
+follow if a pinned line changes. The hook judges every pushed ref at its tip (`task-377`): a ref whose local sha names
+no object refuses the push, and a ref whose object is no commit and peels to none (a tag of a tree or a blob) is skipped,
+having no commit to check, each with one stderr line naming the ref. A consumer project's CI calls the verb directly (`npx wingfoil verify --base
 "$BASE"`) on a full-history checkout (`actions/checkout` with `fetch-depth: 0`, as this repository's workflow does:
 in a shallow clone the parents and blobs §4.1 reads are missing), which the user guide shows (Consequences).
 
@@ -1247,3 +1251,12 @@ last in §7's `checks`, and §4.12 classifies them; §4.13 states that the mark 
 to T-49 and AC-15 are added. Each widened row was measured over this repository's history at `ffad37db8` and adds no
 finding there; the two new checks add history findings only, behind their markers' introduction. Edited in place
 without a supersede or a state change (`dl-047`), pending the approver's `memory amend`.
+
+**Revision (2026-11-27, `task-377`, after the review's reject `da98ade0a`) — a short form has the shape of an id, and the
+hook names the refs it cannot check.** (1) §4.6's "Which reject a citation is of": a value counts as a short form of the
+synced id, or the id as a short form of it, only when the shorter of the two has the shape of an id (words of letters
+joined by `-`, then `-` and digits). Without it the `type:` value of every cited document (`task`, `bug`) was a short
+form of every id of that type, so a reject of any element of the same type satisfied the sixth row (`bug-319` item 3).
+(2) §6.4: the pre-push hook refuses the push when a pushed ref's local sha names no object, and skips a ref whose object
+is no commit and peels to none, each with one stderr line naming the ref. Edited in place without a supersede or a state
+change (`dl-047`), pending the approver's `memory amend`.
