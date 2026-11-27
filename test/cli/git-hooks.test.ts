@@ -645,9 +645,8 @@ describe('task-291 — the base of a new remote ref (dl-185 C3 (i))', () => {
         });
         const closed = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve) => child.on('close', (code, signal) => resolve({ code, signal })));
         child.stdin.end(newRef());
-        const deadline = Date.now() + 60_000;
-        while (!existsSync(ready)) {
-          if (Date.now() > deadline) throw new Error('the stub never started');
+        for (let i = 0; !existsSync(ready); i += 1) {
+          if (i >= 3000) throw new Error('the stub never started');
           await new Promise((resolve) => setTimeout(resolve, 20));
         }
         const root = readFileSync(ready, 'utf-8');
