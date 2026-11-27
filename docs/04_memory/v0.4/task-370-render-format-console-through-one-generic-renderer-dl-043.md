@@ -554,6 +554,29 @@ text in the tree: `Test Suites: 1 failed, 1 passed, 2 total`, `Tests: 44 failed,
 `workflow-agent-role-check` (h) console), `registrar.test.ts`'s two generic-renderer cases and `program.test.ts`'s
 help text, since no command calls the renderer yet.
 
+### qa send-back after green 1 (qa, 2026-11-27)
+
+The approver ruled a short qa send-back for the one TS2367 green 1 reported (green 1 above): the red's AC 5 identity
+case compared two function types with no overlap, so `npx tsc --noEmit -p tsconfig.json` and `typecheck.clean`
+failed although Jest ran the case. The developer may not edit a red file (T4), so qa did.
+
+- Change (commit `711a3c627`, `test/cli/console-read-commands.integration.test.ts` only, one line): both operands of
+  the identity comparison are widened to `unknown`, which typechecks and keeps the comparison a reference identity
+  check. The assertion and its expected value are unchanged.
+  - Before (line 237): `for (const { path, operation } of own) expect({ path, generic: operation.renderConsole === renderGenericConsole }).toEqual({ path, generic: false });`
+  - After (line 237): `for (const { path, operation } of own) expect({ path, generic: (operation.renderConsole as unknown) === (renderGenericConsole as unknown) }).toEqual({ path, generic: false });`
+- Classification: **characterization** — the meaning of the comparison is unchanged; only its static types are.
+- Runs (node `v22.21.0`):
+  - `npx tsc --noEmit -p tsconfig.json` → no output, exit `0`.
+  - `npx jest test/cli/console-read-commands.integration.test.ts --maxWorkers=2` → `Tests: 24 failed, 10 passed, 34
+    total` (the other cases stay red until green 2, as expected). The case itself, with `-t "none is the generic
+    renderer"` → `Tests: 33 skipped, 1 passed, 34 total`, the same result as on the file before the edit (run on
+    the `HEAD` copy, `1 passed`).
+  - `npx jest test/lint test/core/latency-budget-placement.test.ts --maxWorkers=2` → `Test Suites: 17 passed, 17
+    total`, `Tests: 2732 passed, 2732 total`; `typecheck.clean` (`test/lint/typecheck-clean.test.ts`) passes.
+  - Invisible-character grep (`grep -nP` for U+200B–U+200F, U+202A–U+202E, U+2060–U+2064, U+FEFF, U+00AD) on the
+    test file → no match, exit `1`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
