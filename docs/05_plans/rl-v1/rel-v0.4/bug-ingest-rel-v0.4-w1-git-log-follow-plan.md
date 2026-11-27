@@ -42,6 +42,8 @@ operations run on the code build of `main`; the pinned build is `npm run -s wing
 - capture: `bug-560` add `6488ab6fc`; its step 1 was re-run by the orchestrator on `main` at `dbc65883f`, step 2 is
   the review's.
 
+- triage: the approver ran `memory amend` on `bug-560` (`701aefc99`, the scope narrowed: `src/memory/history.ts` follows renames on purpose) and `memory approve` (`open → triaged`, `4ecc8c8ff`), from their own terminal. The orchestrator then assigned it to `v0.4` with `wf(bug): assign release v0.4 to …` (`a520756b7`), the release line only.
+
 ### Retrospective
 
 - None yet.
