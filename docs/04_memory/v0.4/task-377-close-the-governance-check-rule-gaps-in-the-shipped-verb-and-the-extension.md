@@ -975,6 +975,49 @@ Each `--reason` checked with `reasonRefusalMessage(<reason>, { approval: true })
 - `bug-458-…`, `bug-467-…`, `bug-540-…`: unchanged, with the reasons listed under the earlier `### Pending amendments
   (approver)`.
 
+### text round after re-review (developer, 2026-11-27)
+
+**Scope.** The re-review at `21d53953e` approved with fixes: three should-fix items, all text, fixed here with no
+re-review (W0-R9), and two follow-ups that the orchestrator files as bugs. The task stays `in-review`: this round runs no
+Memory verb, no sync and no record. `git status --short` at the start → the five pending paths only.
+
+**Fix 1: bug-540's pending Retrospective, 7 → 6.**
+- Before: "With the block dropped, 7 of them show a `Co-Authored-By:` naming no team entry; all 7 precede …".
+- After: "… 6 of them … all 6 precede …".
+- Verified by a loop over `git log --merges --format=%H 37d1333b3`, reading each body's final paragraph with and without
+  its `#` lines. 20 merges end in a `#` block. With the `#` lines dropped, 6 carry a co-author other than `Claude
+  <noreply@anthropic.com>`: `8441ade7b`, `878b4dd31`, `7e6c9f856`, `0cce5f78e`, `45338809d` (`Claude Opus 5.5`) and
+  `22d7bed25` (`Claude Opus 5`). The other 14 carry none.
+- **Correction of the design's table** (row AC 9, written as "7 show a `Co-Authored-By:` naming no team entry
+  (`Claude Opus 5.5` ×6, `Claude Opus 5` ×1)"): the count is 6, `Claude Opus 5.5` ×5 and `Claude Opus 5` ×1. The
+  earlier sections stay as written.
+
+**Fix 2: bug-467's pending Retrospective names the bug.**
+- Before: "… the design gate ruled that it becomes a bug before `task-377`'s approval."
+- After: the same line followed by ", and it is
+  `bug-559-the-workflow-deduction-completes-an-approval-phase-from-a-finalize-record-that-carries-no-approver-line`."
+- Confirmed by `git ls-tree --name-only main docs/04_memory/bugs/ | grep bug-559`, which prints that file.
+
+**Fix 3: the fix round's same-class grep.** In basic regular-expression syntax, the pattern
+``grep -n 'sameElement\|citation\.values\|startsWith(`${' src/core/governance-check.ts`` never matches its third
+alternative. Run again, it prints only `316:function sameElement(…)` and `776:` (the `checkVerbEdge` call). The
+fixed-string run `grep -nF 'startsWith(`${' src/core/governance-check.ts` prints four lines:
+- `319` — `sameElement`'s own test, the fix;
+- `523` — `subjectNames`, §4.5's naming rule over the subject's own tokens, unchanged, as the fix round says;
+- `552` — `contentRootTest`'s ``path.startsWith(`${root}/`)``, which tests a path against a content root, not one id against
+  another, so it is not of the class;
+- `1072` — `checkSubjectId`'s ``name.startsWith(`${id}-`)``, which only reports a finding, unchanged, as the fix round
+  says.
+The fix round's conclusions hold. Only the grep it quoted did not show them.
+
+#### Pending amendments (approver)
+
+Each new `--reason` was checked with `reasonRefusalMessage(<reason>, { approval: true })` from `dist/memory/index.js`,
+which printed `null`. Each replaces the reason given for that bug under the earlier `### Pending amendments (approver)`.
+- `bug-540-a-conflicted-merge-committed-with-cleanup-whitespace-keeps-git-s-conflicts-comment-block-as-its-final-paragraph-so-co-author-identity-reads-no-trailer-there` — `--reason "Record the retrospective of bug-540, closed by task-377: co-author-identity drops a merge's comment lines before reading its final paragraph, and the six older merges it now reads are history."`
+- `bug-467-the-governance-check-judges-an-approver-line-only-on-wf-commits-and-the-three-workflow-records-and-no-record-must-carry-one-on-an-approval-phase` — `--reason "Record the retrospective of bug-467, closed by task-377: the new check approver-line and the two new rows of workflow-record-authority hold every Approver line, and every record that must carry one, to the approval rule, and the deduction gap they report after the fact is bug-559."`
+- `spec-020-…`, `bug-319-…` and `bug-458-…`: the reasons of the fix round, unchanged.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
