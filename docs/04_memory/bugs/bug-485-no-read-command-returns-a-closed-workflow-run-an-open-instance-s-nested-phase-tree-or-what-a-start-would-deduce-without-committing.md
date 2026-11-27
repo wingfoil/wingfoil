@@ -74,4 +74,12 @@ throwaway clone (one adoption and eight finalizes).
 
 ### Retrospective
 
-- None.
+- Closed by `task-383`: `wingfoil workflow tree <ref>` reads an open instance's nested tree at `HEAD`, a closed instance
+  plan at its end commit's first parent, and (`--preview`) what `workflow start <ref>` would deduce, writing nothing
+  (`spec-017` §7.13); the suites `test/core/workflow-tree-{closed,open,preview}.test.ts` and
+  `test/cli/workflow-tree.integration.test.ts` pin the three reads.
+- The commit of a tree node's `state` evidence needed a new rule (`task-383` D3 (b)): §4.8 names one only for a
+  re-entered element, so the tree takes the newest bracketed transition of the run's walk otherwise; a status a
+  bracketless `add` or `submit` wrote has none.
+- A plan renamed or moved after its end has no end commit at its `HEAD` path and reads as `workflow run never opened`
+  (the design's candidate finding, filed as `bug-555`).
