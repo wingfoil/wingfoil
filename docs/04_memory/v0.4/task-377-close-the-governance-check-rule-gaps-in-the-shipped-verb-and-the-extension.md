@@ -873,6 +873,109 @@ for (let i = 0; !existsSync(ready); i += 1) {
 
 **Classification:** characterization — the case's behaviour and assertions are unchanged; only how it waits changed.
 
+### fix round after review reject (developer, 2026-11-27)
+
+**Base and guard.** Branch head `37d1333b3` (the red record after the reject), `main` not merged (it is ahead, as
+expected). `git status --short` → the four bugs' pending `### Retrospective` amendments only. PATH guard: `command -v
+wingfoil` → the task's PATH shim; `wingfoil --version` and `node dist/cli.js --version` → `0.3.2 (8e30e8a11…)` at the
+start (the dist of the red's rebuild); `node --version` → `v22.21.0`. Contract: the design, the gate `74bed566f`, the
+reject `da98ade0a`, the review's findings F1–F3 and `### red after review reject (qa, 2026-11-27)`.
+
+**F1 (blocker, AC 3): a sync citation's short form has the shape of an id** (`73a26c349`, `src/core/governance-check.ts`).
+- Before: `sameElement(a, b)` was `a === b || a.startsWith(b + '-') || b.startsWith(a + '-')`. `checkVerbEdge` compares
+  the synced id with every frontmatter string of the cited document, `type:` included, so `task` (or `bug`) was a
+  short form of every `task-…` (`bug-…`) id, and a reject of any element of the same type satisfied the sixth row.
+- After: equal, or the shorter of the two is a prefix of the longer followed by `-` **and** matches `SHORT_FORM_RE`
+  (`/^[A-Za-z]+(?:-[A-Za-z]+)*-\d+$/`: words of letters joined by `-`, then `-` and digits, as `task-377`, `bug-319`,
+  `t-1`).
+- Why the shape and not a list of dropped fields: the citation's `values` carry no field names (the helper's
+  `rejectCitation`, a red file, returns every frontmatter string), and a shipped check cannot know which fields of
+  another project's frontmatter name elements; the shape is generic and lives in the check, where §4.6's row is.
+- Red → green: `npx jest test/cli/git-hooks.test.ts test/core/governance-check.test.ts --maxWorkers=2` → `Tests: 180
+  passed`; `npx jest test/cli/verify.integration.test.ts test/cli/check-governance-enforcement.test.ts
+  test/core/governance-check-git-reader.test.ts test/core/governance-check-task-377-reader.test.ts --maxWorkers=2` →
+  `Tests: 137 passed` (the red's six red-first rows green, its characterization rows still green).
+- **Same class** (`grep -n 'sameElement\|citation\.values\|startsWith(`${' src/core/governance-check.ts`):
+  `sameElement` has one caller, `checkVerbEdge`, and `citation.values` that one use — both fixed. `subjectNames`
+  (§4.5's naming rule) also matches a prefix followed by `-`, but its tokens are the words of the commit's own subject,
+  not frontmatter values, so the `type:` hole is not there; unchanged. `checkSubjectId`'s prefix match only reports a
+  finding, never accepts one; unchanged. The script's plan-finalize `isNamed` is the same §4.5 rule; unchanged.
+
+**F2 (should-fix, AC 4): the hook names a ref it cannot check** (`73a26c349`, `.githooks/pre-push`; header reflowed in
+`9bcd1a00d`).
+- Before: `tip=$(git rev-parse --verify --quiet "$local_sha^{commit}") || continue` — an unknown sha passed silently
+  (exit 0, empty stderr), a ref of a tree printed git's own error naming the sha, not the ref.
+- After: `git cat-file -e "$local_sha"` failing → one stderr line naming the ref, the push refused (status 1); an object
+  that is no commit and peels to none → one stderr line naming the ref, and the ref is **skipped**. Why skip: such a ref
+  carries no commit for the check to judge, and refusing it would block a legitimate tag of a tree or a blob. git's
+  error is silenced (`2>/dev/null`). The choice is stated in `git-conventions` §9 (committed in `73a26c349`; the file
+  is already `3.1` on this branch against `main`'s `3.0`: `git show main:.wingfoil/directives/custom/git-conventions.md
+  | grep -m1 '^version:'` → `3.0`, so no second bump; the 3.1 entry now says the hook "names one it cannot check") and
+  in `spec-020` §6.4 (the pending amendment below).
+- Red → green: `git-hooks` (g) and (h) green, (i) and (j) still pass (the runs above).
+
+**F3 (should-fix, notes): T-49 and AC-15 — the review's whole-history run.** The run of record is the review's: `node
+scripts/check-governance.cjs --root <clone at 43b37275c> --json`, 34 min, exit `1`, 4522 findings, 2 gated. Both gated
+findings are base `subject` findings on the `wf(bug): assign …` commits `9cdea2e3b` and `8d6c005f6` (2026-10-28),
+pre-existing and not this task's, so the exit `1` is pre-existing. Not re-run here (it holds the slot for 34 min).
+F1 can only add findings to a `sync` that cites a reject, so the candidates were measured instead with a targeted
+scratch script over `git log --no-merges --grep='^wf([a-z-]*): sync' HEAD` (each body's hex tokens resolved, each
+cited reject's subject ids and named documents' frontmatter strings read, the old and the new `sameElement` compared):
+1446 `sync` commits, 15 citing a reject, **0 whose verdict changes**; the one id unlinked under both rules is
+`8a6a091aa` (`[triaged → planned]`, a forward edge, not a crossing). So F1 does not change T-49's result.
+
+**The qa send-back during this round.** The first full suite after `73a26c349` (`npm test -- --maxWorkers=2` → exit `1`,
+`Tests: 4 failed, 14078 passed, 14082 total`) failed `test/core/latency-budget-placement.test.ts` ×3 because the red's
+case (j) read `Date.now()` (`git log --format=%h -S'Date.now' -- test/cli/git-hooks.test.ts` → `cf45e9d30`), and
+`test/cli/mcp-registration.test.ts` › task-239 once, a load flake (targeted re-run `npx jest
+test/cli/mcp-registration.test.ts test/core/latency-budget-placement.test.ts --maxWorkers=2` → `Tests: 3 failed, 2551
+passed`, all three latency-budget-placement; `npm run -s check:mcp` → ok). T4 forbade the fix; the developer stopped,
+and the approver sent (j) back to the qa (`474acd19a`, notes `eaaf02749`).
+
+**T4.** Union of the files of `19f5d9d89`, `cf45e9d30` and `474acd19a` (the ten files of the first red;
+`474acd19a` adds no new path). `git log --first-parent --no-merges --format=%h 37d1333b3..73a26c349 -- <union>` →
+empty; `git log --first-parent --no-merges --format=%h eaaf02749..HEAD -- <union>` → empty (run before this commit).
+
+**Gates** (this worktree, each after `waitslot.sh`, `--maxWorkers=2`, the task's PATH shim, `node --version` →
+`v22.21.0`, with the five pending amendments in the tree):
+- `npm run build` at `9bcd1a00d` → exit `0`; `node dist/cli.js --version` → `0.3.2
+  (9bcd1a00dec1ade092cb156f87c8a5689bf80fdf)`, HEAD.
+- `npm test -- --maxWorkers=2` → exit `0`, `Test Suites: 765 passed, 765 total`, `Tests: 14082 passed, 14082 total`,
+  3916 s (`workflow-unbound-none` passed: no `bug-534` trip; `mcp-registration` passed).
+- `npm run test:coverage -- --maxWorkers=2` → exit `0`, 765 suites, 14082 tests, 4331 s; `All files` 99.1 / 97.11 /
+  98.8 / 99.55 (statements / branches / functions / lines).
+- `npm run lint` → exit `0`; `npm run docs:api` → exit `0`; `npm run typecheck` (both tsc configs) → exit `0`.
+- `npm run -s check:governance -- --base main` → `gated: 0 findings`, `history: 0 findings`, `state not checked: 0
+  entries`.
+- The document-parity suites (`test/docs`, `test/docs/cli-reference.test.ts`, `test/directives`) ran inside both full
+  runs.
+
+**Coverage against the baseline** `ffad37db869ebaf798ecb7d6e9bccd7c6b91b133` (`sha256sum -c
+coverage-summary.json.sha256` → `coverage-summary.json: OK`). Covered/total, baseline → `9bcd1a00d`:
+
+| Scope | Lines | Statements | Functions | Branches |
+|-------|-------|------------|-----------|----------|
+| total | 11711/11764 → 11822/11875 (53 → 53 uncovered) | 14118/14247 → 14264/14393 (129 → 129) | 2792/2826 → 2822/2856 (34 → 34) | 8944/9213 → 9033/9301 (269 → 268) |
+| `src/core/governance-check.ts` | 630/630 → 739/739 | 809/809 → 953/953 | 134/134 → 162/162 | 660/663 → 748/751 (3 → 3) |
+| `src/core/index.ts` | 754/757 → 756/759 | 938/947 → 940/949 | 225/243 → 227/245 | 437/448 → 437/448 |
+
+No uncovered count grew; all four totals are above 80 %. The hook is outside jest's coverage; its two new branches are
+reached by `git-hooks` (g) (an unknown sha: refused) and (h) (a tag of a tree: skipped, one line).
+
+#### Pending amendments (approver)
+
+Each `--reason` checked with `reasonRefusalMessage(<reason>, { approval: true })` from `dist/memory/index.js` → `null`.
+- `spec-020-the-governance-check-verb-the-authority-and-state-rules-over-a-commit-range` (new in this round): §4.6's
+  "Which reject a citation is of" states the id-shape rule; §6.4 states what the hook does with a ref it cannot check;
+  a Revision paragraph (2026-11-27) closes the Revisions. `--reason "Record task-377's fix round after the review's reject da98ade0a in sections 4.6 and 6.4 and one more Revision paragraph: a short form counts in a sync citation only when it has the shape of an id, so a reject of another element of the same type no longer satisfies the sixth row, and the pre-push hook refuses a ref whose sha names no object and skips one that is no commit, naming the ref (bug-319)."`
+- `bug-319-governance-check-rule-gaps-non-wf-deletions-supersedes-judged-at-head-any-reject-sha-as-a-sync-citation-pre-push-on-head-only-claim-lint-scope`:
+  one Retrospective line corrected — "in three green steps of one design" now reads "in three green steps of one design
+  and a fix round after the review's reject `da98ade0a`, which made a sync citation's short form require the shape of
+  an id and the hook name a pushed ref it cannot check". Its reason replaces the one listed under the earlier
+  `### Pending amendments (approver)`: `--reason "Record the retrospective of bug-319, closed by task-377: the five rule gaps were fixed in three green steps and a fix round after the review's reject, and the hook gap stays open on the release/0.3 line until a patch takes it."`
+- `bug-458-…`, `bug-467-…`, `bug-540-…`: unchanged, with the reasons listed under the earlier `### Pending amendments
+  (approver)`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -892,3 +995,7 @@ for (let i = 0; !existsSync(ready); i += 1) {
   reader member lists the input shapes its git read must answer (absent blob, unparseable frontmatter, absent tree).
 - The split green (D8) worked as three short steps on one design, and every step ended with `check:governance` at exit
   `0`. The markers rule held: the two new markers landed with their checks (`7a62ce6c4`), and line 2 named them at once.
+- The red after the reject ran four suites, not the full one, and its case (j) read `Date.now()`: the first full suite
+  of the fix round failed `latency-budget-placement` ×3 (`npm test` → `Tests: 4 failed`), which cost a send-back and a
+  second 65-minute run. Proposal: a red that adds a spawn-and-wait test runs `test/core/latency-budget-placement.test.ts`
+  beside its own suites.
