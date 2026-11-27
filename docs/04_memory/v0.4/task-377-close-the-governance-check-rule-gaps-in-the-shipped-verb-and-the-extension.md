@@ -834,6 +834,45 @@ only the values that can name an element. A fix made only in the git reader woul
 - `npx jest test/validation/secret-scan.test.ts --maxWorkers=2` → `85 passed`;
 - the invisible-character grep over the four files → no hit (exit 1).
 
+### qa send-back during the fix round (qa, 2026-11-27)
+
+The approver ruled a short qa send-back on 2026-11-27. Case (j) of `test/cli/git-hooks.test.ts` (the SIGTERM / trap case,
+added by the red after the reject, `cf45e9d30`) waited for the stub's ready file against a wall-clock deadline, and
+`test/core/latency-budget-placement.test.ts` forbids a clock read in a test file outside `test/core/helpers/latency.ts`:
+it failed 3 cases (its rules 1, 2 and 6) for that file. The developer cannot edit a red file (T4), so qa did.
+
+**What changed.** In case (j) only, the deadline became a bounded iteration count: 3000 steps of 20 ms keep the same
+60 s bound. The error message, the 20 ms step and every assertion are unchanged; nothing else in the file moved.
+
+Before:
+
+```ts
+const deadline = Date.now() + 60_000;
+while (!existsSync(ready)) {
+  if (Date.now() > deadline) throw new Error('the stub never started');
+  await new Promise((resolve) => setTimeout(resolve, 20));
+}
+```
+
+After:
+
+```ts
+for (let i = 0; !existsSync(ready); i += 1) {
+  if (i >= 3000) throw new Error('the stub never started');
+  await new Promise((resolve) => setTimeout(resolve, 20));
+}
+```
+
+**Runs** (node v22.21.0):
+- `grep -n 'Date\.now\|performance\.now\|process\.hrtime\|new Date' test/cli/git-hooks.test.ts` → no hit (exit 1);
+- `npx jest test/cli/git-hooks.test.ts test/core/latency-budget-placement.test.ts --maxWorkers=2` →
+  `Test Suites: 2 passed, 2 total`, `Tests: 2558 passed, 2558 total`;
+- `npx jest test/lint --maxWorkers=2` → `Test Suites: 16 passed`, `Tests: 165 passed, 165 total`;
+- `npx tsc --noEmit -p tsconfig.json` → exit 0;
+- the invisible-character grep over `test/cli/git-hooks.test.ts` → no hit (exit 1).
+
+**Classification:** characterization — the case's behaviour and assertions are unchanged; only how it waits changed.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
