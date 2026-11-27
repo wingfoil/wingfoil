@@ -65,3 +65,19 @@ Feature: P5.1.4 (US-0A-14) - CLI UX Improvements
     And the first line is "error: illegal transition approved -> (none) for type 'task'"
     And the next line is indented and names the document's file and why the edge is illegal
     And under "--format json" the same detail is an entry of the "details" array
+
+  # task-370 (dl-043 (a); spec-008 §2 "The console rendering", amended at the design gate): a read command whose spec
+  # defines no console text prints its payload through one generic renderer, driven by the payload's structure.
+  Scenario: Console - a read command's payload prints through the generic renderer
+    Given a project whose dna.yaml declares the path category "sources" as "src/"
+    When I run "wingfoil paths"
+    Then stdout is the line "sources: src/"
+    And stdout holds no "{"
+    And the command exits with code 0
+
+  Scenario: Console - no colour when stdout is not a terminal, nor under --no-color or NO_COLOR
+    Given a project with one custom directive assigned to no role
+    When I run "wingfoil directives list" with stdout piped
+    Then stdout holds the line "✗ global" and no ANSI escape sequence
+    And "wingfoil directives list --no-color" prints the same bytes
+    And "wingfoil directives list" with NO_COLOR=1 prints the same bytes

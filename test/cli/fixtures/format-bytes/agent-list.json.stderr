@@ -1,0 +1,2 @@
+{"warning":"dna.yaml declares no run log (paths.runs)"}
+{"warning":"W_WORKFLOW_AGENT_ROLE_UNEXECUTED (workflows/custom/main.yaml): phase 'only-phase' declares agent.execute under role 'developer', but no team.agents entry with an adapter executes as 'developer'"}

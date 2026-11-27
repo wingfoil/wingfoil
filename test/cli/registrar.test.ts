@@ -158,9 +158,19 @@ describe('CliCommand.run — dispatch behavior', () => {
     stderrSpy.mockRestore();
   });
 
-  it('a successful read-only call renders the CoreResult value as JSON on stdout and exits 0', async () => {
+  // task-370 AC 1 / AC 3 (red-first; `spec-008` §2 "The console rendering", rules 2 and 4, as amended at `dd9e79a63`):
+  // a `mutates: false` operation with no `renderConsole` prints through the generic renderer under `console`.
+  it('task-370 — a successful read-only call renders the CoreResult value through the generic renderer on stdout and exits 0', async () => {
     await findCommand(buildTestCommands(), 'dna', 'show').run('console');
-    expect(stdoutSpy).toHaveBeenCalledWith(JSON.stringify({ hello: 'world' }, null, 2) + '\n');
+    expect(stdoutSpy.mock.calls.map((call) => call[0])).toEqual(['hello: world\n']);
+    expect(exitSpy).toHaveBeenCalledWith(0);
+  });
+
+  // task-370, the boundary of the design gate's ruling D1 (b) (characterization; `spec-008` §2's `--format` row): an
+  // operation registered `mutates: true` keeps the payload indented by two spaces under `console`.
+  it('task-370 — a successful mutating call under console still prints the payload as indented JSON', async () => {
+    await findCommand(buildTestCommands(), 'dna', 'set').run('console');
+    expect(stdoutSpy.mock.calls.map((call) => call[0])).toEqual([JSON.stringify({ committed: true }, null, 2) + '\n']);
     expect(exitSpy).toHaveBeenCalledWith(0);
   });
 
@@ -674,9 +684,11 @@ describe('task-365 AC 7 — a success that carries `failed`: payload, then the e
 
   const command = (): CliCommand => findCommand(buildCliCommands(FAILING, { resolveRoot: () => '/fixture-root', buildParams: () => ({}) }), 'x', '');
 
-  it('console: stdout the payload, stderr `error: m`, exit 1', async () => {
+  // task-370 AC 3 (red-first): the payload of a `mutates: false` operation prints through the generic renderer
+  // (`spec-008` §2 "The console rendering", rule 2), the error line on stderr unchanged.
+  it('console: stdout the payload through the generic renderer (task-370), stderr `error: m`, exit 1', async () => {
     await command().run('console');
-    expect(stdoutSpy.mock.calls.map((call) => call[0])).toEqual([`${JSON.stringify({ verdict: 'fail' }, null, 2)}\n`]);
+    expect(stdoutSpy.mock.calls.map((call) => call[0])).toEqual(['verdict: fail\n']);
     expect(stderrSpy.mock.calls.map((call) => call[0])).toEqual(['error: m\n']);
     expect(exitSpy).toHaveBeenCalledWith(1);
   });
