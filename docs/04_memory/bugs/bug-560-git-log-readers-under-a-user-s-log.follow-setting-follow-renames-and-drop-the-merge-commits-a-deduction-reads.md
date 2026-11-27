@@ -33,8 +33,10 @@ merge, and answers `workflow run never opened`.
 
 ## Expected Behavior
 
-A reader of the commits of one path gives the same list whatever the user's `log.follow` is: every such `git log` call
-passes `--no-follow` (or sets `-c log.follow=false`), and a test pins one reader under the setting.
+A reader of the commits of one path that does not mean to follow renames gives the same list whatever the user's
+`log.follow` is: each such `git log` call passes `--no-follow` (or sets `-c log.follow=false`), and a test pins one reader
+under the setting. Readers that pass `--follow` on purpose keep it: `src/memory/history.ts`'s creation probe and the
+`memory history --follow` walk (`CREATION_PROBE_ARGS`, bug-075, bug-077) are not part of the fix.
 
 ## Actual Behavior
 
@@ -45,8 +47,8 @@ Under `log.follow=true` the readers follow renames and skip merges; `workflow tr
 - Found by `task-383`'s independent review (head `f00d9a7bb`, verdict APPROVE WITH FIXES), follow-up 6. The approver
   ruled on 2026-11-26 to file it as a bug on the whole class before the task's approval.
 - Step 2 is the review's run; the orchestrator re-ran step 1 on `main` at `dbc65883f`.
-- The class predates `task-383`; `src/memory/history.ts` and `src/core/governance-check.ts` hold other single-path
-  readers whose answers would change the same way.
+- The class predates `task-383`; `src/core/governance-check.ts` holds other single-path readers whose answers would
+  change the same way. `src/memory/history.ts` follows renames on purpose and is excluded (Expected Behavior).
 - Low: the setting is off by default, and the governance check on push reads the history with the repository's own
   defaults in CI.
 
