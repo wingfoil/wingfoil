@@ -60,10 +60,10 @@ const START_SET_NAMES: readonly string[] = ['phase', 'scope'];
 const MAX_PHASE_SUFFIX = 1000;
 
 /** `phase` with no bound and no context element (approver ruling R18). */
-const DEFAULT_PHASE = '1';
+export const DEFAULT_PHASE = '1';
 
 /** The `--element` value that clears the context of an element-less main (`spec-017` §3.5, `bug-413` option (c)). */
-const NO_ELEMENT = 'none';
+export const NO_ELEMENT = 'none';
 
 /** `spec-017` §10's refusal of a project whose `memory.yaml` declares no `plan` type. */
 export const NO_PLAN_TYPE_MESSAGE = "memory type 'plan' is not declared in memory.yaml; workflow start records an instance as a plan element";
@@ -127,7 +127,7 @@ function single(value: string | readonly string[] | undefined): string | undefin
 }
 
 /** `--element` as `start` reads it: `<type>:<id>`, `none` (§3.5), or absent (`null`). */
-type GivenElement = { type: string; id: string } | typeof NO_ELEMENT | null;
+export type GivenElement = { type: string; id: string } | typeof NO_ELEMENT | null;
 
 /** The usage half of `start` (`spec-008` §1, §5, §7, §10): every spelling fault, exit 2, before any read. */
 function startUsage(params: WorkflowStartParams): { name: string; element: GivenElement; title?: string; set: Readonly<Record<string, string>> } {
@@ -155,7 +155,7 @@ function startUsage(params: WorkflowStartParams): { name: string; element: Given
  * What `start` decides before it writes: the plan's id, its title, the tokens handed to `memory add`, and the
  * `phase` the plan records (a token, or a field when the patterns hold no `{phase}`).
  */
-interface StartPlan {
+export interface StartPlan {
   readonly id: string;
   readonly title: string;
   readonly tokens: Readonly<Record<string, string>>;
@@ -171,7 +171,7 @@ interface StartPlan {
  * element only when the active instance's workflow declares `element:` — an element-less active instance, or
  * none open, gives no context.
  */
-function resolveStartElement(
+export function resolveStartElement(
   name: string,
   declared: string | undefined,
   given: GivenElement,
@@ -218,7 +218,7 @@ function resolveStartElement(
  * refuses an occupied one). The suffix is tried only when `{phase}` is a token of the `id_pattern` itself —
  * in the `path` alone it cannot change the id — and at most {@link MAX_PHASE_SUFFIX} times.
  */
-function planTokens(
+export function planTokens(
   root: string,
   name: string,
   idPattern: string,
