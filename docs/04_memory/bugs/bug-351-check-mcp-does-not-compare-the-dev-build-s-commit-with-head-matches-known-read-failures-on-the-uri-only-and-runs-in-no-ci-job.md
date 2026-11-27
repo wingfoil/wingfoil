@@ -52,4 +52,8 @@ follow-ups (`dev-loop-rel-v0.3-plan`), re-checked on `main` at `0da232cb` with t
 
 ### Retrospective
 
-None.
+- Closed by `task-368` (green 2): `check:mcp` judges the stamp of `dist/` against `HEAD` and the pinned build's stamp,
+  matches a known failure on its URI and its error, and runs in `ci.yml`'s `packaging-gate`. Step 1 named the defect
+  but not the verdict each stale `dist/` should get, so the task's design needed an addendum and a second red for it
+  (`task-368`'s `### design addendum` and `### red-2`). Proposal: a bug against a check states the expected verdict
+  of each case it lists.
