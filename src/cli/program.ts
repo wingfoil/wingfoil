@@ -190,14 +190,13 @@ export async function buildProgram(modules: readonly CoreModule[], options: Buil
   // carries (task-192, `dl-111` Action 3); the MCP server keeps announcing the bare semver below.
   program.version(readBuildStamp());
   program
-    // Until P5.1.4 gives `console` a human rendering (`dl-043`), the help says what the default prints
-    // and that no output is coloured (spec-008 §2, task-156, `bug-152`, `bug-203`).
-    .option('--format <format>', 'output format (console|json|yaml); console prints indented JSON for now, unless the command defines its own', 'console')
+    // The help says who each format is for, and when colour is off (spec-008 §2-§3, task-370, `dl-043` (a)).
+    .option('--format <format>', 'output format (console|json|yaml); console is for people, json and yaml for scripts', 'console')
     // `--project <dir>` names the project root instead of the current directory (task-350, `dl-198` (a), spec-008 §2);
     // `resolveRoot` below reads it, so it is checked at the root step of every command, `init` and `mcp` included.
     .option('--project <dir>', 'run on the project rooted at <dir> instead of the current directory (it must be a git root)')
     .option('--verbose', 'emit diagnostic logs to stderr')
-    .option('--no-color', 'disable ANSI colors (accepted; no output is colored yet)')
+    .option('--no-color', 'disable ANSI colors (also NO_COLOR; never on when stdout is not a terminal)')
     .option('--no-interactive', 'fail on missing args instead of prompting');
 
   // The blank-`--project` refusal (spec-008 §1–§2, task-350 D5), a step of its own since task-362 (`spec-019` §1): run
@@ -322,9 +321,11 @@ export async function buildProgram(modules: readonly CoreModule[], options: Buil
     // and its declared value options into a `{ name: value }` record (task-020) for `run`.
     target.action(async (...actionArgs: unknown[]) => {
       const invoked = actionArgs[actionArgs.length - 1] as Command;
-      const globalOpts = program.opts<{ format: string }>();
+      const globalOpts = program.opts<{ format: string; color?: boolean }>();
       const options = invoked.opts<Record<string, unknown>>();
-      await command.run(globalOpts.format, invoked.args, buildFlagValues(command, options), buildOptionValues(command, options));
+      await command.run(globalOpts.format, invoked.args, buildFlagValues(command, options), buildOptionValues(command, options), {
+        color: globalOpts.color,
+      });
     });
   }
 

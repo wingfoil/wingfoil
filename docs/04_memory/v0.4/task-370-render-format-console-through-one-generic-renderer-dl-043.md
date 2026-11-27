@@ -577,6 +577,50 @@ failed although Jest ran the case. The developer may not edit a red file (T4), s
   - Invisible-character grep (`grep -nP` for U+200B–U+200F, U+202A–U+202E, U+2060–U+2064, U+FEFF, U+00AD) on the
     test file → no match, exit `1`.
 
+### green 2 (developer, 2026-11-27)
+
+**Scope.** Green 2 of the split green (D7, as the design addendum narrows it under D1 (b)): the read commands moved
+onto the renderer. Branch head before it `4b5b0e64a215f82727c4583295389282647c2153` (the qa send-back `711a3c627` and its
+notes), no merge of `main`. The task's PATH shim checked first: `command -v wingfoil` names the shim; `wingfoil
+--version` and `node dist/cli.js --version` both print `0.3.2 (879a795806bd38c8f33e0e885571f850d3599a1b)`;
+`node --version` prints `v22.21.0`.
+
+**What changed.**
+- `src/cli/registrar.ts`: under `console` the registrar prints the operation's `renderConsole` when it declares one,
+  else `renderGenericConsole(value, { color })` when `operation.mutates` is `false`, else `renderSuccess(value,
+  'console')` (the indented JSON, D1 (b)); `json`/`yaml` stay on `renderSuccess`. `color` is computed once per call,
+  only on the generic branch, as `consoleColorEnabled({ color: globals?.color !== false, env: process.env, isTTY:
+  process.stdout.isTTY })`. `CliCommand.run` takes an optional fifth argument `globals?: CliGlobals`
+  (`{ color?: boolean }`, absent read as not passed). The module comment names the three paths.
+- `src/cli/program.ts`: each derived command's action passes `{ color: program.opts().color }`; the `--format` and
+  `--no-color` help descriptions are spec-008 §3's texts at this head.
+- `src/cli/index.ts`: exports `consoleColorEnabled`, `renderGenericConsole` and the types `CliGlobals`,
+  `ConsoleColorInput`, `GenericConsoleOptions`.
+- `src/cli/output.ts`: `renderSuccess`'s doc no longer names the retired fallback test; it states that its console
+  branch is the writing commands' and `init`'s. Its code is unchanged.
+- `src/core/directives-list.ts`: the `assignment` comment names the generic renderer instead of the indented JSON.
+- `test/docs/name-resolvability.allowlist.ts`: the three stale `spec-008` entries removed (`NO_COLOR`,
+  `consoleColorEnabled`, `renderGenericConsole`); `test/docs/name-resolvability.test.ts` passes without them (run
+  below), so each name now resolves to the code.
+- `src/cli/init-command.ts` is not touched (D1 (b)).
+
+**Runs** (targeted, in this worktree):
+- `npx tsc --noEmit -p tsconfig.json` → no output, exit `0`.
+- `npx eslint` on the six changed files → no output, exit `0`.
+- `npx jest test/cli/console-read-commands.integration.test.ts test/cli/memory-history-mark.integration.test.ts test/cli/memory-short-reference.integration.test.ts test/core/workflow-agent-role-check.test.ts test/cli/registrar.test.ts test/cli/program.test.ts test/cli/console-render.test.ts test/core/latency-budget-placement.test.ts test/docs/name-resolvability.test.ts test/cli/format-bytes.characterization.test.ts test/cli/output.test.ts --maxWorkers=2 --noStackTrace`
+  → `Test Suites: 11 passed, 11 total`, `Tests: 2846 passed, 2846 total`, exit `0`. Turned green here: the spawned
+  `console-read-commands.integration` cases (the seven commands and `memory search --verify` against their json, the
+  worked examples on the static fixture, the no-escape cases under the default, `--no-color` and `NO_COLOR=1`, the
+  stderr warning case, and the two BDD scenarios), `memory-history-mark` (2), `memory-short-reference` (3),
+  `workflow-agent-role-check` (h) console, `registrar.test.ts` (2) and `program.test.ts`'s help text. Still green: the
+  D1 (b) boundary cases (`memory add`, its `--dry-run`, `init` print the indented JSON), `registrar.test.ts`'s mutating
+  case, and AC 4's bytes (`format-bytes.characterization`, `output.test.ts`).
+- Colour on a terminal, by hand (the red does not assert it, T1): `script -qc "node dist/cli.js directives list"
+  /dev/null | grep -m2 -a global | od -c` shows `033 [ 3 1 m ✗ 033 [ 0 m   g l o b a l`; the same under `--no-color`,
+  and under `NO_COLOR=1`, piped to `grep -ac` for the escape character, prints `0`.
+- T4: `git log --first-parent --no-merges --format=%h 4b5b0e64a..HEAD -- <the 65 paths of 84c7a96ac>
+  test/cli/console-read-commands.integration.test.ts` → empty.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not

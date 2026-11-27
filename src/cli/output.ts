@@ -23,12 +23,12 @@ export function invalidFormatReason(value: string): string {
 
 /**
  * Render a successful `CoreResult.value` to stdout text, per the envelope rules in spec-005 §2:
- * `json`/`yaml` carry only the structured payload (no banners/colour). `console` has no human
- * rendering yet: it prints `json`'s payload indented by two spaces, with no colour, as spec-008 §2
- * declares, until P5.1.4 gives it one (`dl-043`, v0.4; task-156, `bug-152`). That change is meant to
- * be visible: `test/cli/console-format-fallback.integration.test.ts` pins today's bytes. The one
- * exception is a command whose spec defines its own console text (`agent show`, spec-016 §6): the
- * registrar prints its `CoreOperation.renderConsole` instead and never calls this for `console`.
+ * `json`/`yaml` carry only the structured payload (no banners/colour). Under `console` it prints `json`'s
+ * payload indented by two spaces, with no colour: the console text of the commands that write and of `init`
+ * (spec-008 §2, the `--format` row; the design gate's ruling D1 (b) of task-370). A read operation with no
+ * console text of its own prints through {@link renderGenericConsole} instead, and one whose spec defines its
+ * console text (`agent show`, spec-016 §6, and the others the `--format` row names) through its
+ * `CoreOperation.renderConsole`: the registrar picks, and never calls this for either under `console`.
  */
 export function renderSuccess(value: unknown, format: OutputFormat): string {
   if (format === 'json') return JSON.stringify(value) + '\n';
