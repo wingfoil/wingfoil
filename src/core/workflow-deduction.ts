@@ -316,6 +316,8 @@ function readLastChange(root: string, sha: string, bound: readonly string[], pat
 interface HistoryRead {
   readonly history: Map<string, InstanceHistory>;
   readonly transitions: TransitionCommit[];
+  /** Every bracketed transition of the walk, newest first (task-383, `spec-017` §7.13): no git call beyond the walk. */
+  readonly stateTransitions: TransitionCommit[];
   readonly lastChanges: Map<string, WalkPosition>;
   readonly parents: Map<string, readonly string[]>;
   /**
@@ -330,8 +332,8 @@ interface HistoryRead {
  * Read the history every open instance's deduction needs (§4.8): one walk for the union of the instances'
  * walks, each instance's records, linkages and re-entries cut from it, the transition commits naming a
  * re-entered element (a bracketless `add` / `submit` through the status its file holds there, one batched
- * read), the walk's parent links, and one lookup per re-entered element (its file's latest change in the
- * walk). With no start, nothing is read.
+ * read), every bracketed transition of the walk (a tree node's `state` commit, task-383), the walk's parent links,
+ * and one lookup per re-entered element (its file's latest change in the walk). With no start, nothing is read.
  */
 function readHistory(
   root: string,
@@ -340,7 +342,7 @@ function readHistory(
   memoryYaml: MemoryYaml | null,
   documents: readonly MemoryDocumentSummary[],
 ): HistoryRead {
-  if (starts.length === 0) return { history: new Map(), transitions: [], lastChanges: new Map(), parents: new Map(), follows: () => false };
+  if (starts.length === 0) return { history: new Map(), transitions: [], stateTransitions: [], lastChanges: new Map(), parents: new Map(), follows: () => false };
   const bound = readWalkBound(root, starts);
   const walk = readWalk(root, sha, bound);
   const byCommit = new Map(walk.map((entry) => [entry.commit, entry]));
@@ -349,9 +351,11 @@ function readHistory(
     const reached = ancestorsInWalk(byCommit, commit);
     return ancestors.some((ancestor) => reached.has(ancestor));
   };
-  const read: HistoryRead = { history: new Map(), transitions: [], lastChanges: new Map(), parents: new Map(), follows };
+  const read: HistoryRead = { history: new Map(), transitions: [], stateTransitions: [], lastChanges: new Map(), parents: new Map(), follows };
   for (const entry of walk) read.parents.set(entry.commit, entry.parents);
   const facts = walk.map((entry) => readFacts(entry, memoryYaml));
+  // In walk order (newest first), from the subjects already parsed (task-383, D3 (b)).
+  read.stateTransitions.push(...facts.flatMap((fact) => fact.transitions));
 
   const reentered = new Set<string>();
   for (const start of [...new Set(starts.map((entry) => entry.commit))].sort()) {
@@ -414,8 +418,11 @@ function readBracketlessStatuses(root: string, entries: readonly BracketlessComm
   return statuses;
 }
 
-/** The frontmatter `status` of a document's bytes, or `null` (absent, no frontmatter, unparsable, no string status). */
-function frontmatterStatus(raw: string | null, label: string): string | null {
+/**
+ * The frontmatter `status` of a document's bytes, or `null` (absent, no frontmatter, unparsable, no string status). Also
+ * `workflow tree`'s read of a plan at the commits of its file (task-383, `spec-017` §7.13).
+ */
+export function frontmatterStatus(raw: string | null, label: string): string | null {
   if (raw === null) return null;
   const { frontmatter } = splitFrontmatter(raw);
   if (frontmatter === null) return null;
@@ -541,6 +548,7 @@ function emptySnapshot(): DeductionSnapshot {
     starts: new Map(),
     history: new Map(),
     transitions: [],
+    stateTransitions: [],
     lastChanges: new Map(),
     parents: new Map(),
     dirty: [],
@@ -553,6 +561,24 @@ function emptySnapshot(): DeductionSnapshot {
 /** Whether a document's frontmatter is a plan of the instance kind (§3.1): type `plan`, `parent` empty. */
 function isInstancePlan(frontmatter: Readonly<Record<string, unknown>>): boolean {
   return text(frontmatter['type']) === PLAN_TYPE && text(frontmatter['parent']) === null;
+}
+
+/**
+ * The commits reachable from `HEAD` that changed the file at `path`, newest first, each with its first parent (`null`
+ * for a root commit): one `git log -- <path>` (task-383, `spec-017` §7.13: a closed run's end commit is among them).
+ *
+ * @throws `StorageError` when git cannot answer.
+ */
+export function readPathCommits(root: string, path: string): { readonly commit: string; readonly parent: string | null }[] {
+  return runGitRead(root, ['log', '--no-show-signature', '--format=%H%x00%P', 'HEAD', '--', `:(literal)${path}`])
+    .stdout.split('\n')
+    .filter((line) => line !== '')
+    .map((line) => {
+      // `%H%x00%P`: the NUL is always printed, so both fields are present (`%P` empty for a root commit).
+      const [commit, parents] = line.split('\0');
+      const parent = parents!.split(' ').find((entry) => entry !== '') ?? null;
+      return { commit: requireCommitName(commit!, 'git log'), parent: parent === null ? null : requireCommitName(parent, 'git log %P') };
+    });
 }
 
 /**
@@ -576,13 +602,34 @@ export function instancePlanIds(documents: readonly MemoryDocumentSummary[]): st
 export function readDeductionSnapshotAtHead(root: string): DeductionSnapshot {
   const sha = atHeadOr(root, () => resolveRevision(root, 'HEAD'), null);
   if (sha === null) return emptySnapshot();
-  // `HEAD` is resolved once, above, and every pillar is read at that sha (task-283, `bug-309`): no loader
-  // resolves it again, and `memory.yaml` / `dna.yaml` are read and parsed once, for the registry's core
-  // checks and for the snapshot alike, in the order the registry reads them.
   // The sha is `HEAD`'s, so every read names its files `HEAD:<path>` (task-354, `bug-317`).
-  const memoryYamlOnce = once(() => loadMemoryYamlAtCommit(root, sha, 'HEAD'));
-  const dnaYamlOnce = once(() => loadDnaYamlAtCommit(root, sha, 'HEAD'));
-  const registry = loadWorkflowRegistryAtCommit(root, sha, undefined, { memoryYaml: memoryYamlOnce, dnaYaml: dnaYamlOnce }, 'HEAD');
+  return readDeductionSnapshotAtCommit(root, sha, 'HEAD');
+}
+
+/** What {@link readDeductionSnapshotAtCommit} takes besides the commit. */
+export interface SnapshotAtCommitOptions {
+  /**
+   * The snapshot's dirty input paths, in place of the working-tree read (`spec-017` §1.2, task-383 D5): a closed run
+   * deduced at an older commit takes `HEAD`'s, since the working tree is compared with `HEAD` only.
+   */
+  readonly dirty?: readonly string[];
+}
+
+/**
+ * Read everything workflow state deduction needs as the commit `sha` holds it (`spec-017` §1.1, §7.13; task-383): the
+ * body {@link readDeductionSnapshotAtHead} runs at `HEAD`, at any commit. `sha` is a full commit name the caller
+ * resolved; `label` names the files every read reports (`HEAD` at `HEAD`, the sha itself at an older commit, the
+ * task-354 rule). The dirty paths are the working tree's against the inputs, unless `options.dirty` gives them.
+ *
+ * @throws as {@link readDeductionSnapshotAtHead}.
+ */
+export function readDeductionSnapshotAtCommit(root: string, sha: string, label: string, options: SnapshotAtCommitOptions = {}): DeductionSnapshot {
+  // The commit is resolved once, by the caller, and every pillar is read at that sha (task-283, `bug-309`): no
+  // loader resolves it again, and `memory.yaml` / `dna.yaml` are read and parsed once, for the registry's core
+  // checks and for the snapshot alike, in the order the registry reads them.
+  const memoryYamlOnce = once(() => loadMemoryYamlAtCommit(root, sha, label));
+  const dnaYamlOnce = once(() => loadDnaYamlAtCommit(root, sha, label));
+  const registry = loadWorkflowRegistryAtCommit(root, sha, undefined, { memoryYaml: memoryYamlOnce, dnaYaml: dnaYamlOnce }, label);
   const memoryYaml = memoryYamlOnce();
   const dnaYaml = dnaYamlOnce();
   const scanDiagnostics: Diagnostic[] = [];
@@ -600,7 +647,7 @@ export function readDeductionSnapshotAtHead(root: string): DeductionSnapshot {
     return start === undefined ? [] : [[path, start] as const];
   });
   const markedStarts = [...new Set([...read.values()].filter((start) => start.marked).map((start) => start.commit))].sort();
-  const { history, transitions, lastChanges, parents, follows } = readHistory(root, sha, candidateStarts.map(([, start]) => start), memoryYaml, documents);
+  const { history, transitions, stateTransitions, lastChanges, parents, follows } = readHistory(root, sha, candidateStarts.map(([, start]) => start), memoryYaml, documents);
   const starts = new Map<string, StartCommit>(
     candidateStarts.map(([path, start]) => [path, { commit: start.commit, position: start.position, marker: startMarker(start, markedStarts, follows) }]),
   );
@@ -617,9 +664,10 @@ export function readDeductionSnapshotAtHead(root: string): DeductionSnapshot {
     starts,
     history,
     transitions,
+    stateTransitions,
     lastChanges,
     parents,
-    dirty: readDirty(root, memoryYaml, dnaYaml, registry.workflows),
+    dirty: options.dirty === undefined ? readDirty(root, memoryYaml, dnaYaml, registry.workflows) : [...options.dirty],
     collections: readCollections(registry.workflows, dnaYaml, registry.bindings),
     bindings: registry.bindings,
     dnaYaml,
