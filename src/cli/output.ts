@@ -113,7 +113,6 @@ function isScalarList(value: JsonValue): value is readonly JsonScalar[] {
  * objects hold no key at all has no column to print, and renders as rule 7's blocks instead.
  */
 function isFlatRecordList(value: readonly JsonValue[]): value is readonly JsonObject[] {
-  if (value.length === 0) return false;
   const flat = value.every(
     (item) =>
       isObject(item) &&
@@ -151,6 +150,11 @@ function indent(lines: readonly string[], prefix: string): string[] {
   return lines.map((line) => (line === '' ? line : prefix + line));
 }
 
+/** `first` before the first line, `rest` before every other non-empty one (rules 7 and 8). */
+function hang(lines: readonly string[], first: string, rest: string): string[] {
+  return lines.map((line, i) => (i === 0 ? first + line : line === '' ? line : rest + line));
+}
+
 /** Rule 6: the header line, then one line per record; `prefix` (rule 8) before each row, its width in blanks before the header. */
 function tableLines(records: readonly JsonObject[], color: boolean, prefix: string): string[] {
   const columns: string[] = [];
@@ -183,8 +187,7 @@ function itemLines(item: JsonValue, color: boolean): string[] {
 
 /** Rule 7's block: the first line after `- `, the others after two spaces. */
 function blockLines(item: JsonValue, color: boolean): string[] {
-  const [first = '', ...rest] = itemLines(item, color);
-  return [`- ${first}`, ...indent(rest, '  ')];
+  return hang(itemLines(item, color), '- ', '  ');
 }
 
 /** Rules 5 to 7 on a non-empty array outside the finding keys. */
@@ -200,8 +203,7 @@ function findingLines(value: readonly JsonValue[], color: boolean): string[] {
   if (isFlatRecordList(value)) return tableLines(value, color, warn);
   return value.flatMap((item) => {
     if (isInlineScalar(item)) return [warn + scalarText(item, color)];
-    const [first = '', ...rest] = blockLines(item, color);
-    return [warn + first, ...indent(rest, '  ')];
+    return hang(blockLines(item, color), warn, '  ');
   });
 }
 
