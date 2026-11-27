@@ -11,7 +11,9 @@
  *
  * The git-running functions (design, AC 8 row): `execFileSync`, `spawnSync`, `runGitRead`, `runGitReadBytes`,
  * `readBlobs`, `readRevisionPaths`, `resolveCommitAtRev`, `verifyTransitionConsistency`, `reconstructMemoryTransitions`,
- * `loadMemoryDocumentsAtRev`, `getMemoryHistory`.
+ * `loadMemoryDocumentsAtRev`, `getMemoryHistory`; and, from task-377 (`spec-020` §4.10 and §4.13 as amended, design
+ * item 6), `loadWorkflowRegistryAtCommit`, the registry read behind `HistoryReader.approvalPhaseAt` — so that read too
+ * lies inside the reader (a characterization: no call exists before green, and one inside the reader passes).
  *
  * Expected red: `src/core/governance-check.ts` does not exist: `the module exists` fails on its assertion, and the
  * reader-body cases find no `createGitHistoryReader` (an empty source).
@@ -33,6 +35,7 @@ const GIT_CALLS = new Set([
   'reconstructMemoryTransitions',
   'loadMemoryDocumentsAtRev',
   'getMemoryHistory',
+  'loadWorkflowRegistryAtCommit',
 ]);
 
 /** The name a call is made by: `f(…)` → `f`, `a.b.f(…)` → `f`; anything else has none. */

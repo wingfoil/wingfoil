@@ -57,6 +57,7 @@ import { isNewerFormatError, MEMORY_TEMPLATE_FORMAT, newerFormatIssue, parseYaml
 
 import { APPROVER_ROLE, hasApproverRole } from './approval-authority';
 import { resolveRevision } from './revision';
+import { loadWorkflowRegistryAtCommit } from './workflow-registry';
 
 // --- Types ---------------------------------------------------------------------------------------------------------
 
@@ -117,8 +118,24 @@ export interface HistoryReader {
    * @throws `ValidationError` on the same revisions as {@link HistoryReader.transitionFindings}.
    */
   transitions(path: string): readonly MemoryTransition[];
-  /** Whether `token`, a hex token of a body, names a commit whose subject reads as a `reject` (§4.6 row 5). */
-  isRejectCommit(token: string): boolean;
+  /**
+   * The reject a hex token of a body cites (§4.6, the fifth and sixth rows, `task-377`): `null` when `token` names no
+   * commit whose subject reads as a `reject`; else `ids`, the ids of that subject, and `values`, every string value and
+   * string list item of the frontmatter of each `.md` the reject touches and its subject names (§4.5's naming rule),
+   * read at the reject, in path order.
+   */
+  rejectCitation(token: string): RejectCitation | null;
+  /**
+   * Whether the document whose frontmatter `id` is `id` at `HEAD` has a frontmatter walk entering `superseded` (from
+   * another state) at `sha` or at a commit that descends from it (§4.8, `task-377`); `false` when no document has the
+   * id or its walk does not read.
+   */
+  supersededSince(id: string, sha: string): boolean;
+  /**
+   * Whether the workflow registry committed at `rev` declares `phase` (`<workflow>.<phase>`) with `approval:` (§4.10,
+   * `task-377`): `null` for a `null` revision, a registry that is absent or does not load, or no such workflow or phase.
+   */
+  approvalPhaseAt(rev: string | null, phase: string): boolean | null;
   /** The `status:` of the document whose `id` is `id` at `HEAD`: `null` without one, `undefined` when no document has the id. */
   headDocumentStatus(id: string): string | null | undefined;
   /**
@@ -128,9 +145,22 @@ export interface HistoryReader {
   carriesLineBefore(sha: string): boolean;
 }
 
-/** What a check knows of the commit beyond the history: whether it is gated under the starting mode (§5.1). */
+/** The reject commit a `sync` body cites ({@link HistoryReader.rejectCitation}). */
+export interface RejectCitation {
+  /** The ids of the reject's subject. */
+  readonly ids: readonly string[];
+  /** The string values of the frontmatter of the documents the reject touches and names, in path order. */
+  readonly values: readonly string[];
+}
+
+/**
+ * What a check knows of the commit beyond the history: whether it is gated under the starting mode (§5.1), and whether
+ * its reader reports only one element's document of each commit (`partial`, the history mark, §4.13, `task-377`).
+ */
 export interface CheckContext {
   readonly gated: boolean;
+  /** The reader reports only the mark's element's document: a row that needs every path of a commit is not judged. */
+  readonly partial?: boolean;
 }
 
 /** A finding's category (`spec-020` §0), in the order findings are sorted within a commit (§3). */
@@ -212,6 +242,8 @@ export const GOVERNANCE_CHECKS: readonly GovernanceCheckEntry[] = Object.freeze(
       ['workflow-record-authority', 'body'],
       ['trailer-paragraph', 'body'],
       ['carries-content', 'body'],
+      ['subject-id', 'subject'],
+      ['approver-line', 'body'],
     ] as const
   ).map(([check, rule]) => Object.freeze({ check, rule, since: SINCE })),
 );
@@ -268,6 +300,23 @@ function isMemoryCommit(commit: HistoryCommit): boolean {
   if (!commit.subject.startsWith('wf(')) return false;
   const scope = WF_HEAD_RE.exec(commit.subject)?.[1];
   return scope === undefined || !CONFIGURATION_SCOPES.includes(scope);
+}
+
+/**
+ * The shape a short form must have to name an element (§4.6's sixth row, `task-377`): one or more words of letters
+ * joined by `-`, then `-` and digits — `task-377`, `bug-319`, `t-1` — so a frontmatter value such as `type: task` or
+ * `status: in-review` is never read as the short form of an id.
+ */
+const SHORT_FORM_RE = /^[A-Za-z]+(?:-[A-Za-z]+)*-\d+$/;
+
+/**
+ * Whether two ids name the same element (§4.6's sixth row): equal, or the shorter is a short form of the longer — a
+ * prefix of it followed by `-`, with the id shape of `SHORT_FORM_RE`.
+ */
+function sameElement(a: string, b: string): boolean {
+  if (a === b) return true;
+  const [short, long] = a.length < b.length ? [a, b] : [b, a];
+  return long.startsWith(`${short}-`) && SHORT_FORM_RE.test(short);
 }
 
 /** Whether `commit` is an other commit (§0): not a merge and not a Memory `wf()` commit. */
@@ -405,6 +454,26 @@ function readFrontmatterFields(text: string | null, label: string): FrontmatterF
   return { status: field('status'), type: field('type'), supersedes: field('supersedes'), id: field('id') };
 }
 
+/** Every string value and string list item of a document's frontmatter, in the order written; none when it does not parse (§4.6's sixth row). */
+function frontmatterStrings(text: string | null): string[] {
+  if (text === null) return [];
+  const { frontmatter } = splitFrontmatter(text);
+  if (!frontmatter) return [];
+  let parsed: unknown;
+  try {
+    parsed = parseYaml(frontmatter, 'frontmatter');
+  } catch {
+    return [];
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return [];
+  const values: string[] = [];
+  for (const value of Object.values(parsed as Record<string, unknown>)) {
+    if (typeof value === 'string') values.push(value);
+    else if (Array.isArray(value)) for (const item of value) if (typeof item === 'string') values.push(item);
+  }
+  return values;
+}
+
 /** The first line of an error's message. */
 function firstLine(error: unknown): string {
   return (error as Error).message.split('\n')[0] as string;
@@ -432,6 +501,8 @@ interface TouchedDocument {
 /** The state reading of a Memory `wf()` commit whose subject has the `wf()` head (§4.5–§4.8). */
 interface MemoryReading {
   readonly op: string | null;
+  /** The ids the subject lists (§4.2), in subject order; none when they do not parse. */
+  readonly ids: readonly string[];
   readonly type: string;
   readonly memoryYaml: ConfigRead<MemoryYamlValue> | null;
   readonly machine: StateMachine | undefined;
@@ -472,7 +543,7 @@ function readMemoryCommit(commit: HistoryCommit, reader: HistoryReader): MemoryR
     const writtenAt = isNamed(path) ? path : previous?.writtenAt;
     documents.set(atHead, writtenAt === undefined ? { named: false } : { named: true, writtenAt });
   }
-  return { op, type, memoryYaml, machine, bracketed, hops, documents };
+  return { op, ids, type, memoryYaml, machine, bracketed, hops, documents };
 }
 
 /** Whether a path is a Markdown file under the content roots of `memoryYaml` (§4.1, `computeMemoryContentRoots`). */
@@ -662,7 +733,8 @@ export const checkState: GovernanceCheckFn = (commit, reader, context) => {
 /**
  * `verb-edge` (`spec-020` §4.6, category `state`): a single-hop `approve` along a forward edge, `start` along a forward
  * edge not into the last state, `finalize` along the forward edge into it, `reject` along a `gates` reject edge; a hop
- * of another verb along a reject edge cites the approver's reject commit by sha; a named document gone at `HEAD` has
+ * of another verb along a reject edge cites the approver's reject commit by sha, a reject of each element the subject
+ * names or of an element whose frontmatter lists it (`task-377`); a named document gone at `HEAD` has
  * its bracket compared with its frontmatter before and after the commit.
  */
 export const checkVerbEdge: GovernanceCheckFn = (commit, reader) => {
@@ -696,8 +768,13 @@ export const checkVerbEdge: GovernanceCheckFn = (commit, reader) => {
     });
     if (crossing !== undefined) {
       const tokens = [...new Set(commit.body.match(SHA_TOKEN_RE) ?? [])];
-      if (!tokens.some((token) => reader.isRejectCommit(token))) {
-        add(`${crossing.from} → ${crossing.to} is a reject edge of the '${type}' machine: the body must cite the approver's reject commit by sha (dl-061 B.1)`);
+      const cited = tokens.map((token) => reader.rejectCitation(token)).filter((citation): citation is RejectCitation => citation !== null);
+      const what = `${crossing.from} → ${crossing.to} is a reject edge of the '${type}' machine`;
+      if (cited.length === 0) {
+        add(`${what}: the body must cite the approver's reject commit by sha (dl-061 B.1)`);
+      } else {
+        const unlinked = reading.ids.find((id) => !cited.some((citation) => [...citation.ids, ...citation.values].some((value) => sameElement(id, value))));
+        if (unlinked !== undefined) add(`${what}: no reject commit the body cites is of ${unlinked} or of an element that lists it (dl-061 B.1, bug-319)`);
       }
     }
   }
@@ -731,7 +808,8 @@ export const checkVerbEdge: GovernanceCheckFn = (commit, reader) => {
 /**
  * `status-outside-wf` (`spec-020` §4.7, category `state`, `dl-139` (a)): an other commit changes no Memory document's
  * `status` and creates none — a Memory document being a `.md` under the content roots of the first parent's
- * `memory.yaml` whose frontmatter `type` is one of its types; renames followed, a deletion not judged.
+ * `memory.yaml` whose frontmatter `type` is one of its types; renames followed, a deletion judged with its status
+ * after `(none)` and the deleted path (`task-377`, `bug-319`).
  */
 export const checkStatusOutsideWf: GovernanceCheckFn = (commit, reader) => {
   if (!isOtherCommit(commit)) return EMPTY;
@@ -743,9 +821,9 @@ export const checkStatusOutsideWf: GovernanceCheckFn = (commit, reader) => {
   const isMemory = (fields: FrontmatterFields | null): boolean => fields !== null && fields.type !== null && hasOwn(types, fields.type);
   const findings: CheckFinding[] = [];
   for (const change of reader.fileChanges(commit.sha)) {
-    if (change.to === null || !(inRoots(change.from) || inRoots(change.to))) continue;
+    if (!(inRoots(change.from) || inRoots(change.to))) continue;
     const before = change.from === null || parent === null ? null : readFrontmatterFields(reader.blob(parent, change.from), change.from);
-    const after = readFrontmatterFields(reader.blob(commit.sha, change.to), change.to);
+    const after = change.to === null ? null : readFrontmatterFields(reader.blob(commit.sha, change.to), change.to);
     if (before?.unreadable !== undefined || after?.unreadable !== undefined) continue;
     if (!isMemory(before) && !isMemory(after)) continue;
     const from = before?.status ?? null;
@@ -754,7 +832,7 @@ export const checkStatusOutsideWf: GovernanceCheckFn = (commit, reader) => {
     findings.push({
       rule: 'state',
       check: 'status-outside-wf',
-      message: `${change.to}: its status went ${from ?? '(none)'} → ${to ?? '(none)'} in a commit that is not a wf() Memory operation (dl-139)`,
+      message: `${(change.to ?? change.from) as string}: its status went ${from ?? '(none)'} → ${to ?? '(none)'} in a commit that is not a wf() Memory operation (dl-139)`,
     });
   }
   return outcome(findings);
@@ -763,7 +841,8 @@ export const checkStatusOutsideWf: GovernanceCheckFn = (commit, reader) => {
 /**
  * `supersedes-pair` (`spec-020` §4.8, category `state`, `bug-218`): an `approve` that leaves a named document in a
  * state whose forward edge leads to `superseded`, with a non-empty `supersedes:`, needs its target `superseded` at
- * `HEAD`; the finding names the `finalize` that completes the pair.
+ * `HEAD`, or entering `superseded` at the approve or at a commit descending from it (`task-377`); the finding names the
+ * `finalize` that completes the pair.
  */
 export const checkSupersedesPair: GovernanceCheckFn = (commit, reader) => {
   const reading = readMemoryCommit(commit, reader);
@@ -779,7 +858,8 @@ export const checkSupersedesPair: GovernanceCheckFn = (commit, reader) => {
     const target = (approved.supersedes ?? '').trim();
     if (target === '') continue;
     const state = reader.headDocumentStatus(target) ?? null;
-    if (state === SUPERSEDED_STATE) continue;
+    // The pair is judged by what followed the approve (task-377, bug-319): a later deprecate does not undo it.
+    if (state === SUPERSEDED_STATE || reader.supersededSince(target, commit.sha)) continue;
     const approvedId = approved.id ?? basename(path, '.md');
     findings.push({
       rule: 'state',
@@ -820,16 +900,48 @@ export const checkApprovalAgentTrailer: GovernanceCheckFn = (commit) => {
   return outcome(findings);
 };
 
+/** The index of the first line of a body's final paragraph: the line after its last blank line, or 0. */
+function finalParagraphStart(lines: readonly string[]): number {
+  let lastBlank = -1;
+  lines.forEach((line, index) => {
+    if (line.trim() === '') lastBlank = index;
+  });
+  return lastBlank + 1;
+}
+
+/** The lines of a body's final paragraph (the paragraph the workflow deduction reads). */
+function finalParagraphLines(body: string): string[] {
+  const lines = body.split('\n');
+  return lines.slice(finalParagraphStart(lines));
+}
+
+/** A `WingFoil-Phase:` trailer of a `workflow finalize` record (`spec-017` §7.9). */
+const PHASE_TRAILER_RE = /^WingFoil-Phase: (\S+) completed$/;
+
 /**
- * `workflow-record-authority` (`spec-020` §4.10, `bug-444`, categories `body` and `authority`): a non-merge
+ * `workflow-record-authority` (`spec-020` §4.10, `bug-444`, `bug-467`, categories `body` and `authority`): a non-merge
  * `workflow: finalize|adopt|rekey` record with an `Approver:` line holds it to §4.4's grammar and authority, against the
- * first parent's `dna.yaml`.
+ * first parent's `dna.yaml`; without one, a `finalize` record of an `approval:` phase of the registry committed at its
+ * first parent, and a `rekey` record, are findings (`task-377`).
  */
 export const checkWorkflowRecordAuthority: GovernanceCheckFn = (commit, reader) => {
   if (isMerge(commit) || !WORKFLOW_RECORD_RE.test(commit.subject)) return EMPTY;
   const approverLines = approverLinesOf(commit.body);
-  if (approverLines.length === 0) return EMPTY;
   const check = 'workflow-record-authority';
+  if (approverLines.length === 0) {
+    const messages: string[] = [];
+    if (commit.subject.startsWith('workflow: finalize')) {
+      for (const line of finalParagraphLines(commit.body)) {
+        const phase = PHASE_TRAILER_RE.exec(line)?.[1];
+        if (phase !== undefined && reader.approvalPhaseAt(firstParent(commit), phase) === true) {
+          messages.push(`the record completes '${phase}', an approval: phase of the workflows committed before it, yet it has no Approver: line (spec-017 §7.9, bug-467)`);
+        }
+      }
+    } else if (commit.subject.startsWith('workflow: rekey')) {
+      messages.push("a workflow: rekey record is the approver's (spec-017 §7.12), yet it has no Approver: line (bug-467)");
+    }
+    return outcome(messages.map((message): CheckFinding => ({ rule: 'body', check, message })));
+  }
   const dna = firstParent(commit) === null ? null : reader.dnaYamlAt(firstParent(commit));
   return outcome([
     ...approverGrammarMessages(approverLines, commit.body).map((message): CheckFinding => ({ rule: 'body', check, message })),
@@ -848,12 +960,8 @@ export const checkWorkflowRecordAuthority: GovernanceCheckFn = (commit, reader) 
  */
 export function trailerKeysOutsideFinalParagraph(body: string): string[] {
   const lines = body.split('\n');
-  let lastBlank = -1;
-  lines.forEach((line, index) => {
-    if (line.trim() === '') lastBlank = index;
-  });
   const keys = new Map<string, string>();
-  for (const line of lines.slice(0, lastBlank + 1)) {
+  for (const line of lines.slice(0, finalParagraphStart(lines))) {
     const key = WINGFOIL_TRAILER_RE.exec(line)?.[1];
     if (key !== undefined && !keys.has(key.toLowerCase())) keys.set(key.toLowerCase(), key);
   }
@@ -948,6 +1056,47 @@ export const checkCarriesContent: GovernanceCheckFn = (commit, reader) => {
   return outcome(messages.map((message) => ({ rule: 'body', check: 'carries-content', message })));
 };
 
+/**
+ * `subject-id` (`spec-020` §4.15, `bug-458`, category `subject`): on a non-merge Memory `wf()` commit whose verb parsed,
+ * each id of the subject is the basename of a `.md` path the commit touches; an id that is only a short form of some
+ * is one finding naming their full ids, and, on a commit touching a `.md` path, an id naming none is one finding —
+ * except under a {@link CheckContext.partial} reader (the mark, §4.13). One finding per id, in subject order.
+ */
+export const checkSubjectId: GovernanceCheckFn = (commit, reader, context) => {
+  const op = isMerge(commit) || !isMemoryCommit(commit) ? null : parseMemoryOperation(commit.subject);
+  if (op === null) return EMPTY;
+  const names = [...new Set(reader.touchedPaths(commit.sha).filter((path) => path.endsWith('.md')).map((path) => basename(path, '.md')))].sort();
+  const findings: CheckFinding[] = [];
+  for (const id of subjectIds(commit.subject, op) ?? []) {
+    if (names.includes(id)) continue;
+    const longer = names.filter((name) => name.startsWith(`${id}-`));
+    if (longer.length > 0) {
+      const full = longer.map((name) => `'${name}'`).join(', ');
+      findings.push({ rule: 'subject', check: 'subject-id', message: `the subject names '${id}', not the full id of the document the commit changes: ${full} (spec-008 §7, bug-458)` });
+    } else if (names.length > 0 && context.partial !== true) {
+      findings.push({ rule: 'subject', check: 'subject-id', message: `the subject names '${id}', which is no document the commit changes (spec-008 §7, bug-458)` });
+    }
+  }
+  return outcome(findings);
+};
+
+/**
+ * `approver-line` (`spec-020` §4.16, `bug-467`, categories `body` and `authority`): a commit, merges included, that is
+ * neither a Memory `wf()` commit nor a `workflow: finalize|adopt|rekey` record and has an `Approver:` line is held to
+ * §4.4's grammar and authority, against the first parent's `dna.yaml`, as an approval commit (`spec-018` §0).
+ */
+export const checkApproverLine: GovernanceCheckFn = (commit, reader) => {
+  if (isMemoryCommit(commit) || WORKFLOW_RECORD_RE.test(commit.subject)) return EMPTY;
+  const approverLines = approverLinesOf(commit.body);
+  if (approverLines.length === 0) return EMPTY;
+  const check = 'approver-line';
+  const dna = firstParent(commit) === null ? null : reader.dnaYamlAt(firstParent(commit));
+  return outcome([
+    ...approverGrammarMessages(approverLines, commit.body).map((message): CheckFinding => ({ rule: 'body', check, message })),
+    ...authorityMessages(commit, dna).map((message): CheckFinding => ({ rule: 'authority', check, message })),
+  ]);
+};
+
 /** Every check, in the order `governanceCheck` runs them on a commit (§4's order). */
 const CHECK_FUNCTIONS: readonly GovernanceCheckFn[] = [
   checkSubject,
@@ -962,6 +1111,8 @@ const CHECK_FUNCTIONS: readonly GovernanceCheckFn[] = [
   checkWorkflowRecordAuthority,
   checkTrailerParagraph,
   checkCarriesContent,
+  checkSubjectId,
+  checkApproverLine,
 ];
 
 // --- The git reader ------------------------------------------------------------------------------------------------
@@ -1173,7 +1324,6 @@ export function createGitHistoryReader(root: string, range: GitHistoryRange): Gi
   for (const [path, walk] of range.walks ?? []) frontmatterWalks.set(path, { value: walk });
   const transitions = (path: string): readonly MemoryTransition[] =>
     memo(frontmatterWalks, path, () => reconstructMemoryTransitions(root, path, { strict: true }));
-  const rejectCommits = new Map<string, boolean>();
 
   // The commits a proper ancestor of which carries a `Carries content: ` line outside its `Reason:` block, read on the
   // first question: `--grep` finds every body holding the text, and a hit whose only such line sits in a reason is no
@@ -1200,11 +1350,120 @@ export function createGitHistoryReader(root: string, range: GitHistoryRange): Gi
     return afterLine.has(sha);
   };
 
-  let headStatuses: Map<string, string | null> | undefined;
+  // The documents at `HEAD` by frontmatter id (the first one of an id): its status and its path, read on the first question.
+  let headDocuments: Map<string, { readonly status: string | null; readonly path: string }> | undefined;
+  const headDocument = (id: string): { readonly status: string | null; readonly path: string } | undefined => {
+    if (headDocuments === undefined) {
+      headDocuments = new Map();
+      const memoryYaml = configAt(range.head, MEMORY_YAML_PATH, MemoryYaml);
+      const documents = memoryYaml !== null && memoryYaml.ok ? loadMemoryDocumentsAtRev(root, range.head, memoryYaml.value) : [];
+      for (const document of documents) {
+        const documentId = document.frontmatter.id;
+        if (typeof documentId !== 'string' || headDocuments.has(documentId)) continue;
+        const status = document.frontmatter.status;
+        headDocuments.set(documentId, { status: typeof status === 'string' ? status : null, path: document.path });
+      }
+    }
+    return headDocuments.get(id);
+  };
+
+  // The reject a body's token cites, memoized by token: one `git log -1` each, the named documents' blobs through `blob`.
+  const rejectCitations = new Map<string, RejectCitation | null>();
+  const rejectCitation = (token: string): RejectCitation | null => {
+    if (!rejectCitations.has(token)) {
+      // A token that names no commit (or an ambiguous one) is git's exit 128: no citation.
+      const run = runGitRead(root, ['-c', 'core.quotePath=false', 'log', '--no-show-signature', '-1', '--format=%H%x00%s%x00', '--name-only', '--no-renames', `${token}^{commit}`, '--'], {
+        accepted: [0, 128],
+      });
+      let citation: RejectCitation | null = null;
+      if (run.status === 0) {
+        // `%H%x00%s%x00` ends in a NUL, so the third field (the names, after git's newline) is always present.
+        const [sha, subject, names] = run.stdout.split('\0') as [string, string, string];
+        if (parseMemoryOperation(subject.trim()) === 'reject') {
+          const ids = subjectIds(subject.trim(), 'reject') ?? [];
+          const isNamed = subjectNames(subject.trim(), ids);
+          const paths = names
+            .split('\n')
+            .filter((path) => path.endsWith('.md') && isNamed(path))
+            .sort();
+          const values: string[] = [];
+          for (const path of paths) values.push(...frontmatterStrings(blob(sha.trim(), path)));
+          citation = { ids, values };
+        }
+      }
+      rejectCitations.set(token, citation);
+    }
+    return rejectCitations.get(token) as RejectCitation | null;
+  };
+
+  // Whether the walk of the document `id` names at HEAD enters superseded at `sha` or after it.
+  const supersededSince = (id: string, sha: string): boolean => {
+    const document = headDocument(id);
+    if (document === undefined) return false;
+    let walk: readonly MemoryTransition[];
+    try {
+      walk = transitions(document.path);
+    } catch (error) {
+      if (error instanceof ValidationError) return false;
+      throw error;
+    }
+    return walk.some(
+      (transition) =>
+        transition.toState === SUPERSEDED_STATE &&
+        transition.fromState !== SUPERSEDED_STATE &&
+        runGitRead(root, ['merge-base', '--is-ancestor', sha, transition.sha], { accepted: [0, 1] }).status === 0,
+    );
+  };
+
+  // The workflow registry at a revision, read as the deduction reads it (§4.10, `task-377`): located by the tree id of
+  // `<rev>:.wingfoil` (one `git cat-file --batch-check` for the first parent of every finalize record of the range, on
+  // the first question), loaded once per tree, silently; `null` when nothing loads.
+  const wingfoilTrees = new Map<string, string | null>();
+  const locateTrees = (revs: readonly string[]): void => {
+    const missing = [...new Set(revs)].filter((rev) => !wingfoilTrees.has(rev));
+    if (missing.length === 0) return;
+    const lines = git(['cat-file', '--batch-check=%(objectname) %(objecttype)'], `${missing.map((rev) => `${rev}:.wingfoil`).join('\n')}\n`).split('\n');
+    missing.forEach((rev, index) => {
+      const [oid, type] = (lines[index] as string).split(' ');
+      wingfoilTrees.set(rev, type === 'tree' ? (oid as string) : null);
+    });
+  };
+  let treesLocated = false;
+  const registries = new Map<string, ReadonlyMap<string, boolean> | null>();
+  const approvalPhaseAt = (rev: string | null, phase: string): boolean | null => {
+    if (rev === null) return null;
+    if (!treesLocated) {
+      treesLocated = true;
+      locateTrees(commits.filter((commit) => commit.subject.startsWith('workflow: finalize')).flatMap((commit) => commit.parents.slice(0, 1)));
+    }
+    locateTrees([rev]);
+    // `locateTrees` answered every revision it was given, `rev` included.
+    const tree = wingfoilTrees.get(rev) as string | null;
+    if (tree === null) return null;
+    if (!registries.has(tree)) {
+      let phases: Map<string, boolean> | null = null;
+      try {
+        const registry = loadWorkflowRegistryAtCommit(root, rev);
+        if (registry.manifest !== null) {
+          phases = new Map();
+          for (const workflow of registry.workflows) {
+            for (const declared of workflow.phases) phases.set(`${workflow.name}.${declared.name}`, declared.approval !== undefined);
+          }
+        }
+      } catch {
+        // A registry that does not load (absent, invalid, or refused by the core checks) answers nothing (§4.1).
+        phases = null;
+      }
+      registries.set(tree, phases);
+    }
+    const answer = registries.get(tree)?.get(phase);
+    return answer === undefined ? null : answer;
+  };
 
   return {
     head: range.head,
     history,
+    approvalPhaseAt,
     commits: () => commits,
     touchedPaths: (sha) => touched.get(sha) ?? [],
     fileChanges,
@@ -1223,29 +1482,11 @@ export function createGitHistoryReader(root: string, range: GitHistoryRange): Gi
       memo(consistencyWalks, `${path}\0${JSON.stringify(machine ?? null)}`, () => transitionConsistencyFindings(transitions(path), machine)),
     transitions,
     carriesLineBefore,
-    isRejectCommit: (token) => {
-      let cited = rejectCommits.get(token);
-      if (cited === undefined) {
-        // A token that names no commit (or an ambiguous one) is git's exit 128: no citation.
-        const run = runGitRead(root, ['log', '--no-show-signature', '-1', '--format=%s', `${token}^{commit}`, '--'], { accepted: [0, 128] });
-        cited = run.status === 0 && parseMemoryOperation(run.stdout.trim()) === 'reject';
-        rejectCommits.set(token, cited);
-      }
-      return cited;
-    },
+    rejectCitation,
+    supersededSince,
     headDocumentStatus: (id) => {
-      if (headStatuses === undefined) {
-        headStatuses = new Map();
-        const memoryYaml = configAt(range.head, MEMORY_YAML_PATH, MemoryYaml);
-        const documents = memoryYaml !== null && memoryYaml.ok ? loadMemoryDocumentsAtRev(root, range.head, memoryYaml.value) : [];
-        for (const document of documents) {
-          const documentId = document.frontmatter.id;
-          if (typeof documentId !== 'string' || headStatuses.has(documentId)) continue;
-          const status = document.frontmatter.status;
-          headStatuses.set(documentId, typeof status === 'string' ? status : null);
-        }
-      }
-      return headStatuses.has(id) ? (headStatuses.get(id) as string | null) : undefined;
+      const document = headDocument(id);
+      return document === undefined ? undefined : document.status;
     },
   };
 }
@@ -1268,9 +1509,10 @@ function statusOutsideWfRequests(reader: HistoryReader, commits: readonly Histor
     if (memoryYaml === null || !memoryYaml.ok) continue;
     const inRoots = contentRootTest(memoryYaml.value);
     for (const change of reader.fileChanges(commit.sha)) {
-      if (change.to === null || !(inRoots(change.from) || inRoots(change.to))) continue;
+      if (!(inRoots(change.from) || inRoots(change.to))) continue;
       if (change.from !== null) requests.push({ rev: parent, path: change.from });
-      requests.push({ rev: commit.sha, path: change.to });
+      // A deletion has no blob after it (task-377).
+      if (change.to !== null) requests.push({ rev: commit.sha, path: change.to });
     }
   }
   return requests;
@@ -1385,7 +1627,7 @@ export interface UnverifiedElement {
 
 /**
  * `memory history`'s unverified mark (`spec-020` §4.13, `task-378`, `bug-496`): every check of §4 run with
- * `gated: true` on each commit the element's history lists, through the git reader created for those commits
+ * `gated: true` and `partial: true` (`task-377`) on each commit the element's history lists, through the git reader created for those commits
  * ({@link GitHistoryRange.commits}) and limited, within each commit, to the element's own document
  * ({@link GitHistoryRange.paths}); the history's walk answers the element's frontmatter walk. The answer maps each sha
  * whose commit the checks flag to its findings, de-duplicated by category and message and ordered as §3 orders one
@@ -1412,7 +1654,7 @@ export function unverifiedFindings(root: string, element: UnverifiedElement): Re
   });
   reader.prefetch(statusOutsideWfRequests(reader, reader.commits()));
   for (const commit of reader.commits()) {
-    const collected = CHECK_FUNCTIONS.flatMap((check) => check(commit, reader, { gated: true }).findings.map(({ rule, check: name, message }): CheckFinding => ({ rule, check: name, message })));
+    const collected = CHECK_FUNCTIONS.flatMap((check) => check(commit, reader, { gated: true, partial: true }).findings.map(({ rule, check: name, message }): CheckFinding => ({ rule, check: name, message })));
     const findings = firstOfEach(collected, (finding) => `${finding.rule}\0${finding.message}`);
     if (findings.length === 0) continue;
     marks.set(commit.sha, findings.sort(commitFindingOrder(findings)));
