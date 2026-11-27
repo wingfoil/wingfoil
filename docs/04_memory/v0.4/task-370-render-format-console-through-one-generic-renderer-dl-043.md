@@ -509,6 +509,51 @@ changes.
 text in the tree: `Test Suites: 1 failed, 1 passed, 2 total`, `Tests: 44 failed, 11 passed, 55 total` —
 `name-resolvability` 11 passed, `console-render` 44 of 44 failing, the red's own count (red by design, no green yet).
 
+### green 1 (developer, 2026-11-27)
+
+**Scope.** Green 1 of the split green (D7 at the design gate `53c38de37`): the renderer only. Branch head before it
+`9135622fa`, no merge of `main`. The task's PATH shim checked first: `command -v wingfoil` names the shim,
+`wingfoil --version` and `node dist/cli.js --version` both print `0.3.2 (35f31814cb41ed2a22f7dcc67c80bcea38bf8786)`;
+`node --version` prints `v22.21.0`.
+
+**What changed.** `src/cli/output.ts` only: two new exports, both pure, as the design's interface states.
+- `consoleColorEnabled({ color, env, isTTY })`: `false` when `color` is `false`, when `env.NO_COLOR` is a non-empty
+  string, or when `isTTY` is not `true` (`undefined` is not a terminal); an empty `NO_COLOR` does not turn colour off
+  (spec-008 §2 `--no-color` row, D4).
+- `renderGenericConsole(value, { color })`: spec-008 §2 "The console rendering", rules 1 to 10 as amended at
+  `dd9e79a63`, and the pending rule-8 sentence of design addendum 2 (reading (i): a block under a finding key prints
+  `⚠ - <first line>`, its other lines two spaces in the prefix's place before rule 7's two). The value is first passed
+  through `JSON.stringify`/`JSON.parse`, so the console carries exactly the keys `json` prints (rule 1, D5). Glyphs on
+  the three prefixes only, coloured only when `color` is `true` (rule 9, D3); a table's column widths are counted in
+  code points with escape sequences left out, so colour never moves a column. A list of scalars on one line, `, `
+  (rule 5, D6). Trailing spaces and tabs are stripped from every line (rule 10).
+- `renderSuccess` is unchanged: its json and yaml branches byte for byte, and its console branch still returns the
+  indented JSON (`git diff 9135622fa -- src/cli/output.ts` adds lines only). Nothing calls the renderer yet: the
+  registrar, `program.ts` and the help texts are green 2's.
+- One reading the spec leaves open, decided here: a list whose items are all objects with no key at all
+  (`[{}]`) has no column to print, so it renders as rule 7's blocks (`- (none)`) rather than as an empty table; an
+  empty object or array inside a block, or at the root, prints `(none)` as rule 4 prints it under a key.
+
+**Runs** (targeted, in this worktree):
+- `npx jest test/cli/console-render.test.ts test/cli/output.test.ts test/cli/format-bytes.characterization.test.ts test/core/latency-budget-placement.test.ts --maxWorkers=2`
+  → `Test Suites: 4 passed, 4 total`, `Tests: 2664 passed, 2664 total` (the red's `console-render` 44 of 44 failing
+  before this commit; the AC 2 in-process cases, rule 8, rule 9 and `consoleColorEnabled`'s table, are among them).
+- `npx eslint src/cli/output.ts` → no output, exit `0`.
+- `npx tsc --noEmit -p tsconfig.json` → one error: `test/cli/console-read-commands.integration.test.ts(237,68): error
+  TS2367: This comparison appears to be unintentional because the types '((value: unknown, call?: { readonly flags:
+  Readonly<Record<string, boolean>>; } | undefined) => string) | undefined' and '(value: unknown, options:
+  GenericConsoleOptions) => string' have no overlap.` The red's six TS2305 are gone. This one is not removed by green
+  2's wiring: the red test compares `operation.renderConsole` (`src/core/registry.ts:202`) with
+  `renderGenericConsole`, whose signatures the design fixes and which share no parameter type; it is reported to the
+  orchestrator as a red defect, and no red file is edited (T4).
+- T4: `git log --first-parent --no-merges --format=%h 35f31814c..HEAD -- <the 65 paths of git show --name-only --format= 84c7a96ac>`
+  → empty.
+
+**Still red until green 2** (not run in this phase, which runs only the targeted list above): the spawned suites
+(`console-read-commands.integration`, `memory-history-mark.integration` (2), `memory-short-reference.integration` (3),
+`workflow-agent-role-check` (h) console), `registrar.test.ts`'s two generic-renderer cases and `program.test.ts`'s
+help text, since no command calls the renderer yet.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
