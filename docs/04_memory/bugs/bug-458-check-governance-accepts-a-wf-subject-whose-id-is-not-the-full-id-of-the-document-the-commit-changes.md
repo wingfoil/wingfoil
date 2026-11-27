@@ -40,4 +40,5 @@ path, so nothing downstream breaks, and the drift goes unnoticed.
 - capture (2026-10-30, orchestrator of `w1` of `patch-v0.3.2`): severity proposed `low`; release proposed in the approval queue.
 
 ### Retrospective
-- None.
+
+- Closed by `task-377` with the new shipped check `subject-id` (`spec-020` §4.15). Its second row (an id naming no document of the commit) is left out of `memory history`'s mark through `CheckContext.partial`, because the mark's reader sees one element's document only. The seven short-id `wf(bug): sync` commits pushed after `fcd435695` are history behind the check's own marker in `scripts/check-governance.cjs`. The design's first prototype of the check found the row's bound: without it, the row fired on every empty `wf()` fixture commit.
