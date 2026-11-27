@@ -1236,8 +1236,9 @@ only `registerReadOnlyResources` (`src/mcp/server.ts:19-26`), both are registere
 `wingfoil://workflows/{name}` keep their payload and their working-tree baseline (`spec-006` §6
 item 4), so v0.3 introduces no breaking change on the MCP surface; aligning them with `ListResult` and
 `show`'s view belongs with the URI unification (`dl-040`, v0.4). The mutating operations' Tools arrive
-with P5.2.3 (v0.4): since `task-367` the production server serves the Memory Tools (`memory.add`, `amend`, `approve`,
-`deprecate`, `park`, `reject`, `submit`; `registerCoreTools`, `spec-014` §3), and no workflow Tool yet.
+with P5.2.3 (v0.4): the production server serves one Tool per mutating operation of `CORE_MODULES` (`registerCoreTools`,
+`spec-014` §3) — the Memory Tools since `task-367`, and since `task-368` the workflow Tools too (`workflow.start`, `end`,
+`finalize`, `create`, `remove`, `adopt`, `rekey`; `spec-004` §4.1).
 
 **From `minor-v0.4`** (`task-374`): `wingfoil://workflows/-/status` serves the `StatusResult` of `status` with no
 operand and no flag, so it carries `ungatedByType` and every ungated element with its `heldBy` (§7.4), unchanged
@@ -2117,6 +2118,13 @@ preview has no start commit: the run's `startCommit` is `null` and its instance'
 git identity whose check a preview skips includes its membership in `team.members`. No payload key, exit code,
 diagnostic code or deduction rule changes. Edited in place without a supersede or a state change (`dl-047`), pending the
 approver's `memory amend` at `task-383`'s design gate.
+
+**Revision (2026-11-26, `task-368-register-the-dna-directive-workflow-and-agent-tools-and-hold-req-sys-05-s-bijection-the-mcp-packaging-note-w1-r14`)
+— the workflow Tools are served.** The paragraph after the two shipped Resources said that the production server
+serves the Memory Tools and no workflow Tool yet; it now says that it serves one Tool per mutating operation of
+`CORE_MODULES`, the seven workflow Tools included (`spec-014` §3, `spec-004` §4.1). No command, payload, diagnostic or
+deduction rule changes. Edited in place without a supersede or a state change (`dl-047`), pending the approver's
+`memory amend`.
 
 **Revision (2026-11-26, `task-383-read-a-workflow-run-with-workflow-tree-a-closed-run-an-open-instance-s-phase-tree-and-what-a-start-would-deduce-bug-485`,
 review) — §7.13 and §8: what a preview skips, and the `tree` console.** §7.13: a preview skips the write side as a

@@ -22,8 +22,8 @@
  * (`./tools.ts`, task-367). It backs the parity and channel-enumeration harness of REQ-SEC-05
  * (`test/core/parity.test.ts`, `test/mcp/helpers/channel-enumeration.ts`) and the Tool set
  * `test/docs/mcp-surface-parity.test.ts` compares with spec-004 §4.1; the `wingfoil mcp` server
- * (`createMcpServer`) does not call it and serves none of its URIs: it serves the Memory Tools through
- * `registerCoreTools` (`spec-014` §3). The Resources the server serves are `wingfoil://dna`, `wingfoil://workflows`,
+ * (`createMcpServer`) does not call it and serves none of its URIs: it serves every Tool derived from
+ * `CORE_MODULES` through `registerCoreTools` (`spec-014` §3, task-368). The Resources the server serves are `wingfoil://dna`, `wingfoil://workflows`,
  * `wingfoil://workflows/-/next` and `wingfoil://workflows/-/status`, with the templates
  * `wingfoil://memory/{type}`, `wingfoil://memory/{type}/{id}`, `wingfoil://dna/{section}`,
  * `wingfoil://workflows/{name}` and `wingfoil://session/{role}/{element}/{state}`, registered by
@@ -99,7 +99,7 @@ function templateVariable(variables: Readonly<Record<string, string | string[]>>
  * positional (task-364); every other one is a static URI that serves the call with none of the optional
  * parameters. The Tools handlers are answered on the low-level server, so a server that uses this
  * function cannot also `registerTool`. The shipped `wingfoil mcp` server (`./server.ts`) does not call
- * this function: it calls {@link registerCoreTools} for the Memory Tools and serves its own Resources
+ * this function: it calls {@link registerCoreTools} for every derived Tool and serves its own Resources
  * (`spec-014` §3).
  */
 export function registerCoreModules(

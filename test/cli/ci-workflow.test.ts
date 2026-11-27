@@ -119,7 +119,7 @@ describe('ci workflow (task-140) — dl-076 (D): the packaging gate on every pus
     expect(setup?.with?.['package-manager-cache']).toBe(false);
   });
 
-  it('runs exactly `npm ci`, `npm run prepublishOnly`, `npm run typecheck`, then `npm run check:audit` — publish.yml’s gate commands plus two', () => {
+  it('runs exactly `npm ci`, `npm run prepublishOnly`, `npm run typecheck`, `npm run check:mcp`, then `npm run check:audit` — publish.yml’s gate commands plus three', () => {
     // task-250 (bug-223) added `check:audit` after the two: it needs the registry's advisory database,
     // so it is a ci.yml step and not part of `prepublishOnly`, which publish.yml's tag gate also runs.
     // It is last so a new advisory never hides the build/test/lint verdict of the push.
@@ -127,7 +127,9 @@ describe('ci workflow (task-140) — dl-076 (D): the packaging gate on every pus
     // typecheck is named in the run's step list rather than found inside the test log.
     const job = read(CI_PATH).parsed.jobs['packaging-gate'];
     const runSteps = (job?.steps ?? []).filter((s) => s.run !== undefined).map((s) => s.run?.trim());
-    expect(runSteps).toEqual(['npm ci', 'npm run prepublishOnly', 'npm run typecheck', 'npm run check:audit']);
+    // task-368 (bug-351 step 3, design D8): `check:mcp` after `typecheck`, before `check:audit` — the registered
+    // server and the build `prepublishOnly` made from this checkout, beside the other packaging checks.
+    expect(runSteps).toEqual(['npm ci', 'npm run prepublishOnly', 'npm run typecheck', 'npm run check:mcp', 'npm run check:audit']);
     // task-244 (ruling D1 (a)): publish.yml's gate runs prepublishOnly's three commands as three steps, the
     // test one as `test:report` (the same suite, with coverage and Jest JSON for the release's reports).
     const publishGate = (read(PUBLISH_PATH).parsed.jobs.gate?.steps ?? []).map((s) => s.run?.trim());
@@ -144,6 +146,15 @@ describe('ci workflow (task-140) — dl-076 (D): the packaging gate on every pus
       "${{ !cancelled() && steps.install.outcome == 'success' }}",
     );
     expect(steps.find((s) => s.run?.trim() === 'npm run check:audit')?.if).toBe('${{ !cancelled() }}');
+  });
+
+  it('task-368 (bug-351, D8): runs `check:mcp` under typecheck\'s condition — after a successful install, not after a cancel', () => {
+    const steps = read(CI_PATH).parsed.jobs['packaging-gate']?.steps ?? [];
+    const typecheck = steps.find((s) => s.run?.trim() === 'npm run typecheck');
+    const mcp = steps.find((s) => s.run?.trim() === 'npm run check:mcp');
+    expect(mcp).toBeDefined();
+    expect(mcp?.if).toBe(typecheck?.if);
+    expect(mcp?.if).toBe("${{ !cancelled() && steps.install.outcome == 'success' }}");
   });
 
   it('fails the run on a red gate — no `continue-on-error` anywhere (dl-076 Q2)', () => {

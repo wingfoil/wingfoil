@@ -38,7 +38,7 @@ AI agents read the same way. Five pillars:
 | **Memory** | Decisions, tasks, bugs, specs… as Markdown documents with a lifecycle | `docs/memory/<type>/<id>.md`, schema in `.wingfoil/memory.yaml` |
 | **Directives** | Rules bound to roles, loaded by whoever acts in that role | `.wingfoil/directives/`, bindings in `.wingfoil/roles.yaml` |
 | **Workflow** | The declared process: phases, who does what | `.wingfoil/workflows.yaml` + `workflows/` |
-| **Interaction layer** | `wingfoil` CLI for writing and reading; `wingfoil mcp` for agents, read-only | — |
+| **Interaction layer** | `wingfoil` CLI for writing and reading; `wingfoil mcp` for agents: reads, and from 0.4 one Tool per writing command (§9.1) | — |
 
 A few ideas run through everything:
 
@@ -672,7 +672,8 @@ root. For Claude Code, a `.mcp.json` at the repository root:
 
 or `claude mcp add wingfoil -- wingfoil mcp`. Other clients take the same `command` + `args`.
 
-What the server exposes — all **read-only**:
+What the server exposes — Resources and Prompts, which only read, and (new in 0.4) one Tool per command that
+changes something:
 
 | Kind | Name / URI | Content |
 |---|---|---|
@@ -685,17 +686,73 @@ What the server exposes — all **read-only**:
 | Resource | `wingfoil://workflows/-/next` | the next step of the active workflow, as `wingfoil workflow next --format json` prints it |
 | Resource | `wingfoil://workflows/-/status` | every open workflow, as `wingfoil workflow status --format json` prints it |
 | Resource template | `wingfoil://session/{role}/{element}/{state}` | the agent's execution context for `element` (`<type>:<id>`) at the commit `state`, the same text as `<role>-session` with those two arguments; not listed, read by its full URI |
+| Resource | `wingfoil://capabilities` | what this build supports, as `wingfoil capabilities --format json` prints it (new in 0.4) |
 | Prompt | `<role>-session` (one per role, e.g. `developer-session`) | session instructions for the role, embedding its directives |
+| Tool | `<module>.<verb>` (one per mutating command, e.g. `memory.add`, `workflow.start`, `agent.execute`) | runs the command, as the CLI would, and commits as an agent (new in 0.4) |
 
-The server has **no Tools**: an agent cannot change anything through MCP. It writes by running the CLI,
-like a person — and never approves. `tools/list` answers an empty list, and the server reads the role
-list from `dna.yaml` when it starts — restart it after adding or removing a role. `<role>-session` takes two optional arguments, `element="<type>:<id>"`
+From 0.4 the server has **one Tool per mutating command** (new in 0.4): `tools/list` names one Tool per such command, from
+`agent.execute` to `workflow.start`, and each takes the command's options as its arguments. Every Tool call is an
+agent's call: its commits carry the agent trailers, and the approver-gated calls — `memory.approve`, `memory.reject`,
+`memory.amend`, `workflow.rekey`, `workflow.finalize` on an approval phase and `workflow.adopt` with `plan` and
+`apply` — are refused with `E_AGENT_CONTEXT` and write nothing: an agent never approves. `agent.execute` launches a
+headless work run only; a call whose run would be interactive is refused, since an MCP caller has no terminal. The
+server reads the role list from `dna.yaml` when it starts — restart it after adding or removing a role. `<role>-session` takes two optional arguments, `element="<type>:<id>"`
 and `state="<commit>"` (any name of one commit; a sha is recommended); given together, the Prompt returns the agent's execution context for that
 element as the commit holds it (later commits and uncommitted edits do not change it). The Resource
 `wingfoil://session/<role>/<type>:<id>/<commit>` returns the same text, for agents whose client lets the model read
 Resources but not get Prompts; it is the one `wingfoil agent execute` tells the agent to read. A Memory
 Resource read, and such a Prompt or session Resource, list the documents WingFoil could not read in a `warnings` array next
 to the content. Full script: [`examples/04-mcp-server`](examples/04-mcp-server/run.sh).
+
+#### Behind mcpd or the Docker MCP Gateway
+
+A gateway such as [mcpd](https://github.com/mozilla-ai/mcpd) or the
+[Docker MCP Gateway](https://docs.docker.com/ai/mcp-catalog-and-toolkit/mcp-gateway/) can pass an agent a subset of a
+server's Tools. To pass only the Tools an agent may complete,
+hide `memory.amend`, `memory.approve`, `memory.reject` and `workflow.rekey`,
+which refuse every call that comes through MCP. Keep `workflow.finalize` and `workflow.adopt`:
+they refuse only their approver-gated calls, and an agent needs the others. `agent.execute` is not approver-gated;
+hide it too if your agents should not launch other agents. The filter is a convenience, not the safeguard: the
+server itself keeps serving every Tool, and the refusal of an approver-gated call happens in WingFoil whatever the
+gateway passes on.
+
+mcpd lists the Tools it passes on in its `.mcpd.toml`, per server (`tools`, an allowlist; mcpd's
+[configuration](https://github.com/mozilla-ai/mcpd/blob/v0.7.0/docs/configuration.md) and
+[requirements](https://github.com/mozilla-ai/mcpd/blob/v0.7.0/docs/requirements.md) pages, `v0.7.0`, read
+2026-11-26). WingFoil's package is `npx::` (npm); replace `X.Y.Z` with the version you use:
+
+```toml
+[[servers]]
+  name = "wingfoil"
+  package = "npx::wingfoil@X.Y.Z"
+  tools = [
+    "agent.execute",
+    "directive.assign", "directive.create", "directive.remove",
+    "dna.add", "dna.remove", "dna.set", "dna.update",
+    "memory.add", "memory.deprecate", "memory.park", "memory.submit",
+    "workflow.adopt", "workflow.create", "workflow.end", "workflow.finalize",
+    "workflow.remove", "workflow.start",
+  ]
+```
+
+and the server's argument, `mcpd config args set wingfoil -- mcp`. `wingfoil mcp` serves the repository it is
+started in. Not verified with mcpd v0.7.0: run the daemon from the project root, which this note assumes is the
+server's working directory.
+
+The Docker MCP Gateway enables and disables Tools per profile, named `<serverName>.<toolName>`
+([`docker mcp profile tools`](https://docs.docker.com/reference/cli/docker/mcp/profile/tools/), read 2026-11-26).
+WingFoil ships no container image or catalog entry, so the server must first be in a catalog you maintain
+([`docker mcp gateway run`](https://docs.docker.com/reference/cli/docker/mcp/gateway/gateway_run/) `--catalog`);
+with it registered as `wingfoil`, hide the four. Whether the profile accepts a Tool name that itself holds a dot,
+as `wingfoil.memory.amend` does, is not stated by Docker's page and was not verified:
+
+```console
+docker mcp profile tools my-profile --disable wingfoil.memory.amend --disable wingfoil.memory.approve \
+  --disable wingfoil.memory.reject --disable wingfoil.workflow.rekey
+```
+
+A work run started through `agent.execute` lasts as long as its agent: give the client a tool-call timeout longer
+than the `timeout` argument it passes.
 
 ### 9.2 `agents.md`
 

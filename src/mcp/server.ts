@@ -12,7 +12,7 @@
  *  - {@link createMcpServer} does all the wiring (construct the `McpServer`, register its channel set)
  *    and performs NO transport / stdio / process I/O, so it is exercised end-to-end over the SDK's
  *    in-memory transport + a real `Client` in `test/mcp/server.test.ts` (the three P5.2.1 acceptance
- *    criteria + the read-only-only scope assertion).
+ *    criteria, and the Tool list: every Tool derived from `CORE_MODULES`, task-368).
  *  - {@link startMcpServer} adds the single line that would open a real stdio channel:
  *    `server.connect(new StdioServerTransport())`. `test/mcp/start-mcp-server.test.ts` covers it over a jest
  *    mock of the SDK's stdio transport, so no real stdio channel is opened (a test must never open a real
@@ -21,13 +21,15 @@
  * Channel scope (spec-014 §3): `createMcpServer` registers the read-only Resources channel
  * (`registerReadOnlyResources` — spec-004 §2, P5.2.1), the read-only role Prompts channel
  * (`registerRolePrompts` — spec-004 §3, P5.2.2, since task-058-mcp-prompts-role-based), the session Resource, the
- * `wingfoil://capabilities` Resource (`registerCapabilitiesResource` — `spec-019` §6, task-362), and the **Memory
- * Tools** derived from `CORE_MODULES` (`registerCoreTools`, `./tools.ts` — spec-004 §4, P5.2.3, task-367):
- * `memory.add`, `amend`, `approve`, `deprecate`, `park`, `reject` and `submit`. Every Tool call is an agent
- * context (`spec-018` §1.2), so the approver-gated three always refuse with `E_AGENT_CONTEXT` and the others
- * sign their commit with the agent trailers, the entry and the model read from the server's environment. The
- * module filter is staged (approver ruling D6, stated in `spec-014` §3): `task-368` passes `CORE_MODULES`
- * whole. It does NOT call `registerCoreModules`, whose derived Resources the server does not serve.
+ * `wingfoil://capabilities` Resource (`registerCapabilitiesResource` — `spec-019` §6, task-362), and **every
+ * Tool derived from `CORE_MODULES`** (`registerCoreTools`, `./tools.ts` — spec-004 §4, P5.2.3, task-367,
+ * task-368): one Tool per `mutates: true` operation, with no per-operation registration (W1-R4), so the
+ * bijection REQ-SYS-05 states holds on this server. Every Tool call is an agent context (`spec-018` §1.2), so the
+ * approver-gated calls (`memory.approve`, `reject`, `amend`; `workflow.finalize` on an approval phase,
+ * `workflow.adopt` with `plan` and `apply`, `workflow.rekey`) refuse with `E_AGENT_CONTEXT` and the others sign
+ * their commit with the agent trailers, the entry and the model read from the server's environment;
+ * `agent.execute` launches a headless work run only (`spec-016` §7, `dl-181`). It does NOT call
+ * `registerCoreModules`, whose derived Resources the server does not serve.
  *
  * The server connects through {@link withBareErrorMessages} (`./wire-errors.ts`, `bug-034`): a JSON-RPC
  * error it sends carries the reason alone, without the SDK's `MCP error <code>: ` prefix.
@@ -83,7 +85,8 @@ class BareErrorMcpServer extends McpServer {
 
 /**
  * Construct the production `McpServer` and register its channel set on it (spec-014 §3): the read-only
- * Resources, the role Prompts over the given role set, the capabilities Resource, and the Memory Tools. Pure and
+ * Resources, the role Prompts over the given role set, the capabilities Resource, and every Tool derived from
+ * `CORE_MODULES`. Pure and
  * synchronous — no transport, no stdio, no filesystem read, no process side effects (spec-014 §2: "no
  * I/O at construction time beyond wiring handlers"); the role set arrives already read, and every
  * handler resolves the root and reads the project per request. So a test can connect it over the SDK's
@@ -99,13 +102,12 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   registerSessionContextResource(server, { resolveRoot: options.resolveRoot, roles: options.roles });
   // task-362 (`spec-019` §6): the capabilities document of this build; it reads no project, so no `resolveRoot`.
   registerCapabilitiesResource(server);
-  // The `memory` module only, until task-368 (approver ruling D6, `spec-014` §3): a staged module filter, not a
-  // list of operation names (`spec-006` §4.2).
-  registerCoreTools(
-    server,
-    CORE_MODULES.filter((module) => module.name === 'memory'),
-    { resolveRoot: options.resolveRoot, buildParams: buildCoreParams, env: options.env ?? process.env },
-  );
+  // Every module (task-368, W1-R4, `spec-014` §3): no filter and no list of operation names (`spec-006` §4.2).
+  registerCoreTools(server, CORE_MODULES, {
+    resolveRoot: options.resolveRoot,
+    buildParams: buildCoreParams,
+    env: options.env ?? process.env,
+  });
   return server;
 }
 

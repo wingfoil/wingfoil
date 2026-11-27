@@ -96,7 +96,7 @@ export function coAuthorByGit(root: string, rev = 'HEAD'): string {
   return git(root, ['log', '-1', '--format=%(trailers:key=Co-Authored-By,valueonly)', rev]).trim();
 }
 
-/** The seven Memory Tools the production server serves (design item 4, D6), in the order `tools/list` gives them. */
+/** The seven Memory Tools (task-367 design item 4, D6), in the order `tools/list` gives them: a subset of {@link ALL_TOOLS} from task-368. */
 export const MEMORY_TOOLS = [
   'memory.add',
   'memory.amend',
@@ -105,6 +105,30 @@ export const MEMORY_TOOLS = [
   'memory.park',
   'memory.reject',
   'memory.submit',
+] as const;
+
+/**
+ * task-368 (`spec-004` §4.1, §4.2; `spec-014` §3 as amended; W1-R4): the twenty-two Tools the production server serves
+ * from v0.4 — one per `mutates: true` operation of `CORE_MODULES`, the seven {@link MEMORY_TOOLS} among them — in the
+ * order `tools/list` gives them.
+ */
+export const ALL_TOOLS = [
+  'agent.execute',
+  'directive.assign',
+  'directive.create',
+  'directive.remove',
+  'dna.add',
+  'dna.remove',
+  'dna.set',
+  'dna.update',
+  ...MEMORY_TOOLS,
+  'workflow.adopt',
+  'workflow.create',
+  'workflow.end',
+  'workflow.finalize',
+  'workflow.rekey',
+  'workflow.remove',
+  'workflow.start',
 ] as const;
 
 /** `spec-018` §3.2's phrase for marker row 5 (§1.2). */

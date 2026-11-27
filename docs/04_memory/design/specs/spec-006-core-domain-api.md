@@ -304,7 +304,7 @@ contract in `spec-016` (agent execution), whose §8 carries the same three rows)
 
 | function         | module                | mutates | CLI                        | MCP                                         | feature |
 |-------------------|------------------------|---------|-----------------------------|----------------------------------------------|---------|
-| `agentExecute`    | `agent`                | true    | `wingfoil agent execute`    | Tool `agent.execute` *(v0.4; refuses until v1.0)* | P5.3.1  |
+| `agentExecute`    | `agent`                | true    | `wingfoil agent execute`    | Tool `agent.execute` *(v0.4; a headless work run only, `spec-016` §7)* | P5.3.1  |
 | `agentList`       | `agent`                | false   | `wingfoil agent list`       | Resource `wingfoil://agent/list` *(v0.4)* | P5.3.4  |
 | `agentShow`       | `agent`                | false   | `wingfoil agent show`       | Resource `wingfoil://agent/show/{run-id}` *(v0.4; the run id percent-encoded in one segment)* | P5.3.5  |
 
@@ -324,13 +324,12 @@ contract in `spec-016` (agent execution), whose §8 carries the same three rows)
 
 **MCP exposure of the v0.3 rows.** v0.3 ships every operation above on the **CLI**. On MCP:
 
-- **Tools** (`mutates: true`) come with P5.2.3, which is in `minor-v0.4` `features:`. No Tool of any
-  module is served today: the production server (`src/mcp/server.ts`, `createMcpServer`) registers
-  only the read-only Resources and the role Prompts and deliberately does not call
-  `registerCoreModules`. Since `task-174` it answers `tools/list` with an empty list (`bug-151`).
-  The `memory` and `dna` Tools are in the same position. `agent.execute` is served from v0.4 but
-  refuses every call until headless launch exists (v1.0, `spec-016` §3.5, §7), because an MCP
-  caller has no terminal.
+- **Tools** (`mutates: true`) come with P5.2.3, which is in `minor-v0.4` `features:`. v0.3 serves none: its
+  production server (`src/mcp/server.ts`, `createMcpServer`) registers only the read-only Resources and the role
+  Prompts, and from `task-174` answers `tools/list` with an empty list (`bug-151`). From v0.4 it serves one Tool per
+  `mutates: true` operation of `CORE_MODULES`, every module's, derived by `registerCoreTools` (`spec-014` §3), and
+  still does not call `registerCoreModules`. `agent.execute` launches a headless work run only (`spec-016` §3.5, §7,
+  `dl-181`), because an MCP caller has no terminal.
 - **The two workflow Resources of v0.3** (ruling R12): `workflowNext` and `workflowStatus` are
   served on the production server in v0.3, at `wingfoil://workflows/-/next` and
   `wingfoil://workflows/-/status`, registered by `registerWorkflowStateResources`
@@ -1111,3 +1110,10 @@ checks over the commits the history lists (`spec-020` §4.13, `bug-496`), so §6
 history" (item 9), and the `memoryHistory` entry of the working-tree row says its mark is item 9's. Item 9's rule and
 every other row are unchanged. Edited in place without a supersede or a state change (`dl-047`), pending the
 approver's `memory amend`.
+
+**Revision (2026-11-26, `task-368-register-the-dna-directive-workflow-and-agent-tools-and-hold-req-sys-05-s-bijection-the-mcp-packaging-note-w1-r14`)
+— §3's MCP exposure: every Tool from v0.4, and `agent.execute` a headless work run only.** The "MCP exposure of the
+v0.3 rows" bullet on Tools said that no Tool is served and that `agent.execute` refuses every call until v1.0; it now
+says that v0.3 serves none and v0.4 serves every mutating operation's Tool (`spec-014` §3), and the `agentExecute` row's
+MCP cell reads as `spec-016` §8's (`dl-181`). No operation, `mutates` value or other row changes. Edited in place
+without a supersede or a state change (`dl-047`), pending the approver's `memory amend`.

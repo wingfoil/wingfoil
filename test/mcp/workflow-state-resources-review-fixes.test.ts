@@ -111,7 +111,8 @@ describe('task-239 review F6 — check:mcp refuses a known failure for a URI the
       resourceReads: { 'wingfoil://dna': true },
       promptGets: { 'developer-session': true },
     };
-    const known = [{ version: '0.2.1', uri: 'wingfoil://workflows', reason: 'bug-292' }];
+    // `error` is never compared here: the URI is unlisted, so no read of it is matched against the declared error.
+    const known = [{ version: '0.2.1', uri: 'wingfoil://workflows', error: 'MCP error -32603: E_VALIDATION phases.0.produces.0', reason: 'bug-292' }];
     const result = evaluateRegistration({ devDependencies: { 'wingfoil-released': 'npm:wingfoil@0.2.1' } }, config, observed, EXPECTED_CHANNELS, known);
     expect(result.ok).toBe(false);
     expect(result.message).toContain('KNOWN_READ_FAILURES declares wingfoil://workflows on 0.2.1, but the server does not list it: remove the entry');

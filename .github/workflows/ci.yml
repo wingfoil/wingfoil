@@ -16,6 +16,11 @@
 #                    `npm ci` succeeded, whatever `prepublishOnly` did (`if: ${{ !cancelled() &&
 #                    steps.install.outcome == 'success' }}`): a red test step still reports the
 #                    typecheck, and a failed install, which leaves no `tsc`, adds no second red.
+#                    After the typecheck, under the same condition, `npm run check:mcp` (task-368,
+#                    bug-351 step 3): the MCP server `.mcp.json` registers is the pinned build `npm ci`
+#                    installed, and the build under development that `prepublishOnly` made from this
+#                    checkout answers every list, read and get, its `dist/build-info.json` naming the
+#                    checked-out HEAD (`scripts/check-mcp-registration.cjs`).
 #                    The control-character gate (bug-073) is a suite of `npm test` alone:
 #                    `test/lint/control-characters.test.ts`.
 #
@@ -106,6 +111,9 @@ jobs:
       - name: typecheck.clean — whole-project tsc --noEmit, src and test (dl-044, task-173)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck
+      - name: check:mcp — the registered MCP server and the build under development (task-368, bug-351)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run check:mcp
       - name: Production advisories — no high advisory in the dependencies tree (task-250, bug-223)
         if: ${{ !cancelled() }}
         run: npm run check:audit
