@@ -38,6 +38,12 @@ checks:
   - check: carries-content
     rule: body
     since: 0.4.0
+  - check: subject-id
+    rule: subject
+    since: 0.4.0
+  - check: approver-line
+    rule: body
+    since: 0.4.0
 commits:
   range: 3
   memory: 1
