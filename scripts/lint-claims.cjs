@@ -24,12 +24,17 @@
  * Usage: node scripts/lint-claims.cjs [--root <dir>] [--base <rev>] [--format text|github] [<file>…]
  *   --root    the repository (default: the git top level of the working directory)
  *   --base    lint the Memory documents `<rev>...HEAD` added or modified (`.md` under the content roots of
- *             the committed `.wingfoil/memory.yaml`), and in each only the items holding an added line
+ *             the committed `.wingfoil/memory.yaml`), and in each only the items of its Execution Notes
+ *             sections holding an added line (task-377, bug-319): a section opened by a `## Execution Notes`
+ *             or `## Triage & Execution Notes` heading, its `###` subsections included, up to the next heading
+ *             of level 1 or 2; a heading in a fenced block or an HTML comment opens nothing, and a changed
+ *             document with no such section is not read
  *   --format  `text` (default) or `github` (`::warning file=…,line=…::…` annotations)
  *   <file>…   lint these files whole instead
  * With neither `--base` nor a file it reads nothing, says so on stderr with this usage line, and exits
  * 0 (`npm run lint:claims` runs it so). The summary line tells the files read from the items checked:
- * every item of a file given whole, only the items holding an added line under `--base` (`bug-330`).
+ * every item of a file given whole, only the Execution Notes items holding an added line under `--base` (`bug-330`,
+ * task-377); `total` counts the items of the sections read.
  * Exit: 0 whatever it found · 2 it could not run (bad usage, a missing file, a git failure).
  */
 'use strict';
@@ -71,6 +76,11 @@ const COMMANDS = [
   'tail', 'test', 'tsc', 'uniq', 'wc', 'wingfoil',
 ];
 
+/** The headings (level 2, the text after `## `) that open the sections `--base` reads (task-377, `bug-319`). */
+const NOTES_HEADINGS = ['Execution Notes', 'Triage & Execution Notes'];
+/** A heading of level 1 or 2, which closes a section: its level and its text. */
+const SECTION_HEADING_RE = /^(#{1,2})(?:[ \t]+(.*?))?[ \t]*$/;
+
 /** A mention of the positive case an absence claim needs. */
 const POSITIVE_RE = /\bpositive\b/i;
 
@@ -100,9 +110,11 @@ function prose(line) {
 }
 
 /**
- * Split a Markdown text into items — `{ start, lines }`, `start` 1-based — skipping the frontmatter,
- * fenced code blocks and HTML comments. A list item runs until the next item, a blank line or a
- * heading; a table row is an item of its own; a paragraph runs to the next blank line.
+ * Split a Markdown text into items — `{ start, lines, notes }`, `start` 1-based, `notes` whether the item
+ * lies in an Execution Notes section ({@link NOTES_HEADINGS}) — skipping the frontmatter, fenced code
+ * blocks and HTML comments. A list item runs until the next item, a blank line or a heading; a table row
+ * is an item of its own; a paragraph runs to the next blank line. `sections` counts the Execution Notes
+ * headings met.
  */
 function splitItems(text) {
   const lines = text.split('\n');
@@ -110,6 +122,8 @@ function splitItems(text) {
   let current = null;
   let fence = null;
   let comment = false;
+  let notes = false;
+  let sections = 0;
   let index = 0;
   const close = () => {
     if (current !== null) items.push(current);
@@ -140,25 +154,30 @@ function splitItems(text) {
       if (!line.includes('-->')) comment = true;
       continue;
     }
+    const heading = SECTION_HEADING_RE.exec(line);
+    if (heading) {
+      notes = heading[1] === '##' && NOTES_HEADINGS.includes(heading[2] ?? '');
+      if (notes) sections += 1;
+    }
     if (line.trim() === '' || /^\s*#/.test(line)) {
       close();
       continue;
     }
     if (/^\s*\|/.test(line)) {
       close();
-      if (!/^\s*\|[\s|:-]*$/.test(line)) items.push({ start: index + 1, lines: [line] });
+      if (!/^\s*\|[\s|:-]*$/.test(line)) items.push({ start: index + 1, lines: [line], notes });
       continue;
     }
     if (/^\s*(?:[-*+]|\d+[.)])\s/.test(line)) {
       close();
-      current = { start: index + 1, lines: [line] };
+      current = { start: index + 1, lines: [line], notes };
       continue;
     }
-    if (current === null) current = { start: index + 1, lines: [] };
+    if (current === null) current = { start: index + 1, lines: [], notes };
     current.lines.push(line);
   }
   close();
-  return items;
+  return { items, sections };
 }
 
 /** The first line of `item` (1-based) whose prose matches one of `patterns`, with the phrase, or `null`. */
@@ -175,11 +194,14 @@ function firstMatch(item, patterns) {
 /**
  * The warnings of one Markdown text, with the number of its items (`total`) and of those linted
  * (`checked`). When `lines` is given, only the items that hold one of those (1-based) lines are
- * linted — the items a change touched.
+ * linted — the items a change touched. With `notesOnly`, only the items of its Execution Notes sections
+ * are counted and linted, and a text with no such section is `null` (task-377).
  */
-function lintMarkdownItems(text, lines) {
+function lintMarkdownItems(text, lines, notesOnly = false) {
   const warnings = [];
-  const items = splitItems(text);
+  const split = splitItems(text);
+  if (notesOnly && split.sections === 0) return null;
+  const items = notesOnly ? split.items.filter((item) => item.notes) : split.items;
   let checked = 0;
   for (const item of items) {
     if (lines !== undefined && !item.lines.some((_line, offset) => lines.has(item.start + offset))) continue;
@@ -281,7 +303,9 @@ function lintClaims(root, options) {
       throw new UsageError(`--base ${options.base} is not a commit of ${root}`);
     }
     for (const { path, added } of changedDocuments(root, options.base)) {
-      add(path, lintMarkdownItems(git(root, ['show', `${HEAD}:${path}`]), added));
+      // Only the Execution Notes sections (task-377, bug-319): a document without one is not read.
+      const result = lintMarkdownItems(git(root, ['show', `${HEAD}:${path}`]), added, true);
+      if (result !== null) add(path, result);
     }
   }
   for (const file of options.files ?? []) {
@@ -317,7 +341,7 @@ function formatClaimReport(report, format) {
 const NOTHING_READ =
   'claim lint: no --base and no file given, so nothing was read. ' +
   'Usage: node scripts/lint-claims.cjs [--root <dir>] [--base <rev>] [--format text|github] [<file>…]; ' +
-  '--base <rev> reads the Memory documents <rev>...HEAD added or modified (only their items holding an added line), ' +
+  '--base <rev> reads the Memory documents <rev>...HEAD added or modified (only the items of their Execution Notes sections holding an added line), ' +
   '<file>… reads those files whole.';
 
 function parseArgs(argv) {

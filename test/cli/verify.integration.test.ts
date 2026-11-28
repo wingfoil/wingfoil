@@ -436,27 +436,36 @@ describe('task-365 AC 2 — approval-agent-trailer, workflow-record-authority, t
     ]);
   });
 
-  it('T-18, T-19 — agent trailers without an Approver: line, and a merge with both: no finding, exit 0', () => {
+  // task-377 AC 7 (D6 (a), as ruled at the design gate): `approver-line` judges merges too, so the merge's Approver: line,
+  // written by the developer and naming the approver, now gives §4.4's two authority rows; approval-agent-trailer stays
+  // non-merge only (no finding of its own).
+  it('T-18, T-19 — agent trailers without an Approver: line: no finding; a merge with both: approver-line\'s two authority rows only, exit 1', () => {
     const { f, base } = governed();
     f.commit('wf(task): add t-2\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nAI-Model: m-1', { [TASK('t-2')]: taskDoc('draft', '', 't-2') });
     git(f.root, ['checkout', '--quiet', '-b', 'side']);
     f.commit('docs: side note', { 'notes.md': 'x\n' });
     git(f.root, ['checkout', '--quiet', 'main']);
-    f.merge('side', `Merge branch 'side'\n\n${approverLine()}\nCo-Authored-By: Claude <noreply@anthropic.com>\n\nWingFoil-Instance: p-1\n\nWingFoil-Version: 0.4.0`);
+    const merge = f.merge('side', `Merge branch 'side'\n\n${approverLine()}\nCo-Authored-By: Claude <noreply@anthropic.com>\n\nWingFoil-Instance: p-1\n\nWingFoil-Version: 0.4.0`);
     const run = verify(f.root, ['--base', base, '--format', 'json']);
-    expect(run.status).toBe(0);
-    expect(findings(reportOf(run))).toEqual([]);
+    expect(run.status).toBe(1);
+    expect(findings(reportOf(run))).toEqual([
+      gatedFinding(merge, 'authority', 'approver-line', OTHER(APPROVER.email, DEVELOPER.email)),
+      gatedFinding(merge, 'authority', 'approver-line', NO_ROLE(DEVELOPER.email)),
+    ]);
   });
 
-  it('T-20 — a finalize record whose Approver: names a developer, authored by the developer: body and authority', () => {
+  // task-377 AC 7: the `chore: finalize` commit, no record and no Memory operation, is now judged by `approver-line`.
+  it('T-20 — a finalize record whose Approver: names a developer, authored by the developer: body and authority; the chore: commit\'s line by approver-line', () => {
     const { f, base } = governed();
     const bad = f.commit(`workflow: finalize p-1 rc.go\n\n${approverLine(DEVELOPER, 'developer')}\n\nWingFoil-Phase: rc.go completed\nWingFoil-Instance: p-1`, {}, DEVELOPER);
-    f.commit(`chore: finalize\n\n${approverLine(DEVELOPER, 'developer')}`, {}, DEVELOPER);
+    const chore = f.commit(`chore: finalize\n\n${approverLine(DEVELOPER, 'developer')}`, {}, DEVELOPER);
     const run = verify(f.root, ['--base', base, '--format', 'json']);
     expect(run.status).toBe(1);
     expect(findings(reportOf(run))).toEqual([
       gatedFinding(bad, 'body', 'workflow-record-authority', "the Approver: role is 'developer', not 'approver'"),
       gatedFinding(bad, 'authority', 'workflow-record-authority', NO_ROLE(DEVELOPER.email)),
+      gatedFinding(chore, 'body', 'approver-line', "the Approver: role is 'developer', not 'approver'"),
+      gatedFinding(chore, 'authority', 'approver-line', NO_ROLE(DEVELOPER.email)),
     ]);
   });
 
@@ -556,6 +565,8 @@ describe('task-365 AC 6 — the report (spec-020 §3, §7; T-27, T-28)', () => {
       { check: 'workflow-record-authority', rule: 'body', since: '0.4.0' },
       { check: 'trailer-paragraph', rule: 'body', since: '0.4.0' },
       { check: 'carries-content', rule: 'body', since: '0.4.0' },
+      { check: 'subject-id', rule: 'subject', since: '0.4.0' },
+      { check: 'approver-line', rule: 'body', since: '0.4.0' },
     ]);
     expect(Object.keys(report.commits)).toEqual(['range', 'memory', 'other', 'gated']);
     expect(report.commits).toEqual({ range: 4, memory: 3, other: 1, gated: 4 });
@@ -875,6 +886,252 @@ describe('task-378 — P1.14-verify.feature, the scenario of this task', () => {
     const report = reportOf(run);
     expect(report.findings.filter((entry) => entry.check === 'carries-content').map((entry) => [entry.sha, entry.message])).toEqual([
       [bad, "'submit' carries the body but declares no Carries content: line (spec-008 §2, bug-287)"],
+    ]);
+    expect(run.status).toBe(1);
+  });
+});
+
+/**
+ * task-377 (red-first; `bug-319`, `bug-458`, `bug-467`; `spec-020` §4.6–§4.8, §4.10, §4.13, §4.15, §4.16 and T-42 to
+ * T-47, as amended at the design gate, D1–D6, D13, D14 as recommended) — the widened rows and the two new checks through
+ * the built CLI. Expected messages: the amended tables word for word; the §4.8 message with a `deprecated` target, and
+ * the absence of any finding today on each red shape, were printed by `node dist/cli.js verify --base <rev> --format
+ * json` on scratch repositories of the same commits (the red notes name the runs). Expected red: today the deletion,
+ * the citation, the short id, the stray `Approver:` lines and the unsigned records give no finding (exit 0 where 1 is
+ * expected), and the completed supersede pair whose target was deprecated later gives the §4.8 finding.
+ */
+describe('task-377 — the rule gaps through the built CLI (spec-020 T-42 to T-47)', () => {
+  const BUG_MEMORY_YAML = `${MEMORY_YAML}  bug:
+    path: "docs/memory/bug/{id}.md"
+    states:
+      sequence: [draft, open, in-progress, in-review, closed]
+      gates:
+        in-review: { reject: in-progress }
+`;
+  const BUG = (id: string): string => `docs/memory/bug/${id}.md`;
+  const bugDoc = (id: string, status: string, body = 'Body.'): string => ['---', `id: "${id}"`, 'type: bug', `title: "Bug ${id}"`, `status: ${status}`, '---', '', body, ''].join('\n');
+  const linkedTaskDoc = (id: string, status: string, bugs: readonly string[]): string =>
+    ['---', `id: "${id}"`, 'type: task', `title: "Task ${id}"`, `status: ${status}`, `bug: [${bugs.join(', ')}]`, '---', '', 'Body.', ''].join('\n');
+  const MALLORY = 'Approver: Mallory <m@x.invalid> (approver)';
+
+  /** A fixture configured with the `bug` type beside `task` and `adr`, `files` seeded by a hand commit that is the base. */
+  function bugGoverned(files: Record<string, string>): { f: Fixture; base: string } {
+    const f = new Fixture();
+    f.commit('chore: configure wingfoil', { '.wingfoil/memory.yaml': BUG_MEMORY_YAML, '.wingfoil/dna.yaml': DNA });
+    const base = f.commit('docs: seed', files);
+    return { f, base };
+  }
+
+  it('T-42 — a hand commit `docs: drop t-1` deleting a task\'s document: one gated status-outside-wf finding, (none) after, exit 1 (AC 1)', () => {
+    const { f } = governed();
+    const base = f.commit(`wf(task): approve t-1 [pending → backlog]\n\n${approvalBody()}`, { [TASK('t-1')]: taskDoc('backlog') }, APPROVER);
+    const drop = f.commit('docs: drop t-1', { [TASK('t-1')]: null });
+    const run = verify(f.root, ['--base', base, '--format', 'json']);
+    expect(findings(reportOf(run))).toEqual([gatedFinding(drop, 'state', 'status-outside-wf', OUTSIDE(TASK('t-1'), 'backlog', '(none)'))]);
+    expect(run.status).toBe(1);
+  });
+
+  it('T-42 — the same deletion made only by a merge\'s resolution (both parents keep the file): no finding, exit 0 (spec-020 §0)', () => {
+    const { f, base } = governed();
+    git(f.root, ['checkout', '--quiet', '-b', 'side']);
+    f.commit('docs: side note', { 'notes.md': 'x\n' });
+    git(f.root, ['checkout', '--quiet', 'main']);
+    f.commit('docs: main note', { 'main.md': 'y\n' });
+    git(f.root, ['merge', '--quiet', '--no-ff', '--no-commit', 'side']);
+    const merge = f.commit("Merge branch 'side'", { [TASK('t-1')]: null });
+    expect(git(f.root, ['rev-list', '--parents', '-n', '1', merge]).trim().split(' ')).toHaveLength(3);
+    const run = verify(f.root, ['--base', base, '--format', 'json']);
+    expect(findings(reportOf(run))).toEqual([]);
+    expect(run.status).toBe(0);
+  });
+
+  it('T-43 — an adr approved with supersedes:, its target finalized into superseded next and deprecated later: no finding, exit 0 (AC 2)', () => {
+    const f = new Fixture();
+    f.commit('chore: configure wingfoil', { '.wingfoil/memory.yaml': MEMORY_YAML, '.wingfoil/dna.yaml': DNA });
+    const base = f.commit('wf(adr): add a-0', { [ADR('a-0')]: adrDoc('a-0', 'accepted'), [ADR('a-1')]: adrDoc('a-1', 'pending', 'a-0') });
+    const approve = f.commit(`wf(adr): approve a-1 [pending → accepted]\n\n${approvalBody('Yes.')}`, { [ADR('a-1')]: adrDoc('a-1', 'accepted', 'a-0') }, APPROVER);
+    f.commit(`wf(adr): finalize a-0 [accepted → superseded]\n\nReason: superseded by a-1 (its supersedes: field), approved in ${approve}.`, { [ADR('a-0')]: adrDoc('a-0', 'superseded') });
+    f.commit('wf(adr): deprecate a-0 [superseded → deprecated]\n\nReason: Retired.', { [ADR('a-0')]: adrDoc('a-0', 'deprecated') });
+    const run = verify(f.root, ['--base', base, '--format', 'json']);
+    expect(findings(reportOf(run))).toEqual([]);
+    expect(run.status).toBe(0);
+  });
+
+  it('T-43 — the same approve with its target never superseded and deprecated: the §4.8 finding, the target \'deprecated\' at HEAD', () => {
+    const f = new Fixture();
+    f.commit('chore: configure wingfoil', { '.wingfoil/memory.yaml': MEMORY_YAML, '.wingfoil/dna.yaml': DNA });
+    const base = f.commit('wf(adr): add a-0', { [ADR('a-0')]: adrDoc('a-0', 'accepted'), [ADR('a-1')]: adrDoc('a-1', 'pending', 'a-0') });
+    const approve = f.commit(`wf(adr): approve a-1 [pending → accepted]\n\n${approvalBody('Yes.')}`, { [ADR('a-1')]: adrDoc('a-1', 'accepted', 'a-0') }, APPROVER);
+    f.commit('wf(adr): deprecate a-0 [accepted → deprecated]\n\nReason: Retired.', { [ADR('a-0')]: adrDoc('a-0', 'deprecated') });
+    const run = verify(f.root, ['--base', base, '--format', 'json']);
+    expect(findings(reportOf(run))).toEqual([
+      gatedFinding(
+        approve,
+        'state',
+        'supersedes-pair',
+        `${ADR('a-1')}: approved into 'accepted' with supersedes: a-0, but a-0 is 'deprecated' at HEAD, not 'superseded': complete the pair with \`wf(adr): finalize a-0 [deprecated → superseded]\`, Reason: superseded by a-1 (its supersedes: field), approved in ${approve}.`,
+      ),
+    ]);
+    expect(run.status).toBe(1);
+  });
+
+  it('T-44 — a sync of b-1 citing a reject of t-1 (bug: [b-1]), of t-2 (no b-1), of b-1 itself: the sixth row on the second only (AC 3)', () => {
+    const { f, base } = bugGoverned({
+      [TASK('t-1')]: linkedTaskDoc('t-1', 'in-review', ['b-1']),
+      [TASK('t-2')]: taskDoc('in-review', '', 't-2'),
+      [BUG('b-1')]: bugDoc('b-1', 'in-review'),
+    });
+    const reject = (subject: string, files: Record<string, string>): string => f.commit(`${subject}\n\n${approvalBody('Fix it.')}`, files, APPROVER);
+    const ofT1 = reject('wf(task): reject t-1 [in-review → in-progress]', { [TASK('t-1')]: linkedTaskDoc('t-1', 'in-progress', ['b-1']) });
+    const ofT2 = reject('wf(task): reject t-2 [in-review → in-progress]', { [TASK('t-2')]: taskDoc('in-progress', '', 't-2') });
+    const ofB1 = reject('wf(bug): reject b-1 [in-review → in-progress]', { [BUG('b-1')]: bugDoc('b-1', 'in-progress') });
+    f.commit(`wf(bug): sync b-1 [in-review → in-progress]\n\nFollows the reject ${ofT1.slice(0, 12)} of t-1.`);
+    const viaOther = f.commit(`wf(bug): sync b-1 [in-review → in-progress]\n\nFollows the reject ${ofT2.slice(0, 12)} of t-2.`);
+    f.commit(`wf(bug): sync b-1 [in-review → in-progress]\n\nFollows the reject ${ofB1.slice(0, 12)} of b-1.`);
+    const run = verify(f.root, ['--base', base, '--format', 'json']);
+    expect(findings(reportOf(run))).toEqual([
+      gatedFinding(
+        viaOther,
+        'state',
+        'verb-edge',
+        "in-review → in-progress is a reject edge of the 'bug' machine: no reject commit the body cites is of b-1 or of an element that lists it (dl-061 B.1, bug-319)",
+      ),
+    ]);
+    expect(run.status).toBe(1);
+  });
+
+  // task-377 AC 3 after the review reject (`da98ade0a`, red-first): T-44 with this repository's id shape,
+  // `task-<n>-<slug>` / `bug-<n>-<slug>` documents carrying `type:`, through the real git reader.
+  it('T-44 with real-shaped ids — a sync of bug-1-one citing a reject of task-1-alpha (bug: [bug-1-one]), of task-2-beta, of bug-1-one itself: the sixth row on the second only (AC 3)', () => {
+    const { f, base } = bugGoverned({
+      [TASK('task-1-alpha')]: linkedTaskDoc('task-1-alpha', 'in-review', ['bug-1-one']),
+      [TASK('task-2-beta')]: taskDoc('in-review', '', 'task-2-beta'),
+      [BUG('bug-1-one')]: bugDoc('bug-1-one', 'in-review'),
+    });
+    const reject = (subject: string, files: Record<string, string>): string => f.commit(`${subject}\n\n${approvalBody('Fix it.')}`, files, APPROVER);
+    const ofT1 = reject('wf(task): reject task-1-alpha [in-review → in-progress]', { [TASK('task-1-alpha')]: linkedTaskDoc('task-1-alpha', 'in-progress', ['bug-1-one']) });
+    const ofT2 = reject('wf(task): reject task-2-beta [in-review → in-progress]', { [TASK('task-2-beta')]: taskDoc('in-progress', '', 'task-2-beta') });
+    const ofB1 = reject('wf(bug): reject bug-1-one [in-review → in-progress]', { [BUG('bug-1-one')]: bugDoc('bug-1-one', 'in-progress') });
+    f.commit(`wf(bug): sync bug-1-one [in-review → in-progress]\n\nFollows the reject ${ofT1.slice(0, 12)} of task-1-alpha.`);
+    const viaOther = f.commit(`wf(bug): sync bug-1-one [in-review → in-progress]\n\nFollows the reject ${ofT2.slice(0, 12)} of task-2-beta.`);
+    f.commit(`wf(bug): sync bug-1-one [in-review → in-progress]\n\nFollows the reject ${ofB1.slice(0, 12)} of bug-1-one.`);
+    const run = verify(f.root, ['--base', base, '--format', 'json']);
+    expect(findings(reportOf(run))).toEqual([
+      gatedFinding(
+        viaOther,
+        'state',
+        'verb-edge',
+        "in-review → in-progress is a reject edge of the 'bug' machine: no reject commit the body cites is of bug-1-one or of an element that lists it (dl-061 B.1, bug-319)",
+      ),
+    ]);
+    expect(run.status).toBe(1);
+  });
+
+  it('T-44 with real-shaped ids — a sync of task-1-alpha citing the reject of task-2-beta, a sync of bug-1-one citing the reject of bug-2-two: the sixth row on each (AC 3)', () => {
+    const { f, base } = bugGoverned({
+      [TASK('task-1-alpha')]: linkedTaskDoc('task-1-alpha', 'in-review', ['bug-1-one']),
+      [TASK('task-2-beta')]: taskDoc('in-review', '', 'task-2-beta'),
+      [BUG('bug-1-one')]: bugDoc('bug-1-one', 'in-review'),
+      [BUG('bug-2-two')]: bugDoc('bug-2-two', 'in-review'),
+    });
+    const reject = (subject: string, files: Record<string, string>): string => f.commit(`${subject}\n\n${approvalBody('Fix it.')}`, files, APPROVER);
+    const ofT2 = reject('wf(task): reject task-2-beta [in-review → in-progress]', { [TASK('task-2-beta')]: taskDoc('in-progress', '', 'task-2-beta') });
+    const ofB2 = reject('wf(bug): reject bug-2-two [in-review → in-progress]', { [BUG('bug-2-two')]: bugDoc('bug-2-two', 'in-progress') });
+    const taskSync = f.commit(`wf(task): sync task-1-alpha [in-review → in-progress]\n\nFollows the reject ${ofT2.slice(0, 12)} of task-2-beta.`);
+    const bugSync = f.commit(`wf(bug): sync bug-1-one [in-review → in-progress]\n\nFollows the reject ${ofB2.slice(0, 12)} of bug-2-two.`);
+    const run = verify(f.root, ['--base', base, '--format', 'json']);
+    expect(findings(reportOf(run))).toEqual([
+      gatedFinding(
+        taskSync,
+        'state',
+        'verb-edge',
+        "in-review → in-progress is a reject edge of the 'task' machine: no reject commit the body cites is of task-1-alpha or of an element that lists it (dl-061 B.1, bug-319)",
+      ),
+      gatedFinding(
+        bugSync,
+        'state',
+        'verb-edge',
+        "in-review → in-progress is a reject edge of the 'bug' machine: no reject commit the body cites is of bug-1-one or of an element that lists it (dl-061 B.1, bug-319)",
+      ),
+    ]);
+    expect(run.status).toBe(1);
+  });
+
+  it('T-45 — a sync naming b-1 that changes b-1-slug, an add naming b-9 that changes it: the two subject-id rows; memory history b-1 marks the first only (AC 6)', () => {
+    const { f, base } = bugGoverned({ [BUG('b-1-slug')]: bugDoc('b-1-slug', 'open') });
+    f.commit('wf(bug): sync b-1-slug [open → in-progress]', { [BUG('b-1-slug')]: bugDoc('b-1-slug', 'in-progress') });
+    const short = f.commit('wf(bug): sync b-1 [in-progress → in-review]', { [BUG('b-1-slug')]: bugDoc('b-1-slug', 'in-review') });
+    const other = f.commit('wf(bug): add b-9', { [BUG('b-1-slug')]: bugDoc('b-1-slug', 'in-review', 'More.') });
+    const SHORT = "the subject names 'b-1', not the full id of the document the commit changes: 'b-1-slug' (spec-008 §7, bug-458)";
+    const run = verify(f.root, ['--base', base, '--format', 'json']);
+    expect(findings(reportOf(run))).toEqual([
+      gatedFinding(short, 'subject', 'subject-id', SHORT),
+      gatedFinding(other, 'subject', 'subject-id', "the subject names 'b-9', which is no document the commit changes (spec-008 §7, bug-458)"),
+    ]);
+    expect(run.status).toBe(1);
+
+    const history = wingfoil(f.root, ['memory', 'history', 'b-1', '--format', 'json']);
+    expect({ status: history.status, stderr: history.stderr }).toEqual({ status: 0, stderr: '' });
+    const entries = (JSON.parse(history.stdout) as { entries: { sha: string; unverified?: { rule: string; check: string; message: string }[] }[] }).entries;
+    const subjectIdMarks = (sha: string): unknown[] => (entries.find((entry) => entry.sha === sha)?.unverified ?? []).filter((mark) => mark.check === 'subject-id');
+    expect(entries.map((entry) => entry.sha)).toEqual(expect.arrayContaining([short, other]));
+    expect(subjectIdMarks(short)).toEqual([{ rule: 'subject', check: 'subject-id', message: SHORT }]);
+    expect(subjectIdMarks(other)).toEqual([]);
+  });
+
+  it('T-46 — a docs:, a wf(dna): set and a merge with a non-approver\'s Approver: line, an agent: record with the line second: approver-line, exit 1 (AC 7)', () => {
+    const { f, base } = governed();
+    const docs = f.commit(`docs: note\n\n${MALLORY}`);
+    const dna = f.commit(`wf(dna): set project.name\n\n${MALLORY}`);
+    git(f.root, ['checkout', '--quiet', '-b', 'side']);
+    f.commit('docs: side note', { 'notes.md': 'x\n' });
+    git(f.root, ['checkout', '--quiet', 'main']);
+    const merge = f.merge('side', `Merge branch 'side'\n\n${MALLORY}`);
+    const record = f.commit(
+      `agent: record task-236-ship-verify-hand-builtin-claude-code-adapter-point/adhoc/2\n\nRan the agent.\n${approverLine()}\n\nWingFoil-Version: 0.3.1 (7a04ad3303987aeb63a92bfaa1d07fa3b2f0383c)`,
+      {},
+      APPROVER,
+    );
+    f.commit(`docs: an approver note\n\n${approverLine()}`, {}, APPROVER);
+    const forged = (sha: string): Omit<ReportFinding, 'subject'>[] => [
+      gatedFinding(sha, 'authority', 'approver-line', OTHER('m@x.invalid', DEVELOPER.email)),
+      gatedFinding(sha, 'authority', 'approver-line', NO_ROLE(DEVELOPER.email)),
+    ];
+    const run = verify(f.root, ['--base', base, '--format', 'json']);
+    expect(findings(reportOf(run))).toEqual([
+      ...forged(docs),
+      ...forged(dna),
+      ...forged(merge),
+      gatedFinding(record, 'body', 'approver-line', 'the Approver: line must be the first body line, as `Approver: Name <email> (role)`'),
+    ]);
+    expect(run.status).toBe(1);
+  });
+
+  it('T-47 — finalize records of an approval: phase and of a plain phase with no Approver: line, and a rekey with none: the finalize and rekey rows (AC 8)', () => {
+    const f = new Fixture();
+    const base = f.commit('chore: configure wingfoil', {
+      '.wingfoil/memory.yaml': MEMORY_YAML,
+      '.wingfoil/dna.yaml': DNA,
+      '.wingfoil/workflows.yaml': 'version: 1.0\ninclude:\n  - workflows/custom/release-cycle.yaml\n',
+      '.wingfoil/workflows/custom/release-cycle.yaml':
+        'name: release-cycle\nstartable: true\nphases:\n  - name: go\n    role: developer\n    approval: { by_role: approver }\n  - name: ship\n    role: developer\n',
+    });
+    const go = f.commit('workflow: finalize rc-1 release-cycle.go\n\nWingFoil-Phase: release-cycle.go completed\nWingFoil-Instance: rc-1');
+    f.commit('workflow: finalize rc-1 release-cycle.ship\n\nWingFoil-Phase: release-cycle.ship completed\nWingFoil-Instance: rc-1');
+    const rekey = f.commit(
+      'workflow: rekey rc-1 release-cycle.old release-cycle.go\n\nWingFoil-Instance: rc-1\nWingFoil-Rekey-From: release-cycle.old\nWingFoil-Rekey-To: release-cycle.go',
+      {},
+      APPROVER,
+    );
+    const run = verify(f.root, ['--base', base, '--format', 'json']);
+    expect(findings(reportOf(run))).toEqual([
+      gatedFinding(
+        go,
+        'body',
+        'workflow-record-authority',
+        "the record completes 'release-cycle.go', an approval: phase of the workflows committed before it, yet it has no Approver: line (spec-017 §7.9, bug-467)",
+      ),
+      gatedFinding(rekey, 'body', 'workflow-record-authority', "a workflow: rekey record is the approver's (spec-017 §7.12), yet it has no Approver: line (bug-467)"),
     ]);
     expect(run.status).toBe(1);
   });

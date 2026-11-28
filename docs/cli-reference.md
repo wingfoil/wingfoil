@@ -2047,18 +2047,21 @@ With neither option every commit reachable from `HEAD` is judged and gated, and 
 `warning: W_VERIFY_WHOLE_HISTORY: no --base and no --introduced-at, so every commit reachable from HEAD is judged and
 gated; pass --base <rev> to judge a range, or --introduced-at <rev> to report older history without failing`.
 
-The checks, each with the version that first ships it (`0.4.0` for all twelve): `subject` (the
+The checks, each with the version that first ships it (`0.4.0` for all fourteen): `subject` (the
 `wf({type}): {verb} {ids}` grammar), `bracket` (the `[from → to]` bracket each verb takes), `body` (the `Approver:` and
 `Reason:` lines), `authority` (an approval is authored by an `approver` of the first parent's `dna.yaml`, and its
 `Approver:` line names that author), `state` (every hop is an edge of the machine and matches the frontmatter),
 `verb-edge` (each verb moves along its own kind of edge), `status-outside-wf` (a commit that is no Memory operation
 changes no Memory document's status), `supersedes-pair` (an approve that supersedes another element is followed by
 the other's `finalize`), `approval-agent-trailer` (an approval carries no `Co-Authored-By:` or `AI-Model:` line),
-`workflow-record-authority` (an `Approver:` line on a `workflow:` record is held to the same grammar and authority),
-`trailer-paragraph` (every `WingFoil-*` line sits in the body's final paragraph) and `carries-content` (a
+`workflow-record-authority` (an `Approver:` line on a `workflow:` record is held to the same grammar and authority,
+and a `finalize` record of an `approval:` phase, or a `rekey` record, carries one),
+`trailer-paragraph` (every `WingFoil-*` line sits in the body's final paragraph), `carries-content` (a
 submit's `Carries content:` line, read outside the `Reason:` block, is written once, by a submit only, spelled
 `Carries content: ` with one space, names only the items `memory submit` declares and equals what the commit carries;
-once an ancestor carries such a line, a submit that carries content declares it). A
+once an ancestor carries such a line, a submit that carries content declares it), `subject-id` (each id of a
+`wf()` subject is the full id of a document the commit changes, not a short form of it) and `approver-line` (an
+`Approver:` line on any other commit, a merge included, is held to the same grammar and authority). A
 commit the shipped verbs write passes every one of them; a finding is a commit written by hand, or by a tool, against a contract it breaks.
 
 `--format json` prints the report on one line, whatever the verdict: `head`, `base` and `introducedAt` (full shas, or
@@ -2070,7 +2073,7 @@ what could not be judged, such as a commit made before `.wingfoil/memory.yaml` e
 ```console
 $ wingfoil verify --base origin/main
 wingfoil verify: 1 wf() commits and 0 other commits in f1d56a84c17b58ef6da54125c19ecdb5db1c8ad8..HEAD (1 gated; every commit gated)
-checks: subject 0.4.0, bracket 0.4.0, body 0.4.0, authority 0.4.0, state 0.4.0, verb-edge 0.4.0, status-outside-wf 0.4.0, supersedes-pair 0.4.0, approval-agent-trailer 0.4.0, workflow-record-authority 0.4.0, trailer-paragraph 0.4.0, carries-content 0.4.0
+checks: subject 0.4.0, bracket 0.4.0, body 0.4.0, authority 0.4.0, state 0.4.0, verb-edge 0.4.0, status-outside-wf 0.4.0, supersedes-pair 0.4.0, approval-agent-trailer 0.4.0, workflow-record-authority 0.4.0, trailer-paragraph 0.4.0, carries-content 0.4.0, subject-id 0.4.0, approver-line 0.4.0
 FAIL — gated:
   ae5b0fd46b380a04c64e05d9f35b9cc01bd00685 authority/authority: the author <stranger@example.invalid> holds no approver role in team.members (dl-094)
       wf(task): approve task-1 [pending → backlog]

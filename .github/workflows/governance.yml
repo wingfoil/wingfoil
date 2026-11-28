@@ -6,16 +6,20 @@
 #       `wingfoil verify` by task-366, spec-020 §6): the script runs `node dist/cli.js verify` — the code build of
 #       this checkout (spec-020 §6.3) — for the shipped checks over the range: the subject, bracket, body,
 #       authority and state rules, verb ↔ edge pairing (bug-192), status changes outside a wf() operation
-#       (dl-139), a supersedes: pair left half-done (bug-218), agent trailers on an approval commit (spec-018 §4),
-#       an Approver: line on a workflow: finalize, adopt or rekey record (bug-444), a WingFoil-* trailer outside
-#       the final paragraph (bug-391) and a submit's Carries content: line against what it carries (bug-287); it then adds this repository's three checks — config versions over the range
-#       (bug-249), a finalized plan's retrospective entry (bug-320) and the co-author identity (bug-475). Under the
+#       (dl-139), a deletion included (bug-319), a supersedes: pair left half-done (bug-218), agent trailers on an
+#       approval commit (spec-018 §4), an Approver: line on a workflow: finalize, adopt or rekey record (bug-444)
+#       and the records that must carry one (bug-467), a WingFoil-* trailer outside the final paragraph (bug-391),
+#       a submit's Carries content: line against what it carries (bug-287), the full ids of a wf() subject
+#       (subject-id, bug-458) and an Approver: line on any other commit (approver-line, bug-467); it then adds this repository's three checks — config versions over the range
+#       (bug-249), a finalized plan's retrospective entry (bug-320) and the co-author identity (bug-475; a merge read
+#       without git's comment lines, bug-540). Under the
 #       code build a branch that weakens a check passes its own run, the accepted weakness spec-020 §6.3 records;
 #       branch protection on main and the review of the change stand against it. Exit 1 on a finding after a
 #       check's introduction fails the run; history before it is reported only (dl-103 §1 starting mode, per
 #       check).
 #     - `node scripts/lint-claims.cjs --base "$BASE" --format github` (dl-097 §2 (b)): the claim-shape
-#       lint over the Memory documents the range changed, as `::warning` annotations. Warn-only by its own
+#       lint over the Execution Notes sections of the Memory documents the range changed (bug-319), as
+#       `::warning` annotations. Warn-only by its own
 #       exit status (always 0 on findings, 2 only when it cannot run) until its false-positive rate has
 #       been measured over one release (dl-097 Action 4). It runs whenever the build succeeded, whatever
 #       the governance check said, so one verdict never hides the other.
@@ -31,7 +35,8 @@
 # them were already gated by `main`'s own runs. The local twin differs here: for a new remote ref
 # `.githooks/pre-push` takes its base from the line the branch was cut from (dl-185 C3 (i)) — its merge-base
 # with `origin/main` for a branch of `main` and for a new `release/X.Y` itself, with `origin/release/X.Y` for a
-# branch of a patch line — so it checks only the commits not already on that line, while this workflow checks the
+# branch of a patch line — so it checks only the commits not already on that line, and it checks every pushed ref at
+# its own tip, whatever HEAD is (bug-319), while this workflow checks the
 # whole history; CI stays the enforcing check (git-conventions §9).
 #
 # Why `fetch-depth: 0`: the check finds its introduction commit, and each later check's, on HEAD's

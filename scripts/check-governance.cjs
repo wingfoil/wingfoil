@@ -15,7 +15,7 @@
  * lack a check the script gates, a check id with no marker in `CHECKS`, or a report of another `HEAD` is exit 2.
  * The generic checks — `subject`, `bracket`, `body`, `authority`, `state` and the later `verb-edge`,
  * `status-outside-wf`, `supersedes-pair`, `approval-agent-trailer`, `workflow-record-authority`, `trailer-paragraph`,
- * `carries-content` — are defined in `src/core/governance-check.ts` alone; the script defines none of their predicates (AC-9).
+ * `carries-content`, `subject-id`, `approver-line` (task-377) — are defined in `src/core/governance-check.ts` alone; the script defines none of their predicates (AC-9).
  *
  * **The three extension checks** this repository adds (`spec-020` §4.12), with their predicates and messages:
  * - `config-version` (`bug-249`; rule `config`): with `--base`, each of the four versioned config files whose blob
@@ -31,7 +31,9 @@
  *   the body's final paragraph is `Name <email>` and names a `team.agents` or `team.members` entry of the
  *   `.wingfoil/dna.yaml` committed at the commit's first parent — the name exact, the email ignoring case; no
  *   `dna.yaml` there, or one that does not validate, is a finding (`git-conventions` §7). The same paragraph
- *   carries no two `Co-Authored-By:` lines naming the same co-author and at most one `AI-Model:` line.
+ *   carries no two `Co-Authored-By:` lines naming the same co-author and at most one `AI-Model:` line. A merge's
+ *   lines starting `#` are dropped before its final paragraph is read, as git's trailer reader does (task-377,
+ *   `bug-540`: a conflicted merge's `# Conflicts:` block).
  *
  * **Starting mode** (`dl-103` §1, `spec-020` §6.1 step 3). A finding on a commit that is not the introduction commit
  * nor one of its ancestors is gated, and fails the check (exit 1); a finding on history is reported and does not
@@ -99,6 +101,8 @@ const CHECKS = Object.freeze({
   'plan-retrospective': 'governance-check:plan-retrospective',
   'co-author-identity': 'governance-check:co-author-identity',
   'carries-content': 'governance-check:carries-content',
+  'subject-id': 'governance-check:subject-id',
+  'approver-line': 'governance-check:approver-line',
 });
 
 /** This repository's own checks (`spec-020` §4.12): the verb does not report them. */
@@ -313,6 +317,20 @@ function finalParagraphStart(lines) {
 function finalParagraphLines(body) {
   const lines = body.split('\n');
   return lines.slice(finalParagraphStart(lines));
+}
+
+/**
+ * A merge's body as git's trailer reader reads it (task-377, `bug-540`): its lines starting `#` dropped — the
+ * `# Conflicts:` block a conflicted merge committed with `--cleanup=whitespace` keeps — then trailing whitespace
+ * trimmed. A non-merge commit's body is read as written.
+ */
+function trailerBody(commit) {
+  if (!commit.merge) return commit.body;
+  return commit.body
+    .split('\n')
+    .filter((line) => !line.startsWith('#'))
+    .join('\n')
+    .replace(/\s+$/, '');
 }
 
 /**
@@ -562,7 +580,7 @@ function checkGovernance(root, options = {}) {
   // line is judged here, or it would escape both checks.
   const attributed = allCommits
     .filter((commit) => commit.merge || ![commit.subject, ...commit.body.split('\n')].some((line) => APPROVER_KEY_RE.test(line)))
-    .map((commit) => ({ commit, lines: finalParagraphLines(commit.body) }))
+    .map((commit) => ({ commit, lines: finalParagraphLines(trailerBody(commit)) }))
     .filter(({ lines }) => lines.some((line) => CO_AUTHOR_KEY_RE.test(line) || AI_MODEL_KEY_RE.test(line)));
   const attributedDnaBlobs = readBlobIds(root, attributed.map(({ commit }) => `${commit.parent ?? commit.sha + '^'}:${DNA_YAML}`));
   attributed.forEach(({ commit, lines }, index) => {
