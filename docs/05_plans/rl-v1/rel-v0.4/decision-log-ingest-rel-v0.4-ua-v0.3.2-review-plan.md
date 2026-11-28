@@ -19,7 +19,7 @@ The approver ran the Understand-Anything Claude Code plugin (2.9.8) on a clean c
 are filed as bugs by `bug-ingest-rel-v0.4-ua-v0.3.2-review-plan`; the improvements the analysis suggests are filed here as
 decision-logs, **except** a guided reading tour of the code, which the approver left out (2026-11-28).
 
-Five improvements were proposed; four decision-logs record them:
+Six improvements were proposed; four decision-logs record them:
 1. a contributor page on how `src/` is layered and the design choices behind it — `dl-243`;
 2. a guided reading tour — **not filed** (approver);
 3. where the shared test helpers are explained — `dl-244`;
@@ -52,6 +52,8 @@ of that commit; the pinned build is `npm run -s wingfoil -- --version` → `0.3.
 
 - duplicate check (2026-11-28): no decision-log covers a contributor map of `src/`, the test helpers, the CI pipelines'
   documentation or an outside analysis; the nearest are `dl-085`, `dl-116` and `dl-127`, cited in the relations.
+- capture: add `2f130b72c` (`dl-243`), `8359050bf` (`dl-244`), `7d7871945` (`dl-245`), `0a93bb4b0` (`dl-246`); submit
+  `7564f94a6`, `44e286bef`, `1e003c4ab`, `91ac9ba80`, each `draft → in-discussion`.
 
 ### Retrospective
 
