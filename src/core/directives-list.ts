@@ -82,9 +82,9 @@ export interface DirectiveListEntry {
   /**
    * The two fields above rendered as one human-readable string, so P3.4's `unassigned` wording is
    * present in the payload itself and reads identically under `--format console`, `json` and `yaml`.
-   * (`--format console` renders the payload as pretty-printed JSON today; `renderSuccess`,
-   * `src/cli/output.ts`, states that a command-specific console rendering needs a command-specific
-   * spec, and none exists for this command.) Never display-only: `roles`/`global` carry the same
+   * (`--format console` prints the payload through the generic console renderer, `renderGenericConsole`,
+   * `src/cli/output.ts`, spec-008 §2, task-370: no spec defines this command's console text, so the
+   * field prints as `assignment: unassigned`.) Never display-only: `roles`/`global` carry the same
    * fact structurally for machine consumers.
    */
   readonly assignment: string;

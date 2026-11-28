@@ -1,0 +1,29 @@
+version: 1.1
+modules:
+  - name: core
+    path: src/core
+stacks:
+  technologies:
+    - name: TypeScript
+      category: language
+team:
+  members:
+    - name: Ada Approver
+      email: approver@example.invalid
+      roles:
+        - approver
+        - developer
+    - name: Dev Eloper
+      email: developer@example.invalid
+      roles:
+        - developer
+    - name: WingFoil Test
+      email: wf-test@example.invalid
+      roles:
+        - developer
+  roles:
+    - name: approver
+    - name: developer
+paths:
+  sources:
+    - src/

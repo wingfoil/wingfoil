@@ -10,8 +10,9 @@
  * - AC 1 / T-37: the second task's marked entry equals `verify`'s findings on that commit; the first task's entry for
  *   the same commit is not marked.
  * - AC 1 / T-36: `memory search --verify --format json` marks T-9's `t-1` with the `docs: tidy` sha and no match of
- *   T-1's shape; `memory search --help` lists `--verify`; `--format console` prints the json form (the same keys and
- *   values) and `--format yaml` parses to it, for `memory history` and for `memory search --verify`.
+ *   T-1's shape; `memory search --help` lists `--verify`; `--format console` prints the json form through the generic
+ *   renderer (task-370 AC 3, `spec-008` §2 "The console rendering": `renderGenericConsole(value, { color: false })`) and
+ *   `--format yaml` parses to it, for `memory history` and for `memory search --verify`.
  * - The BDD scenarios committed at `79b0525c9`, one test each, titled with the scenario's name:
  *   `P1.10-memory-history.feature` "Edge - an entry no check verified is marked" and "Each entry reports the content
  *   its submit declared", `P1.5-memory-search.feature` "Mark the matches whose history no check verified".
@@ -26,6 +27,8 @@
  * `error: unknown option '--verify'` (exit 2). `dist/` is built once by jest's `globalSetup`.
  */
 import { load } from 'js-yaml';
+
+import { renderGenericConsole } from '../../src/cli/output';
 
 import { removeTempDir } from '../storage/helpers/git-fixture';
 import {
@@ -128,25 +131,25 @@ describe('task-378 AC 1 — a commit that touches two documents marks only the o
 });
 
 describe('task-378 AC 1 — memory history and memory search --verify through the CLI (T-36)', () => {
-  it('memory history on T-9: the docs: tidy entry is marked, as verify reports it; console prints the json form, yaml parses to it', () => {
+  it('memory history on T-9: the docs: tidy entry is marked, as verify reports it; console is the generic rendering of the json form (task-370), yaml parses to it', () => {
     const { f, tidy } = keep(t9());
     const value = json<HistoryValue>(f, ['memory', 'history', 't-1']);
     expect(marked(value).map((entry) => [entry.sha, entry.unverified])).toEqual([[tidy, marks(verifyReport(f), tidy)]]);
     const consoleRun = f.wingfoil(['memory', 'history', 't-1', '--format', 'console']);
     expect(consoleRun.status).toBe(0);
-    expect(JSON.parse(consoleRun.stdout)).toEqual(value);
+    expect(consoleRun.stdout).toBe(renderGenericConsole(value, { color: false }));
     const yaml = f.wingfoil(['memory', 'history', 't-1', '--format', 'yaml']);
     expect(yaml.status).toBe(0);
     expect(load(yaml.stdout)).toEqual(value);
   });
 
-  it('memory search --verify on T-9 marks t-1 with the docs: tidy sha; console prints the json form, yaml parses to it', () => {
+  it('memory search --verify on T-9 marks t-1 with the docs: tidy sha; console is the generic rendering of the json form (task-370), yaml parses to it', () => {
     const { f, tidy } = keep(t9());
     const value = json<{ matches: { id: string; unverified?: string[] }[] }>(f, ['memory', 'search', '--verify']);
     expect(value.matches.map((match) => [match.id, match.unverified])).toEqual([['t-1', [tidy]]]);
     const consoleRun = f.wingfoil(['memory', 'search', '--verify', '--format', 'console']);
     expect(consoleRun.status).toBe(0);
-    expect(JSON.parse(consoleRun.stdout)).toEqual(value);
+    expect(consoleRun.stdout).toBe(renderGenericConsole(value, { color: false }));
     const yaml = f.wingfoil(['memory', 'search', '--verify', '--format', 'yaml']);
     expect(yaml.status).toBe(0);
     expect(load(yaml.stdout)).toEqual(value);

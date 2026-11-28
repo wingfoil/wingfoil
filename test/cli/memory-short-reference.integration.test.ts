@@ -13,10 +13,15 @@
  *   `error: document not found: dl-3` and `{"error":"document not found: dl-3"}`, both exit 1, stdout empty.
  *
  * Red-first for everything but D8: today the three references above are `document not found`.
+ *
+ * task-370 AC 3 (red-first): the three console cases of `memory history` compare the console with
+ * `renderGenericConsole(JSON.parse(<--format json stdout>), { color: false })` (`spec-008` §2 "The console rendering");
+ * `memory submit`'s console case is unchanged, since a command that writes keeps the indented JSON (design gate D1 (b)).
  */
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { renderGenericConsole } from '../../src/cli/output';
 import { git, makeTempGitRepo, removeTempDir } from '../storage/helpers/git-fixture';
 import { assertPersistenceUnchanged, snapshotPersistence } from '../storage/helpers/persistence-snapshot';
 import { runCliEntry, type SpawnedRun } from './helpers/spawn-cli';
@@ -72,7 +77,12 @@ describe('task-332 AC 1, 2 and 4 — memory history answers a short reference as
     const short = wingfoil(repo, ['memory', 'history', reference]);
 
     expect(short).toEqual(full);
-    expect(JSON.parse(short.stdout)).toMatchObject({ id: DL_1, path: `docs/memory/decision-log/${DL_1}.md` });
+    // task-370 AC 3 (red-first; `spec-008` §2 "The console rendering", as amended at `dd9e79a63`): the console is the
+    // generic rendering of the payload `--format json` prints, no longer that payload as JSON.
+    const asJson = wingfoil(repo, ['memory', 'history', DL_1, '--format', 'json']);
+    expect(asJson.status).toBe(0);
+    expect(JSON.parse(asJson.stdout)).toMatchObject({ id: DL_1, path: `docs/memory/decision-log/${DL_1}.md` });
+    expect(short.stdout).toBe(renderGenericConsole(JSON.parse(asJson.stdout), { color: false }));
   });
 
   it.each(['dl-001', 'dl-1', 'dl-001-pick'])('--format json: memory history %s is byte-identical to the full id, exit 0', (reference) => {

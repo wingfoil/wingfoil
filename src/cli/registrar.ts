@@ -7,7 +7,9 @@
  * operation regardless of `mutates`"). No business logic lives outside `run`: it only (a)
  * validates the global `--format` flag, (b) turns the invocation into typed params via the
  * caller-supplied `buildParams`, (c) calls the one core function, (d) renders the resulting
- * `CoreResult` via `renderSuccess` (plus `emitWarnings` for its warnings, task-169)/`emitError` and terminates via `exitWith` — matching spec-005
+ * `CoreResult` — under `console` through the operation's own `renderConsole`, else `renderGenericConsole` for a read
+ * operation or `renderSuccess` for one that writes (task-370, spec-008 §2), under `json`/`yaml` through `renderSuccess`
+ * (plus `emitWarnings` for its warnings, task-169)/`emitError` and terminates via `exitWith` — matching spec-005
  * §1's "exactly one process exit call per invocation".
  *
  * Deliberately Commander-independent (see `./program.ts`'s module doc for why): this module owns
@@ -38,7 +40,7 @@ import { withNoticeSink, withOutputSink, withWarningSink } from '../validation/w
 
 import { emitError } from './error';
 import { exitWith } from './exit';
-import { invalidFormatReason, isValidFormat, renderSuccess } from './output';
+import { consoleColorEnabled, invalidFormatReason, isValidFormat, renderGenericConsole, renderSuccess } from './output';
 import { emitNotice, emitOutput, emitStderrDocument, emitWarning, emitWarnings } from './warning';
 
 /** Ambient dependencies {@link buildCliCommands} needs: how to resolve the project root and how to shape each operation's params. */
@@ -95,14 +97,23 @@ export interface CliCommand {
    * the array of its occurrences, task-110). All are additive/optional — a
    * command that reads no positional and declares no flags/options is still called exactly as before:
    * `run(format)`. The single-positional read ops (`dna show`, `paths`) read `positionals[0]` via
-   * `ParamsContext.positional`.
+   * `ParamsContext.positional`. `globals` carries the root program's global flags the rendering reads: `color`, Commander's
+   * value of `--no-color` (`false` when it was passed; absent means not passed), read by the generic console rendering's
+   * colour check (task-370, spec-008 §2-§3).
    */
   readonly run: (
     formatValue: string,
     positionals?: readonly string[],
     flags?: Readonly<Record<string, boolean>>,
     options?: Readonly<Record<string, string | readonly string[]>>,
+    globals?: CliGlobals,
   ) => Promise<void>;
+}
+
+/** The root program's global flags a derived command's rendering reads (task-370, spec-008 §2-§3). */
+export interface CliGlobals {
+  /** Commander's `color`: `false` when `--no-color` was passed. Absent reads as `true`. */
+  readonly color?: boolean;
 }
 
 /**
@@ -132,6 +143,7 @@ export function buildCliCommands(modules: readonly CoreModule[], options: BuildC
         positionals?: readonly string[],
         flags?: Readonly<Record<string, boolean>>,
         optionValues?: Readonly<Record<string, string | readonly string[]>>,
+        globals?: CliGlobals,
       ) => {
         if (!isValidFormat(formatValue)) {
           exitWith(2, `error: ${invalidFormatReason(formatValue)}`);
@@ -256,13 +268,18 @@ export function buildCliCommands(modules: readonly CoreModule[], options: BuildC
             exitWith(exitCodeForResult(result));
             return;
           }
-          // A command whose spec defines a console rendering (task-220, `agent show`) supplies it;
-          // every other command keeps `renderSuccess`'s indented JSON (spec-008 §2).
-          process.stdout.write(
-            format === 'console' && operation.renderConsole !== undefined
-              ? operation.renderConsole(result.value, { flags: operationFlags ?? {} })
-              : renderSuccess(result.value, format),
-          );
+          // Under `console` (spec-008 §2, the `--format` row): a command whose spec defines its console text supplies it
+          // (`renderConsole`, task-220); any other read operation prints through the one generic renderer (task-370,
+          // `dl-043` (a)), its colour decided once here from `--no-color`, `NO_COLOR` and the terminal test; an operation
+          // that writes keeps `renderSuccess`'s indented JSON (the design gate's ruling D1 (b)).
+          let stdout: string;
+          if (format !== 'console') stdout = renderSuccess(result.value, format);
+          else if (operation.renderConsole !== undefined) stdout = operation.renderConsole(result.value, { flags: operationFlags ?? {} });
+          else if (!operation.mutates) {
+            const color = consoleColorEnabled({ color: globals?.color !== false, env: process.env, isTTY: process.stdout.isTTY });
+            stdout = renderGenericConsole(result.value, { color });
+          } else stdout = renderSuccess(result.value, format);
+          process.stdout.write(stdout);
           // A completed run whose verdict fails (task-365, `spec-020` §8.1, `spec-005` §1): the payload above, then its
           // error line — `{"error": …}` under `json`, one `---`/`...` YAML document under `yaml`, so it is told apart from
           // the warning documents before it (§7) — and `exitCodeForResult` maps it to `1`.

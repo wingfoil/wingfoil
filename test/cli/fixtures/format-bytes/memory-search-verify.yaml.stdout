@@ -1,0 +1,10 @@
+query: ''
+matches:
+  - path: docs/memory/task/t-1.md
+    id: t-1
+    title: Task t-1
+    type: task
+    status: backlog
+    tags: []
+    unverified:
+      - 40174b32754bd56e3f65125b1bc700baee243595

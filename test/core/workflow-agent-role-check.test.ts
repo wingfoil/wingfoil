@@ -13,6 +13,7 @@
  * The fixture mirrors `release-publishing`'s two phases that held `agent.execute` under `tech-lead`
  * (`publish`, `merge-forward`), the case the design measured on this repository.
  */
+import { renderGenericConsole } from '../../src/cli/output';
 import { CORE_MODULES, loadWorkflowRegistryAtRev, W_WORKFLOW_CHECKS_NOT_RUN, workflowCoreDiagnostics } from '../../src/core';
 import { DnaYaml } from '../../src/dna/schema';
 import { MemoryYaml } from '../../src/memory/schema';
@@ -229,10 +230,21 @@ describe('task-340 AC 2 — through the registry at HEAD, `workflow list` and th
     expect(ofCode(result.value!.diagnostics)).toEqual(EXPECTED);
   });
 
-  it.each([['json'], ['console']])('(h) `workflow list --format %s`: exit 0, the two warnings in the payload, empty stderr', (format) => {
-    const run = runCliEntry(repo, ['workflow', 'list', '--format', format]);
+  it('(h) `workflow list --format json`: exit 0, the two warnings in the payload, empty stderr', () => {
+    const run = runCliEntry(repo, ['workflow', 'list', '--format', 'json']);
     expect(run.stderr).toBe('');
     expect(run.status).toBe(0);
     expect(ofCode((JSON.parse(run.stdout) as { diagnostics: Diag[] }).diagnostics)).toEqual(EXPECTED);
+  });
+
+  // task-370 AC 3 (red-first; `spec-008` §2 "The console rendering", rules 6 and 8, as amended at `dd9e79a63`): the
+  // console is the generic rendering of the json payload, each diagnostic a table row after `⚠ ` (`\u26a0`).
+  it('(h) `workflow list --format console`: exit 0, the generic rendering of the json payload, the two warnings as `⚠ ` rows, empty stderr', () => {
+    const asJson = runCliEntry(repo, ['workflow', 'list', '--format', 'json']);
+    const run = runCliEntry(repo, ['workflow', 'list', '--format', 'console']);
+    expect(run.stderr).toBe('');
+    expect(run.status).toBe(0);
+    expect(run.stdout).toBe(renderGenericConsole(JSON.parse(asJson.stdout), { color: false }));
+    expect(run.stdout.split('\n').filter((line) => line.startsWith(`  \u26a0 ${CODE} `))).toHaveLength(EXPECTED.length);
   });
 });

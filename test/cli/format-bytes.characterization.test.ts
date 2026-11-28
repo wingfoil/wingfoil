@@ -1,0 +1,53 @@
+/**
+ * task-370 AC 4 (characterization; `spec-008` §2 "The console rendering", last paragraph, as amended at `dd9e79a63`:
+ * "`--format json` and `--format yaml` print the same bytes as before it") — the stdout, the stderr and the exit status of
+ * every read command of the design's list, under `--format json` and `--format yaml`, through the REAL compiled CLI, on
+ * the one deterministic repository of `./helpers/format-bytes-fixture` (T-9 plus the static fixture's directives and
+ * workflows: fixed-date hand commits, so every sha is the same on every machine).
+ *
+ * The expected bytes are stored under `test/cli/fixtures/format-bytes/` (`<name>.<format>.stdout`,
+ * `<name>.<format>.stderr`, and `status.json`), captured once by qa from real runs of the code build at red's head,
+ * before any green: the red notes name the capture. This suite only compares.
+ *
+ * Passes on first run: it pins today's bytes, which the green must keep.
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { removeTempDir } from '../storage/helpers/git-fixture';
+import { FORMAT_BYTES_DIR, MACHINE_FORMATS, formatBytesFixture, formatBytesRuns, storedPath } from './helpers/format-bytes-fixture';
+import type { MarkFixture } from '../core/helpers/history-mark-fixture';
+
+jest.setTimeout(240_000);
+
+const STATUS = JSON.parse(readFileSync(join(FORMAT_BYTES_DIR, 'status.json'), 'utf-8')) as Record<string, Record<string, number>>;
+
+describe('task-370 AC 4 — --format json and --format yaml print the bytes stored before the renderer', () => {
+  let f: MarkFixture;
+  let add: string;
+  beforeAll(() => {
+    ({ f, add } = formatBytesFixture());
+  });
+  afterAll(() => removeTempDir(f.root));
+
+  it('the fixture is the one the bytes were captured on (its add sha)', () => {
+    expect(add).toBe('86c3df6bdad6641596eddf12518dd27ca8ca6f27');
+  });
+
+  it('every stored run is a run of the list, and every run of the list is stored', () => {
+    expect(Object.keys(STATUS)).toEqual(formatBytesRuns(add).map((run) => run.name));
+  });
+
+  const cases = formatBytesRuns('<add>').flatMap((run) => MACHINE_FORMATS.map((format) => [run.name, format] as const));
+
+  it.each(cases)('%s --format %s: stdout, stderr and exit status equal the stored ones', (name, format) => {
+    const run = formatBytesRuns(add).find((candidate) => candidate.name === name);
+    if (!run) throw new Error(`fixture bug: no run named ${name}`);
+    const actual = f.wingfoil([...run.args, '--format', format]);
+    expect({ status: actual.status, stdout: actual.stdout, stderr: actual.stderr }).toEqual({
+      status: STATUS[name]?.[format],
+      stdout: readFileSync(storedPath(name, format, 'stdout'), 'utf-8'),
+      stderr: readFileSync(storedPath(name, format, 'stderr'), 'utf-8'),
+    });
+  });
+});

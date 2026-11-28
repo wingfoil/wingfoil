@@ -1,0 +1,62 @@
+head: 6deac82b10fd4ae677ab43868686765bcb3d99af
+base: 86c3df6bdad6641596eddf12518dd27ca8ca6f27
+introducedAt: null
+checks:
+  - check: subject
+    rule: subject
+    since: 0.4.0
+  - check: bracket
+    rule: bracket
+    since: 0.4.0
+  - check: body
+    rule: body
+    since: 0.4.0
+  - check: authority
+    rule: authority
+    since: 0.4.0
+  - check: state
+    rule: state
+    since: 0.4.0
+  - check: verb-edge
+    rule: state
+    since: 0.4.0
+  - check: status-outside-wf
+    rule: state
+    since: 0.4.0
+  - check: supersedes-pair
+    rule: state
+    since: 0.4.0
+  - check: approval-agent-trailer
+    rule: body
+    since: 0.4.0
+  - check: workflow-record-authority
+    rule: body
+    since: 0.4.0
+  - check: trailer-paragraph
+    rule: body
+    since: 0.4.0
+  - check: carries-content
+    rule: body
+    since: 0.4.0
+  - check: subject-id
+    rule: subject
+    since: 0.4.0
+  - check: approver-line
+    rule: body
+    since: 0.4.0
+commits:
+  range: 3
+  memory: 1
+  other: 2
+  gated: 3
+findings:
+  - sha: 40174b32754bd56e3f65125b1bc700baee243595
+    subject: 'docs: tidy'
+    rule: state
+    check: status-outside-wf
+    message: >-
+      docs/memory/task/t-1.md: its status went pending → backlog in a commit
+      that is not a wf() Memory operation (dl-139)
+    gated: true
+stateUnchecked: []
+verdict: fail

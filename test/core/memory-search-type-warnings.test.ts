@@ -12,6 +12,7 @@
  * `--format json` (task-314 red notes); today it prints all four lines for any `--type`.
  */
 import { CORE_MODULES } from '../../src/core';
+import { renderGenericConsole } from '../../src/cli/output';
 import type { CoreFn } from '../../src/core/registry';
 import { runCliEntry } from '../cli/helpers/spawn-cli';
 import { commitAll, makeTempGitRepo, removeTempDir, writeFixtureFile } from '../storage/helpers/git-fixture';
@@ -104,7 +105,8 @@ describe('wingfoil memory search --type bug on the CLI (task-314 AC1)', () => {
     const run = runCliEntry(root, ['memory', 'search', '--type', 'bug', '--format', 'console']);
     expect(run.status).toBe(0);
     expect(stderrLines(run.stderr)).toEqual([`warning: ${unparsable(BROKEN_BUG)}`]);
-    expect(run.stdout).toContain('"id": "bug-001-valid"');
+    const json = runCliEntry(root, ['memory', 'search', '--type', 'bug', '--format', 'json']);
+    expect(run.stdout).toBe(renderGenericConsole(JSON.parse(json.stdout), { color: false }));
   });
 
   it('(red-first) --format json: exit 0, and one JSON warning line on stderr, the unreadable bug file', () => {

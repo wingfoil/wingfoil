@@ -6,7 +6,7 @@
  * all carry the same logical structure. The literal `wingfoil paths` / `wingfoil workflow status`
  * cases in the AC await those commands (task-028+) — the envelope they will inherit is verified here.
  */
-import { load as yamlLoad } from 'js-yaml';
+import { dump as yamlDump, load as yamlLoad } from 'js-yaml';
 
 import { isValidFormat, renderSuccess } from '../../src/cli/output';
 
@@ -42,9 +42,35 @@ describe('renderSuccess — machine-readable envelope (REQ-INT-05)', () => {
     expect(yamlLoad(yamlOut)).toEqual(JSON.parse(jsonOut));
   });
 
-  it('console is the default human shape — same structure, pretty-printed', () => {
-    const out = renderSuccess(VALUE, 'console');
-    expect(JSON.parse(out)).toEqual(VALUE);
-    expect(out).toContain('\n  '); // indented (pretty), unlike the compact single-line json
+  // task-370 (characterization; the design gate's ruling D1 (b), `spec-008` §2's `--format` row as amended at
+  // `dd9e79a63`): the generic renderer is the registrar's, for the read commands; `renderSuccess`'s console branch is
+  // what the commands that write and `init` print, the payload indented by two spaces.
+  it('task-370 — console is still the indented JSON the commands that write and init print', () => {
+    expect(renderSuccess(VALUE, 'console')).toBe(JSON.stringify(VALUE, null, 2) + '\n');
+  });
+});
+
+/**
+ * task-370 AC 4 (characterization; `spec-008` §2 "The console rendering", last paragraph): `--format json` and
+ * `--format yaml` print the same bytes as before the renderer, in process; the spawned form is
+ * `test/cli/format-bytes.characterization.test.ts`.
+ */
+describe('task-370 AC 4 — renderSuccess json and yaml bytes, for values holding every JSON type', () => {
+  const VALUES: readonly (readonly [string, unknown])[] = [
+    ['an object of every type', { s: 'text', e: '', n: 1.5, neg: -3, big: 1e21, t: true, f: false, z: null, l: [1, 'a', null], o: { deep: { k: [] } }, u: 'caf\u00e9 \u2713' }],
+    ['a root array', [{ a: 1 }, 'b', [true]]],
+    ['a root string', 'hello'],
+    ['a root number', 42],
+    ['a root null', null],
+    ['an empty object', {}],
+    ['a multi-line string', { text: 'one\n\nthree ' }],
+  ];
+
+  it.each(VALUES)('%s: json is JSON.stringify plus one newline', (_label, value) => {
+    expect(renderSuccess(value, 'json')).toBe(JSON.stringify(value) + '\n');
+  });
+
+  it.each(VALUES)('%s: yaml is js-yaml dump', (_label, value) => {
+    expect(renderSuccess(value, 'yaml')).toBe(yamlDump(value));
   });
 });

@@ -1,0 +1,54 @@
+{
+  "paths": {
+    "json": 0,
+    "yaml": 0
+  },
+  "paths-sources": {
+    "json": 0,
+    "yaml": 0
+  },
+  "dna-show": {
+    "json": 0,
+    "yaml": 0
+  },
+  "directives-list": {
+    "json": 0,
+    "yaml": 0
+  },
+  "memory-search": {
+    "json": 0,
+    "yaml": 0
+  },
+  "memory-search-verify": {
+    "json": 0,
+    "yaml": 0
+  },
+  "memory-history-t-1": {
+    "json": 0,
+    "yaml": 0
+  },
+  "workflow-list": {
+    "json": 0,
+    "yaml": 0
+  },
+  "workflow-show-main": {
+    "json": 0,
+    "yaml": 0
+  },
+  "workflow-next": {
+    "json": 0,
+    "yaml": 0
+  },
+  "workflow-status": {
+    "json": 0,
+    "yaml": 0
+  },
+  "agent-list": {
+    "json": 0,
+    "yaml": 0
+  },
+  "verify-base-add": {
+    "json": 1,
+    "yaml": 1
+  }
+}

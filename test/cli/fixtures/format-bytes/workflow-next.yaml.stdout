@@ -1,0 +1,16 @@
+baseline:
+  rev: HEAD
+  commit: 6deac82b10fd4ae677ab43868686765bcb3d99af
+diagnostics:
+  - code: W_WORKFLOW_AGENT_ROLE_UNEXECUTED
+    severity: warning
+    file: workflows/custom/main.yaml
+    path: phases[0].actions[0]
+    message: >-
+      phase 'only-phase' declares agent.execute under role 'developer', but no
+      team.agents entry with an adapter executes as 'developer'
+instance: null
+complete: false
+next: null
+more: []
+message: no open workflows
