@@ -49,6 +49,10 @@ Memory operations run on the code build of `main`; the pinned build is `npm run 
   two). The counts have grown since `bug-286` was filed: `npx jest test/docs/name-resolvability.test.ts --maxWorkers=2`
   at `c832f346b` warns `27 untriaged first-run finding(s), 122 stale allowlist entries, 4 planned entries whose tasks
   are all done`, against the bug's 51, 37 and 1.
+- capture (added after the plan's submit): `bug-569`, `medium`, found in `v0.4`: add `5c9677d94`, submit `639b2a3af`.
+  `task-370`'s design addendum 3 (head `f413306ae`, step (g)) found that three console renderers outside the generic one
+  print payload strings raw (`verify`, `agent show`, `renderSuccess`'s console branch). The approver ruled on 2026-11-28
+  (D-B (A)) to file one bug for v0.4 rather than widen that task. Its triage joins `bug-567`'s.
 
 ### Retrospective
 
