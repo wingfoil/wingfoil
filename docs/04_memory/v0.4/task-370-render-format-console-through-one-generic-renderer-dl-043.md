@@ -920,6 +920,81 @@ task's approval:
 `node -e` with `reasonRefusalMessage(<reason>, { approval: true })` from `dist/memory/index.js` at this head prints
 `null`. Under D-A (B), the words "the bidirectional controls" leave the reason.
 
+### design addendum 3, clarification (architect, 2026-11-28)
+
+**Starting state.** HEAD `f413306ae3c04a3a43088d622bdc330823e7e1cb`; `git status --short` lists spec-008 alone; its
+fingerprint was `00e1daaebcd53066e8d8798a00e157f31352a3d31a6150561552be56d1a12165`; `node --version` prints `v22.21.0`.
+
+**The qa's stop and the ruling.** The qa's red stopped on a red-frozen case of rule 10,
+`test/cli/console-render.test.ts:123–127`: `plain({ a: 'x  ', b: 'l1 \nl2\t', rows: [{ k: 'v', last: 'w ' }] })` must
+give the lines `a: x`, `b:`, `  l1`, `  l2`, `rows:`, `  k  last`, `  v  w`, no line ending in a space or a tab. It
+drops a value's trailing tab, while addendum 3's row 8 (`{ t: 'a\t' }` → `'t: a\\u0009\n'`) escaped it. The approver
+ruled on 2026-11-28 for reading (ii): a value's trailing spaces and tabs are not printed, and the rest is escaped. The
+frozen case stays as it is.
+
+#### Decisions (written into the pending spec-008: rules 2, 4 and 10, and the addendum-3 Revision paragraph)
+
+- **(a) The set removed is U+0020 and U+0009 only**, never a wider whitespace set (`trimEnd()`'s set is not the
+  rule). A trailing BEL (U+0007) or U+2028 is a control character of rule 2: it is escaped, not removed. A trailing
+  NBSP (U+00A0) is neither removed nor escaped: it is outside rule 2's set (C1 stops at U+009F), so it prints as is.
+- **(b) Where the removal applies:** at the end of each line of a multi-line string, after its split at the line
+  breaks; at the end of an inline value; of each item of a list of scalars (before the `, ` join); of a finding's
+  scalar; and of **every table cell, wherever its column stands** — not only the cell that ends its line. A middle
+  cell's trailing space would become padding either way; its trailing tab is removed like the last cell's, never kept
+  as `\u0009`, and its column is then padded to the widest cell as printed (rule 6). One rule per string value, so a
+  cell prints the same whichever column it lands in. An **object key** is escaped, never stripped (a key is a name, not
+  a value); a line that a key's own trailing space ends still loses it, as rule 10 says for every line.
+- **(c) The order:** split at the line breaks (`\r\n`, `\r`, `\n`), then remove U+0020 and U+0009 at each line's
+  end, then escape (rule 2). So `'a\t\u0007'` prints `a\u0009\u0007` (the last character is the bell, so nothing is
+  removed), and `'a\u0007\t'` prints `a\u0007`.
+- **(d) F5.** A line the removal leaves empty at the end of a multi-line string is a final empty line, and is not
+  printed (rule 4, as a final line break is not); one it leaves empty inside the string stays an empty line. A string
+  left with nothing to print — only line breaks, spaces and tabs — prints `""`, as the empty string does, on its key's
+  line (`{ a: '  ' }` and `{ a: '\t\n ' }` give `'a: ""\n'`; a root `' '` gives `'""\n'`). The output still ends with
+  exactly one newline. Which form a string takes (inline, block, list, table) is still decided on the raw string.
+
+Nothing in this point is left open: there are no decisions for the approver here (D-A and D-B of addendum 3 stand as
+they were queued).
+
+#### Corrections to addendum 3's red-case table (correction lines; addendum 3 is not edited)
+
+Same notation as there: `\\u0009` in an output is the six printable characters, a single-backslash escape is the
+raw code point.
+
+- **Row 8, corrected:** `{ t: 'a\t' }` → `'t: a\n'` (the trailing tab is removed, not escaped).
+- **Row 30, corrected:** "rows 1–28 with `{ color: true }` give the same bytes, except the prefix glyphs of rows 12
+  and 15, wrapped as in row 29" (rule 9 colours `⚠` too, not only `✓` and `✗`).
+- **End to end, corrected:** the title cell holds the **eighteen** printable characters `a\u001b[31mX\u0007` (1 + 6 +
+  4 + 1 + 6), not twelve.
+
+New rows (through `renderGenericConsole(value, { color: false })`):
+
+| # | Input | Expected output |
+|---|-------|-----------------|
+| 31 | `{ t: 'a\u0007' }` (a trailing bell) | `'t: a\\u0007\n'` |
+| 32 | `{ t: 'a\u2028' }` (a trailing U+2028) | `'t: a\\u2028\n'` |
+| 33 | `{ t: 'a\u00a0' }` (a trailing NBSP) | `'t: a\u00a0\n'` (the raw U+00A0, neither removed nor escaped) |
+| 34 | `{ t: 'a\t\u0007' }` | `'t: a\\u0009\\u0007\n'` |
+| 35 | `{ t: 'a\u0007\t' }` | `'t: a\\u0007\n'` |
+| 36 | `{ rows: [{ k: 'a\t', v: 'x' }, { k: 'bb', v: 'y' }] }` (a middle cell's trailing tab) | `'rows:\n  k   v\n  a   x\n  bb  y\n'` |
+| 37 | `{ l: ['a ', 'b\t'] }` (list items) | `'l: a, b\n'` |
+| 38 | `{ a: 'x\n  ' }` (a final line the removal empties) | `'a:\n  x\n'` |
+| 39 | `{ a: 'x\n \ny' }` (an interior line the removal empties) | `'a:\n  x\n\n  y\n'` |
+| 40 | `{ a: '  ' }`, `{ a: '\t\n ' }` (nothing left) | `'a: ""\n'` each |
+| 41 | `' '` (root) | `'""\n'` |
+
+Row 36's widths: the cells as printed are `a` and `bb`, so the first column is 2 wide and the header reads `k`, three
+spaces, `v`.
+
+#### Pending amendment
+
+The spec-008 fingerprint at this head (`git diff -- docs/04_memory/design/specs/spec-008-cli-grammar.md | grep -v
+'^index ' | sha256sum`) is now `6e0a4c4881c0e054a20302510195165f034be7148b00aea03b2ae2088b51666b`. The widened
+reason for the approver's single `memory amend` at the task's approval, replacing addendum 3's:
+`--reason "Specify two corrections to spec-008 §2's console rendering found at task-370's red and review: a finding item that renders as a block keeps its - after the ⚠ prefix with its other lines aligned (rule 8), and every payload string prints its C0, DEL and C1 controls, U+2028, U+2029, the bidirectional controls and a lone surrogate as \u and four hexadecimal digits, while a line's trailing spaces and tabs are not printed and a string's final line breaks print no empty line (rules 2, 4, 6, 9 and 10), because the generic rendering let a payload's escape sequences reach the terminal."`
+`node -e` with `reasonRefusalMessage(<reason>, { approval: true })` from `dist/memory/index.js` at this head prints
+`null` (no build). Under D-A (B), the words "the bidirectional controls" leave it.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
