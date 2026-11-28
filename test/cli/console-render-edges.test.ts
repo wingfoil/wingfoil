@@ -36,3 +36,18 @@ describe('task-370 — rule 8 on a block that holds an empty line', () => {
     expect(plain({ issues: ['a\n\nb'] })).toBe(lines('issues:', '  ⚠ - a', '', '      b'));
   });
 });
+
+describe('task-370 fix round — rule 2 on the surrogates and on an object key (review F2)', () => {
+  it('a lone low surrogate is escaped, a well-formed pair prints as is', () => {
+    expect(plain({ t: 'a\udc00b' })).toBe('t: a\\udc00b\n');
+    expect(plain({ t: 'a😀b' })).toBe('t: a😀b\n');
+  });
+
+  it('a key\'s trailing tab is escaped, never removed, and a nested key is escaped too', () => {
+    expect(plain({ 'k\t': 'v', o: { 'n\u001b': 1 } })).toBe(lines('k\\u0009: v', 'o:', '  n\\u001b: 1'));
+  });
+
+  it('a block item made only of line breaks and blanks prints `- ""`', () => {
+    expect(plain({ l: [{ a: { b: 1 } }, ' \n\t'] })).toBe(lines('l:', '  - a:', '      b: 1', '  - ""'));
+  });
+});
