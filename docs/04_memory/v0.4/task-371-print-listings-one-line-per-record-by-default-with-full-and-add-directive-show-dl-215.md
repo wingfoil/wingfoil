@@ -51,3 +51,328 @@ undeclared type. `bug-264`: every left-out document is reported as unreadable fr
 ## Execution Notes
 
 <!-- Filled by the dev-loop. -->
+
+### design (architect, 2026-11-28)
+
+**Baseline.** Branch `task/task-371-print-listings-one-line-per-record-by-default-with-full-and-add-directive-show-dl-215`
+at `48071efc3` (the start `435a54956` and the three bug syncs), cut from `main` `f2e0a7005` (`task-370`'s merge).
+Coverage baseline sha: `f2e0a7005`. The task's PATH shim checked first: `command -v wingfoil` names the shim,
+`wingfoil --version` and `node dist/cli.js --version` both print `0.3.2 (f2e0a7005d82f4ef1e7ee42c52b9f018f0b4cd2e)`;
+`node --version` prints `v22.21.0`.
+
+**Contract at this head.** `dl-215` (A), `ready` (`98537b394`); `dl-200` (a), `ready` (`a4dfb554c`), of which only
+`directive show` is this task's; `spec-008` `approved`, §2 as amended by `1de8d31ef` (`task-370`: the generic console
+rendering, rules 1–10; rule 6 says "which fields each listing carries is §12's, by `dl-215`"); `spec-017` §1.4
+(`approved`); REQ-INT-05; P5.1.4, P3.4, P1.5. `dl-042` (`ready`) asked the shadow-marking question (A) this task
+answers for `bug-412`; `dl-037` A.1 / `spec-012` §5 state the precedence.
+
+**What the code does today** (read at this head).
+
+| Listing | fn | Payload (the record `--full` keeps) | Console |
+|---------|----|--------------------------------------|---------|
+| `directives list` | `directivesListFn` → `loadDirectiveListing` (`src/core/directives-list.ts`) | `{entries: [{path, frontmatter, roles, global, assignment}], warnings}` | generic renderer, one block per entry (the frontmatter is nested, so not a table) |
+| `memory search` | `memorySearchFn` (`src/core/index.ts`) | `{query, matches: [{path, id, title, type, status, tags, unverified?}], message?}` | generic renderer, a table |
+| `workflow list` | `workflowListFn` → `workflowListAtHead` (`src/core/workflow-list-show.ts`) | `ListResult` `{baseline, workflows: [{name, startable, includable, description, executableNow}], message?, diagnostics}` | generic renderer, a table (one line per workflow, as wide as the longest `description`) |
+| `agent list` | `agentListFn` → `agentListAtHead` (`src/core/agent-list.ts`) | `{baseline, past?: RunRecord[] (19 keys), waiting?: [{instance, key, workflow, phase, element, role, allowedModes, agents}], active?: [ActiveRunEntry], diagnostics}` | `renderAgentListConsole`, `spec-016` §5's sections, already one line per item |
+
+Sizes on this repository with the code build (`node dist/cli.js <cmd> --format <f> 2>/dev/null | wc -lc`):
+`directives list` console 208 lines / 6 326 bytes, json 5 999 bytes; `memory search --type task` console 385 lines /
+214 049 bytes, json 131 580 bytes; `workflow list` console 20 lines / 17 408 bytes, json 4 824 bytes; `agent list`
+console 10 lines / 910 bytes, json 3 545 bytes.
+
+`memory search --type <t>` passes an undeclared `<t>` through as a filter: exit `0`, `no documents matched the query`
+(`spec-008` §12's row says so today). `memoryUnreadableDiagnostic` (`src/memory/query.ts`) is the one builder of
+`W_MEMORY_UNREADABLE`, always `unreadable frontmatter in <file>: <reason>`.
+
+#### dl-015 — the Execution Notes read
+
+| Task | What this task relies on |
+|------|--------------------------|
+| `task-370` (`depends_on`; `#### Hand-off`, `#### Light re-review fix`) | `renderGenericConsole(value, { color })` (`src/cli/output.ts`); rule 6's table — a list of flat records prints a header line and one line per record, columns in first-appearance order, two spaces apart, padded to the widest cell as printed, the last unpadded — so a compact listing gets its one-line form by carrying flat records, with no `renderConsole` of its own; the seven-command boundary (`directive show`, a read with no console text, joins it with no line of its own); `--full` spelled as `workflow status --full`; every payload string escaped by rule 2, so a compact field needs no escaping of its own. The light re-review scoped `docs/cli-reference.md`'s `--no-color` sentence to the read commands listed under `--format`: `directive show` joins that list. |
+| `task-314` | `test/core/memory-search-type-warnings.test.ts`: its case "(red-first) --type nosuch, an undeclared type: no warning (design gate D3 (a))" is replaced by AC 5's refusal; its two message constants change under AC 6 (below). Its scoping (`typeScopedReports`) is untouched: a declared type keeps its warnings. |
+| `task-368` | The production server's Tools are the `mutates: true` operations of `CORE_MODULES` (`registerCoreTools`): the four listings and `directive show` are reads, so no Tool appears or changes; `test/docs/mcp-surface-parity.test.ts` passes with the pending amendments (below). |
+| `task-364` | The test-only registrar derives a Resource template only from a required positional: `directive show <name>` derives `wingfoil://directive/show/{name}` (`test/core/parity.test.ts` pins that list); the four listings keep their static derived URIs, which no `full` parameter reaches. |
+| `task-362` | `wingfoil capabilities` lists every command of `CORE_MODULES` (`commands`), so `directive show` appears there with no line of its own; `test/core/fixtures/capabilities-document.json` gains `"directive show"`. Flags are not in the document, so `--full` is not. `directive-verbs`'s `requires` is not changed (D4). |
+| `task-372` (body read, not designed) | Adds `memory show`, `memory types`, `memory validate`; its AC 5 follows this task's compact/`--full` rule; it changes `docs/cli-reference.md`, `docs/01_vision/X_cli-cmds.md`, `src/core/index.ts` and specs 005, 006, 008 after this task merges. |
+
+#### Every existing test that pins the contract this task changes (R1 (a))
+
+Found by evidence, not by `grep` alone: in a throwaway clone of this branch at `48071efc3`, outside the worktree, the
+four fns were patched to return compact records (directives `{id, title, assignment}`, matches
+`{id, status, title, unverified?}`, workflows `{name, startable, executableNow}`, agent list the console fields), and
+the 106 test files that name one of the four listings (`grep -rlE` of the command, the fn and the helper names, plus
+`test/cli/format-bytes.characterization.test.ts`; the two latency suites excluded) ran under the heavy-gate lock:
+`npm test -- <the 106 paths> --maxWorkers=2` → `Test Suites: 20 failed, 86 passed, 106 total`,
+`Tests: 81 failed, 2164 passed, 2245 total`, `Time: 368.972 s`, exit `1`. Every failure reads a field the compact
+record drops, or pins the old bytes. The 81, by suite:
+
+- **AC 1–2, the listings' own contract:** `test/core/directives-list.test.ts` (23 — every case calls
+  `op('directivesList')` and reads `frontmatter`/`path`/`roles`/`global`), `test/core/workflow-list-show.test.ts` (3,
+  `workflowList` sc. 1–3), `test/core/agent-list.test.ts` (2), `test/core/agent-list-active.test.ts` (1),
+  `test/core/memory-search.test.ts` (1, `--tag`), `test/core/memory-scan-tolerant.test.ts` (1, "every match carries an
+  id and a type"), `test/core/query-reference-repo.test.ts` (1), `test/cli/program.integration.test.ts` (9: the
+  `directives list` cases and `directive create`/`assign` cases that read the listing, one `memory search --tag`),
+  `test/cli/agent-list.integration.test.ts` (1), `test/cli/agent-list-active.integration.test.ts` (1),
+  `test/cli/agent-execute-plan-element.integration.test.ts` (2, `agent list --waiting` json),
+  `test/cli/agent-execute-version.integration.test.ts` (1, `agent_version` of `--past`),
+  `test/cli/own-memory.integration.test.ts` (1), `test/cli/piped-output-drain.integration.test.ts` (6: a payload
+  larger than the pipe buffer — compact `memory search` on the fixture no longer is; the qa passes `--full`),
+  `test/cli/format-bytes.characterization.test.ts` (8: `directives-list`, `memory-search`, `memory-search-verify`,
+  `workflow-list`, each json and yaml, against `test/cli/fixtures/format-bytes/`; `agent-list`'s fixture has empty
+  sections and passed), `test/cli/console-read-commands.integration.test.ts` (2: the `directives list` worked
+  example, and the P5.1.4 no-colour scenario).
+- **Callers in this repository's own tests:** `test/directives/wingfoil-cli.test.ts` (9, `directives list --role <r>`
+  read for `frontmatter.id` and `global`), `test/directives/dev-loop-practice.test.ts` (1, the same),
+  `test/release-health/propose.test.ts` (1: `scripts/release-health/compare.cjs` filters matches by `type`),
+  `test/cli/e2e-smoke.test.ts` (7: `scripts/e2e-smoke.cjs` expects `past.0.adapter` of `agent list --past`).
+- **Not reached by the sentinel, pinned by the registry or by text:** `test/core/production-registry.test.ts` (the
+  operation list gains `directive.directiveShow`), `test/core/parity.test.ts` (the derived template list gains
+  `wingfoil://directive/show/{name}`), `test/core/capabilities.test.ts` and `test/core/capabilities-baseline.test.ts`'s
+  live fixture `test/core/fixtures/capabilities-document.json` (`commands` gains `directive show`; the 0.3.2 baseline
+  fixture does not change), the document gates `test/docs/cli-reference.test.ts`, `test/docs/x-cli-cmds.test.ts`,
+  `test/docs/agents-md.test.ts` (AGENTS.md §1's command list and count, 38 → 39, W1-R10 as amended),
+  `test/docs/vision-index.test.ts`; `test/core/memory-search-type-warnings.test.ts` (AC 5, AC 6); and the AC 6 message
+  pins listed under AC 6 below.
+- **Unchanged on purpose:** `test/cli/fixtures/format-bytes/agent-list.*`, `test/fixtures/workflow-reads/repo-list.json`
+  (a fake answer fed to `scripts/e2e-smoke.cjs`'s repository mode, which reads only `workflows[].name` and
+  `diagnostics`) and `list-help.stdout.txt` (a stand-in "not JSON" answer, never compared with the real `--help`).
+
+The sentinel covered the files a `grep` names; a test that builds the command line another way is found by the
+green's full suite. No test pins a phase list, a step list or a workflow count this task changes: it changes no
+`.wingfoil/` file, so no `npm run check:mcp` and no pinned-build workflow read is owed.
+
+#### Callers of the four listings outside `test/` (the checkpoint: scripts must pass `--full`)
+
+`grep -rnE "directives list|memory search|workflow list|agent list|…"` over `scripts/`, `.github/workflows/`,
+`.githooks/`, `package.json`, `docs/examples/`, `docs/user-guide.md`, `docs/cli-reference.md`, `docs/agents.md`:
+
+| Caller | Reads | Under the compact default |
+|--------|-------|---------------------------|
+| `scripts/release-health/compare.cjs` (`memory search <id> --format json`) | `matches[].type`, `.status`, `.id` | **breaks silently** (no `type`, every match filtered out): pass `--full` |
+| `scripts/e2e-smoke.cjs` `agent list --past` | `past.0.adapter` | breaks: pass `--full` |
+| `scripts/e2e-smoke.cjs` `memory search … --status` | `matches.length`, `.0.id`, `.0.status` | unchanged |
+| `scripts/e2e-smoke.cjs` `directives list` | `entries.length` | unchanged |
+| `scripts/e2e-smoke.cjs` `workflow list [--all]` (scenario and repository mode) | `workflows[].name`, `diagnostics` | unchanged |
+| `scripts/check-role-directives.cjs` `directives list --role <r>` | `warnings` | unchanged |
+| `docs/examples/03-directives-per-role/run.sh` | `entries[].frontmatter.id` | breaks: read `entries[].id` (the compact field the example should show) |
+| `docs/examples/01`, `02`, `05` `run.sh` | `matches[0].status`, `matches.length` | unchanged |
+| `docs/user-guide.md` (the CI gate block, `matches.length`) | — | unchanged |
+| `docs/agents.md` rows 44, 80 ("read each listed file") and 102 (`matches[].path`) | `path` | the compact record has no path: D7 |
+| `.github/workflows/`, `.githooks/`, `package.json` | — | no caller |
+
+#### Decisions (for the approver at the design gate)
+
+- **D1 — The compact fields** (`spec-008` §12's new `--full` row, pending). (a) As `dl-215` names them, the same in
+  console, json and yaml, in this order:
+  - `directives list` `entries[]`: `id`, `title` (the frontmatter's), `assignment` (the roles, `global (all roles)`
+    or `unassigned`, one string), `precedence` (D2);
+  - `memory search` `matches[]`: `id`, `status`, `title`, then `unverified` on a match `--verify` marks;
+  - `workflow list` `workflows[]`: `name`, `startable`, `executableNow`;
+  - `agent list`: `past[]` `id`, `role`, `agent`, `exit_status`, `duration_ms`, `tokens`; `waiting[]` `key`, `role`,
+    `agents`; `active[]` `id`, `role`, `agent`, `pid`, `started_ms` — the fields its console line prints (D3).
+
+  The keys around the records (`warnings`, `query`, `message`, `baseline`, `diagnostics`) stay: `baseline` is
+  `dl-084` (A)'s. `--full` prints the record each command prints today, byte for byte in json and yaml
+  (`test/cli/fixtures/format-bytes/`), `directives list`'s added `precedence` excepted (D2). (b) Add `type` to
+  `memory search` and `description` to `workflow list`. **Recommendation (a):** it is `dl-215`'s list; the id names
+  the type in every type of this repository but `release`, and `workflow show` gives the description. Under (b)
+  `compare.cjs` would not need `--full`, and `workflow list`'s table stays as wide as its longest description.
+- **D2 — `bug-412`'s field: `precedence`, `applies` or `shadowed`.** Where precedence is defined today:
+  `compareDirectivePrecedence` / `selectDirectivesById` (`src/core/context.ts`), the rule of `spec-012` §5 as amended
+  by `dl-037` A.1 (a `custom/` file over any other, by REQ-SEC-07's directory test, then the smallest path); the
+  listing states it only in the warning `directive '<id>' defined in <path>, <path>; using <winner>`. (a) Every entry
+  carries `precedence`, after `assignment`, in the compact and the whole record: `applies` for the file
+  `selectDirectivesById` keeps for its id, `shadowed` for every other file of that id; a unique id is `applies`; the
+  warning stays. So `--full` is today's bytes plus that one key per entry. (b) Only the entries of a duplicated id
+  carry it (a table then shows an empty cell elsewhere, and `--full` is today's bytes on a project with no
+  duplicate). (c) A boolean `applies` (the console prints `✓`/`✗`). **Recommendation (a):** one shape for every
+  entry, a closed two-value set the approver can read in the table, and the same rule the warning reports — computed
+  from `selectDirectivesById`, never a second copy. Under `--role` the field is unchanged (it says which file is in
+  force for the id, not whether the role is bound). The compact record carries no `path`: two entries of one id then
+  differ by `precedence` and `title` only, and `directive show <id>` (D4) prints the file that applies with its path.
+- **D3 — `agent list` keeps its console text** (`spec-016` §5, `renderAgentListConsole`): it is already one line per
+  item, and its compact json carries exactly the fields that line prints, so the renderer reads the compact record
+  unchanged and the console bytes do not change. No `renderConsole` is added for the other three: their compact
+  records are flat, and rule 6 prints them as a table. **Recommendation: as stated.**
+- **D4 — `directive show <name>`** (`spec-008` §12's new row and §1, §11; `spec-006` §3, §6; pending). On the singular
+  `directive` module, `mutates: false`, one required positional `<name>`, a directive `id` (as `directive remove`
+  resolves it), the working tree (as `directives list`). It prints the file that applies for the id: the
+  `directives list --full` entry of that file (`path`, `frontmatter`, `roles`, `global`, `assignment`, `precedence`),
+  then `body` (the text after its frontmatter block, `splitFrontmatter`), then `warnings` — the listing's warnings that
+  name that id (its shadow warning, its `scope` disagreement), empty when none. An unknown id: `NOT_FOUND`, exit `1`,
+  `unknown directive: <name>` (`directive remove`'s wording); a missing `<name>`: exit `2`, the registrar's
+  missing-operand error. Console: the generic renderer (no text of its own; it is the eighth command of the `--format`
+  row's list in `docs/cli-reference.md`). `directive-verbs`' `requires` (`spec-019` §4.2) is not changed: a pack that
+  needs `directive show` can wait for a capability of its own. Alternatives: (b) print every file of the id, the
+  shadowed ones included; (c) resolve `<name>` as a file name. **Recommendation (a):** it answers "what rule am I
+  bound by" for one id, as context assembly resolves it; `directives list --full` already shows every file.
+- **D5 — `memory search --type` refusal (`bug-451`, AC 5).** Exit `2`, decided after `memory.yaml` is read and before
+  any document is: `error: invalid flag value: --type '<type>' is not a type memory.yaml declares (declared: <types>)`
+  (`spec-008` §10's `invalid flag value:` form; `<types>` in `memory.yaml`'s declaration order, joined by `, `); the
+  empty value is refused the same way (`--type ''`). The code: a `UsageError` thrown from `memorySearchFn`, as
+  `validateSearchQuery` throws for an empty keyword (`exitCodeForThrow` → `2`). `memory add --type` keeps its own
+  `NOT_FOUND` (exit `1`, `unknown memory type '<t>' (not defined in memory.yaml)`): it reads the committed
+  `memory.yaml` and gates a write. **Recommendation: as stated.** The alternative of a warning and exit `0` is
+  `bug-451`'s fallback, which `task-371`'s AC 5 does not take.
+- **D6 — One message per cause (`bug-264`, AC 6; `spec-017` §1.4 pending).** The causes the readers distinguish at
+  this head (`grep -rn "memoryUnreadableDiagnostic(" src` and each caller read), with today's reason:
+
+  | Cause | Where | Reason today (after `unreadable frontmatter in <file>: `) |
+  |-------|-------|-------------------------------------------------------------|
+  | frontmatter does not parse | `src/memory/query.ts` `parseScanned` | the parser's first line |
+  | a newer `format:` | `query.ts` `newerFormatDiagnostic` (scan, lookup, commit scan) | `E_INVALID_FORMAT: this file is written in format <n>; this WingFoil reads up to format <m>: upgrade WingFoil` |
+  | a symbolic link | `query.ts` (working-tree scan, link-following scan, commit scan) | `a symbolic link is not read as a Memory document` |
+  | no frontmatter / no `type` / undeclared type / no `id` / no `status` | `src/workflow/deduce.ts` `readElements` | `no frontmatter`, `no 'type' field`, `type '<t>' is not declared in memory.yaml`, `no 'id' field`, `no 'status' field` |
+  | the execution context cannot name, delimit or carry it | `src/core/context.ts` `payloadCandidates` | `no string type and id, so an execution context cannot name it`; `its type '<t>' is not declared for its path, so …`; `its body holds the line "<marker>" that closes it in an execution context`; `<problem>, so an execution context cannot carry it`; `its type and id repeat those of <path>, so …` |
+  | a revision `memory history` cannot read | `src/core/index.ts` `memoryHistoryFn` | the parse error's first line, or the newer-format refusal, then ` (at <sha>)` |
+
+  (a) Two leads: `unreadable frontmatter in <file>: <reason>` stays for a frontmatter that does not parse (scan and
+  `memory history`'s revision); every other cause leads `left out <file>: <reason>`, reason unchanged. The code: a
+  second builder beside `memoryUnreadableDiagnostic`, `memoryLeftOutDiagnostic(file, reason)` in
+  `src/memory/query.ts` (re-exported by `src/memory/index.ts`), the same code, `severity`, `file` and `path: ''`;
+  the non-parse callers switch to it. (b) One lead, `left out <file>: <reason>`, the parse reason prefixed
+  `frontmatter does not parse: `. **Recommendation (a):** the true parse message stays as users know it, and the
+  pins of every parse case (seven suites below) do not move. `spec-004` §2.2 quotes the old message as its example:
+  its pending amendment names `spec-017` §1.4's message instead.
+- **D7 — `docs/agents.md`** (AC 8: the approver confirms). It reads today as release 0.3's guide; three rows rely on
+  fields the compact record drops. Proposed, each marked "new in 0.4":
+  - row "the rules for your role" (line 44) and rule 3 (line 80): `wingfoil directives list --role <role>`, then
+    `wingfoil directive show <id>` for each listed id; the listing's `precedence` says which of two files with one id
+    applies;
+  - row `wingfoil://memory/{type}/{id}` (line 102): `wingfoil memory search <id> --type <type> --full` → read the file
+    at `matches[].path`;
+  - a sentence under "Reading a project": the listings print one line per record; pass `--full` for the whole record.
+
+  The rest of the 0.4 alignment of the file stays `user-docs`' (`bug-537`). **Recommendation: approve the three edits**
+  (a fact this merge makes false); `task-369` starts after this merge and builds on them.
+- **D8 — The CHANGELOG line.** No 0.4.0 section exists yet (`grep -n "^## \[" CHANGELOG.md` → the first is `0.3.2`). (a)
+  This task opens `## [Unreleased]` at the top with `### Upgrading from 0.3.2` and one item: the four listings print
+  one compact record per item, json and yaml included, and a script reading another field passes `--full` (which
+  prints the 0.3.2 record, `directives list` adding `precedence`); `memory search --type` refuses an undeclared type
+  at exit `2`; a left-out document's warning reads `left out <file>: <reason>` unless its frontmatter does not parse
+  (`task-371`). `user-docs` renames the heading to `## [0.4.0] - <date>` and adds the two lines `dl-213` requires.
+  `scripts/changelog-section.cjs` and `test/docs/changelog-lines.test.ts` read only `## [X.Y.Z]` headings, so an
+  `[Unreleased]` heading is outside their check. (b) Leave the line to `user-docs`, named in the hand-off, as
+  `task-370` did for its console line. **Recommendation (a):** AC 8 names the CHANGELOG, and the upgrade line is the
+  breaking change's one warning to scripts (`dl-215` Rationale).
+- **D9 — Five spec amendments, not two.** The body names `spec-008` and `spec-017`. The ACs also make false: `spec-016`
+  §5's JSON shape (the default is now compact), `spec-006` §3/§6 (`directiveShow`'s row and baseline), and `spec-004`
+  §2.2's quoted warning (AC 6). Each is prepared, uncommitted, below. **Recommendation: approve the five.**
+- **D10 — The checkpoint's callers.** `scripts/release-health/compare.cjs` and `scripts/e2e-smoke.cjs` (`agent list
+  --past`) pass `--full`; `docs/examples/03-directives-per-role/run.sh` reads `entries[].id` (the example shows the
+  default); the repository's own tests that read the listings are the qa's (R1 (a) above). **Recommendation: as
+  stated.**
+- **D11 — `docs/01_vision/X_cli-cmds.md`, `00_index.md` and AGENTS.md §1.** `test/docs/x-cli-cmds.test.ts` requires a
+  row per shipped command with its long options, so the four rows gain `[--full]` and a `wingfoil directive show
+  <name>` row is added (header 3.1 → 3.2, dated, a revision-history entry; `00_index.md` re-synced, the vision-index
+  test run). AGENTS.md §1's command list and count (38 → 39) follow `test/docs/agents-md.test.ts` (W1-R10 as amended
+  2026-11-20). Both are files `task-372` changes after this merge. **Recommendation: as stated.**
+- **D12 — BDD.** (a) The qa adds, with their executing tests in the red: P3.4 "Edge - two files share an id: one
+  applies, the other is shadowed" and "Show one directive" (`directive show`); P5.1.4 "Listings print one compact
+  record per item; --full prints the whole record". (b) No new scenario: the unit and integration tests carry the ACs.
+  **Recommendation (a):** the review runs the BDD suites, and P3.4's own question (visibility of what applies) is
+  `bug-412`'s.
+- **D13 — The split green (R5).** Size M/L. Estimate: `src/` about 300 lines changed or added (`directives-list.ts`
+  ~80, `index.ts` ~110 with the `directiveShow` registration, `workflow-list-show.ts` ~15, `agent-list.ts` ~30,
+  `query.ts`/`deduce.ts`/`context.ts`/`memory/index.ts` ~40, two scripts and one example ~5); the red about 500–700
+  test lines and fixture edits; docs about 250 lines. Three steps with named seams:
+  - **G1 — compact listings, `--full`, `precedence`** (AC 1, 2, 4; ≈ 45 min): the flag on the four operations, the
+    projections in the four fns (the core builders `loadDirectiveListing`, `workflowListAtHead`, `agentListAtHead` keep
+    returning the whole record, so the MCP Resources and the in-process callers are unchanged), `precedence` in
+    `buildDirectiveListing`, the two scripts and the example. Seam: AC 1, 2, 4's red goes green and the command
+    surface is unchanged (no new command).
+  - **G2 — `directive show` and `--type`** (AC 3, 5; ≈ 40 min): the operation, its registry entry, the refusal. Seam:
+    the registry, parity and capabilities pins go green.
+  - **G3 — the messages and the documents** (AC 6, 8; ≈ 45 min): `memoryLeftOutDiagnostic` and its callers;
+    `docs/cli-reference.md` (the four entries with their compact output and `--full`, the `directive show` entry, the
+    `--format` row's list, the `memory search --type` sentence; every example re-run with the code build and copied),
+    `docs/01_vision/X_cli-cmds.md` + `00_index.md`, AGENTS.md §1, `docs/agents.md` (D7), CHANGELOG (D8).
+  **Recommendation: as stated.**
+- **D14 — `--full` means more than on `workflow status`.** There it changes only the console (`spec-008` §12); here it
+  changes json and yaml too. One name for "the whole record" is what `task-370`'s hand-off asks for; the §12 row says
+  the difference in one sentence. **Recommendation: keep the one name.**
+
+#### Per-AC classification and what qa must pin
+
+| AC | Class | Observable | Interface | Test file (new unless named) |
+|----|-------|------------|-----------|------------------------------|
+| 1 | red-first | `--format json` and `yaml`: each record holds exactly D1's keys, in order; the wrapper keys unchanged; `--format console` stdout equals `renderGenericConsole(JSON.parse(<json stdout>), { color: false })` for `directives list`, `memory search`, `workflow list` (a table: header line + one line per record) and, for `agent list`, the same bytes `renderAgentListConsole` prints today; exit `0`; stderr unchanged | spawned CLI (`runCliEntry`, `test/cli/helpers`) and in process `op('<fn>')({ root })`; the test-only derived Resource `wingfoil://directives/list` (`registerCoreModules`) answers the compact record too | `test/cli/compact-listings.integration.test.ts`, `test/core/compact-listings.test.ts`; fixtures built as `test/core/directives-list.test.ts` and `test/core/helpers/agent-list-fixture.ts` build theirs |
+| 2 | red-first | with `--full`, json and yaml stdout equal the stored files of `test/cli/fixtures/format-bytes/` (`directives-list`, `memory-search`, `memory-search-verify`, `workflow-list`, `agent-list`), `directives-list`'s with `"precedence":"applies"` after each `"assignment"` (D2 (a)): the qa edits `test/cli/helpers/format-bytes-fixture.ts` to pass `--full` on those five and the `directives-list` fixture by that one insertion, stating it in the red notes | the helper's command list | `test/cli/format-bytes.characterization.test.ts` (changed), its fixtures; the existing suites the sentinel lists (the qa passes `full: true` / `--full` where a case pins the whole record, and asserts the compact keys where it pins the default) |
+| 3 | red-first | `directive show <id>`: exit `0`, json `{path, frontmatter, roles, global, assignment, precedence, body, warnings}` for the applying file; a shadowed id: the custom file and its shadow warning in `warnings`; unknown id: exit `1`, stderr `error: unknown directive: <id>`; no operand: exit `2`; console = `renderGenericConsole` of the json; `capabilities` lists `directive show`; the registry and the derived template | `op('directiveShow')` on module `directive` (TS2305-free: an operation, not an export); CLI | `test/core/directive-show.test.ts`, `test/cli/directive-show.integration.test.ts`; `test/core/production-registry.test.ts`, `test/core/parity.test.ts`, `test/core/fixtures/capabilities-document.json` (changed) |
+| 4 | red-first | built-in and custom `testing.md` (same id): the custom entry `precedence: applies`, the built-in `shadowed`, in compact and `--full`; two `custom/` files of one id: the smaller path `applies`; a unique id `applies`; under `--role` the same values; the warning text unchanged | `buildDirectiveListing(files, rolesYaml)` entries (`DirectiveListEntry.precedence`) and the CLI json | `test/core/directives-list-precedence.test.ts` |
+| 5 | red-first | `memory search --type nosuch` and `--type ''`: exit `2`, stdout empty, stderr `error: invalid flag value: --type 'nosuch' is not a type memory.yaml declares (declared: <the fixture's types in memory.yaml order>)`; json: one `{"error": …}` line; a declared type unchanged; in process the op rejects with `UsageError` carrying that message | `op('memorySearch')({ root, options: { type } })`, CLI | `test/core/memory-search-type-refusal.test.ts`; `test/core/memory-search-type-warnings.test.ts` case "(red-first) --type nosuch …" replaced by the refusal (qa only) |
+| 6 | red-first | per cause, D6 (a)'s lead and the reason unchanged: a newer format, a symbolic link, each deduction reason, each context reason, and `memory history`'s newer-format revision lead `left out <file>: …`; a parse failure and `memory history`'s unparsable revision keep `unreadable frontmatter in <file>: …` | the readers' observable warnings and diagnostics (`memorySearch` warnings, `deduceWorkflowState` diagnostics, `assembleExecutionContext` warnings, `memoryHistory` warnings, the Memory Resource's `warnings`); optionally the new export `memoryLeftOutDiagnostic` (expected reds: TS2305 under `tsc`, `TypeError` under jest) | `test/memory/left-out-messages.test.ts`; the pins that change, qa only: `test/core/memory-search-type-warnings.test.ts` (`NEWER_FORMAT_ADR`), `test/mcp/resource-warnings-type-scope.test.ts` (`NEWER_FORMAT_ADR`), `test/mcp/resource-warnings.test.ts` (the link line), `test/core/memory-element-format.test.ts`, `test/core/memory-history.test.ts` (newer revision), `test/cli/memory-history-newer-format.integration.test.ts`, `test/core/workflow-deduction.test.ts` (three), `test/workflow/deduce.test.ts` (four), `test/core/context-payload-format.test.ts` (two), `context-payload-integrity`, `context-payload-yaml-constructs`, `context-payload-written-marks`, `context-payload-duplicate-keys`, `context-written-scalars` (two) |
+| 7 | characterization | the production Resources that mirror a listing keep their payload: `wingfoil://memory/{type}` (`{id, title, status, tags}` per document, undeclared type "resource not found") and `wingfoil://workflows` (`{name, kind, description}`); neither takes a `full` parameter | `createMcpServer` over the in-memory transport | `test/mcp/listing-resources-unchanged.test.ts` (passes on first run) |
+| 8 | characterization | no new test: the document gates already exist and fail until the green writes the docs (`test/docs/cli-reference.test.ts`, `x-cli-cmds.test.ts`, `agents-md.test.ts`, `vision-index.test.ts`); the CHANGELOG line and `docs/agents.md` are read at review | — | — |
+
+**AC 7 — the Resources, one by one.** Production (`createMcpServer`): `wingfoil://memory/{type}` mirrors `memory search
+--type`: **stays** — its record is already one small object per document, `spec-004` §2.1 fixes it, and it refuses an
+undeclared type already (`bug-451`'s reference behaviour); `wingfoil://workflows` mirrors `workflow list`: **stays** —
+`{name, kind, description}` from the working tree, and its alignment with `ListResult` is `dl-040`'s (`spec-017` §9).
+No production Resource mirrors `directives list` or `agent list`. The test-only derived Resources
+(`wingfoil://directives/list`, `wingfoil://memory/search`, `wingfoil://workflow/list`, `wingfoil://agent/list`) call
+the fn with no flag, so they follow the compact default with no line of their own, and take no `full` parameter
+(`task-364` derives parameters from a required positional only).
+
+#### Files to touch
+
+- `src/core/directives-list.ts` (`precedence`, the compact projection, the `directive show` loader), `src/core/index.ts`
+  (the `full` flag on four operations, `directiveShow`, the `--type` refusal, `memory search`'s projection),
+  `src/core/workflow-list-show.ts`, `src/core/agent-list.ts`, `src/memory/query.ts`, `src/memory/index.ts`,
+  `src/workflow/deduce.ts`, `src/core/context.ts`;
+- `scripts/release-health/compare.cjs`, `scripts/e2e-smoke.cjs`, `docs/examples/03-directives-per-role/run.sh`;
+- `docs/cli-reference.md`, `docs/agents.md` (D7), `docs/01_vision/X_cli-cmds.md` (`Version` 3.1 → 3.2, date),
+  `docs/01_vision/00_index.md` (its row and ranges, `Last indexed`), `AGENTS.md` §1, `CHANGELOG.md` (D8);
+  `docs/02_requirements/02_bdd/features/p3-directives/P3.4-directives-list.feature` and
+  `p5-interaction/P5.1.4-cli-ux.feature` (D12, the qa's);
+- the pending amendments below, and the two allowlists they need (uncommitted).
+
+No `.wingfoil/` file and no configuration `version:` changes. `docs/cli-reference.md`, `docs/agents.md`, AGENTS.md and
+CHANGELOG carry no `version:` field.
+
+#### Overlap with the open tasks (R1 (b))
+
+- `task-372` (depends on this task): `docs/cli-reference.md`, `src/core/index.ts`, `spec-006`, `spec-008` (its
+  amendments land on these), and also `docs/01_vision/X_cli-cmds.md`, `00_index.md` and AGENTS.md §1's count (the
+  task that adds a command writes it, W1-R10 as amended).
+- `task-369` (after this merge): `docs/agents.md` (D7).
+- `task-361`: the BDD headers of the scenario-executing suites. This task's red edits suites that execute scenarios
+  (`test/cli/console-read-commands.integration.test.ts`, P5.1.4; `test/core/directives-list.test.ts`, P3.4;
+  `test/core/workflow-list-show.test.ts`, P4.6; `test/core/agent-list.test.ts`) and may add one (D12): `task-361`,
+  started last, re-reads them.
+
+#### Tests run at this head (design)
+
+- The existing tests of every file this task changes, and the document gates, at `48071efc3` with the pending
+  amendments in the working tree: `bash <waitslot> && npm test -- <the 135 paths> --maxWorkers=2` (the sentinel's 106 plus every suite pinning `unreadable frontmatter`, `test/cli/output.test.ts`, `test/cli/registrar.test.ts`, `test/cli/changelog-section.test.ts` and the document gates `cli-reference`, `x-cli-cmds`, `x-cli-cmds-citations`, `agents-md`, `vision-index`, `vision-revision-history`, `workflow-md`, `changelog-lines`, `llms-txt`, `api-docs`; the latency suites excluded) → `Test Suites: 135 passed, 135 total`, `Tests: 2859 passed, 2859 total`, `Time: 465.171 s`, exit `0`.
+- The spec-reading gates with the pending amendments and the allowlist entries:
+  `npx jest test/docs/commands-parity.test.ts test/docs/name-resolvability.test.ts test/docs/enumeration-parity.allowlist.test.ts test/docs/mcp-surface-parity.test.ts test/docs/command-surface-specs.test.ts test/docs/exit-codes-parity.test.ts test/docs/spec-008-section-6.test.ts test/docs/spec-008-negatable-globals.test.ts test/docs/memory-types-parity.test.ts --maxWorkers=2`
+  → `Test Suites: 9 passed, 9 total`, `Tests: 51 passed, 51 total`. Without the allowlist entries the first run failed
+  on `spec-006`'s `wingfoil directive show` and `directiveShow` (name resolvability) and on `spec-008` §1's `show` and
+  §11's `directive show` (command parity, `surplus`), each now `planned` by `task-371`.
+- The sentinel run above (in a throwaway clone): 81 failures in 20 suites, the R1 (a) list.
+
+### Pending amendments (approver)
+
+Prepared in the worktree, uncommitted (`dl-047`); each is a `memory amend` at this design gate, before red:
+
+- `spec-008-cli-grammar` (§1, §11, §12, a Revision paragraph): `--reason "Fix the compact fields and --full of directives list, memory search, workflow list and agent list, add directive show, and refuse an undeclared memory search --type (dl-215 (A), dl-200 (a), bug-412, bug-451), as ruled at task-371's design gate."`
+- `spec-017-workflow-commands-and-state-deduction` (§1.4, §7.5, a Revision paragraph): `--reason "Define W_MEMORY_UNREADABLE as a Memory document a scan left out, with one lead per cause, and point workflow list's entry at the compact default (bug-264, dl-215 (A)), as ruled at task-371's design gate."`
+- `spec-016-agent-execution` (§5's JSON / YAML item, a Revision paragraph): `--reason "State that agent list prints spec-008's compact records by default and this section's shape under --full (dl-215 (A)), as ruled at task-371's design gate."`
+- `spec-006-core-domain-api` (§3's Directives table, §6's baseline table, a Revision paragraph): `--reason "Add the directiveShow row and its working-tree baseline (dl-200 (a)), as ruled at task-371's design gate."`
+- `spec-004-mcp-surface-contract` (§2.2's warning example, a Revision paragraph): `--reason "Replace the quoted warning message with the one spec-017 section 1.4 gives for its cause (bug-264), as ruled at task-371's design gate."`
+
+The two allowlist changes the amendments need, also uncommitted, for the same change:
+`test/docs/name-resolvability.allowlist.ts` (`spec-006`'s `wingfoil directive show` and `directiveShow`, planned by
+`task-371`) and `test/docs/enumeration-parity.allowlist.ts` (`spec-008` §1's `show` and §11's `directive show`,
+planned by `task-371`). A full suite in this worktree with them uncommitted fails
+`test/cli/workflow-unbound-none.integration.test.ts` alone (`bug-534`, `W_UNCOMMITTED_INPUTS`): expected until the
+approver records them.
+
+### Retrospective
+
+<!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
+     reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
+     printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
+     Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
+     here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
