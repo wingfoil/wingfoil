@@ -53,8 +53,17 @@ cut from `main` at `3070e98b4`. Memory operations run on the code build of that 
 - duplicate check (2026-11-28): no open bug or decision-log covers D2 or D3. `dl-140` Action 2 covers D1 (see Context);
   `dl-085` (directives a contributor never meets) and `dl-127` (community-health files) touch contribution but not
   the code's structure.
+- capture: `bug-571` (D2), `low`, found in `v0.3.2`: add `d1b37f3b5`, submit `8e09bb953`; `bug-572` (D3), `low`, found in
+  `v0.3.2`: add `5fb9f7b9b`, submit `27a69de8b`.
+- D2 obsolete on `main`: checked against `main` after the add, `AGENTS.md` §8 is true there — `task-367` and `task-368`
+  (`done`) register the Tools on the production server, and `tools/list` on the code build of `3070e98b4` lists them. The
+  comparison had read the sentence against `v0.3.2` only. The approver ruled on 2026-11-28 to submit `bug-571` saying so
+  and to close it at triage with `memory reject` (`open → closed`), rather than deprecate it from `draft`, which would leave
+  the capture step open for good (`bug-570`). Step 2's triage of `bug-571` is therefore expected to be a reject.
 
 ### Retrospective
 
+- Compare a finding read against a released tag with the integration branch before filing it: D2 was filed
+  against `main` from `v0.3.2`'s sources, while `main` had already made it obsolete (`bug-571`).
 - An outside tool read the stale package description as the project's identity (D1): until `dl-140` Action 2 lands,
   every indexer that reads `package.json` repeats the wording the decision-log retired.
