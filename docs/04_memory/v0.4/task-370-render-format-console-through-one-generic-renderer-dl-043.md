@@ -1180,6 +1180,27 @@ spec-008's fingerprint at the end: `6e0a4c4881c0e054a20302510195165f034be7148b00
 - **`bug-569`** (`verify`, `agent show`, `renderSuccess`'s console branch print payload strings raw) waits for this
   task's merge; its fix can export and reuse `escapeControls`.
 
+#### Light re-review fix (developer, 2026-11-28)
+
+- **Verdict:** the light re-review returned APPROVE WITH FIXES (0 blockers, 1 should-fix, 0 follow-ups). Its finding:
+  the new `--no-color` sentence of `docs/cli-reference.md` said that no value can color the terminal, while `verify`,
+  `agent show` and the indented JSON of a command that writes do not go through the generic rendering.
+- **Ruling:** the approver ruled (A) on 2026-11-28: scope the sentence now.
+- **Before:** "A control character in a printed value — an escape, a bell, a tab — is shown as `\u` and four
+  hexadecimal digits, such as `\u001b`, so no value can color the terminal or move its cursor."
+- **After:** "In the text of the commands that only read listed under `--format`, a control character in a printed
+  value — an escape, a bell, a tab — is shown as `\u` and four hexadecimal digits, such as `\u001b`, so none of their
+  values can color the terminal or move its cursor; the commands whose entry shows their own console text, and the
+  indented JSON of the commands that change the project, do not escape them this way." It agrees with spec-008 §2's
+  `--no-color` row as the architect reworded it. `npx jest test/docs/cli-reference.test.ts --maxWorkers=2` →
+  `Tests: 4 passed, 4 total`.
+- **spec-008:** the architect's rewording of the `--no-color` row set the fingerprint
+  (`git diff -- docs/04_memory/design/specs/spec-008-cli-grammar.md | grep -v '^index ' | sha256sum`) to
+  `a61125d46a1828a40c09d15a66ef4c378a450e6ec008d837a052f7e84e270397`; this fix leaves it unchanged.
+- **Observation:** a block item whose string starts with a line break prints a lone `-` line (its first line is
+  empty). This is pre-existing and the spec is silent on it; the approver ruled that it is filed as a bug at the wave's
+  closing ingest.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
