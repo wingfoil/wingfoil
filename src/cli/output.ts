@@ -74,6 +74,14 @@ const FINDING_KEYS: ReadonlySet<string> = new Set(['diagnostics', 'issues', 'unr
 // eslint-disable-next-line no-control-regex
 const SGR_PATTERN = /\u001b\[[0-9;]*m/g;
 const LINE_BREAK = /\r\n|\r|\n/;
+/**
+ * The code points rule 2 prints escaped: C0 (tab included), DEL, C1, U+2028, U+2029, the bidirectional controls
+ * U+202A-U+202E and U+2066-U+2069, and a lone surrogate (a code unit of U+D800-U+DFFF that is not half of a pair).
+ */
+// eslint-disable-next-line no-control-regex
+const CONTROL_PATTERN = /[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
+/** Rule 10's trailing whitespace of a value: U+0020 and U+0009 only, never a wider set. */
+const TRAILING_BLANKS = /[ \t]+$/;
 
 type JsonScalar = string | number | boolean | null;
 type JsonObject = { readonly [key: string]: JsonValue };
@@ -81,6 +89,30 @@ type JsonValue = JsonScalar | readonly JsonValue[] | JsonObject;
 
 /** The SGR colour codes of the three glyphs (spec-008 §2, rule 9). */
 const GLYPH_COLOUR: Readonly<Record<string, string>> = { [CHECK_GLYPH]: '32', [CROSS_GLYPH]: '31', [WARN_GLYPH]: '33' };
+
+/**
+ * Rule 2's escaper, the one the rendering has: each code point of {@link CONTROL_PATTERN} becomes `\u` and its four
+ * lower-case hexadecimal digits (`\u001b`); every other character, a backslash included, prints as is.
+ */
+function escapeControls(text: string): string {
+  return text.replace(CONTROL_PATTERN, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`);
+}
+
+/** One line of a string value as printed: its trailing spaces and tabs removed (rule 10), then escaped (rule 2). */
+function valueLine(line: string): string {
+  return escapeControls(line.replace(TRAILING_BLANKS, ''));
+}
+
+/**
+ * Rule 4 on a string value holding a line break: split at the line breaks, each line as {@link valueLine} prints it,
+ * the empty lines at its end dropped, so its final line breaks print no empty line; an empty result means nothing is
+ * left to print.
+ */
+function stringLines(value: string): string[] {
+  const lines = value.split(LINE_BREAK).map(valueLine);
+  while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
+  return lines;
+}
 
 function glyph(char: string, color: boolean): string {
   return color ? `\u001b[${GLYPH_COLOUR[char]}m${char}\u001b[0m` : char;
@@ -126,14 +158,14 @@ function isEmptyContainer(value: JsonValue): boolean {
   return isObject(value) && Object.keys(value).length === 0;
 }
 
-/** Rules 2 and 3 on one inline scalar. */
+/** Rules 2, 3 and 10 on one inline scalar: a string left with nothing to print prints as the empty string, `""`. */
 function scalarText(value: JsonScalar, color: boolean): string {
   if (value === null) return NONE;
-  if (value === '') return '""';
   if (value === true) return glyph(CHECK_GLYPH, color);
   if (value === false) return glyph(CROSS_GLYPH, color);
   if (typeof value === 'number') return JSON.stringify(value);
-  return value;
+  const text = valueLine(value);
+  return text === '' ? '""' : text;
 }
 
 /** Rule 5's join; an empty list is `(none)` (rule 6's cell). */
@@ -141,7 +173,7 @@ function joinScalars(values: readonly JsonScalar[], color: boolean): string {
   return values.length === 0 ? NONE : values.map((v) => scalarText(v, color)).join(', ');
 }
 
-/** The width a cell occupies on screen: its code points, escape sequences not counted (rule 6). */
+/** The width a cell occupies on screen: its code points as printed, rule 2's escapes included, rule 9's colour not (rule 6). */
 function visibleWidth(text: string): number {
   return [...text.replace(SGR_PATTERN, '')].length;
 }
@@ -168,13 +200,14 @@ function tableLines(records: readonly JsonObject[], color: boolean, prefix: stri
       return Array.isArray(cell) ? joinScalars(cell as readonly JsonScalar[], color) : scalarText(cell as JsonScalar, color);
     }),
   );
-  const widths = columns.map((key, i) => Math.max(visibleWidth(key), ...rows.map((row) => visibleWidth(row[i] as string))));
+  const header = columns.map(escapeControls);
+  const widths = header.map((key, i) => Math.max(visibleWidth(key), ...rows.map((row) => visibleWidth(row[i] as string))));
   const line = (cells: readonly string[]): string =>
     cells
       .map((cell, i) => (i === cells.length - 1 ? cell : cell + ' '.repeat((widths[i] as number) - visibleWidth(cell))))
       .join('  ');
   const blank = ' '.repeat(visibleWidth(prefix));
-  return [blank + line(columns), ...rows.map((row) => prefix + line(row))];
+  return [blank + line(header), ...rows.map((row) => prefix + line(row))];
 }
 
 /** Rule 7: one item's lines, before the `- ` and the two spaces are added. */
@@ -207,20 +240,26 @@ function findingLines(value: readonly JsonValue[], color: boolean): string[] {
   });
 }
 
-/** Rule 2 on a scalar printed alone: a string holding a line break gives one line per line. */
+/** Rule 2 on a scalar printed alone: a string gives one line per line (rule 4), `""` when nothing is left to print. */
 function scalarLines(value: JsonScalar, color: boolean): string[] {
-  return typeof value === 'string' && value !== '' ? value.split(LINE_BREAK) : [scalarText(value, color)];
+  if (typeof value !== 'string') return [scalarText(value, color)];
+  const lines = stringLines(value);
+  return lines.length > 0 ? lines : ['""'];
 }
 
 /** Rules 3 and 4: one line per key, nested content two more spaces in. */
 function objectLines(value: JsonObject, color: boolean): string[] {
-  return Object.entries(value).flatMap(([key, child]): string[] => {
+  return Object.entries(value).flatMap(([rawKey, child]): string[] => {
+    const key = escapeControls(rawKey);
     if (child === true || child === false) return [`${scalarText(child, color)} ${key}`];
     if (isEmptyContainer(child)) return [`${key}: ${NONE}`];
     if (isInlineScalar(child)) return [`${key}: ${scalarText(child, color)}`];
-    if (typeof child === 'string') return [`${key}:`, ...indent(scalarLines(child, color), '  ')];
+    if (typeof child === 'string') {
+      const lines = stringLines(child);
+      return lines.length > 0 ? [`${key}:`, ...indent(lines, '  ')] : [`${key}: ""`];
+    }
     if (Array.isArray(child)) {
-      if (FINDING_KEYS.has(key)) return [`${key}:`, ...indent(findingLines(child, color), '  ')];
+      if (FINDING_KEYS.has(rawKey)) return [`${key}:`, ...indent(findingLines(child, color), '  ')];
       if (isScalarList(child)) return [`${key}: ${joinScalars(child, color)}`];
       return [`${key}:`, ...indent(arrayLines(child, color), '  ')];
     }
