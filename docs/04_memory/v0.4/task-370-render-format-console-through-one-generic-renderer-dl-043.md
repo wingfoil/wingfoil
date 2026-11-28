@@ -1076,6 +1076,110 @@ space and tab dropped) holds under ruling (ii) unchanged: `npx jest test/cli/con
 - The control- and invisible-character scan of the three changed test files: 0 hits.
 - spec-008 fingerprint at the end: `6e0a4c4881c0e054a20302510195165f034be7148b00aea03b2ae2088b51666b` (unchanged).
 
+### fix round after review (developer, 2026-11-28)
+
+**Starting state.** HEAD `e6e04617d17589adf52e392df57931959d2dd2e4` (the qa's red after review); `git status --short`
+lists spec-008 alone, fingerprint `6e0a4c4881c0e054a20302510195165f034be7148b00aea03b2ae2088b51666b`; `node --version`
+prints `v22.21.0`; the task's PATH shim first in every call. No merge of `main`, no Memory verb, no record. The task
+stays `in-review` (no reject).
+
+**The review's findings and the rulings** (review at `54fb3cc48`, APPROVE WITH FIXES, 0 blockers, 3 should-fix,
+3 follow-ups):
+- F1: the stored `verify-base-add` bytes lacked `main`'s two governance checks; re-captured by the qa (`7d2561548`).
+- F2: a payload string's control characters reached the terminal raw; fixed here (rule 2's escaper).
+- F3: `docs/cli-reference.md` lacked the escaping sentence and kept a stale "indented JSON" sentence; fixed here.
+- F4 (follow-up): the `memory history` example shows a development build stamp; `bug-567`, owned by `user-docs`; not
+  recaptured here.
+- F5 (follow-up, fixed in the round): a string ending in a line break printed an empty last line; fixed here.
+- F6 (follow-up): stale `PLANNED` allowlist rows of done tasks; the class `bug-286` owns.
+- D-A (A): the bidirectional controls U+202A–U+202E and U+2066–U+2069 are escaped.
+- D-B (A): `verify`, `agent show` and `renderSuccess`'s console branch are out of this round: `bug-569`.
+- Trailing whitespace, reading (ii): a line's trailing U+0020 and U+0009 are removed after the split at the line
+  breaks and before the escaping.
+
+**The code change** (`ed0d9f986`, `src/cli/output.ts` only):
+- Rule 2: one escaper, `escapeControls`, module-private (no design names an export; `bug-569`'s fix can export it):
+  every code point of `CONTROL_PATTERN` — U+0000–U+001F, U+007F–U+009F, U+2028–U+202E (U+2028, U+2029 and the
+  embeddings and overrides), U+2066–U+2069, a lone high or low surrogate — becomes `\u` and four lower-case hex
+  digits (`charCodeAt(0)`, `padStart(4, '0')`); a backslash and every other character print as is. It is applied to
+  every key where it prints (`<key>: …`, `<key>:`, `✓ <key>`, `✗ <key>`, a table's header line), every string value
+  inline and each line of a multi-line one, each item of a list of scalars, each table cell and each finding scalar;
+  never to the renderer's own text, the same with colour on and off.
+- Rule 10, reading (ii): `valueLine` removes `/[ \t]+$/` (U+0020 and U+0009 only), then escapes; it is the only path
+  a string value takes, so a middle table cell and a list item lose their trailing blanks as the last cell does. A key
+  is escaped, never stripped; the final per-line trim still removes the spaces the layout leaves.
+- Rule 4 and F5: `stringLines` splits at `\r\n`, `\r`, `\n`, maps each line through `valueLine`, and drops the empty
+  lines at the end, so a final line break prints no empty line; interior empty lines stay. A string left with nothing
+  prints `""` on its key's line, as a root, or as `- ""`; the form (inline, block, list, table) is still decided on the
+  raw string.
+- Rule 6: the header is escaped before the widths are counted; a cell's width counts the code points as printed
+  (an escape six) and no colour sequence.
+- Own tests (`59ee927cc`, `test/cli/console-render-edges.test.ts`, 3 cases): a lone low surrogate, a well-formed pair,
+  a key's trailing tab and a nested key, a block item made only of line breaks and blanks.
+- `npx jest test/cli/console-escape.test.ts test/cli/console-render.test.ts test/cli/console-render-edges.test.ts
+  test/cli/output.test.ts --maxWorkers=2` → `Tests: 165 passed, 165 total` (before the own tests);
+  `npx jest test/cli/console-read-commands.integration.test.ts test/cli/memory-history-mark.integration.test.ts
+  test/cli/memory-short-reference.integration.test.ts test/core/workflow-agent-role-check.test.ts
+  test/cli/registrar.test.ts test/cli/format-bytes.characterization.test.ts test/core/memory-search-type-warnings.test.ts
+  test/core/latency-budget-placement.test.ts --maxWorkers=2` → `Tests: 2733 passed, 2733 total`;
+  `npx jest test/cli/console-render-edges.test.ts --maxWorkers=2` → `Tests: 8 passed, 8 total`;
+  `npx eslint` on both files and `npx tsc --noEmit -p tsconfig.json` → exit `0`.
+
+**The docs** (`276a02c5e`, `docs/cli-reference.md`):
+- The `--no-color` row: after "… so what a script reads holds no escape sequence." the sentence of design addendum 3
+  (f) is added: "A control character in a printed value — an escape, a bell, a tab — is shown as `\u` and four
+  hexadecimal digits, such as `\u001b`, so no value can color the terminal or move its cursor."
+- The `agent show` entry. Before: "Like `agent list`, its `console` output is not the indented JSON of
+  [`--format`](#global-options)." After: "Like `agent list`, its `console` output is its own text above, not the
+  generic text rendering of the other read commands ([`--format`](#global-options))."
+- Same class: `grep -n 'indented JSON\|indented by two' docs/cli-reference.md` → line 81 (the `--format` row, which
+  says the writing commands keep it: true) and line 2462 (fixed above); line 2309 (`agent execute`'s `{"run": …}`
+  "indented under `--format console`") is a writing command's: true, unchanged.
+- `npx jest test/docs/cli-reference.test.ts --maxWorkers=2` → `Tests: 4 passed, 4 total`.
+
+**Gates** (this worktree, each after `waitslot.sh`, `--maxWorkers=2`, at `276a02c5e`, spec-008 uncommitted):
+`npm run -s build` exit `0`, `node dist/cli.js --version` → `0.3.2 (276a02c5ea30aa72bb9efcd748e9b4043091c511)`;
+`npm test` → `Test Suites: 782 passed, 782 total`, `Tests: 14494 passed, 14494 total`, exit `0`;
+`npm run test:coverage` → the same counts, exit `0`, `All files` statements 99.13, branches 97.23, functions 98.84,
+lines 99.56; `npm run lint`, `npm run docs:api`, `npm run typecheck` exit `0`;
+`npm run -s check:governance -- --base main` exit `0`, `gated: 0 findings`, `history: 0 findings`.
+
+**Coverage** against `c832f346b` (`sha256sum -c coverage-summary.json.sha256` → `OK`), covered/total (uncovered):
+
+| File | lines | statements | functions | branches |
+|------|-------|------------|-----------|----------|
+| total | 12009/12062 → 12109/12162 (53 → 53) | 14500/14628 → 14639/14767 (128 → 128) | 2871/2905 → 2914/2948 (34 → 34) | 9237/9503 → 9342/9608 (266 → 266) |
+| `src/cli/output.ts` | 9/9 → 103/103 (0 → 0) | 11/11 → 142/142 (0 → 0) | 3/3 → 46/46 (0 → 0) | 7/7 → 110/110 (0 → 0) |
+| `src/cli/registrar.ts` | 87/88 → 93/94 (1 → 1) | 99/100 → 107/108 (1 → 1) | 18/19 → 18/19 (1 → 1) | 93/93 → 95/95 (0 → 0) |
+| `src/cli/program.ts` | 180/180 → 180/180 (0 → 0) | 219/219 → 219/219 (0 → 0) | 51/51 → 51/51 (0 → 0) | 131/137 → 131/137 (6 → 6) |
+| `src/core/directives-list.ts` | 46/46 → 46/46 (0 → 0) | 57/57 → 57/57 (0 → 0) | 9/9 → 9/9 (0 → 0) | 34/34 → 34/34 (0 → 0) |
+
+`src/cli/index.ts` (re-exports only) is in neither summary. Uncovered grows nowhere.
+
+**T4.** `git log --first-parent --no-merges --format=%h e6e04617d..HEAD -- <the 65 paths of 84c7a96ac>
+test/core/memory-search-type-warnings.test.ts test/cli/console-escape.test.ts
+test/cli/fixtures/format-bytes/verify-base-add.json.stdout test/cli/fixtures/format-bytes/verify-base-add.yaml.stdout`
+→ empty; the same range over `test/cli/fixtures/format-bytes/verify-base-add.json.stderr`,
+`test/cli/fixtures/format-bytes/verify-base-add.yaml.stderr`, `test/cli/fixtures/format-bytes/status.json` → empty.
+spec-008's fingerprint at the end: `6e0a4c4881c0e054a20302510195165f034be7148b00aea03b2ae2088b51666b` (unchanged).
+
+#### Hand-off
+
+- **What `task-371` may rely on:** the export `renderGenericConsole(value, { color })` (`src/cli/output.ts`, re-exported
+  by `src/cli/index.ts`); rule 6's table form — a list of flat records prints a header line and one line per record,
+  its columns in the order the keys first appear across the records, two spaces apart, padded to the widest cell as
+  printed, the last unpadded — so a compact listing gets its one-line-per-record form by carrying flat records; the
+  seven-command boundary (the `mutates: false` operations with no `renderConsole`: `paths`, `dna show`,
+  `directives list`, `workflow list`, `workflow show`, `memory search`, `memory history`; a new read operation joins
+  them with no line of its own); `--full`'s spelling kept as `--full`, as the design states it (`workflow status
+  --full`); and the escaping: every payload string the renderer prints goes through rule 2's escaper, so a compact
+  field needs no escaping of its own.
+- **What `user-docs` owes:** the CHANGELOG 0.4.0 line for the console rendering ("the default console output of the
+  read commands is now a human rendering; scripts pass `--format json`"); re-recording
+  `docs/examples/01-first-project/demo.tape`; and `bug-567`'s example (the `memory history` example's build stamp).
+- **`bug-569`** (`verify`, `agent show`, `renderSuccess`'s console branch print payload strings raw) waits for this
+  task's merge; its fix can export and reuse `escapeControls`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
