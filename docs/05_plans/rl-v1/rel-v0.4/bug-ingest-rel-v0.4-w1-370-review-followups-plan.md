@@ -56,6 +56,11 @@ Memory operations run on the code build of `main`; the pinned build is `npm run 
 - triage: the approver ran `memory approve` on `bug-567` (`f3ec4e3ea`, `low`) and `bug-569` (`3b9247d4c`, `medium`), each
   `open → triaged`, from their own terminal. The orchestrator then assigned each to `v0.4` with `wf(bug): assign release
   v0.4 to …` (`58534c44e`, `41ff5674a`), the release line only.
+- end: `workflow end` refuses the plan, because the deprecated `bug-568` leaves the capture step open (`evidence missing:
+  created (… is deprecated, the phase leaves it open)`), and `workflow finalize` refuses the step, which completes from its
+  evidence. The approver ruled on 2026-11-28 to merge this ingest with the plan left `active`, and to file the gap as
+  `bug-570` (`low`, `v0.4`: add `451315a3b`, submit `98564cdef`), whose triage follows. **This plan stays `active` until `bug-570` is
+  fixed, or until the approver rules otherwise.**
 
 ### Retrospective
 
