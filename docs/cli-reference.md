@@ -84,7 +84,7 @@ Accepted by every command, except `--dry-run`, which only the commands that chan
 | `--ai-model <id>` | New in 0.4. The model identifier the agent's `AI-Model:` trailer records. Taken by the commands that take `--co-author`, after the verb; without it the `WINGFOIL_AGENT_MODEL` environment variable's value, and without either `not-reported`. It is not an agent marker. Refused at exit `2` before anything is read: a blank value (`error: invalid flag value: --ai-model must not be blank`), a value holding a line break or another control character, tab included (`error: invalid flag value: --ai-model must be one line`), and the option given in a session no agent marker marks (`error: invalid flag combination: --ai-model needs an agent context (--co-author, or a session an agent started)`). `WINGFOIL_AGENT_MODEL` follows the same one-line rule (`error: invalid environment value: WINGFOIL_AGENT_MODEL must be one line`), and a blank one counts as unset. The value is written trimmed. |
 | `--project <dir>` | New in 0.4. Run on the project rooted at `<dir>` instead of the current directory, before or after the verb; `<dir>` must itself be a git root (see [Where to run it](#where-to-run-it)). `--help` and `--version` keep their precedence: with either, the value is not checked. `wingfoil capabilities` reads no project, so it does not check a non-blank value either; a blank one exits `2` there too. |
 | `--verbose` | Emit diagnostic logs to stderr. |
-| `--no-color` | Disable ANSI colors. New in 0.4: the only colored output is the `✓` (green), `✗` (red) and `⚠` (yellow) of the `console` text of the commands that only read (see `--format`); `--no-color` removes the color, never the sign. Color is also off when the `NO_COLOR` environment variable is set to a non-empty value (an empty `NO_COLOR=` keeps it on), and whenever stdout is not a terminal — a pipe, a file — so what a script reads holds no escape sequence. No other output is ever colored: not stderr, not `--help`, not `json` or `yaml`. |
+| `--no-color` | Disable ANSI colors. New in 0.4: the only colored output is the `✓` (green), `✗` (red) and `⚠` (yellow) of the `console` text of the commands that only read (see `--format`); `--no-color` removes the color, never the sign. Color is also off when the `NO_COLOR` environment variable is set to a non-empty value (an empty `NO_COLOR=` keeps it on), and whenever stdout is not a terminal — a pipe, a file — so what a script reads holds no escape sequence. A control character in a printed value — an escape, a bell, a tab — is shown as `\u` and four hexadecimal digits, such as `\u001b`, so no value can color the terminal or move its cursor. No other output is ever colored: not stderr, not `--help`, not `json` or `yaml`. |
 | `--no-interactive` | Fail on a missing argument instead of prompting for it. |
 | `-h`, `--help` | Show help for the command. |
 | `-V`, `--version` | Print the version (top level only). New in 0.3: prints `<version> (<commit>)`, e.g. `0.3.0 (6ca54978a01dc29c81e395d363efcdeac8a513fd)` — the commit the build was made from, as every commit it writes records it. |
@@ -2459,8 +2459,8 @@ agent_version_after: not-reported
 commit: 3c5d7e9f1a2b4c6d8e0f1a3b5c7d9e1f2a4b6c8d
 ```
 
-Like `agent list`, its `console` output is not the indented JSON of
-[`--format`](#global-options). `--format json` and `--format yaml` print
+Like `agent list`, its `console` output is its own text above, not the generic text rendering of the other
+read commands ([`--format`](#global-options)). `--format json` and `--format yaml` print
 `{"baseline": {"rev": "HEAD", "commit": "<sha>"}, "run": {…the record…}, "commit": "<sha>"}`:
 `baseline.commit` is the `HEAD` it read, `commit` the commit that added the record. A value the
 agent did not report is the string `not-reported`, never `0` or `null`.
