@@ -114,7 +114,7 @@ here: it is in §12.
 | `--co-author <name>` | value option | — | From `minor-v0.4` (`spec-018` §1 row 2, §2.3). Taken by every command `--dry-run`'s row lists **but `agent execute`** (`spec-018` §1.1), placed after the verb; on any other command, `init` and `mcp` included, it is an unknown option (exit `2`, §5). It is an agent marker: with it, or with `WINGFOIL_AGENT`, `CLAUDE_CODE_CHILD_SESSION` or `CODEX_SANDBOX` defined in the environment (whatever the value, the empty one included; `CLAUDECODE` is not a marker), the command runs in an agent's session. An approver-gated command (`memory approve`, `reject`, `amend`, `workflow finalize` on an `approval:` phase, `workflow adopt --plan --apply`, `workflow rekey`) then refuses with §6's `E_AGENT_CONTEXT` row, exit `1`, before anything is written. Every other command writes the agent's attribution trailers (the build-signature note below), signed by the `team.agents` entry `spec-018` §2.3 selects: the entry whose `name` is `<name>`, exactly, whatever the environment says. A blank `<name>` → `error: invalid flag value: --co-author must not be blank`, exit `2`, before anything is read. |
 | `--ai-model <id>` | value option | — | From `minor-v0.4` (`spec-018` §2.4). Taken by the commands that take `--co-author`, after the verb. The model identifier the agent's `AI-Model:` trailer records; without it the `WINGFOIL_AGENT_MODEL` environment variable's value, and without either the literal `not-reported`. It is not a marker. Usage checks, exit `2`, before anything is read, in this order: a blank or whitespace-only value → `error: invalid flag value: --ai-model must not be blank`; a value holding a line break or another control character (C0 including tab, DEL, C1, `U+2028`, `U+2029`) → `error: invalid flag value: --ai-model must be one line`; given in a session no agent marker marks → `error: invalid flag combination: --ai-model needs an agent context (--co-author, or a session an agent started)`. `WINGFOIL_AGENT_MODEL`, when it is the value used, follows the same one-line rule (`error: invalid environment value: WINGFOIL_AGENT_MODEL must be one line`, exit `2`); a blank one counts as unset. The value is written with its leading and trailing whitespace trimmed. |
 | `--verbose`       | flag                   | `false`   | Emit diagnostic logs to stderr in plain text, even under `--format json`/`yaml`. Never alters stdout.  |
-| `--no-color` (negatable) | boolean flag     | `true`    | ANSI colour on stdout, on unless `--no-color` is passed; also disabled automatically when `NO_COLOR` is set to any non-empty string (https://no-color.org/) — an explicitly empty `NO_COLOR=` does **not** disable colour — and when stdout is not a terminal (a pipe, a file, a test's spawned child), so the bytes a script or a test reads never hold an escape sequence. From `minor-v0.4` the colour is that of the generic console rendering's prefixes ("The console rendering" below, rule 9), read once by `consoleColorEnabled` (`src/cli/output.ts`) from `--no-color`, `NO_COLOR` and the terminal test; nothing else is coloured — no console text a spec defines, no stderr line, no `--help` — and `json`/`yaml` never are. `--no-color` removes the colour, never a prefix. Commander itself honours `NO_COLOR` (it strips colour from its help, which has none) but not `--no-color`, so the rendering reads both. The positive form `--color` is not registered: it is an unknown option (exit `2`, with `hint: did you mean "--no-color"?`). |
+| `--no-color` (negatable) | boolean flag     | `true`    | ANSI colour on stdout, on unless `--no-color` is passed; also disabled automatically when `NO_COLOR` is set to any non-empty string (https://no-color.org/) — an explicitly empty `NO_COLOR=` does **not** disable colour — and when stdout is not a terminal (a pipe, a file, a test's spawned child), so the bytes a script or a test reads never hold an escape sequence — nor, on a read command whose spec defines no console text (the commands the `--format` row sends through the generic renderer), does a payload string bring one, since that rendering prints its control characters escaped ("The console rendering" below, rule 2); the console text a spec defines (`verify`, `agent show`) still prints a payload's control characters as they are, and the indented JSON of a command that writes escapes only what JSON escapes, the C0 controls and a lone surrogate, so DEL (U+007F), the C1 controls (U+0080–U+009F), U+2028, U+2029 and the bidirectional controls (U+202A–U+202E, U+2066–U+2069) print there as they are. From `minor-v0.4` the colour is that of the generic console rendering's prefixes ("The console rendering" below, rule 9), read once by `consoleColorEnabled` (`src/cli/output.ts`) from `--no-color`, `NO_COLOR` and the terminal test; nothing else is coloured — no console text a spec defines, no stderr line, no `--help` — and `json`/`yaml` never are. `--no-color` removes the colour, never a prefix. Commander itself honours `NO_COLOR` (it strips colour from its help, which has none) but not `--no-color`, so the rendering reads both. The positive form `--color` is not registered: it is an unknown option (exit `2`, with `hint: did you mean "--no-color"?`). |
 | `--no-interactive` (negatable) | boolean flag | `true` | Whether missing required args may trigger a readline prompt in a TTY (§4): they may unless `--no-interactive` is passed, which forces immediate failure instead. The positive form `--interactive` is not a global flag: it is an unknown option (exit `2`, with `hint: did you mean "--no-interactive"?`), and on `agent execute` it is that command's own flag (§12), a different option. |
 | `--project <dir>` | path                   | the current directory | From `minor-v0.4` (`dl-198` (a)). Names the project root: the command runs on the repository rooted at `<dir>`, resolved against the current directory, instead of on the current directory. `<dir>` must itself be a git root, holding a `.git` entry (a directory in a clone, a file in a worktree); nothing above or below it is examined (`spec-011` § Git-root detection algorithm). Any other directory — a subdirectory of a repository, one outside every repository, a missing path or a file — is refused at §1's root step, so after `--format` and the operand checks and before anything is read or written, at exit `1` with `error: E_NOT_AT_GIT_ROOT: --project is not a git root: <absolute dir>`. A blank value is refused at exit `2` with `error: invalid flag value: --project must not be blank`, just before the root step. Without the flag the root is the current directory, which must be the git root: a subdirectory is still refused with `E_NOT_AT_GIT_ROOT: run wingfoil from the project root`, for read-only commands too, because the root is never resolved upwards (`dl-198` (b) was not taken). The flag changes which repository a command reads and writes, never which baseline it reads there (§11). `init` scaffolds the named repository, `mcp` serves it for the server's whole life, and `agent execute` registers its MCP server with `--project <root>` (`spec-016` §2.5). `--help` and `--version` keep their precedence: with either, the value is not checked. On `capabilities`, which reads no project (`spec-019` §1), a blank value is still refused at exit `2` and a non-blank one is accepted and not checked. Why the root is named rather than inferred is `spec-011`'s. |
 
@@ -136,14 +136,30 @@ Notes:
   command, so a read operation added later is rendered with no line of its own. The rules, applied recursively:
   1. **Order and completeness.** Keys in the payload's own order, the order `json` prints them in, and array items
      in order: nothing is sorted, added or left out, so the console carries every field `json` carries.
-  2. **Scalars.** A string is printed as is; a number as `json` prints it; `null` as `(none)`; the empty string as
-     `""`.
+  2. **Scalars.** A string is printed as is, but for its control characters, each printed as `\u` followed by its
+     four hexadecimal digits in lower case (`\u001b`, `\u0009`, `\u009b`), the notation `json` gives a C0 control
+     it has no short form for: every code point of U+0000–U+001F (C0, tab included), U+007F (DEL), U+0080–U+009F
+     (C1), U+2028 and U+2029, the bidirectional controls U+202A–U+202E and U+2066–U+2069, and a lone surrogate
+     (a code unit of U+D800–U+DFFF that is not half of a pair). The one exception is a line break of a string value —
+     `\r\n`, `\r` or `\n` — which rule 4 prints as a new line; in an object key it is escaped like the rest. A
+     string value is first split at its line breaks, each line then loses its trailing spaces and tabs (rule 10),
+     and only what is left is escaped. A
+     backslash prints as is, so a string that holds the six characters `\u001b` prints as the escape of U+001B
+     does: `--format json` tells the two apart. The escaping applies to every payload string the output holds — an
+     object key wherever it prints (`<key>: …`, `<key>:`, `✓ <key>`, `✗ <key>`, a table's header line), a string
+     value, each line of a multi-line string, an item of a list of scalars, a table cell and a finding's item — and
+     never to the renderer's own text (`(none)`, `""`, the prefixes, `- `, `, `, the padding), and it is the same
+     with colour on and off. A number prints as `json` prints it; `null` as `(none)`; the empty string as `""`.
   3. **Booleans are prefixes.** A key whose value is `true` prints as the line `✓ <key>`, one whose value is `false`
      as `✗ <key>`; in a table cell (rule 6) the value alone, `✓` or `✗`.
   4. **Objects.** One line per key: `<key>: <scalar>`; a non-empty object, a non-empty array that is not a list of
      scalars, or a string holding a line break prints as `<key>:` and, under it, its content indented by two more
      spaces (a multi-line string one line per line, an empty line left empty); an empty object or array prints as
-     `<key>: (none)`.
+     `<key>: (none)`. A multi-line string's final line breaks end its last line and print no empty line after it
+     (`x\n` prints the one line `x`), and so do the lines that rule 10's removal of trailing spaces and tabs leaves
+     empty at its end; a line it leaves empty inside the string stays an empty line. A string left with nothing to
+     print — made only of line breaks, spaces and tabs — prints as the empty string does, `""`, on its key's line; which form a string takes (rules 4 to 6) is still decided on the string as the payload holds
+     it.
   5. **A list of scalars** — a non-empty array whose every item is a string, a number, a boolean or `null`, none
      holding a line break, under a key rule 8 does not name — prints on its key's line, `<key>: a, b, c`, each item
      as rule 2 or rule 3 renders it, joined by `, ` (the join `spec-005` §3.1 gives a string array in an error
@@ -151,7 +167,9 @@ Notes:
   6. **A list of flat records** — an array of one or more items, each an object whose every value is a scalar or a
      list of scalars, with no line break — prints as a table: a header line of the keys, in the order they first
      appear across the items, then one line per record, its cells in the header's order; columns are separated by
-     two spaces and padded with spaces to their widest cell (counted in code points), the last column not padded;
+     two spaces and padded with spaces to their widest cell (counted in code points of the cell as printed, its
+     rule 2 escapes included — `\u001b` counts six — and rule 9's colour sequences not counted), the last column
+     not padded;
      a key a record lacks is an empty cell, a list of scalars is joined as in rule 5 (an empty one is `(none)`),
      a scalar is rendered as rule 2 or rule 3 renders it. This is the one-line-per-record
      form `dl-215`'s compact listings print in; which fields each listing carries is §12's, by `dl-215`.
@@ -160,13 +178,26 @@ Notes:
   8. **Findings.** Each item of an array whose key is one of `diagnostics`, `issues`, `unreadable`, `unverified` or
      `warnings` — a closed list, as `spec-005` §3.1's detail keys are — prints with `⚠ ` before it: before its table
      row, its block's first line, or its scalar, which then prints on a line of its own under `<key>:`. A table's
-     header line takes two spaces in the prefix's place, so its columns stay aligned.
+     header line takes two spaces in the prefix's place, so its columns stay aligned. A block keeps rule 7's `- `
+     after the prefix, and its other lines take two spaces in the prefix's place before rule 7's two, so they stay
+     aligned under its first line: an item `{path: a.md, at: {line: 3}}` under `issues` prints `⚠ - path: a.md`,
+     `    at:` and `      line: 3`, each line also indented as deep as `issues:`'s content.
   9. **Colour** (the `--no-color` row). When colour is on, `✓` is green (SGR `32`), `✗` red (`31`) and `⚠` yellow
-     (`33`), each followed by SGR `0`; nothing else is coloured. When it is off the bytes are the same with every
-     escape sequence removed.
+     (`33`), each followed by SGR `0`; nothing else is coloured. When it is off the bytes are the same with those
+     sequences removed. They are the only escape sequences the output may hold, and only with colour on: no payload
+     string brings one (rule 2).
   10. **The root.** An object prints its lines at the left margin; an array as rules 5 to 7, at the left margin; a
-      scalar as rule 2, alone. The output ends with one newline. No line ends with a space or a tab: a value's own
-      trailing whitespace, which `json` keeps, is not printed.
+      scalar as rule 2, alone (a multi-line one as rule 4 prints its lines, at the left margin). The output ends with
+      exactly one newline, whatever the payload's last string ends with (rule 4). No line ends with a space or a tab.
+      A string value's trailing spaces and tabs, which `json` keeps, are not printed: U+0020 and U+0009 only, never
+      another whitespace character — U+00A0 is outside rule 2's set and prints as is, and a trailing control
+      character such as U+0007 or U+2028 is escaped, not removed. They are removed from the end of each line of a
+      multi-line string, after its split at the line breaks, and from the end of an inline value, of each item of a
+      list of scalars, of each table cell wherever its column stands (a middle cell's trailing tab is removed like the
+      last cell's, and its column is then padded as rule 6 pads it), and of a finding's scalar; only then is the rest
+      escaped (rule 2). So the string of `a`, a tab and a bell prints `a\u0009\u0007`, and the string of `a`, a bell
+      and a tab prints `a\u0007`. An object key is escaped, never stripped; a line that a key's own trailing space
+      ends still loses it, as every line does.
 
   Stderr is outside this rendering: §6's `error:`, `hint:`, detail and `warning:` lines, and the `json`/`yaml`
   documents on stderr, are unchanged. `--format json` and `--format yaml` print the same bytes as before it.
@@ -1803,3 +1834,28 @@ table a compact listing prints as (the fields of each listing are `task-371`'s, 
 `--help` texts and names the one reader of the colour check. No `json` or `yaml` byte, exit code, stderr line or
 message changes. Edited in place without a supersede or a state change (`dl-047`), pending the approver's
 `memory amend` at `task-370`'s design gate.
+
+**Revision (2026-11-27, `task-370-render-format-console-through-one-generic-renderer-dl-043`, design addendum 2) — §2's
+"The console rendering", rule 8: a finding item that renders as a block.** The red found rule 8 silent on an item under
+a finding key that rule 7 prints as a block (an object over several lines): whether the `- ` stays after `⚠ ` and how
+the block's other lines are indented. Rule 8 now says the `- ` stays and the other lines take two spaces in the
+prefix's place, as the table's header line does, with a worked example. No other rule, no `json` or `yaml` byte and no
+command's output changes: no command at this head prints such a block. Edited in place without a supersede or a state
+change (`dl-047`), pending the approver's `memory amend`.
+
+**Revision (2026-11-28, `task-370-render-format-console-through-one-generic-renderer-dl-043`, design addendum 3) — §2's
+"The console rendering", rules 2, 4, 6, 9 and 10, and the `--no-color` row: control characters and a final line
+break.** The independent review found that rule 2 printed a string "as is", so a payload string's escape sequences
+(SGR, an OSC that sets the terminal title), its bell and its other control characters reached the terminal raw —
+contradicting the `--no-color` row and rule 9, and a regression from the indented JSON, which escapes the C0 controls —
+and that a string ending in a line break printed an empty last line against rule 10. Rule 2 now prints the C0 and C1
+controls, DEL, U+2028, U+2029, the bidirectional controls and a lone surrogate as `\u` and four lower-case hexadecimal
+digits, everywhere a payload string reaches the output, line breaks of a string value excepted; rule 4 prints no empty
+line for a string's final line breaks and `""` for a string of line breaks only; rule 10 removes a string value's
+trailing U+0020 and U+0009 from each of its lines, its list items and its table cells, after the split at the line
+breaks and before the escaping, so a trailing tab is not printed while a trailing control character is escaped (the
+approver's ruling of 2026-11-28 on the red's rule-10 case); rule 6 counts a cell's width as
+printed; rule 9 says its sequences are the only ones the output holds; rule 10 says the output ends with exactly one
+newline; the `--no-color` row says no payload string brings an escape sequence on a read command whose spec defines no console text, the other console texts excepted. No `json` or `yaml` byte, exit code,
+stderr line or message changes, and no console text a spec defines changes. Edited in place without a supersede or a
+state change (`dl-047`), pending the approver's `memory amend`.
