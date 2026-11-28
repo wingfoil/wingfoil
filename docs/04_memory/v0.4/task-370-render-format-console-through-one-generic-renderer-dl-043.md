@@ -995,6 +995,87 @@ reason for the approver's single `memory amend` at the task's approval, replacin
 `node -e` with `reasonRefusalMessage(<reason>, { approval: true })` from `dist/memory/index.js` at this head prints
 `null` (no build). Under D-A (B), the words "the bidirectional controls" leave it.
 
+### red after review (qa, 2026-11-28)
+
+**Starting state.** Branch `task/task-370-render-format-console-through-one-generic-renderer-dl-043`, HEAD
+`d456420de833dd3e15e7208d1ce16306f3ce1f03` (the architect's clarification; this red began at `f413306ae`, addendum 3,
+and stopped twice, see below); `git status --short` lists spec-008 alone, fingerprint
+`6e0a4c4881c0e054a20302510195165f034be7148b00aea03b2ae2088b51666b`; `node --version` prints `v22.21.0`; the task's PATH
+shim first in every call. Black box (T3): no file under the production source or script directories was opened. No
+merge of `main`, no Memory verb, no record.
+
+**Stops and rulings.**
+- Stop 1 (step 4): addendum 3's row 30 said "except row 12's glyphs", while spec-008 §2 rule 9 colours `⚠` too (SGR
+  `33`), so row 15's prefix is wrapped as well. Settled by the spec text (rule 9): row 30 wraps the prefix glyphs of
+  rows 12 and 15.
+- Second slip, same pass: the addendum's end-to-end paragraph said "twelve printable characters"; `a\u001b[31mX\u0007`
+  is eighteen (1 + 6 + 4 + 1 + 6), which the test asserts.
+- Stop 2 (step 5): the red-frozen case `test/cli/console-render.test.ts:123–127` drops a value's trailing tab
+  (`'l1 \nl2\t'` → `  l2`), while addendum 3's row 8 escaped it (`'t: a\\u0009\n'`). The approver ruled reading (ii)
+  on 2026-11-28: a value's trailing spaces and tabs are not printed and only what is left is escaped; the frozen case
+  stays. The clarification section corrects row 8 (`{ t: 'a\t' }` → `'t: a\n'`) and adds rows 31–41.
+
+**F1 — the two verify-base-add fixtures re-captured (characterization).** Captured the red's way: a throwaway jest
+file (never committed, deleted after the run) that called `formatBytesFixture()` (add sha
+`86c3df6bdad6641596eddf12518dd27ca8ca6f27`, asserted) and wrote `f.wingfoil(['verify', '--base', add, '--format',
+json|yaml])`'s stdout, stderr and exit status: `npx jest test/cli/format-bytes.capture.test.ts --maxWorkers=2` →
+`Tests: 1 passed, 1 total`. Build: `node dist/cli.js --version` → `0.3.2 (9dc17be738d6c01133d482d7e017ee2fddb1d227)`,
+and `git diff --stat 9dc17be738d6c01133d482d7e017ee2fddb1d227 HEAD -- src` is empty (no build). Only the two `.stdout`
+files change; both `.stderr` files are byte-identical to the stored ones and the exit status is `1`/`1`, as
+`status.json` holds (untouched).
+- `verify-base-add.json.stdout`: one insertion, at the end of `checks`, and nothing else (removing it gives the old bytes
+  exactly):
+  `,{"check":"subject-id","rule":"subject","since":"0.4.0"},{"check":"approver-line","rule":"body","since":"0.4.0"}`.
+- `verify-base-add.yaml.stdout`: six lines added after `checks:`'s `carries-content` entry, nothing else:
+  ```
+  +  - check: subject-id
+  +    rule: subject
+  +    since: 0.4.0
+  +  - check: approver-line
+  +    rule: body
+  +    since: 0.4.0
+  ```
+The suite's intent and every assertion are unchanged; only `verify`'s payload follows main's two governance checks.
+
+**F2/F5 — `test/cli/console-escape.test.ts` (new).** Imports `renderGenericConsole` as the red's suites do. Every
+control character and the NBSP are JS escapes; no clock read (its one timer-like call is `jest.setTimeout`, as in the
+other spawned suites). Cases: rows 1–29 of addendum 3 (22 and 28 as a/b), row 8 as the clarification corrects it;
+rows 31–41 of the clarification (40 as a/b) and the mixed case `{ t: 'a \t ' }` → `'t: a\n'` (rule 10: "trailing spaces
+and tabs", U+0020 and U+0009, all of them); row 30 as rows 1–28 and 31–41 with `{ color: true }`, expecting the
+colour-off bytes with the prefix glyphs (rows 12 and 15 only) wrapped as rule 9 says; the end-to-end case. Each
+expected value was checked against the pending spec-008 §2 rules 2, 4, 6, 8, 9 and 10: no disagreement left.
+- **red-first** (first line of each: `expect(received).toBe(expected) // Object.is equality`): colour off, rows 1–7,
+  9–19, 21, 22a, 22b, 23, 24, 26, 27, 31, 32, 34–38, 40a, 40b, 41; row 29; row 30 for each of those same rows with
+  colour on.
+- **characterization** (passes on first run, the behaviour already holds): rows 8, 20, 25, 28a, 28b, 33, 39 and the
+  mixed case with colour off; rows 8, 20, 25, 28a, 28b, 33, 39 with colour on (row 30); the eighteen-character length
+  check; `--format json` keeps the raw title.
+- **End to end** (red-first): `verbFixture()` plus a hand commit of `docs/tasks/task-1-hostile.md` whose frontmatter
+  holds `title: "a\e[31mX\a"`; then `memory search --type task --no-color`, `memory search --type task` with
+  `NO_COLOR=1`, and `memory search --type task --format console`, each through `dist/cli.js` with the agent markers
+  scrubbed: exit `0`, the title cell must be the eighteen characters `a\u001b[31mX\u0007` and stdout must hold no
+  U+001B and no U+0007. First line: `expect(received).toContain(expected) // indexOf` (the cell is received with the raw
+  ESC and BEL). `memory search --type task --format json`: `JSON.parse` gives the title back with the raw ESC and BEL
+  (characterization).
+
+**Same class.** A scan of the 962 tracked files under `test/` for a raw TAB, C0 other than LF/CR, DEL, C1,
+U+2028/U+2029 or a bidi control: 0 files. Existing console expectations the clarified rules would change: none. The
+spawned suites (`console-read-commands`, `memory-history-mark`, `memory-short-reference`, `workflow-agent-role-check`,
+`memory-search-type-warnings`) derive their expectation from `renderGenericConsole` of the json payload, whose strings
+hold no control character; the literal worked examples on `wingfoil-root` hold none and no value ending in a line
+break; `console-render-edges.test.ts` has no affected case. The red-frozen `console-render.test.ts:123–127` (trailing
+space and tab dropped) holds under ruling (ii) unchanged: `npx jest test/cli/console-render.test.ts --maxWorkers=2 -t
+'ends with exactly one newline'` → `1 passed, 43 skipped`.
+
+**Runs.**
+- `npx jest test/cli/format-bytes.characterization.test.ts test/cli/console-escape.test.ts
+  test/core/latency-budget-placement.test.ts --maxWorkers=2` → `Tests: 74 failed, 2627 passed, 2701 total`:
+  format-bytes 0/28 failed, latency-budget-placement 0/2582, console-escape 74/91 (only the red-first cases above).
+- `npx tsc --noEmit -p tsconfig.json` → exit 0.
+- `npx jest test/lint --maxWorkers=2` → `Tests: 0 failed, 165 passed, 165 total`.
+- The control- and invisible-character scan of the three changed test files: 0 hits.
+- spec-008 fingerprint at the end: `6e0a4c4881c0e054a20302510195165f034be7148b00aea03b2ae2088b51666b` (unchanged).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
