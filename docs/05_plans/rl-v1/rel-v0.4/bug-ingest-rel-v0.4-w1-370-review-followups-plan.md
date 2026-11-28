@@ -53,6 +53,9 @@ Memory operations run on the code build of `main`; the pinned build is `npm run 
   `task-370`'s design addendum 3 (head `f413306ae`, step (g)) found that three console renderers outside the generic one
   print payload strings raw (`verify`, `agent show`, `renderSuccess`'s console branch). The approver ruled on 2026-11-28
   (D-B (A)) to file one bug for v0.4 rather than widen that task. Its triage joins `bug-567`'s.
+- triage: the approver ran `memory approve` on `bug-567` (`f3ec4e3ea`, `low`) and `bug-569` (`3b9247d4c`, `medium`), each
+  `open → triaged`, from their own terminal. The orchestrator then assigned each to `v0.4` with `wf(bug): assign release
+  v0.4 to …` (`58534c44e`, `41ff5674a`), the release line only.
 
 ### Retrospective
 
