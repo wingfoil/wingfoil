@@ -734,6 +734,192 @@ addendum 2, uncommitted (`git diff | grep -v '^index ' | sha256sum` → `453a5de
 
 **Candidate findings.** None.
 
+### design addendum 3 (architect, 2026-11-28)
+
+**Starting state.** HEAD `9dc17be738d6c01133d482d7e017ee2fddb1d227` (the developer's merge of `main` at `c832f346b`);
+`git status --short` lists only `docs/04_memory/design/specs/spec-008-cli-grammar.md`; its fingerprint
+(`git diff -- docs/04_memory/design/specs/spec-008-cli-grammar.md | grep -v '^index ' | sha256sum`) was
+`453a5def64047c28b834407cdc814800da3b20ca43121251348757346b3a2c7d`; `node --version` prints `v22.21.0`;
+`node dist/cli.js --version` prints `0.3.2 (9dc17be738d6c01133d482d7e017ee2fddb1d227)`.
+
+**The review's findings and the ruling.** The independent review (APPROVE WITH FIXES) found two defects in the
+contract this task specified:
+- **F2 (security).** Rule 2 printed a string scalar "as is", so a payload string's control characters reached the
+  terminal raw: an SGR sequence (`\u001b[31m`), an OSC that sets the terminal title (`\u001b]0;…\u0007`), a bell.
+  `renderGenericConsole({ title: 'a\u001b[31mX\u0007' }, { color: false })` returns a string holding a raw U+001B
+  and a raw U+0007; the reviewer showed it end to end with a hand-written task title through
+  `memory search --type task --no-color | cat -v`. It contradicts the `--no-color` row ("never hold an escape
+  sequence"), rule 9 and `docs/cli-reference.md`'s `--no-color` row, and it regresses from the indented JSON, which
+  escapes the C0 controls. Frontmatter, commit subjects and reasons come from contributors, and `memory history` and
+  `memory search` print them.
+- **F5.** Rule 10 says the output ends with one newline, but a string ending in a line break printed an empty last
+  line: `renderGenericConsole({ a: 'x\n' })` gives `'a:\n  x\n\n'`, a root `'\n'` gives `'\n\n'`.
+The approver ruled (2026-11-28) that both are fixed in this task, in one round: this addendum, a qa red, the
+developer's green, a light re-review.
+
+#### Decisions (written into the pending spec-008 amendment)
+
+- **(a) Which code points are escaped** (rule 2):
+  - **C0, U+0000–U+001F, tab included.** The exception is a *line break of a string value*: `\r\n`, `\r` or `\n`.
+    Rule 4 already prints those as new lines, and the green's `LINE_BREAK` (`/\r\n|\r|\n/`,
+    `src/cli/output.ts:76`) already splits on all three, so the spec names the three. In an **object key** a line
+    break is escaped like any other C0 control, because a key is never split into lines.
+  - **Tab: escaped.** A raw tab breaks a table's column alignment (its width depends on the terminal's tab stops,
+    and rule 6 counts code points). It also collides with rule 10's "no line ends with a tab". Escaped, a tab is six
+    visible characters, counted as such.
+  - **DEL (U+007F) and C1 (U+0080–U+009F): escaped.** U+009B is CSI, and U+009D is OSC, on a terminal that reads 8-bit
+    controls. `JSON.stringify` escapes neither, so "the json form" names only the notation, not the set.
+  - **Lone surrogates: escaped.** A code unit of U+D800–U+DFFF that is not half of a pair cannot be encoded as
+    UTF-8; Node writes U+FFFD for it, which hides it. `\udxxx` keeps it visible and deterministic, as the well-formed
+    `JSON.stringify` writes it.
+  - **U+2028 and U+2029: escaped.** They are line and paragraph separators that some terminals and viewers break
+    lines on, so they would let a value forge a line outside rule 4. `spec-008` §2's `--reason` row already treats
+    them as control characters.
+  - **The bidirectional controls U+202A–U+202E and U+2066–U+2069 ("Trojan Source"): escaped, as written —
+    an option left to the approver (D-A below).** They reorder what a reader sees without changing the bytes: a
+    title can display one id and hold another.
+  - **Out:** the zero-width and format characters (U+200B–U+200F, U+2060–U+2064, U+FEFF) and every printable code
+    point. They move no cursor, set no terminal state and reorder nothing, and escaping them would mangle ordinary
+    text in other scripts. U+200E/U+200F (the implicit direction marks) are out with them: Trojan Source uses the
+    embeddings, overrides and isolates.
+- **(b) The escaped form.** Always `\u` followed by four lower-case hexadecimal digits: `\u001b`, `\u0009`,
+  `\u007f`, `\u009b`, `\u2028`, `\u202e`, `\ud800`. This is `JSON.stringify`'s notation for a C0 control with no
+  short form. JSON's short forms (`\t`, `\b`, `\f`, `\n`, `\r`) are **not** used. One notation is one rule: it is
+  greppable (`\\u[0-9a-f]{4}`) and the same length for every escape, so the width rule is simple.
+  **A backslash prints as is**, so a string that already holds the six characters `\u001b` prints exactly as the
+  escape of U+001B does. The console is for people: doubling every backslash would change ordinary text (a Windows
+  path, a regular expression in a title, a `\n` quoted in prose) on every line to make an attacker's look-alike
+  distinguishable, and the distinguishing form exists, `--format json`, which spec-008 §2 already tells scripts to
+  use. The two print the same, but neither changes the terminal's state, which is what F2 is about.
+- **(c) Where escaping applies.** Every payload string the output holds:
+  - an object key wherever it prints: `<key>: …`, `<key>:`, `✓ <key>`, `✗ <key>`, and a table's header line;
+  - a string value inline, and each line of a multi-line string (rule 4, a root scalar of rule 10, a block item of
+    rule 7);
+  - an item of a list of scalars (rule 5);
+  - a table cell (rule 6);
+  - a finding's item under rule 8, whether a scalar, a table row or a block.
+  It never applies to the renderer's own text: `(none)`, `""`, `✓`, `✗`, `⚠`, `- `, `, `, the padding and the colour
+  sequences. Numbers, booleans and `null` hold no control character. **Widths** (rule 6) are counted in code points
+  of the cell as printed: an escape counts its own six, and rule 9's colour sequences count nothing.
+- **(d) Colour.** The escaping is the same with colour on and off. Rule 9's SGR sequences around `✓`, `✗` and `⚠` are
+  the only escape sequences the output may hold, and only with colour on. Rule 9 now says so.
+- **(e) F5 — a final line break** (rule 4, rule 10):
+  - A multi-line string's final line breaks end its last line and print no empty line after it. `{ a: 'x\n' }`
+    prints `a:` and `  x`. `x\n\n` and `x\r\n` print the same.
+  - A string made only of line breaks prints as the empty string does: `""`, on its key's line (`{ a: '\n' }` gives
+    `a: ""`). A root `'\n'` gives `""` alone, and a block item gives `- ""`.
+  - The empty string prints `""` (rule 2, unchanged).
+  - Which form a string takes (inline, rule 4's block, rule 5's list, rule 6's table) is still decided on the string
+    as the payload holds it, so the rest of the line-break handling is as it was. Interior empty lines stay, and a
+    trailing space before the final break is not printed (rule 10).
+  - The output ends with exactly one newline (rule 10). The line-break handling sits in rules 4–6, not in rule 7,
+    which only frames a block's lines.
+- **(f) The `--no-color` rows.**
+  - `spec-008` §2's row keeps its sentence and gains its reason ("— nor does a payload string bring one, since the
+    generic rendering prints its control characters escaped (… rule 2)").
+  - In `docs/cli-reference.md` (the developer's, in the green), the `--no-color` row's sentence "Color is also off
+    when the `NO_COLOR` environment variable is set to a non-empty value (an empty `NO_COLOR=` keeps it on), and
+    whenever stdout is not a terminal — a pipe, a file — so what a script reads holds no escape sequence." stays, and
+    is followed by the new sentence: "A control character in a printed value — an escape, a bell, a tab — is shown as
+    `\u` and four hexadecimal digits, such as `\u001b`, so no value can color the terminal or move its cursor."
+  - The `--format` row (line 81) needs no change: it describes the layout, not the characters.
+- **(g) The scope boundary.** I read the renderers outside the generic one at this head:
+  - `verify`: `renderVerifyConsole` prints each finding's commit `subject` and `message` raw
+    (`src/core/governance-check.ts:1699`, `` `  ${finding.sha} ${finding.rule}/${finding.check}: ${finding.message}\n      ${finding.subject}` ``).
+    A commit subject is contributor text and may hold U+001B.
+  - `agent show`: `renderAgentShowConsole` prints every run-record value raw (`src/core/agent-show.ts:195`,
+    `` `${key}: ${run[key]}` ``), including the model and session read from an agent's output.
+  - The writing commands and `init`: `renderSuccess`'s console branch (`src/cli/output.ts:36`,
+    `JSON.stringify(value, null, 2)`) escapes C0 but not DEL, C1, U+2028/U+2029 or the bidirectional controls. A
+    `memory park` reason, or a dry-run plan's `message` and `diff`, can carry U+009B raw.
+  - `workflow next`, `status` and `tree`, `agent list` and `capabilities` print ids, states, counts and spec-worded
+    sentences; I found no contributor string among the lines read (`renderNextConsole`'s `directives:` line prints
+    ids only, `src/core/workflow-next.ts:801`).
+  All three are pre-existing (they predate this task) and out of this green's scope. They are **candidate follow-up
+  findings** for the orchestrator. The suggested severity is medium for `verify` (commit subjects are the most
+  exposed, and `verify` runs in the pre-push hook's terminal) and low for the other two. The expected behaviour is
+  that every console text escapes payload strings as rule 2 does, through one shared escaper. **F2 is therefore
+  closed for the generic renderer only, not for the whole console.**
+
+**Decisions for the approver** (this round STOPs at the design gate):
+- **D-A — the bidirectional controls.** (A) escape U+202A–U+202E and U+2066–U+2069, as the amendment is written;
+  (B) leave them out, deleting that clause from rule 2 and the words "the bidirectional controls" from the Revision
+  and the reason. **Recommendation (A):** they are the Trojan Source vector, a displayed id can differ from the stored
+  one, and WingFoil's payloads are ids, paths and English prose, where an explicit override has no legitimate use;
+  ordinary right-to-left text needs none of them.
+- **D-B — the pre-existing raw prints of (g).** (A) file them as one follow-up bug, `release: v0.4`, for a later `w1`
+  or `w2` task that applies rule 2's escaper to `verify`, `agent show` and `renderSuccess`'s console; (B) widen this
+  green to them. **Recommendation (A):** the ruling scoped this round to the generic renderer's contract, and
+  `verify`'s text is `spec-020` §7's (an amendment of its own).
+
+#### Red cases (black box, from the spec text alone)
+
+Through `renderGenericConsole(value, { color: false })` unless the row says otherwise. Inputs and outputs are JS
+string literals. In an output, `\\u001b` is the six printable characters `\u001b`, while `\u001b` is the raw code
+point.
+
+| # | Input | Expected output |
+|---|-------|-----------------|
+| 1 | `{ title: 'a\u001b[31mX' }` (SGR) | `'title: a\\u001b[31mX\n'` |
+| 2 | `{ t: '\u001b]0;pwn\u0007' }` (OSC with BEL) | `'t: \\u001b]0;pwn\\u0007\n'` |
+| 3 | `{ t: 'ding\u0007' }` (bare BEL) | `'t: ding\\u0007\n'` |
+| 4 | `{ t: 'a\u0000b' }` (NUL) | `'t: a\\u0000b\n'` |
+| 5 | `{ t: 'a\u007fb' }` (DEL) | `'t: a\\u007fb\n'` |
+| 6 | `{ t: 'a\u009b31mb' }` (C1 CSI) | `'t: a\\u009b31mb\n'` |
+| 7 | `{ t: 'a\tb' }` (tab in a value) | `'t: a\\u0009b\n'` |
+| 8 | `{ t: 'a\t' }` (a trailing tab) | `'t: a\\u0009\n'` |
+| 9 | `{ rows: [{ k: 'a\tb', v: 'x' }, { k: 'c', v: 'y' }] }` (tab in a cell; width 8) | `'rows:\n  k         v\n  a\\u0009b  x\n  c         y\n'` |
+| 10 | `{ 'a\u001bb': 1 }` (a key holding ESC) | `'a\\u001bb: 1\n'` |
+| 11 | `{ 'a\nb': 'x' }` (a key holding a line break) | `'a\\u000ab: x\n'` |
+| 12 | `{ ok: true, 'n\u0007': false }` (a boolean key) | `'✓ ok\n✗ n\\u0007\n'` |
+| 13 | `{ rows: [{ 'h\u0007': 'v' }] }` (a header holding BEL) | `'rows:\n  h\\u0007\n  v\n'` |
+| 14 | `{ l: ['a\u0007', 'b'] }` (a list of scalars) | `'l: a\\u0007, b\n'` |
+| 15 | `{ warnings: ['bad\u001b[2J'] }` (a finding item) | `'warnings:\n  ⚠ bad\\u001b[2J\n'` |
+| 16 | `{ a: 'x\n\u001by' }` (ESC on a later line) | `'a:\n  x\n  \\u001by\n'` |
+| 17 | `{ t: 'a\ud800b' }` (a lone surrogate) | `'t: a\\ud800b\n'` |
+| 18 | `{ t: 'a\u2028b' }` (U+2028, not a line break) | `'t: a\\u2028b\n'` |
+| 19 | `{ t: 'a\u202eb' }` (bidi override; D-A (A)) | `'t: a\\u202eb\n'` |
+| 20 | `{ t: '\\u001b' }` (six characters, a backslash) | `'t: \\u001b\n'` (the same as row 1's escape) |
+| 21 | `{ a: 'x\n' }` (a trailing line break) | `'a:\n  x\n'` |
+| 22 | `{ a: 'x\r\n' }` and `{ a: 'x\n\n' }` | `'a:\n  x\n'` each |
+| 23 | `{ a: 'x \n' }` (a trailing space before the break) | `'a:\n  x\n'` |
+| 24 | `{ a: '\n' }` (only a line break) | `'a: ""\n'` |
+| 25 | `{ a: '' }` (the empty string) | `'a: ""\n'` |
+| 26 | `'x\n'` (root) | `'x\n'` |
+| 27 | `'\n'` (root) | `'""\n'` |
+| 28 | `{ a: 'x\n\ny' }`, `{ a: 'x\ry' }` (interior breaks, unchanged) | `'a:\n  x\n\n  y\n'`, `'a:\n  x\n  y\n'` |
+| 29 | `{ ok: true, warnings: ['e\u001b[0m'] }` with `{ color: true }` | `'\u001b[32m✓\u001b[0m ok\nwarnings:\n  \u001b[33m⚠\u001b[0m e\\u001b[0m\n'` |
+| 30 | rows 1–28 with `{ color: true }` | the same bytes as with `{ color: false }`, except row 12's glyphs, wrapped as in row 29 |
+
+Rows 9 and 13 follow rule 6's spacing, which I checked on control-free look-alikes of the same widths through the
+green's renderer at this head (`'a123456b'` gives `'rows:\n  k         v\n  a123456b  x\n  c         y\n'`).
+
+**End to end (CLI).** Use a scratch project made with the code build, with a task document whose title is written by
+hand in its frontmatter as the YAML double-quoted `"a\e[31mX\a"` (ESC and BEL), committed. Then
+`wingfoil memory search --type task --no-color` exits `0`, and its stdout holds the twelve printable characters
+`a\u001b[31mX\u0007` in the `title` cell of the matches table and no byte 0x1b or 0x07. The same holds under
+`--format console` and with `NO_COLOR=1`. `--format json`'s stdout keeps the title as `json` escapes it
+(`"a\u001b[31mX\u0007"`), byte for byte as before (AC 4).
+
+#### Files the green may change
+
+- `src/cli/output.ts`: one escaper applied wherever (c) lists, the width count of (c), and F5.
+- `docs/cli-reference.md`: the `--no-color` row sentence of (f).
+- These notes.
+- Tests: the green may add unit tests of its own helper, but never edits the red's files (T4).
+No other file. The `verify`, `agent show` and `renderSuccess` prints of (g) are out of scope (D-B).
+
+#### Pending amendment, widened
+
+`spec-008-cli-grammar`'s pending text now holds addendum 2 (rule 8) and this addendum: rules 2, 4, 6, 9 and 10, the
+`--no-color` row and a second Revision paragraph ("design addendum 3"). Its fingerprint at this head
+(`git diff -- docs/04_memory/design/specs/spec-008-cli-grammar.md | grep -v '^index ' | sha256sum`) is
+`00e1daaebcd53066e8d8798a00e157f31352a3d31a6150561552be56d1a12165`. The approver's single `memory amend` at the
+task's approval:
+`--reason "Specify two corrections to spec-008 §2's console rendering found at task-370's red and review: a finding item that renders as a block keeps its - after the ⚠ prefix with its other lines aligned (rule 8), and every payload string prints its C0, DEL and C1 controls, U+2028, U+2029, the bidirectional controls and a lone surrogate as \u and four hexadecimal digits, while a string's final line breaks print no empty line (rules 2, 4, 6, 9 and 10), because the generic rendering let a payload's escape sequences reach the terminal."`
+`node -e` with `reasonRefusalMessage(<reason>, { approval: true })` from `dist/memory/index.js` at this head prints
+`null`. Under D-A (B), the words "the bidirectional controls" leave the reason.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
