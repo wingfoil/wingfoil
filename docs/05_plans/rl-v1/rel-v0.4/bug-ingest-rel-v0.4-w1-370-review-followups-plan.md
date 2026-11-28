@@ -61,6 +61,8 @@ Memory operations run on the code build of `main`; the pinned build is `npm run 
   evidence. The approver ruled on 2026-11-28 to merge this ingest with the plan left `active`, and to file the gap as
   `bug-570` (`low`, `v0.4`: add `451315a3b`, submit `98564cdef`), whose triage follows. **This plan stays `active` until `bug-570` is
   fixed, or until the approver rules otherwise.**
+- triage of `bug-570`: the approver ran `memory approve` (`de93f97b3`, `open → triaged`, `low`) from their own terminal;
+  the orchestrator assigned it to `v0.4` (`3f2746b06`), the release line only.
 
 ### Retrospective
 
