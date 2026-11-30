@@ -949,6 +949,46 @@ pins).
 `git log --first-parent --no-merges --format=%h 91910b488..HEAD -- <the red's 51 files>` → empty, run after the two
 code commits; this notes commit changes only the task file, which is not one of the 51.
 
+### red 5, pin corrections (qa, 2026-11-30)
+
+**Scope: the two pins `### green 1` left open** (approver, 2026-11-30: one qa send-back corrects both). The task's PATH
+shim was checked first: `command -v wingfoil` names the shim, `wingfoil --version` and `node dist/cli.js --version` both
+printed `0.3.2 (91910b48890a5f82a93bb5f4d165313f350aa8c4-dirty)` before the build below; `node --version` → `v22.21.0`;
+`git rev-list --count HEAD..main` → `0` (no merge of `main`).
+
+#### Files
+
+Test commit `b3a0cec0e`, two files, 3 insertions and 3 deletions; nothing else in either file changes:
+
+- `test/core/agent-list.test.ts` line 275: the flag list of `agent list` is `['past', 'waiting', 'active', 'full']`
+  (`spec-008` §12's `--full` on `agent list`, D1, D13, declared as the operation's last flag).
+- `test/cli/e2e-smoke.test.ts` line 399 (`LIST_LABEL`): `[Scrum/agent] wingfoil agent list --past --full --format json`;
+  line 527: `args: ['agent', 'list', '--past', '--full', '--format', 'json']` (D10's caller fix, as `### green 1`
+  records it).
+
+#### Per-AC mapping
+
+Characterization, pin corrections from `spec-008` §12 and D10, under AC 1 (the `--full` flag on the four listings) and
+AC 4 (the D10 callers). Against the committed G1 each of the three lines passes on first run:
+
+- line 275, case "is the agent module's read-only agentList: flags --past/--waiting/--active, …": passes on first run;
+- lines 399 and 527, cases `[Kanban]` and `[Scrum]` "agent show and agent list --past assert what was recorded" and
+  `[Scrum]` "the fake agent read the session Resource, and agent list --past passed, on the compiled CLI": pass on first
+  run.
+
+#### Runs
+
+- `npx jest test/core/agent-list.test.ts --maxWorkers=2 --noStackTrace --json --outputFile=<scratch>/r.json`, read
+  through its summary → `Tests: 0 failed, 18 passed, 18 total`.
+- `npm run build` under the heavy-gate slot → exit `0`; the dist was built from head `fc261ec914e936aa0b29864580fe382eee3f4437`
+  (the committed G1; `node dist/cli.js --version` then printed `0.3.2 (fc261ec914e936aa0b29864580fe382eee3f4437)`).
+- `npm test -- test/cli/e2e-smoke.test.ts --maxWorkers=2 --noStackTrace --json --outputFile=<scratch>/r.json` under the
+  heavy-gate slot, read through its summary → exit `0`, `Tests: 0 failed, 70 passed, 70 total` (G1 recorded
+  `3 failed, 67 passed` before these pins).
+- `npx jest test/lint test/validation/secret-scan.test.ts --maxWorkers=2 --noStackTrace --json --outputFile=<scratch>/r.json`
+  → `Tests: 0 failed, 250 passed, 250 total`.
+- `npx tsc --noEmit -p tsconfig.json` → exit `0`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
