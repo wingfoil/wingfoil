@@ -35,7 +35,7 @@ state (REQ-SEC-05).
 
 ```
 MCP server surface
-├── Resources   (read-only)   — wingfoil://dna, wingfoil://memory/*, wingfoil://workflows, wingfoil://workflows/-/*, wingfoil://capabilities
+├── Resources   (read-only)   — wingfoil://dna, wingfoil://memory/*, wingfoil://workflows, wingfoil://workflows/-/*, wingfoil://session/*, wingfoil://capabilities
 ├── Prompts     (read-only)   — one per role, e.g. "developer-session", "reviewer-session"
 └── Tools       (mutating)    — memory.*, dna.*, directive.*, workflow.* and agent.* actions, 1:1 with CLI state-mutating verbs
 ```
@@ -57,7 +57,10 @@ wingfoil://workflows
 wingfoil://workflows/{name}                   # a single workflow definition (main or sub)
 wingfoil://workflows/-/next                   # the active workflow instance's next step (spec-017 §9)
 wingfoil://workflows/-/status                 # every open workflow instance (spec-017 §9)
+wingfoil://session/{role}                     # a role's directives, with no element, listed once per role (§3.2), from v0.4
+wingfoil://session/{role}/{page}              # page {page} of it, when it is paged (below), from v0.4
 wingfoil://session/{role}/{element}/{state}   # a role's execution context on an element at a commit (§3.2)
+wingfoil://session/{role}/{element}/{state}/{page}   # page {page} of it, when it is paged (below), from v0.4
 wingfoil://capabilities                       # the build's capabilities document (spec-019 §6), from v0.4
 ```
 
@@ -89,6 +92,36 @@ wingfoil://capabilities                       # the build's capabilities documen
   `state` is any commit, so it is a template that `resources/list` never lists: a client reads it by the full URI,
   which `agent execute`'s bootstrap gives. Its refusals are §3.4's, with `role` checked first against the same
   start-time set.
+- `wingfoil://session/{role}` (v0.4, `dl-192` (a), `task-369`) returns, as its one `contents` entry
+  (`mimeType: text/markdown`), the text the `{role}-session` Prompt returns without arguments (§3.2), byte for byte:
+  the role header and one block per directive the role is bound to, resolved per request, as the Prompt's are. Its
+  `warnings` are the role's directive-resolution warnings, in `spec-012` §5.1 order (a role with no assignment, a bound
+  id with no file, an id two files define), which the argument-less Prompt does not carry; a read with none carries no
+  `warnings` field. It exists because an agent started by itself, with no element, has no other MCP path to its role's
+  directives that its model can read: a client may offer Prompts only as commands its user types (`dl-192`). Unlike the
+  execution context, it is **listed**: `resources/list` names one URI per role of the set §3.1 fixes at server start,
+  in that order, each named `{role}-session`, and `resources/templates/list` declares the template. A role outside
+  that set is refused as §3.4's last row states; a read carrying a write intent is refused first (§2.3).
+- **Pages** (v0.4, `bug-374`, `task-369`). A session Resource — the execution context or the role's directives — whose
+  text exceeds 32,768 bytes (UTF-8) is served in pages, so that no one read is larger than that: a reader whose agent
+  takes one MCP read whole up to that size reads every page whole. The text is cut at the last LF that keeps the page
+  within the size, or, when one line alone is longer, at the last code-point boundary; each piece is followed by one
+  LF and one marker line, with no final LF, and the page, its marker line included, is at most 32,768 bytes. The
+  marker line of every page but the last is
+  `<!-- wingfoil: page <k> of <n>; the context continues: read the MCP resource "<URI of page k+1>" -->`, and that of
+  the last `<!-- wingfoil: page <n> of <n>; the end of the context -->`. The URI of page k+1 is written as the
+  bootstrap writes a session URI (`spec-016` §2.4), nothing percent-encoded: the role, then, for an execution
+  context, `<type>:<id>` and the sha the read resolved `{state}` to, so every page of one context is read at the same
+  commit whatever name the first read gave. Removing from each page its last line and the LF before it, and joining
+  the pages in order, gives the text back byte for byte. The URI without `{page}` serves
+  page 1, and `/1` serves the same page; a text of at most 32,768 bytes is one page, served with no marker line,
+  exactly as before. `{page}` is a positive decimal integer with no leading zero, checked after `role` and before
+  `element`; a page past the last is refused (§3.4). Every page carries the same `warnings`. The pages of an
+  execution context are a pure function of `(role, element, state)`, read at one sha; those of the role's directives
+  are read per request, so a directive changed between two reads can move them, and a reader that sees `<n>` change
+  starts again from page 1. The Prompts are never paged: a Prompt result is not a tool output. How many bytes one read
+  of an agent takes is the adapter's to declare (`spec-016` §2.2 `mcp.max_read_bytes`); `agent execute` warns when a
+  page is larger (`spec-016` §3.3 step 8).
 - `wingfoil://capabilities` (v0.4, `spec-019` §6, P5.1.5) returns, as its one `contents` entry
   (`mimeType: application/json`), the document `wingfoil capabilities --format json` prints from the same build,
   without the final newline, with no `warnings` field. It is the URI the registrar derives for the self-named read
@@ -261,7 +294,9 @@ sends the message exactly as below:
 | `state` malformed as a revision | `malformed revision <state as JSON string>: a revision is a non-empty name with no leading '-', no whitespace or control character, no ':' and no '..'` |
 | `state` naming no commit (an unknown name, a tree or blob sha) | `revision <state as JSON string> does not name a commit` |
 | `element` not held by the commit `state` names | `element '<type>:<id>' not found at <sha>`; the `W_MEMORY_UNREADABLE` lines of the files the scan could not read, when there are any, as `error.data.details` |
-| `resources/read` of `wingfoil://session/{role}/…`, `role` not in the role set (checked before the element and the state, whose refusals are the rows above) | `no session context for undefined role '<role>'` |
+| `resources/read` of `wingfoil://session/{role}` or of `wingfoil://session/{role}/…`, `role` not in the role set (checked before the page, the element and the state, whose refusals are the rows above and below) | `no session context for undefined role '<role>'` |
+| `resources/read` of a session Resource page (§2.1), `{page}` not a positive decimal integer with no leading zero | `malformed page <page as JSON string>: a page is a positive integer with no leading zero` |
+| `resources/read` of a session Resource page past the last (checked once the text is built) | `page <page> out of range: the session context ends at page <n>` |
 
 The undefined-role and name refusals come first; the argument refusals are checked in the table's
 order.
@@ -752,3 +787,15 @@ which from `minor-v0.4` is the message of one cause only (`bug-264`): a document
 a symbolic link, a newer `format:` — leads with `left out <file>:`. The example now names the message §1.4 gives for
 the cause. No Resource, payload or other line changes. Edited in place without a supersede or a state change
 (`dl-047`), pending the approver's `memory amend` at `task-371`'s design gate.
+
+**Revision (2026-11-30, `task-369-serve-the-element-less-role-resource-wingfoil-session-role-dl-192`)
+— the element-less role Resource and the pages of a session Resource.** `dl-192` (a) (`ready`) adds
+`wingfoil://session/{role}`: the argument-less `{role}-session` Prompt's text, as a Resource that `resources/list`
+lists once per role, because a client may offer Prompts only as commands its user types. `bug-374` found the execution
+context at 436,204 bytes on this repository (298,215 for `developer` at `task-369`'s design), above what one tool
+output of an agent CLI may carry whole: a session Resource longer than 32,768 bytes is now served in pages, each
+ending with a marker line that names the next page. §1's Resources line names `wingfoil://session/*`, which it had
+left out since `task-236`; §2.1's block gains the three URIs, its bullets the Resource and the pages; §3.4 widens the
+undefined-role row and gains the two page refusals. A text of one page, every Prompt and the execution context's
+bytes are unchanged. Edited in place without a supersede or a state change (`dl-047`), pending the approver's
+`memory amend` at `task-369`'s design gate.
