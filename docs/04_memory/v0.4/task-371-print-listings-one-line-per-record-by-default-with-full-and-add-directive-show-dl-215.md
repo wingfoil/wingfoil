@@ -729,6 +729,132 @@ is G3's and is not imported.
 `test/cli/directive-show.integration.test.ts` (P3.4, new), `test/cli/console-read-commands.integration.test.ts`
 (P5.1.4), `test/core/memory-search-type-warnings.test.ts` (P1.5).
 
+### red, part 3 (qa, 2026-11-30)
+
+**Scope: the G3 red** (design D13: AC 6, AC 7, AC 8). Written black-box from the design, the approver's rulings
+(`5e9b36284`), `spec-017` §1.4 as amended (`4444a1618`) and real runs; no file under the sources or scripts directories
+was opened or named in a command before the red commit, and neither the withdrawn red nor the section
+`### red (qa, 2026-11-30)` was read. The task's PATH shim was checked first; `node --version` → `v22.21.0`;
+`git rev-list --count HEAD..main` → `0`. Red commit: `50b5720b8`.
+
+#### Files
+
+- New: `test/memory/left-out-messages.test.ts` (AC 6, D6 (a)), `test/mcp/listing-resources-unchanged.test.ts` (AC 7).
+- Changed (AC 6 pins, each line from the `unreadable frontmatter in <file>:` lead to `left out <file>:`, the reason
+  untouched — old → new):
+  - `test/core/memory-search-type-warnings.test.ts` (a file part 2 changed): `NEWER_FORMAT_ADR`
+    `… unreadable frontmatter in ${FUTURE_ADR}: E_INVALID_FORMAT: this file is written in format 99; …` →
+    `… left out ${FUTURE_ADR}: E_INVALID_FORMAT: …`, with a one-line comment above it; no case changed or removed.
+  - `test/mcp/resource-warnings-type-scope.test.ts`: `NEWER_FORMAT_ADR`, the same change and comment.
+  - `test/mcp/resource-warnings.test.ts` (the link line): `… unreadable frontmatter in ${LINK}: a symbolic link is not
+    read as a Memory document` → `… left out ${LINK}: a symbolic link …`.
+  - `test/core/memory-element-format.test.ts`: `… unreadable frontmatter in ${pathOf(id)}: E_INVALID_FORMAT: ${REFUSAL}` →
+    `… left out ${pathOf(id)}: E_INVALID_FORMAT: ${REFUSAL}`.
+  - `test/core/memory-history.test.ts` and `test/cli/memory-history-newer-format.integration.test.ts` (the newer
+    revision): `… unreadable frontmatter in ${PROBE}: ${NEWER} (at ${submit})` → `… left out ${PROBE}: ${NEWER} (at ${submit})`.
+  - `test/core/workflow-deduction.test.ts` (three): `unreadable frontmatter in docs/tasks/b-no-status.md: no 'status'
+    field` → `left out docs/tasks/b-no-status.md: no 'status' field`; `… d-no-frontmatter.md: no frontmatter` → `left out
+    docs/tasks/d-no-frontmatter.md: no frontmatter`; `… docs/plans/p-none.md: no 'status' field` → `left out
+    docs/plans/p-none.md: no 'status' field`.
+  - `test/workflow/deduce.test.ts` (four): `unreadable frontmatter in docs/a.md: no 'type' field`, `… docs/b.md: type
+    'widget' is not declared in memory.yaml`, `… docs/c.md: no 'id' field`, `… docs/tasks/t1.md: type 'task' is not
+    declared in memory.yaml` → the same with `left out docs/…`.
+  - `test/core/context-payload-format.test.ts` (two): `… unreadable frontmatter in docs/04_memory/v0.2/loose-note.md: no
+    string type and id, so an execution context cannot name it` and `… unreadable frontmatter in
+    docs/04_memory/v0.2/task-002-linked.md: its body holds the line "<!-- end:task:task-002-linked -->" that closes it in
+    an execution context` → the same with `left out …`.
+  - The helpers of `test/core/context-payload-integrity.test.ts` (`notDeclaredWarning`, `repeatWarning`),
+    `context-payload-yaml-constructs.test.ts` (`leftOutWarning`), `context-payload-written-marks.test.ts`
+    (`twoTextsWarning`), `context-payload-duplicate-keys.test.ts` (`sameTextWarning`) and the two lines of
+    `context-written-scalars.test.ts` (`its frontmatter cannot be read as written, so an execution context cannot carry
+    it`): `unreadable frontmatter in ${path}:` (or `${linked}:`) → `left out ${path}:` (or `${linked}:`).
+  - **Beyond the design's AC 6 list, same class:** `test/core/relevance.test.ts` (the task-253 case) and
+    `test/memory/query-tolerant.test.ts` (the bug-189 case) built their symbolic-link expectation with
+    `memoryUnreadableDiagnostic(<link>, 'a symbolic link is not read as a Memory document')`, which under D6 (a) keeps the
+    parse lead, so both would fail on a correct green. Each now writes the diagnostic literally,
+    `{ code: W_MEMORY_UNREADABLE, severity: 'warning', file: <link>, path: '', message: 'left out <link>: a symbolic link
+    is not read as a Memory document' }`; `relevance.test.ts` drops the import it no longer uses. Found with
+    `grep -rn "memoryUnreadableDiagnostic\|symbolic link is not read" test`.
+- Unchanged on purpose (parse failures, which keep the lead): `test/memory/query-tolerant.test.ts` (the parse cases),
+  `test/core/memory-scan-tolerant.test.ts`, `test/core/context-builder.test.ts`, `test/core/memory-transition-head-baseline.test.ts`,
+  `test/core/memory-wip-unreadable-order.test.ts`, `relevance.test.ts`'s `bug-900-bad` line,
+  `memory-search-type-warnings.test.ts`'s and `resource-warnings-type-scope.test.ts`'s `unparsable`; the
+  `test/cli/service-verify-sweep.test.ts` and `publish-release-scripts-edges.test.ts` lines are a script's own
+  messages, not `W_MEMORY_UNREADABLE`. Pins that match the reason only (`.*E_INVALID_FORMAT`, `stringContaining`) pass
+  under both leads.
+- **The 81 sentinel cases:** all accounted for by part 1; part 3 owns none and touches none.
+- No new export is imported: the messages are pinned where the readers report them, so `memoryLeftOutDiagnostic`
+  (optional in D6) is not used; `tsc` is clean and no TS2305 / TypeError is expected.
+
+#### Per-AC mapping (G3)
+
+| AC | Class | Tests |
+|----|-------|-------|
+| 6 | red-first | `left-out-messages.test.ts`: the working-tree scan (`searchMemoryDocuments`) and the commit scan (`loadMemoryDocumentsAtRev`) report the whole diagnostic `{code, severity, file, path: '', message}` per file — the parse failure `unreadable frontmatter in …`, the newer format and the link `left out …`; `memorySearch`'s warnings and `wingfoil memory search` stderr under json and console; `deduceWorkflowStateAtHead`: `no 'type' field`, an undeclared type, `no 'id' field`, `no 'status' field`, `no frontmatter` lead `left out`, the unparsable file keeps its lead; `assembleExecutionContext`: `no string type and id, …` and the self-closing body lead `left out`, the unparsable sibling keeps its lead; `memoryHistory` and `wingfoil memory history --format json`: the newer revision `left out … (at <sha>)`, the unparsable revision `unreadable frontmatter in … (at <sha>)`, the entries' `unreadable` the reason alone. The sixteen changed suites above |
+| 7 | characterization | `listing-resources-unchanged.test.ts` on `createMcpServer`: `wingfoil://memory/{type}` lists `{id, title, status, tags}` per document in that key order, sorted by id; an undeclared type → `resource not found: memory/no-such-type`; `wingfoil://workflows` lists `{name, kind, description}`, sorted by name; no template expands a query on `wingfoil://memory/{type}` and no URI or template names `full`. **Passes on first run** after one correction of my own assertion (below) |
+| 8 | characterization | no new test (the row); the four document gates, run below |
+
+#### Hand-written expected values and the real runs behind them
+
+- Hand-written from `spec-017` §1.4 and D6 (a): only the `left out <file>: ` lead.
+- From real runs of the code build at `ea3f11b2f`, on scratch repositories holding the same files as the fixtures:
+  every reason and every parse line — `node <worktree>/dist/cli.js memory search --format json` and `--format console`
+  (the three warnings), a runtime call of the built `searchMemoryDocuments` and `loadMemoryDocumentsAtRev` (the three
+  diagnostics, `path: ''`), of `deduceWorkflowStateAtHead` (the six `W_MEMORY_UNREADABLE` in path order, the parse line
+  `unexpected end of the stream within a flow collection (4:1)`), of `assembleExecutionContext` (three warnings, the
+  parse line `can not read a block mapping entry; a multiline key may not be an implicit key (3:5)` first), and
+  `node <worktree>/dist/cli.js memory history task-001-probe --format json` (the two warnings, the parse line
+  `missed comma between flow collection entries (4:1)`, and the entries' `unreadable`).
+- AC 7's payloads are the shapes `test/mcp/read-only-resources.test.ts` already pins on `registerReadOnlyResources`, here
+  read from the production server.
+- AC 7's first run failed one assertion of mine: `templates.filter(t => t.startsWith('wingfoil://memory/{type}'))`
+  expected only the listing template and received `wingfoil://memory/{type}/{id}` too, the document fetch, which is
+  not a listing. The assertion now checks what the design states — no query expansion on the listing template
+  (`startsWith('wingfoil://memory/{type}{')` → none) and no URI or template naming `full` — and the suite passes.
+
+#### Runs (targeted, `npx jest <paths> --maxWorkers=2 --noStackTrace --json --outputFile=<scratch>/r.json`, read through its summary)
+
+- `left-out-messages.test.ts`: `Tests: 9 failed, 0 passed, 9 total`.
+- `memory-search-type-warnings`, `resource-warnings-type-scope`, `resource-warnings`, `memory-element-format`,
+  `memory-history`, `memory-history-newer-format.integration`: `Tests: 8 failed, 49 passed, 57 total` (7 are this
+  part's; the 8th is part 2's `--type nosuch` refusal, `Received promise resolved instead of rejected`).
+- `workflow-deduction`, `workflow/deduce`, `relevance`, `query-tolerant`: `Tests: 6 failed, 81 passed, 87 total`.
+- `context-payload-format`, `context-payload-integrity`, `context-payload-yaml-constructs`, `context-payload-written-marks`,
+  `context-payload-duplicate-keys`, `context-written-scalars`: `Tests: 67 failed, 158 passed, 225 total` (2 in
+  `task-255`'s suite, 65 in `task-379`'s helper-driven cases); every one of the 67 diffs only in the lead (checked on
+  the summary: every `-` line holds `left out`, every `+` line `unreadable frontmatter in`).
+- `listing-resources-unchanged.test.ts`: `Tests: 0 failed, 4 passed, 4 total`.
+- AC 8's document gates at this head, one run each: `test/docs/cli-reference.test.ts` → `Tests: 0 failed, 4 passed, 4
+  total`; `test/docs/x-cli-cmds.test.ts` → `Tests: 0 failed, 16 passed, 16 total`; `test/docs/agents-md.test.ts` →
+  `Tests: 0 failed, 16 passed, 16 total`; `test/docs/vision-index.test.ts` → `Tests: 0 failed, 13 passed, 13 total`.
+  **All four pass at this head**: the command surface they read (`directive show`, `--full`) does not exist until G1 and
+  G2 go green; they turn red then, and green again when G3 writes `docs/cli-reference.md`, `X_cli-cmds.md` with
+  `00_index.md`, and AGENTS.md §1. None was edited.
+- `test/lint`, `test/core/latency-budget-placement.test.ts`, `test/validation/secret-scan.test.ts`:
+  `Tests: 0 failed, 2856 passed, 2856 total`; `test/docs/story-map-coverage.test.ts`, `l0-traceability`,
+  `bdd-dna-sections`: `Tests: 0 failed, 185 passed, 185 total`.
+- `npx tsc --noEmit -p tsconfig.json` → exit `0`, no error.
+- After the red commit: `git diff --stat 14866a247 HEAD -- src scripts` → empty.
+
+#### First failing assertion line of each red case (by kind)
+
+- Every AC 6 case fails on the lead alone: `expect(received).toEqual(expected)` (or `toBe` for stderr), expected
+  `left out <file>: <reason>`, received `unreadable frontmatter in <file>: <reason>` — for example `- "message": "left out
+  docs/memory/task/task-003-newer.md: E_INVALID_FORMAT: …"` / `+ "message": "unreadable frontmatter in
+  docs/memory/task/task-003-newer.md: E_INVALID_FORMAT: …"`; `workflow-deduction`'s `toBe`: `Expected: "left out
+  docs/tasks/b-no-status.md: no 'status' field"`, `Received: "unreadable frontmatter in docs/tasks/b-no-status.md: no
+  'status' field"`; its `p-none` case: `toContain` on the message list. The parse lines in the same expectations match.
+
+#### Scenario-executing suites changed or added (for `task-361`)
+
+Suites this part changes whose header names a feature file (`grep -ln "BDD\|\.feature\|Scenario"` over the red
+commit's files): `test/core/memory-search-type-warnings.test.ts` (P1.5), `test/core/workflow-deduction.test.ts`
+(P4.13, P4.11), `test/core/memory-history.test.ts` (P1.10), `test/core/relevance.test.ts` (P5.3.3); in each, only a
+message constant or an expected line changed, and no `describe` or `it` title (P1.5's typed-search scenario and
+P4.13 sc. 3 run the changed expectations; the changed cases of `memory-history` and `relevance` are task-313's and
+task-253's, outside their scenario blocks). The two new suites
+execute no scenario. No feature file is changed and no scenario added.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
