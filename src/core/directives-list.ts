@@ -41,7 +41,10 @@
  * is `loadDirectives`'s own lexicographic path order; the per-directive `roles` array is built by
  * walking `assignments`' role names in sorted order, never in YAML mapping order.
  */
+import { join } from 'path';
+
 import type { DirectiveFrontmatter, RolesYaml } from '../directives/schema';
+import { readDocument, splitFrontmatter } from '../storage';
 
 import { resolveRoleDirectives, selectDirectivesById } from './context';
 import { directiveScopeWarnings } from './directive-scope';
@@ -308,4 +311,34 @@ export function compactDirectiveListing(listing: DirectiveListing): CompactDirec
     })),
     warnings: listing.warnings,
   };
+}
+
+/**
+ * The `directive show <name>` payload (`dl-200` (a), `dl-215` Action 2, `spec-008` §12's `directive show` row, task-371
+ * design D4 (a)): the `directives list --full` entry of the one file that applies for the id, then that file's `body`,
+ * then the listing's `warnings` that name the id.
+ */
+export interface DirectiveShowRecord extends DirectiveListEntry {
+  /** The file's text after its frontmatter block, as {@link splitFrontmatter} returns it. */
+  readonly body: string;
+  /**
+   * The unfiltered listing's warnings that name this id — its shadow warning (`directive '<id>' defined in …`) and its
+   * `scope`/`roles.yaml` disagreement — in the listing's order; empty when there are none.
+   */
+  readonly warnings: readonly string[];
+}
+
+/**
+ * Resolve `name`, a directive `id`, to the file that applies for it in the working tree (`precedence: applies`, the
+ * rule {@link selectDirectivesById} decides) and build its {@link DirectiveShowRecord}; `undefined` when no file defines
+ * the id. Reads what {@link loadDirectiveListing} reads, unfiltered by role, then the applying file's text for its body.
+ */
+export function loadDirectiveShow(root: string, name: string): DirectiveShowRecord | undefined {
+  const listing = loadDirectiveListing(root);
+  const entry = listing.entries.find((candidate) => candidate.frontmatter.id === name && candidate.precedence === 'applies');
+  if (entry === undefined) return undefined;
+  const { body } = splitFrontmatter(readDocument(join(root, '.wingfoil', entry.path)));
+  // Every warning that names an id leads `directive '<id>' ` (the shadow, scope and dangling-binding texts).
+  const named = `directive '${name}' `;
+  return { ...entry, body, warnings: listing.warnings.filter((warning) => warning.startsWith(named)) };
 }

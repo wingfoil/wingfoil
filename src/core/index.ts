@@ -110,7 +110,14 @@ import {
   type WorkflowCreateParams,
   type WorkflowRemoveParams,
 } from './workflow-create-remove';
-import { compactDirectiveListing, loadDirectiveListing, type CompactDirectiveListing, type DirectiveListing } from './directives-list';
+import {
+  compactDirectiveListing,
+  loadDirectiveListing,
+  loadDirectiveShow,
+  type CompactDirectiveListing,
+  type DirectiveListing,
+  type DirectiveShowRecord,
+} from './directives-list';
 import { selectDirectivesById } from './context';
 import { checkAssignable, checkUnreferenced, updateRoleAssignments } from './directive-assign';
 import type { MemoryYaml } from '../memory/schema';
@@ -351,7 +358,7 @@ export {
   GLOBAL_ASSIGNMENT,
   UNASSIGNED_ASSIGNMENT,
 } from './directives-list';
-export type { DirectiveListEntry, DirectiveListing, DirectivePrecedence } from './directives-list';
+export type { DirectiveListEntry, DirectiveListing, DirectivePrecedence, DirectiveShowRecord } from './directives-list';
 export type {
   AssembledExecutionContext,
   ContextDirective,
@@ -1301,6 +1308,15 @@ const memorySearchFn: CoreFn<unknown, MemorySearchResult | CompactMemorySearchRe
   const tag = options?.tag;
   const type = options?.type;
   const status = options?.status;
+
+  // task-371 (`bug-451`, `spec-008` §12, design D5): a type `memory.yaml` does not declare, the empty value included, is
+  // a usage error, decided after `memory.yaml` is read and before any document is.
+  if (type !== undefined) {
+    const declared = Object.keys(loaded.value.types);
+    if (!declared.includes(type)) {
+      throw new UsageError(`invalid flag value: --type '${type}' is not a type memory.yaml declares (declared: ${declared.join(', ')})`);
+    }
+  }
 
   const diagnostics: Diagnostic[] = [];
   const scanned = searchMemoryDocuments(root, loaded.value, query, {
@@ -2637,6 +2653,28 @@ const directivesListFn: CoreFn<unknown, DirectiveListing | CompactDirectiveListi
   });
 };
 
+/** `wingfoil directive show <name>` params (task-371): the directive id rides the bare positional. */
+export interface DirectiveShowParams {
+  readonly root: string;
+  readonly positional?: string;
+}
+
+/**
+ * `directive show` `CoreOperation.fn` (task-371, `dl-200` (a), `spec-008` §12's `directive show` row, `spec-006` §3;
+ * design D4 (a); `mutates: false`, the working tree as `directives list` reads it): {@link loadDirectiveShow}'s record of
+ * the one file that applies for the id. An id no file defines is `NOT_FOUND`, `unknown directive: <name>` (exit 1),
+ * `directive remove`'s wording; the registrar refuses a missing `<name>` (exit 2) before this runs.
+ */
+const directiveShowFn: CoreFn<unknown, DirectiveShowRecord> = async (params) => {
+  const { root, positional } = params as DirectiveShowParams;
+  const name = positional ?? '';
+  const initialized = requireInitializedProject(root);
+  if (!initialized.ok) return initialized;
+  const shown = loadOrError(() => loadDirectiveShow(root, name));
+  if (!shown.ok) return shown;
+  return shown.value === undefined ? coreErr({ code: 'NOT_FOUND', message: `unknown directive: ${name}` }) : coreOk(shown.value);
+};
+
 /** `wingfoil workflow list [--all]` params (task-204): `all` is the parsed `--all` flag. */
 export interface WorkflowListParams {
   readonly root: string;
@@ -3558,7 +3596,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
   // the concurrently-edited `directives` block; `enumerateOperations` sorts, so position is inert.
   {
     name: 'directive',
-    description: 'create, assign and remove custom directives',
+    description: 'create, assign and remove custom directives, and show the one that applies for an id',
     operations: {
       // The FIRST Directives-pillar mutation (P3.1) — `mutates: true`, so by construction an MCP Tool
       // (`directive.create`) + CLI command (`wingfoil directive create`), and the third op the
@@ -3601,6 +3639,17 @@ export const CORE_MODULES: readonly CoreModule[] = [
         positional: { name: 'name', required: true, description: 'the custom directive to delete (built-in directives cannot be removed)' },
         example: 'wingfoil directive remove api-style',
         fn: directiveRemoveFn,
+      },
+      // task-371 (`dl-200` (a), `spec-008` §12, `spec-006` §3; design D4 (a)): read-only, the working tree. One required
+      // positional, so the test-only registrar derives the Resource template `wingfoil://directive/show/{name}`
+      // (task-364); console: the generic renderer (`spec-008` §2), no text of its own.
+      directiveShow: {
+        name: 'directiveShow',
+        mutates: false,
+        description: 'show the directive file that applies for an id, with its body and the warnings that name it',
+        positional: { name: 'name', required: true, description: 'the directive id to show' },
+        example: 'wingfoil directive show testing',
+        fn: directiveShowFn,
       },
     },
   },
