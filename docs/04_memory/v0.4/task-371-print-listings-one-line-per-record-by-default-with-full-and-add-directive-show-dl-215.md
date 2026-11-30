@@ -989,6 +989,87 @@ AC 4 (the D10 callers). Against the committed G1 each of the three lines passes 
   → `Tests: 0 failed, 250 passed, 250 total`.
 - `npx tsc --noEmit -p tsconfig.json` → exit `0`.
 
+### green 2 (developer, 2026-11-30)
+
+**Scope: G2 only** (design D13: AC 3, AC 5). Start: HEAD `bd91b91a5` (the qa's red 5 notes), clean tree,
+`git rev-list --count HEAD..main` → `0` (no merge of `main`). Code commit: `f947b350d` (`src/core/directives-list.ts`,
+`src/core/index.ts`; no other `src/` file).
+
+#### The qa's pin corrections, confirmed before any G2 change
+
+- `npx jest test/core/agent-list.test.ts --maxWorkers=2` → `Tests: 18 passed, 18 total` (the flag list now expects
+  `full`, `b3a0cec0e`).
+- `test/cli/e2e-smoke.test.ts`: the qa's `### red 5, pin corrections` records the run under the heavy-gate slot on a
+  `dist/` built from `fc261ec91`: exit `0`, `Tests: 0 failed, 70 passed, 70 total`. Not re-run here.
+
+#### What G2 implements
+
+- **`directive show <name>`** (D4 (a), `spec-008` §12's `directive show` row, `spec-006` §3).
+  `loadDirectiveShow(root, name)` (`src/core/directives-list.ts`) reads the unfiltered listing (`loadDirectiveListing`),
+  takes the entry of the id whose `precedence` is `applies` — the `directives list --full` entry — then `body`, the
+  file's text after its frontmatter block (`splitFrontmatter` over `readDocument` of the file), then `warnings`, the
+  listing's warnings that lead `directive '<id>' ` (its shadow warning and its `scope`/`roles.yaml` disagreement), in
+  the listing's order; `undefined` when no file defines the id. `DirectiveShowRecord` is re-exported from
+  `src/core/index.ts`. `directiveShowFn` and the `directiveShow` registration (`src/core/index.ts`): on the singular
+  `directive` module, `mutates: false`, one required positional `name`, no flag or option, the working tree, the
+  initialized-project pre-flight `directives list` has; an unknown id → `NOT_FOUND`, `unknown directive: <name>`,
+  exit `1`. The registration derives the CLI command, the test-only template `wingfoil://directive/show/{name}` and the
+  `capabilities` entry; the console is the generic renderer. The `directive` module's description is widened to
+  `create, assign and remove custom directives, and show the one that applies for an id` (no test pins it).
+- **The `memory search --type` refusal** (D5, `bug-451`). In `memorySearchFn`, after `memory.yaml` is loaded and before
+  the scan, a `--type` that is not a key of `memory.yaml`'s `types`, the empty value included, throws a `UsageError`:
+  `invalid flag value: --type '<t>' is not a type memory.yaml declares (declared: <the types in memory.yaml's order,
+  joined by ", ">)`. A `UsageError`, as part 2's red pins it (D5's "as `validateSearchQuery` throws" names the wrong
+  class: that case throws a `ValidationError`).
+
+#### Runs (targeted, in the worktree with the G2 code)
+
+- `npx jest test/core/directive-show.test.ts test/cli/directive-show.integration.test.ts test/core/memory-search-type-refusal.test.ts test/core/memory-search-type-warnings.test.ts test/core/production-registry.test.ts test/core/parity.test.ts test/core/capabilities.test.ts test/core/capabilities-baseline.test.ts test/cli/console-read-commands.integration.test.ts --maxWorkers=2 --noStackTrace`
+  → `Test Suites: 2 failed, 7 passed, 9 total`, `Tests: 4 failed, 108 passed, 112 total`.
+  - Part 2's red now green: every case of `directive-show.test.ts` (registration, the derived command, the shadowed
+    id, the unique id, `NOT_FOUND`, the empty `warnings`) and of `directive-show.integration.test.ts` (json, console and
+    default, the unknown id, no operand, the shadowed id on a temp repository, P3.4's "Show one directive");
+    `production-registry` (`directive.directiveShow`), `parity` (`wingfoil://directive/show/{name}`), `capabilities`
+    (`directive show` between `directive remove` and `directives list`, `directive-verbs`' `requires` unchanged, the
+    fixture comparison); `console-read-commands.integration`'s two `directive show sample` rows and its "eight" case;
+    `memory-search-type-refusal`'s three CLI cases (`--type nosuch`, `--type ''`, json) and its two `--type bug`
+    characterizations; `memory-search-type-warnings`' replaced case (refused with a `UsageError`).
+  - The four failures: the two cases still open (below) and two G3 cases of `memory-search-type-warnings`.
+- G1's suites with G2 in: `npx jest test/core/compact-listings.test.ts test/core/directives-list-precedence.test.ts test/core/directives-list.test.ts test/cli/compact-listings.integration.test.ts test/cli/program.integration.test.ts test/core/agent-list.test.ts --maxWorkers=2 --noStackTrace`
+  → `Tests: 198 passed, 198 total`.
+- The document gates, one run each (`npx jest <path> --maxWorkers=2 --noStackTrace`), never edited:
+  `test/docs/cli-reference.test.ts` → `Tests: 4 failed, 4 total`; `test/docs/x-cli-cmds.test.ts` → `Tests: 2 failed,
+  14 passed, 16 total`; `test/docs/agents-md.test.ts` → `Tests: 2 failed, 14 passed, 16 total` — red until G3 writes the
+  documents; `test/docs/vision-index.test.ts` → `Tests: 13 passed, 13 total`, still green at this head.
+- `npx tsc --noEmit -p tsconfig.json` → exit `0`.
+
+#### Cases still open at this commit
+
+`test/core/memory-search-type-refusal.test.ts` line 79, the `it.each` "--type '%s': rejects with UsageError, the
+declared types named in memory.yaml's order, exit 2", for `'nosuch'` and `''`: every earlier assertion passes (the
+promise rejects, the error is a `UsageError`, its message is D5's), but `expect(exitCodeForThrow(thrown)).toBe(2)`
+receives `{"exitCode": 2, "reason": "invalid flag value: --type 'nosuch' is not a type memory.yaml declares (declared:
+release-line, release, task, adr, bug)"}` (and the same for `''`): `exitCodeForThrow` returns `{ reason, exitCode }`
+(`src/core/exit-code.ts`). Both await the qa's correction to `.exitCode` (approver, 2026-11-30); neither the test nor
+`exitCodeForThrow` was changed.
+
+#### G3 reds that stay red
+
+The `left out` lead (AC 6): in the run above, `memory-search-type-warnings`' "(characterization) no --type: every
+unreadable file of the fixture, in path order" and "(red-first) --type adr: no match, and the two adr lines in path
+order". Not run in G2, red by construction until G3: `test/memory/left-out-messages.test.ts` and part 3's changed pins
+(`resource-warnings-type-scope`, `resource-warnings`, `memory-element-format`, `memory-history`,
+`memory-history-newer-format.integration`, `workflow-deduction`, `workflow/deduce`, `relevance`, `query-tolerant`,
+`context-payload-format`, `context-payload-integrity`, `context-payload-yaml-constructs`,
+`context-payload-written-marks`, `context-payload-duplicate-keys`, `context-written-scalars`).
+
+#### T4
+
+Run after the code commit (this notes commit changes only the task file, frozen in neither list):
+`git log --first-parent --no-merges --format=%h 91910b488..HEAD -- <the red's 51 files except test/core/agent-list.test.ts>`
+→ empty; `git log --first-parent --no-merges --format=%h b3a0cec0e..HEAD -- test/core/agent-list.test.ts test/cli/e2e-smoke.test.ts`
+→ empty.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
