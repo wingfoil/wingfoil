@@ -140,9 +140,16 @@ checks that its target file does not exist on disk.
 **1.4 Tolerant reads** (`bug-031`, P4.13 scenario 3). A Memory document whose frontmatter does not
 parse, has no `status`, or holds a status its type's machine does not declare is excluded from
 deduction and reported as a diagnostic, never as a crash (`W_MEMORY_INVALID_STATE`:
-`invalid state '<status>' for type '<type>' in <file>`, P4.13; `W_MEMORY_UNREADABLE`:
-`unreadable frontmatter in <file>: <reason>`). The reasons are the parser's first line, `no frontmatter`,
-`no 'type' field`, `type '<type>' is not declared in memory.yaml`, `no 'id' field` and `no 'status' field`.
+`invalid state '<status>' for type '<type>' in <file>`, P4.13; `W_MEMORY_UNREADABLE`). `W_MEMORY_UNREADABLE` is a
+Memory document a scan left out — this deduction's, or any other reader's built on the same scan — and its message
+says what the reader did and why (from `minor-v0.4`, `bug-264`): `unreadable frontmatter in <file>: <reason>` when its
+frontmatter does not parse, `<reason>` the parser's first line; `left out <file>: <reason>` for every other cause:
+here `no frontmatter`, `no 'type' field`, `type '<type>' is not declared in memory.yaml`,
+`no 'id' field` and `no 'status' field`; a document in a newer `format:`, `E_INVALID_FORMAT: <the dl-149 refusal>`;
+a symbolic link, `a symbolic link is not read as a Memory document`; and the execution context's own reasons
+(`dl-150` B), each ending in what the context cannot do (`…, so an execution context cannot name it`, or `carry it`,
+or `…that closes it in an execution context`). `memory history` names the commit of a revision it cannot read after
+the reason, ` (at <sha>)`, with the same two leads. Before `minor-v0.4` every cause had the first lead.
 The six pre-`dl-019` plan files that carried no frontmatter (for example
 `docs/05_plans/rl-v1/initial-design-rl-v1-plan.md`) were reported this way until `task-301` (`bug-389`) gave them
 the `plan` frontmatter (`status: done`, `parent` set, so none is an instance, §3.2). A file with no frontmatter whose
@@ -842,7 +849,8 @@ With no ungated element neither form prints a line.
 **7.5 `list`** (P4.6). Without `--all`: the startable workflows, plus every includable workflow that
 is the current phase's sub on some open instance's frontier (P4.6 sc. 1–2). With `--all`: every
 loaded workflow (P4.6 sc. 3). Each entry: `name`, `startable`, `includable`, `description`, and
-`executableNow`. An includable workflow is executable now when it is the `include` of a phase on the
+`executableNow` — with `--full`; from `minor-v0.4` the default entry is the compact `name`, `startable` and
+`executableNow`, in every format (`spec-008` §12, `dl-215` (A)), and §8's `ListResult` is the `--full` payload. An includable workflow is executable now when it is the `include` of a phase on the
 trail of some open instance's frontier step (§4.9), ancestors included, or of that step's own phase when
 it is an `iterate_over` phase reported as the leaf, even one with no eligible candidate. This replaces today's payload, which is the raw loader result (§ Consequences).
 With no manifest: `no workflows defined`, exit `0` (P4.6 sc. 4; `spec-003` Layer 1, "an absent
@@ -2133,3 +2141,13 @@ only when it writes — besides the git identity. §8: the `tree` console prints
 complete iteration entry, and ends the head line of an abandoned instance with `, abandoned`, as `workflow status`
 flags it. No payload key, exit code, diagnostic code or deduction rule changes. Edited in place without a supersede or
 a state change (`dl-047`), pending the approver's `memory amend` at `task-383`'s review.
+
+**Revision (2026-11-28, `task-371-print-listings-one-line-per-record-by-default-with-full-and-add-directive-show-dl-215`)
+— §1.4's `W_MEMORY_UNREADABLE` and §7.5's `list` entry.** `bug-264`: every left-out document was reported as
+`unreadable frontmatter in <file>: <reason>`, including a readable one refused for its newer format, a symbolic link
+and a document the execution context cannot name or delimit. §1.4 now defines the code as a Memory document a scan
+left out, keeps the lead for a frontmatter that does not parse, and gives every other cause the lead
+`left out <file>: <reason>`; the reasons, the code, the file and the diagnostic's shape are unchanged. §7.5: from
+`minor-v0.4` `workflow list` prints the compact entry `spec-008` §12 fixes by default (`dl-215` (A)), and §8's
+`ListResult` is its `--full` payload. Edited in place without a supersede or a state change (`dl-047`), pending the
+approver's `memory amend` at `task-371`'s design gate.
