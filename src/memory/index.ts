@@ -74,6 +74,7 @@ export {
   loadTypeDocumentCopiesAtRevs,
   loadMemoryDocumentSummary,
   loadMemoryDocumentSummaryAtRev,
+  memoryLeftOutDiagnostic,
   memoryUnreadableDiagnostic,
   searchMemoryDocuments,
   validateSearchQuery,

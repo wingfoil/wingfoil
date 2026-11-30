@@ -15,7 +15,7 @@ import { join, relative, sep } from 'path';
 
 import { dump } from 'js-yaml';
 
-import { type Diagnostic, DiagnosticsError, diagnosticWarning, formatDiagnostic, generateId, isNewerFormatError, parseYaml, patternTokens, raiseConfigVersion, reportWarning, toValidationError, ValidationError } from '../validation';
+import { type Diagnostic, DiagnosticsError, diagnosticWarning, E_INVALID_FORMAT, formatDiagnostic, generateId, isNewerFormatError, parseYaml, patternTokens, raiseConfigVersion, reportWarning, toValidationError, ValidationError } from '../validation';
 import { DnaYaml, Paths } from '../dna/schema';
 import { applyDnaEditInText } from '../dna/edit';
 import { applyDnaMutation, type DnaMutationRequest, type DnaMutationVerb } from '../dna/mutate';
@@ -47,6 +47,7 @@ import {
   firstLineOf,
   formatMemoryCommitMessage,
   loadMemoryDocuments,
+  memoryLeftOutDiagnostic,
   memoryUnreadableDiagnostic,
   hasNumericToken,
   isArchivedStatus,
@@ -1551,7 +1552,11 @@ const memoryHistoryFn: CoreFn<unknown, MemoryHistoryResult> = async (params) => 
   // frontmatter does not parse (`bug-188`), named with its commit.
   for (const transition of transitions) {
     if (transition.unreadable !== undefined) {
-      diagnostics.push(memoryUnreadableDiagnostic(found.path, `${firstLineOf(transition.unreadable)} (at ${transition.sha})`));
+      // task-371 (`bug-264`, D6 (a)): a revision whose frontmatter does not parse keeps the parse lead; one written in a
+      // newer format, which was read and refused, is left out.
+      const reason = `${firstLineOf(transition.unreadable)} (at ${transition.sha})`;
+      const newer = transition.unreadable.startsWith(`${E_INVALID_FORMAT}: `);
+      diagnostics.push(newer ? memoryLeftOutDiagnostic(found.path, reason) : memoryUnreadableDiagnostic(found.path, reason));
     }
   }
   return coreOk({ id, path: found.path, entries }, undefined, diagnostics.map(formatDiagnostic));

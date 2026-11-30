@@ -24,7 +24,7 @@ import {
   findMemoryDocumentByTypeAndIdAtCommit,
   isArchivedStatus,
   loadMemoryDocumentsAtCommit,
-  memoryUnreadableDiagnostic,
+  memoryLeftOutDiagnostic,
   type MemoryDocumentSummary,
 } from '../memory';
 import type { MemoryYaml } from '../memory/schema';
@@ -932,7 +932,7 @@ function payloadCandidates(
   const unfitReasons = new Map<string, string>();
   const left: { readonly path: string; readonly diagnostic: Diagnostic }[] = [];
   const leaveOut = (path: string, reason: string): void => {
-    left.push({ path, diagnostic: memoryUnreadableDiagnostic(path, reason) });
+    left.push({ path, diagnostic: memoryLeftOutDiagnostic(path, reason) });
   };
   for (const doc of documents) {
     const { type, id } = doc.frontmatter;

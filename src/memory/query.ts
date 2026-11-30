@@ -125,12 +125,25 @@ export const W_MEMORY_UNREADABLE = 'W_MEMORY_UNREADABLE';
 const SYMLINK_REASON = 'a symbolic link is not read as a Memory document';
 
 /**
- * The one builder of a {@link W_MEMORY_UNREADABLE} diagnostic, shared by the scan here and by
- * `spec-017`'s deduction: `spec-003`'s shape, `file` repository-relative, `path` `''` (the whole file),
- * and `spec-017` §1.4's message `unreadable frontmatter in <file>: <reason>`.
+ * The builder of a {@link W_MEMORY_UNREADABLE} diagnostic for a document whose frontmatter does not parse, shared by
+ * the scan here and by `memory history`'s unparsable revision: `spec-003`'s shape, `file` repository-relative, `path`
+ * `''` (the whole file), and `spec-017` §1.4's message for that cause, `unreadable frontmatter in <file>: <reason>`.
+ * Every other cause a reader leaves a document out for is {@link memoryLeftOutDiagnostic}'s (task-371, `bug-264`).
  */
 export function memoryUnreadableDiagnostic(file: string, reason: string): Diagnostic {
   return { code: W_MEMORY_UNREADABLE, severity: 'warning', file, path: '', message: `unreadable frontmatter in ${file}: ${reason}` };
+}
+
+/**
+ * The builder of a {@link W_MEMORY_UNREADABLE} diagnostic for a Memory document a reader left out for any cause but a
+ * frontmatter that does not parse (task-371, `bug-264`, design D6 (a); `spec-017` §1.4): a newer `format:`, a symbolic
+ * link, a document the deduction cannot take as an element, one an execution context cannot name, delimit or carry,
+ * a newer-format revision of `memory history`. The shape of {@link memoryUnreadableDiagnostic} — the same code,
+ * `severity`, `file` and `path: ''` — with the message `left out <file>: <reason>`, the reason saying what the reader
+ * did and why.
+ */
+export function memoryLeftOutDiagnostic(file: string, reason: string): Diagnostic {
+  return { code: W_MEMORY_UNREADABLE, severity: 'warning', file, path: '', message: `left out ${file}: ${reason}` };
 }
 
 /** The first line of a parse error: js-yaml appends a multi-line excerpt a one-line warning cannot carry. */
@@ -324,7 +337,7 @@ interface ScannedDocument {
 
 /** The {@link W_MEMORY_UNREADABLE} report of a document written in a newer format: the file and the `dl-149` refusal. */
 function newerFormatDiagnostic(newer: ValidationIssue): Diagnostic {
-  return memoryUnreadableDiagnostic(newer.file, `${newer.code}: ${newer.message}`);
+  return memoryLeftOutDiagnostic(newer.file, `${newer.code}: ${newer.message}`);
 }
 
 /**
@@ -430,7 +443,7 @@ function* scanWorkingTreeDocuments(
 ): Generator<ScannedDocument> {
   for (const file of scanWorkingTree(root, memoryYaml, options.followSymlinks === true)) {
     if (file.symlink) {
-      options.onDiagnostic?.(memoryUnreadableDiagnostic(file.path, SYMLINK_REASON));
+      options.onDiagnostic?.(memoryLeftOutDiagnostic(file.path, SYMLINK_REASON));
       continue;
     }
     const absolute = join(root, file.path);
@@ -504,7 +517,7 @@ function* parseMemoryDocumentsAtSha(
   let next = 0;
   for (const file of files) {
     if (file.symlink) {
-      options.onDiagnostic?.(memoryUnreadableDiagnostic(file.path, SYMLINK_REASON));
+      options.onDiagnostic?.(memoryLeftOutDiagnostic(file.path, SYMLINK_REASON));
       continue;
     }
     // Every path here was listed as a blob of this very commit, so the commit holds it and the batch
@@ -959,7 +972,7 @@ export function loadTypeDocumentCopiesAtRevs(
     const copies: TypeDocumentCopy[] = [];
     for (const blob of blobs) {
       if (blob.symlink) {
-        if (!reported.has(blob.path)) reports.scan.onDiagnostic?.(memoryUnreadableDiagnostic(blob.path, SYMLINK_REASON));
+        if (!reported.has(blob.path)) reports.scan.onDiagnostic?.(memoryLeftOutDiagnostic(blob.path, SYMLINK_REASON));
         reported.add(blob.path);
         continue;
       }
