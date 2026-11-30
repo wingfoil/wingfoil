@@ -40,21 +40,27 @@ export interface FormatBytesRun {
   readonly args: readonly string[];
 }
 
-/** The read commands of AC 4, in the design's order; `add` is the fixture's `wf(task): add t-1` sha. */
+/**
+ * The read commands of AC 4, in the design's order; `add` is the fixture's `wf(task): add t-1` sha.
+ *
+ * task-371 AC 2 (`dl-215` (A), `spec-008` §12's `--full` row): the four listings print one compact record per item by
+ * default, so their whole record, the bytes stored here, is what `--full` prints; `directives list`'s stored entry gains
+ * the one key `precedence` (task-371 design D2 (a)).
+ */
 export function formatBytesRuns(add: string): readonly FormatBytesRun[] {
   return [
     { name: 'paths', args: ['paths'] },
     { name: 'paths-sources', args: ['paths', 'sources'] },
     { name: 'dna-show', args: ['dna', 'show'] },
-    { name: 'directives-list', args: ['directives', 'list'] },
-    { name: 'memory-search', args: ['memory', 'search'] },
-    { name: 'memory-search-verify', args: ['memory', 'search', '--verify'] },
+    { name: 'directives-list', args: ['directives', 'list', '--full'] },
+    { name: 'memory-search', args: ['memory', 'search', '--full'] },
+    { name: 'memory-search-verify', args: ['memory', 'search', '--verify', '--full'] },
     { name: 'memory-history-t-1', args: ['memory', 'history', 't-1'] },
-    { name: 'workflow-list', args: ['workflow', 'list'] },
+    { name: 'workflow-list', args: ['workflow', 'list', '--full'] },
     { name: 'workflow-show-main', args: ['workflow', 'show', 'main'] },
     { name: 'workflow-next', args: ['workflow', 'next'] },
     { name: 'workflow-status', args: ['workflow', 'status'] },
-    { name: 'agent-list', args: ['agent', 'list'] },
+    { name: 'agent-list', args: ['agent', 'list', '--full'] },
     { name: 'verify-base-add', args: ['verify', '--base', add] },
   ];
 }

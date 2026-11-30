@@ -101,8 +101,9 @@ describe('task-336 AC 6 — wingfoil agent list --active on the compiled CLI', (
     );
   });
 
+  // task-371 (`dl-215` (A), `spec-008` §12): the case pins the whole active entry, printed only under `--full`.
   it('--format json --active: exactly baseline, active and diagnostics', () => {
-    const result = runCliEntry(repo, ['agent', 'list', '--active', '--format', 'json']);
+    const result = runCliEntry(repo, ['agent', 'list', '--active', '--full', '--format', 'json']);
     expect(result.status).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({ baseline: { rev: 'HEAD', commit: sha }, active: [entry('task-a', 'red', 2), entry('task-a', 'red', 10), entry('task-b', 'red', 1)], diagnostics: [] });
   });

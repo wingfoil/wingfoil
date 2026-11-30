@@ -95,8 +95,9 @@ describe('CORE_MODULES memory.memorySearch — P1.5 fit criteria', () => {
     expect(result.value.matches.map((m) => (m as { id?: string }).id)).toContain('task-001-api-design');
   });
 
+  // task-371 (`dl-215` (A)): the case reads each match's `tags`, which `memory search` prints only under `--full`.
   it('AC(b): `--tag architecture` (no keyword) returns only documents carrying that tag (BDD "Filter results by metadata tag")', async () => {
-    const result = await memorySearchFn()({ root: repo, options: { tag: 'architecture' } });
+    const result = await memorySearchFn()({ root: repo, options: { tag: 'architecture' }, full: true });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     const ids = result.value.matches.map((m) => (m as { id?: string }).id);

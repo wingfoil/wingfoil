@@ -77,7 +77,17 @@ Feature: P5.1.4 (US-0A-14) - CLI UX Improvements
 
   Scenario: Console - no colour when stdout is not a terminal, nor under --no-color or NO_COLOR
     Given a project with one custom directive assigned to no role
-    When I run "wingfoil directives list" with stdout piped
+    When I run "wingfoil directives list --full" with stdout piped
     Then stdout holds the line "✗ global" and no ANSI escape sequence
-    And "wingfoil directives list --no-color" prints the same bytes
-    And "wingfoil directives list" with NO_COLOR=1 prints the same bytes
+    And "wingfoil directives list --full --no-color" prints the same bytes
+    And "wingfoil directives list --full" with NO_COLOR=1 prints the same bytes
+
+  # task-371 (dl-215 (A); spec-008 §12's --full row): a listing prints one compact record per item, in every format,
+  # and --full prints the whole record.
+  Scenario: Listings print one compact record per item; --full prints the whole record
+    Given a project with one custom directive "sample" titled "Sample" assigned to no role
+    When I run "wingfoil directives list --format json"
+    Then the one entry holds exactly "id", "title", "assignment" and "precedence", in that order
+    And "wingfoil directives list" prints the entries as a table: a header line, then one line per entry
+    And "wingfoil directives list --full --format json" prints the whole entry, "path" and "frontmatter" included
+    And every command exits with code 0

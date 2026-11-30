@@ -68,8 +68,9 @@ describe('memory search over a malformed file and non-elements (bug-031, bug-164
     expect(result.warnings![0]).toMatch(unreadableWarning(BROKEN));
   });
 
+  // task-371 (`dl-215` (A)): the case reads each match's `path` and `type`, which `memory search` prints only under `--full`.
   it('(red-first) every match carries an id and a type; the frontmatter-less plan is left out without a warning', async () => {
-    const result = (await op('memorySearch')({ root: repo, positional: 'good' })) as Result;
+    const result = (await op('memorySearch')({ root: repo, positional: 'good', full: true })) as Result;
     const matches = (result.value as { matches: { id?: string; type?: string; path: string }[] }).matches;
     expect(matches.map((m) => m.path)).toEqual([GOOD]);
     expect(matches.every((m) => typeof m.id === 'string' && typeof m.type === 'string')).toBe(true);

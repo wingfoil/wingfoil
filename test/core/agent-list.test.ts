@@ -243,6 +243,8 @@ function agentListOperation(): CoreOperation {
 interface Request {
   readonly past?: boolean;
   readonly waiting?: boolean;
+  /** task-371 (`dl-215` (A), `spec-008` §12): the whole record; without it each record is the compact one. */
+  readonly full?: boolean;
   readonly element?: string;
   readonly phase?: string;
 }
@@ -293,8 +295,9 @@ describe('task-240 AC 1 — past: the run logs at HEAD (spec-016 §5)', () => {
   });
   afterAll(() => removeTempDir(repo));
 
+  // task-371: the case pins the whole 19-key record, which `agent list` prints only under `--full` from `minor-v0.4`.
   it('orders the records by element id (byte order), then by line (append order); the payload carries baseline and diagnostics', async () => {
-    const value = await listed(repo, { past: true });
+    const value = await listed(repo, { past: true, full: true });
     expect(value.baseline).toEqual({ rev: 'HEAD', commit: head(repo) });
     expect(value.past!.map((record) => record.id)).toEqual(['task-a/green/1', 'task-b/red/1', 'task-b/design/1']);
     expect(value.past![0]).toEqual(run('task-a', 'green', 1, { exit_status: 'signal:SIGINT', duration_ms: 450 }));
@@ -361,8 +364,9 @@ describe('task-240 AC 2 — waiting: agent-role frontier steps of every open ins
   });
   afterAll(() => removeTempDir(repo));
 
+  // task-371: the case pins the whole waiting entry, which `agent list` prints only under `--full` from `minor-v0.4`.
   it('lists only the agent-role steps, in frontier order, each with the agents that execute the role and declare an adapter, in DNA order', async () => {
-    const value = await listed(repo, { waiting: true });
+    const value = await listed(repo, { waiting: true, full: true });
     expect(value.baseline).toEqual({ rev: 'HEAD', commit: head(repo) });
     expect(Object.keys(value)).toEqual(['baseline', 'waiting', 'diagnostics', 'warnings']);
     expect(value.diagnostics).toEqual([RED_UNEXECUTED]);

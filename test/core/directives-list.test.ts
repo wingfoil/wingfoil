@@ -58,9 +58,16 @@ function findDirectivesList(): CoreOperation {
   return operation;
 }
 
-/** Run the registered operation the way the CLI adapter does: `{ root, options }` (spec-006 §2). */
+/**
+ * Run the registered operation the way the CLI adapter does: `{ root, options }` (spec-006 §2).
+ *
+ * task-371 (`dl-215` (A), `spec-008` §12's `--full` row): every case of this suite reads the whole entry (`path`,
+ * `frontmatter`, `roles`, `global`), which the listing prints only under `--full` from `minor-v0.4`, so every call
+ * passes the flag `full: true` (a boolean flag is a key of the input, beside `options`, as `--all` and `--verify` are).
+ * The compact default is pinned by `test/core/compact-listings.test.ts`.
+ */
 async function runList(root: string, options?: Record<string, string>): Promise<CoreResult<unknown>> {
-  return findDirectivesList().fn({ root, options });
+  return findDirectivesList().fn({ root, options, full: true });
 }
 
 /** The listing payload (dl-042): the inventory entries plus the operator warnings channel. */

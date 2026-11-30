@@ -39,7 +39,8 @@ function directivesList(): CoreOperation {
 
 /** The entries `directives list --role <role>` prints, through the registered core operation (spec-006 §2). */
 async function listForRole(role: string): Promise<readonly ListedDirective[]> {
-  const result = await directivesList().fn({ root: ROOT, options: { role } });
+  // task-371 (`dl-215` (A), `spec-008` §12): `path` and `global` are fields of the whole entry, printed only under `--full`.
+  const result = await directivesList().fn({ root: ROOT, options: { role }, full: true });
   if (!result.ok) throw new Error(`directives list --role ${role}: ${result.error.code}: ${result.error.message}`);
   return (result.value as { entries: readonly ListedDirective[] }).entries;
 }
