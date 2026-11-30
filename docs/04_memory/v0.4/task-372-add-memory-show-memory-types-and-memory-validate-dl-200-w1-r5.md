@@ -45,3 +45,322 @@ submit` runs, so `w2`'s changes to those checks reach it unchanged. `directive s
 ## Execution Notes
 
 <!-- Filled by the dev-loop. -->
+
+### design (architect, 2026-11-30)
+
+**Baseline.** Branch `task/task-372-add-memory-show-memory-types-and-memory-validate-dl-200-w1-r5` at `94b2dcd81` (the
+start commit; the task has no bugs, so no sync), cut from `main` `066a81c07` (`task-371`'s merge). Coverage baseline
+sha: `066a81c07`. The task's PATH shim checked first: `command -v wingfoil` names the shim, `wingfoil --version` and
+`node dist/cli.js --version` both print `0.3.2 (066a81c07a0fc33cd937796b191f5499b552e812)`; `node --version` prints
+`v22.21.0`.
+
+**Contract at this head.** `dl-200` (a), `ready` (`a4dfb554c`): `memory show <id>`, `memory types [<type>]` and
+`memory validate <id|path>` (submit's checks, no commit), mirroring the Resources so a CLI-only agent reads the same;
+`directive show` is `task-371`'s and merged. W1-R5: `memory validate` is a call into the checks `memory submit` runs, so
+`w2`'s changes to them (`dl-214`, `bug-503`, `bug-504`) reach it unchanged. `dl-215` (A) and `spec-008` §12 as amended
+by `324599e36` (the compact default and `--full`); `spec-006` as amended by `136b80383` (`directiveShow`); `spec-005`
+§1 as amended at `task-365` (`verify`'s failing verdict). `spec-004` §2.1–§2.2 (the Memory Resources), `spec-017` §1.4
+(the token rule a path pattern produces paths by). Specs 004, 005, 006, 008 are `approved` (`sed -n 5p` on each).
+
+#### What the code does today (read at this head)
+
+- No `memory show`, `types` or `validate`: in a scratch Scrum project (`node <worktree>/dist/cli.js init --template
+  Scrum`, then `memory add --type task --title "Probe task"`), each prints `error: unknown command 'show'` (`'types'`,
+  `'validate'`), exit `2`.
+- **The Memory Resources** (`src/mcp/memory-resource.ts`, `registerMemoryResources`), read on that project through
+  `createMcpServer` and the SDK's in-memory client (a scratch script outside the worktree; `client.readResource`):
+  - `wingfoil://memory/task/task-001-probe-task` →
+    `{"contents":[{"uri":"wingfoil://memory/task/task-001-probe-task","mimeType":"text/markdown","text":"---\nid: task-001-probe-task\ntype: task\ntitle: \"Probe task\"\nstatus: draft\nformat: 1\n---\n\n<!-- task body. … -->\n"}],"metadata":{"id":"task-001-probe-task","type":"task","status":"draft","title":"Probe task"}}`
+    (the text is the whole file, frontmatter and body; `metadata` is `doc.frontmatter`'s `id`, `type`, `status`, `title`,
+    in that order). With an unparsable `docs/memory/task/aaa-broken.md` beside it (sorting before the probe), the same
+    read adds `"warnings":["W_MEMORY_UNREADABLE (docs/memory/task/aaa-broken.md): unreadable frontmatter in docs/memory/task/aaa-broken.md: unexpected end of the stream within a flow collection (2:1)"]`.
+  - `wingfoil://memory/task` → `{"contents":[{"uri":"wingfoil://memory/task","mimeType":"application/json","text":"[{\"id\":\"task-001-probe-task\",\"title\":\"Probe task\",\"status\":\"draft\",\"tags\":[]}]"}]}`.
+  - `wingfoil://memory/nosuch` → error `resource not found: memory/nosuch`; `wingfoil://memory/task/task-999-x` →
+    `resource not found: memory/task/task-999-x`, with the warning line as `data.details[0].detail`.
+  - No Resource serves `memory.yaml` or a type's definition: `grep -rn "registerResource(" src` lists the Memory, DNA,
+    Workflow, session and capabilities Resources and the test-only registrar's, and `resources/templates/list` on the
+    production server prints `wingfoil://memory/{type}`, `wingfoil://memory/{type}/{id}`, `wingfoil://dna/{section}`,
+    `wingfoil://workflows/{name}`, `wingfoil://session/{role}/{element}/{state}`.
+- The CLI's convention for the same warning: `node <worktree>/dist/cli.js memory search probe --type task` prints
+  `warning: W_MEMORY_UNREADABLE (docs/memory/task/aaa-broken.md): unreadable frontmatter in …` on stderr (`{"warning":
+  "<same text>"}` under json): the Resource's `warnings` string, byte for byte, on the success-warning channel.
+- **`memory submit` already has `--dry-run`** (`spec-008` §2): every check and refusal, no write. `memory validate`'s
+  differences are that it is a read (no identity, membership or agent-context pre-flight, no `--dry-run`, no
+  attribution), takes a path, and reports a verdict with exit `1`.
+
+#### AC 3 — the checks `memory submit` runs at this head, in order
+
+`memorySubmitFn` (`src/core/index.ts`), then the functions it calls:
+
+| # | Check | File · function | Run by `memory validate` |
+|---|-------|-----------------|--------------------------|
+| 1 | `<id>` absent or blank → `UsageError`, exit `2` | `index.ts` · `memorySubmitFn` | its own operand check, same form (`missingOperandReason('target')`) |
+| 2 | git identity (REQ-SEC-01) | `git-identity.ts` · `requireGitIdentity`, through `memory-transition.ts` · `beginMemoryTransition` | no (D3) |
+| 3 | team membership (`dl-220`) | `team-membership.ts` · `requireTeamMembership`, through `beginMemoryTransition` | no (D3) |
+| 4 | agent context (`spec-018` §2.6) | `agent-context.ts` · `resolveOperationAgentContext`, through `beginMemoryTransition` | no (D3) |
+| 5 | `HEAD` resolved and its `memory.yaml` committed and readable; the document at `HEAD` by id, else a short reference (`CONFLICT` when ambiguous); an uncommitted document, a changed `id`, a dangling link, a deleted file; a registered type; a valid state and a legal `submit` (`illegal transition …`); the WIP limit of the target state; the working-tree copy's `format`; `id`/`type` unchanged from `HEAD` | `memory-transition.ts` · `prepareMemoryTransition` → `prepareMemoryTransitionAtRev` (with `findMemoryDocumentByIdAtRev`, `resolveReferenceAtSha`, `validateFrontmatterState`, `resolveTypeTransition`, `requireWipSlot`, `loadMemoryDocumentSummary`) | yes, the same call |
+| 6 | required fields and not-applicable values (`spec-010`, `dl-124`, the `exempt` list) | `required-fields.ts` · `requireRequiredFields` → `src/memory/submit.ts` · `missingRequiredFields`, `notApplicableRefusals` | yes, through `checkMemorySubmit` |
+| 7 | the rendering (`renderSubmitDocument`), then the document is the project's to write (REQ-SEC-06), no divergent staged copy, and the rendering's post-condition | `memory-transition.ts` · `checkMemoryTransition` (`confinement.ts` · `requireConfinedWriteTarget`, `write-guard.ts` · `requireNoDivergentStage`, `verifyDocumentEdit`) — today reached only inside `commitMemoryTransition` | yes, through `checkMemorySubmit` |
+| 8 | the write, the commit and its scope proof | `commitMemoryTransition` → `writeAndCommit`, `verifyCommittedScope` | no: it writes |
+
+`describeSubmitContent` and `storesAsBlob` word the commit's `Carries content:` line; they refuse nothing.
+
+**The one function (W1-R5, AC 4).** A new `checkMemorySubmit(root: string, prepared: PreparedMemoryTransition):
+CoreResult<{ rendered: string }>` in a new `src/core/memory-submit-check.ts`, re-exported from `src/core/index.ts`:
+rows 6–7, returning the rendered document. `memorySubmitFn` becomes `beginMemoryTransition` → `checkMemorySubmit` →
+the carries wording → `commitMemoryTransition(…, checked.value.rendered, …)` (which runs row 7 again before its write,
+as its contract already says). `memoryValidateFn` becomes `prepareMemoryTransition(root, id, 'submit', {
+resolveReference: true })` → `checkMemorySubmit`. Both therefore reach row 5 through `prepareMemoryTransition` (submit
+inside `beginMemoryTransition`) and rows 6–7 through `checkMemorySubmit`: `bug-503`'s duplicate-id refusal lands in row 5,
+`dl-214` and `bug-504` in row 6, and each reaches both verbs with no edit to either. `test/core/memory-transition-preamble.test.ts`
+keeps holding `memorySubmitFn` to `beginMemoryTransition` and to no `prepareMemoryTransition` of its own (its source
+does not change there); `memoryValidateFn` is `mutates: false`, so that suite does not enumerate it.
+
+**A path outside Memory** is refused before any check (D3): a path is resolved against the project root by the
+confinement guard (`confinement.ts` · `requireConfinedTarget`, a path outside the root), a symbolic link — the file or a
+directory on its way — is refused as every Memory scan leaves one out (`a symbolic link is not read as a Memory
+document`), then the path must
+be a path some declared type's `path` pattern produces (`src/storage/memory-path.ts` · `pathPatternRegExp`, the
+`spec-017` §1.4 token rule the scans already use) — else `not a Memory document path: <path> (no type memory.yaml
+declares has a path pattern that produces it)`, exit `1`, no report.
+
+#### dl-015 — the Execution Notes read
+
+| Task | What this task relies on |
+|------|--------------------------|
+| `task-371` (`depends_on`; D1–D14, `#### Hand-off`, review fixes) | `directive show`'s shape — the record, then the file's text, then the id's warnings; `NOT_FOUND` exit `1`; the missing-operand refusal at the core too (refactor `59c018aa2`, review F2: the `CorePositional` contract, "the operation's own `CoreFn` refuses it too, in the same words") — `memoryShowFn` and `memoryValidateFn` throw `UsageError(missingOperandReason(…))` for an absent or blank operand. `--full` is the one name for the whole record, and on a listing it changes `json` and `yaml` (`spec-008` §12): `memory types` without an operand is the one new listing. It changes `docs/cli-reference.md` (the `--format` row's list of generic reads: eight → eleven), `src/core/index.ts`, `X_cli-cmds.md` + `00_index.md` and AGENTS.md §1 (39 → 42). Its F1 lesson: the PLANNED allowlist rows this design adds are deleted once the commands exist (the green's last step). |
+| `task-370` | A read with no `renderConsole` prints through `renderGenericConsole` (`src/cli/output.ts`): the three new reads have no console text of their own; a multi-line string (`memory show`'s `text`) prints as an indented block, as `directive show`'s `body` does (`node dist/cli.js directive show git-conventions` at this head); a list of flat records (`memory types`' compact listing) prints as rule 6's table. `test/cli/console-read-commands.integration.test.ts` pins the list of reads with no `renderConsole` (eight at this head). |
+| `task-364` | The test-only registrar derives a Resource template from a required positional only: `memory show <id>` → `wingfoil://memory/show/{id}`, `memory validate <target>` → `wingfoil://memory/validate/{target}`; `memory types [<type>]` (optional) → the static `wingfoil://memory/types`. `test/core/parity.test.ts` pins both lists. A positional name is a URI-template variable, so `<id\|path>` cannot be one (D4). |
+| `task-367` / `task-368` | The production server's Tools are the `mutates: true` operations (`registerCoreTools`): the three reads add no Tool, so REQ-SYS-05's bijection and `test/docs/mcp-surface-parity.test.ts` are unchanged (it passed with the pending amendments, below). The production server serves no derived Resource (`spec-014` §3), so none of the three appears on MCP beyond what already exists. |
+| `task-362` | `capabilities`' `commands` derives from `CORE_MODULES`: the three appear with no line of their own; `test/core/fixtures/capabilities-document.json` gains `"memory show"`, `"memory types"`, `"memory validate"` after `"memory search"` (code-unit order), the 0.3.2 baseline fixture unchanged. `memory-verbs`' `requires` (`src/core/capabilities.ts`) is not changed, as `task-371` D4 left `directive-verbs`. |
+
+**On MCP and in `capabilities`.** `memory show`: no new Resource; the production `wingfoil://memory/{type}/{id}` is its
+counterpart, and both read through one function (D2). `memory types`: no production Resource exists or is added (D7);
+the test-only `wingfoil://memory/types`. `memory validate`: no production Resource; the test-only template. All three are
+in `capabilities`' `commands`. The parity gates: `parity.test.ts` and `production-registry.test.ts` gain the three, the
+derived lists as above; `mcp-surface-parity` unchanged; `commands-parity` and `name-resolvability` need the planned rows
+below until the commands exist.
+
+#### Decisions (for the approver at the design gate)
+
+- **D1 — What `memory types` prints (AC 2 against `dl-200`).** `dl-200`'s Context names "a type's resolved definition",
+  and says the MCP server serves "some of" the three reads; no Resource serves a type's definition (above). AC 2 says
+  "what the type Resources serve". (a) `memory types` lists the declared types — the values of `{type}` the
+  `wingfoil://memory/{type}` Resources accept, in `memory.yaml`'s order — and `memory types <type>` prints the type's
+  resolved definition (`spec-008` §12 pending: `type`, `path`, the declared `id_pattern`/`name`/`description`/`tags`/
+  `template`, `amendable` resolved to `false` when absent, `states` the machine that applies — own, `defaults.states`,
+  or the built-in default — and `states_from`); an undeclared type is refused at exit `2` exactly where the Resource
+  answers `resource not found: memory/<type>`. AC 2's "what the type Resources serve" is read as "the types they serve";
+  the elements of a type stay `memory search --type <t>` (`task-371`). (b) `memory types <type>` prints the
+  `wingfoil://memory/{type}` collection payload (`[{id, title, status, tags}]`): AC 2 literally, but `dl-200`'s type
+  definition is then unmet and the command duplicates `memory search --type <t> --full`. (c) Both: the definition plus
+  an `elements` list. **Recommendation (a):** it is `dl-200`'s ruled option; (b) adds a second listing of elements with
+  a third record shape.
+- **D2 — `memory show`'s payload, and one function with the Resource.** (a) `{id, type, status, title, path, text}`:
+  the first four are the Resource's `metadata` (same keys, values and order), `path` the root-relative path (the URI
+  names the element by type and id; the CLI adds the path as `memory search --full` and `memory history` do), `text` the
+  Resource's `contents[0].text` byte for byte; the Resource's `warnings` lines are the CLI's success warnings on stderr
+  (`warning: <line>`), as every Memory read prints them. A new `loadMemoryDocument(root, memoryYaml, type, id)` in
+  `src/core/memory-show.ts` holds the Resource handler's lookup (`findMemoryDocumentByTypeAndId` with
+  `includeArchived: true` and the type-scoped warnings, then `readDocument`); the handler and `memoryShowFn` both call
+  it, so they cannot drift. `memoryShowFn` first finds the element's type by id (`findMemoryDocumentById`, no
+  diagnostics; a short reference as `memory history` resolves it), then calls it — so the warnings are the Resource's,
+  scoped to the type. An id no document carries, or whose `type` `memory.yaml` does not declare: `NOT_FOUND`, exit `1`,
+  `document not found: <id>` (`memory history`'s wording). (b) `directive show`'s shape, `{path, frontmatter, body}`:
+  the parsed frontmatter loses comments and quoting, so the mapping to the Resource is not byte for byte. (c) Payload
+  (a) without touching `src/mcp/memory-resource.ts`, equality held by a differential test only. **Recommendation (a):**
+  AC 1 says "what the Resource serves"; one function makes it structural, as AC 4 does for validate. The departure from
+  `task-371`'s hand-off: the content key is `text` (frontmatter and body), not `body`, and the warnings stay on stderr,
+  where every Memory read puts `W_MEMORY_UNREADABLE` (`directive show`'s `warnings` are the listing's payload, not
+  success warnings).
+- **D3 — `memory validate`'s checks, baseline and report.** (a) It runs rows 5–7 above through `prepareMemoryTransition`
+  and `checkMemorySubmit`, not rows 2–4: identity, membership and agent context are a writing command's pre-flight
+  (`spec-006` §7), and a read takes none (a validate in a fresh clone with no identity answers about the document). Its
+  baseline is `memory submit`'s (`spec-008` §11 pending: `HEAD` for `memory.yaml`, the document and its status, the
+  working tree for the content). Every refusal of rows 5–7 is a **finding**: stdout carries the report
+  `{target, id, path, type, from, to, findings}` — `id` … `to` only when row 5 located the document — with one finding
+  `{code, message}`, `memory submit`'s refusal word for word; then stderr `error: memory submit would refuse <id>:
+  <message>` and exit `1` (`spec-006` §2's `failed`, the mechanism `verify` uses). A clean document: the same report with
+  `findings: []`, exit `0`. The path refusals (above) print no report: they are about the operand, not the document. The
+  `W_MEMORY_UNREADABLE` lines of row 5 are success warnings on stderr, as on `submit`. (b) Also run rows 2–4, so that
+  "clean" means "submit will pass for you": then a read needs a git identity and a membership. (c) Report every
+  independent finding, not the first: rows 5–7 return the first refusal today, so (c) restructures `submit`'s checks into a
+  collector, beyond W1-R5. **Recommendation (a).**
+- **D4 — `memory validate`'s operand name.** `<id|path>` cannot be a positional name (it is a URI-template variable,
+  `task-364`, and `test/docs/x-cli-cmds.test.ts` reads `<name>` from the usage line). (a) `<target>`, described "a
+  document id (or a short reference), or the path of a Memory document"; an operand holding a `/` or ending in `.md` is a
+  path, anything else an id (an id from `{slug}` holds neither). (b) `<id>`, accepting a path too. **Recommendation (a).**
+- **D5 — The compact and whole records of `memory types` (AC 5).** (a) Without an operand: `{types: [...]}`, compact
+  `type`, `path`, `id_pattern` (`null` when the type declares none) — flat, so the console prints rule 6's table; `--full`
+  the whole records of D1. With `<type>`: the whole record alone, and `--full` changes nothing. `memory show` and
+  `memory validate` print one record each and take no `--full`, as `directive show`. (b) Compact `type` alone.
+  **Recommendation (a):** the three fields `memory add` needs to place a document.
+- **D6 — Four spec amendments plus the vision file, as AC 6 names.** `spec-008` (§1's one-id bullet, §5's fourth case,
+  §6's four rows, §11's two rows, §12's three rows, a Revision paragraph); `spec-006` (§2's `failed`, §3's three rows
+  naming `loadMemoryDocument` and `checkMemorySubmit`, §6's table, a Revision paragraph); `spec-005` (§1's failing-verdict
+  rule and the read-only bullet, which gains a refused operand value, a Revision paragraph); `X_cli-cmds.md` (3.2 → 3.3,
+  the three rows marked *Not built* until the green ships them — `test/docs/x-cli-cmds.test.ts` requires the mark on a
+  row no build ships — the parameters, the v0.4 timeline, a revision entry) with `00_index.md` re-synced. `spec-004` is
+  not amended: §2.1–§2.2 stay true (the Resources do not change), and it is `task-369`'s file. **Recommendation: approve
+  the four, prepared below.**
+- **D7 — No production Resource for `memory types`.** (a) None in this task: `dl-200`'s direction is CLI ← Resources,
+  and a Resource would amend `spec-004` (`task-369`'s) and `src/mcp/read-only-resources.ts`. (b) Hand-register
+  `wingfoil://memory/types`… on the production server now. **Recommendation (a);** a follow-up element if wanted.
+- **D8 — `docs/agents.md` is not changed** (`task-369`'s file): its Resource table could name the three CLI equivalents;
+  that is `user-docs`' `bug-537` pass. **Recommendation: as stated**, named in the hand-off.
+- **D9 — BDD.** (a) The qa appends, with executing tests: P1.6 "Validate reports what submit would refuse and writes
+  nothing" (`P1.6-memory-submit.feature`), and P1.5 "Show one Memory document as the Resource serves it"
+  (`P1.5-memory-search.feature`). (b) None; the unit and integration tests carry the ACs. **Recommendation (a)**, as
+  `task-371` D12.
+- **D10 — CHANGELOG.** (a) No line now: the three commands add, they break nothing, so `### Upgrading from 0.3.2` does
+  not take them; `user-docs` writes the 0.4.0 notes (named in the hand-off). (b) An `### Added` item under
+  `## [Unreleased]`. **Recommendation (a):** one fewer shared file with the open tasks.
+- **D11 — The split green (R5).** Size M. Estimate: `src/` about 480 lines added or changed — `memory-submit-check.ts`
+  ~40 and `memorySubmitFn` ~15; `memory-show.ts` ~50, `memory-resource.ts` ~-30/+10, `memoryShowFn` + registration ~60;
+  `memory-types.ts` ~100 + registration ~30; `memory-validate.ts` (target resolution ~110, fn ~50) + registration ~25;
+  the red about 800 test lines; documents about 200 lines. Three steps with named seams:
+  - **G1 — `memory show` and `memory types`** (AC 1, 2, 5; ≈ 45 min): `loadMemoryDocument` and the Resource's switch to
+    it, the two operations, their registrations. Seam: AC 1, 2, 5's red green, and the registry, parity, capabilities and
+    console-list pins for those two.
+  - **G2 — `memory validate` and `checkMemorySubmit`** (AC 3, 4; ≈ 45 min): the extraction, `memorySubmitFn`'s switch,
+    the target resolution, the operation. Seam: AC 3–4's red green, every existing submit suite unchanged and green.
+  - **G3 — the documents** (AC 6; ≈ 30 min): `docs/cli-reference.md` (three entries, the `--format` row's list, the
+    exit-code sentence "the one command that prints its payload on a non-zero exit" → `verify` and `memory validate`;
+    every example re-run with the code build and copied), AGENTS.md §1 (39 → 42, `memory`: `show`, `types`,
+    `validate`), `X_cli-cmds.md`'s three *Not built* marks removed, and the eight PLANNED allowlist rows deleted.
+  **Recommendation: as stated;** the red in two parts (G1's, then G2–G3's), as `task-371`'s seams held.
+
+#### Per-AC classification and what qa must pin
+
+| AC | Class | Observable | Interface | Test file (new unless named) |
+|----|-------|------------|-----------|------------------------------|
+| 1 | red-first | On a temp project with a task, an archived (`deprecated`) adr and an unparsable task file sorting before the probe: `memory show <id> --format json` stdout `JSON.parse` deep-equals `{...resource.metadata, path, text: resource.contents[0].text}` key order included, where `resource` is `wingfoil://memory/<type>/<id>` read from `createMcpServer` on the same project; stderr = one `warning: <w>` line per `resource.warnings[i]` (json: `{"warning": <w>}`); the archived adr is shown; a short reference prints the full id; unknown id exit `1`, `error: document not found: <id>`; no operand exit `2`, `error: missing required argument: <id>`; in process an absent/blank positional rejects with `UsageError` `missing required argument: <id>`; console = `renderGenericConsole(JSON.parse(json), { color: false })` | `op('memoryShow')` on module `memory`, `mutates: false`, positional `{name: 'id', required: true}`; CLI; `createMcpServer` + in-memory `Client` (as `test/mcp/listing-resources-unchanged.test.ts`) | `test/core/memory-show.test.ts`, `test/cli/memory-show.integration.test.ts` |
+| 2 | red-first | `memory types --format json`: `{types: [{type, path, id_pattern}…]}` in `memory.yaml` order, the type set equal to the `{type}` values for which `wingfoil://memory/{type}` resolves (each read once); `memory types task`: the whole record of D1 for the Scrum scaffold's `task` (`states_from: 'defaults'`, `states` = the scaffold's `defaults.states`, `amendable: true`) and for a type with its own `states` (`plan`: `states_from: 'type'`) and for a scaffold with neither (`states_from: 'built-in'`); `memory types nosuch` and `memory types ''`: exit `2`, stdout empty, stderr `error: invalid argument: <type> 'nosuch' is not a type memory.yaml declares (declared: adr, bug, decision-log, plan, release, release-line, task, tech-spec)` (the Scrum scaffold's order), json one `{"error": …}` line; in process `UsageError` with that message, `exitCodeForThrow(e).exitCode === 2` | `op('memoryTypes')`, `mutates: false`, positional `{name: 'type'}` (optional), flag `full`; CLI | `test/core/memory-types.test.ts`, `test/cli/memory-types.integration.test.ts` |
+| 3 | red-first | For each of: a clean draft task (exit `0`, `findings: []`, `id`, `path`, `type`, `from: 'draft'`, `to: 'pending'`); a draft whose working-tree `title` is blank; a task already `pending` (illegal transition); an id no document carries; an uncommitted document; a type with a WIP limit reached — `memory validate <x> --format json` exit `1`, stdout the report with `findings: [{code, message}]`, and `message` equal to the stderr reason of `memory submit <x> --format json` run on an identical copy of the project (copied before either runs); stderr `error: memory submit would refuse <id or operand>: <message>`; after validate, `git status --porcelain`, `git rev-parse HEAD` and the index (`git ls-files -s`) are unchanged; the path form `docs/memory/task/<id>.md` gives the id form's report with `target` the path; refusals, no report, exit `1`: `../outside.md`, a path under a symbolic link, `README.md` (`not a Memory document path: README.md (…)`), a missing `docs/memory/task/nope.md` (`no such file: …`), a copy of a task file at another path (`… declares id '<id>', which HEAD resolves to <path>`); no operand exit `2`; `memory validate --dry-run` exit `2` (unknown option); works with no git identity configured | `op('memoryValidate')`, `mutates: false`, positional `{name: 'target', required: true}`; CLI | `test/core/memory-validate.test.ts`, `test/cli/memory-validate.integration.test.ts` |
+| 4 | red-first | `CORE_MODULES` `memory.memorySubmit.fn.toString()` and `memory.memoryValidate.fn.toString()` each match `/\bcheckMemorySubmit\b/`; neither matches `/\brequireRequiredFields\b/`, `/\bcheckMemoryTransition\b/` or `/\brenderSubmitDocument\b/`; `checkMemorySubmit.toString()` matches `/\brequireRequiredFields\b/` and `/\bcheckMemoryTransition\b/`; `memoryValidate`'s source matches `/\bprepareMemoryTransition\b/` and not `/\brequireGitIdentity\b/`; plus the differential cases of AC 3 (one check, two verbs, one message). Expected reds of the import: `tsc` TS2305 (`checkMemorySubmit` not exported) and, under jest, `checkMemorySubmit` `undefined` → `TypeError` | `import { checkMemorySubmit } from '../../src/core'` (new export, signature above) | `test/core/memory-validate-one-check.test.ts` |
+| 5 | red-first | `memory types` without `--full`: each record has exactly `type`, `path`, `id_pattern`, in order, in json and yaml, console = rule 6's table (header + one line per type); `--full`: the whole records; `memory types task --full` = `memory types task`; `memory show --full` and `memory validate --full`: exit `2`, unknown option | as AC 2 | `test/cli/memory-types.integration.test.ts` (AC 5 block) |
+| 6 | characterization | No new test: the document gates fail once the commands exist and pass when G3 writes the documents (`test/docs/cli-reference.test.ts`, `x-cli-cmds.test.ts`, `agents-md.test.ts`, `vision-index.test.ts`); the four amendments are read at the gate | — | — |
+
+Fixtures: the Scrum scaffold (`node <worktree>/dist/cli.js init --template Scrum` in a temp repository, as
+`test/core/helpers/reference-repo.ts` and the `init`-based suites build theirs); expected payloads copied from a real run
+of the Resource on the same project (the producing command in the red notes), never hand-written; submit messages from a
+real `memory submit` run on the copy. `memory submit` in the differential cases is ungated, so it runs in the agent's
+shell with `test/agent-markers.cjs` scrubbing as the existing submit suites do.
+
+#### Every existing test that pins the contract this task changes (R1 (a))
+
+- **Registry and surface pins (change):** `test/core/production-registry.test.ts` (the operation list gains
+  `memory.memoryShow`, `memory.memoryTypes`, `memory.memoryValidate`, not the mutating list); `test/core/parity.test.ts`
+  (static derived list gains `wingfoil://memory/types`, the template list `wingfoil://memory/show/{id}` and
+  `wingfoil://memory/validate/{target}`); `test/core/capabilities.test.ts` with `test/core/fixtures/capabilities-document.json`
+  (`commands` gains the three after `"memory search"`); `test/cli/console-read-commands.integration.test.ts` (the reads with
+  no `renderConsole`: eight → eleven; its `GENERIC_READS` rows gain the three).
+- **Document gates (change in G3):** `test/docs/cli-reference.test.ts`, `x-cli-cmds.test.ts`, `agents-md.test.ts`
+  (§1's list and count), `vision-index.test.ts`; `commands-parity.test.ts` and `name-resolvability.test.ts` through the
+  allowlist rows.
+- **Derived sweeps (no edit; they cover the three by construction):** `test/cli/help-positional-required.integration.test.ts`,
+  `extra-operand-refusal.integration.test.ts`, `operand-error-shape.integration.test.ts` (the core's missing-operand
+  refusal in the registrar's words), `test/cli/dry-run.integration.test.ts` (`--dry-run` only on mutating operations).
+- **`memory submit`'s checks (must stay green, unedited, through G2's extraction):** `test/core/memory-submit.test.ts`,
+  `memory-submit-content.test.ts`, `memory-transition-preamble.test.ts`, `memory-transition-commit-scope.test.ts`,
+  `memory-transition-confinement.test.ts`, `memory-transition-head-baseline.test.ts`, `memory-transition-symlink-target.test.ts`,
+  `memory-wip-limits.test.ts`, `memory-wip-unreadable-order.test.ts`, `memory-short-reference.test.ts`, `task-kind.test.ts`,
+  `memory-amend-release-kind-exemption.test.ts` (the `exempt` list), `change-proposal-type.test.ts`,
+  `write-guard-uninspectable-target.test.ts`, `test/memory/submit.test.ts`, `submit-commit-body.test.ts`,
+  `submit-committed-content.test.ts`, `document-scope.test.ts`, `test/cli/dirty-document-refusal.integration.test.ts`,
+  `carries-content-reason-block.integration.test.ts`, `commit-failure-rollback.integration.test.ts`,
+  `fresh-init-transitions.test.ts`, `test/mcp/mcp-memory-tools.test.ts` (the `memory.submit` Tool).
+- **The Memory Resources (must stay green, unedited, through G1's switch):** `test/mcp/read-only-resources.test.ts`,
+  `resource-warnings.test.ts`, `resource-warnings-type-scope.test.ts`, `resource-reference-repo.test.ts`,
+  `listing-resources-unchanged.test.ts`, `server.test.ts`, `read-only-agent-channel.test.ts`, `error-details.test.ts`,
+  `resource-latency.test.ts` (a latency budget: re-run alone if it flakes).
+- **Unchanged on purpose:** `test/cli/format-bytes.characterization.test.ts` (no existing command's bytes change),
+  `test/core/capabilities-baseline.test.ts` (the 0.3.2 fixture), `test/docs/mcp-surface-parity.test.ts` (no Tool, no
+  production Resource).
+
+No `.wingfoil/` file changes, so no phase list, step list or workflow count moves, and no `npm run check:mcp` or
+pinned-build workflow read is owed.
+
+#### Files to touch
+
+- New: `src/core/memory-submit-check.ts`, `src/core/memory-show.ts`, `src/core/memory-types.ts`,
+  `src/core/memory-validate.ts`.
+- Changed: `src/core/index.ts` (hunks below), `src/mcp/memory-resource.ts` (the document handler calls
+  `loadMemoryDocument`; the collection handler unchanged).
+- Documents: `docs/cli-reference.md`, `AGENTS.md` §1, `docs/01_vision/X_cli-cmds.md` (3.2 → 3.3, dated 2026-11-30),
+  `docs/01_vision/00_index.md` (its row: 3.3, 589 lines; the section ranges); BDD (D9):
+  `docs/02_requirements/02_bdd/features/p1-memory/P1.6-memory-submit.feature`, `P1.5-memory-search.feature` (the qa's).
+- Tests (the qa's): the new suites above, and the pins of R1 (a).
+- The pending amendments below, and the two allowlists (uncommitted).
+
+Version bumps: `X_cli-cmds.md` `**Version:** 3.2 → 3.3` (its first edit on this branch against `main`'s 3.2). No
+`.wingfoil/` configuration file changes; `docs/cli-reference.md`, AGENTS.md and `00_index.md` carry no `version:` field.
+
+**`src/core/index.ts` hunks** (R1 (b), `task-382` shares the file): the imports of the four new modules; the
+re-exports of their public names (`checkMemorySubmit` and the result types); `memorySubmitFn`'s body (rows 6–7 replaced
+by the `checkMemorySubmit` call); three entries in the `memory` module's `operations` in `CORE_MODULES`. The three fns
+live in their own files, so `index.ts` gains no fn body. None of these hunks is in the `dna` module's region.
+
+#### Overlap with the open tasks (R1 (b))
+
+- **`task-369`** (in design, parallel): no common file. This design changes neither `docs/agents.md` (D8),
+  `src/core/agent-context.ts`, `src/mcp/server.ts`, `src/mcp/session-resource.ts`, `spec-004` (D6) nor `spec-016`. It
+  changes `src/mcp/memory-resource.ts`, which `task-369`'s body does not name.
+- **`task-382`** (`w2`): `src/core/index.ts`, the hunks above (the `memory` module, imports, re-exports).
+- **`task-361`** (`w2`): the BDD headers of the scenario-executing suites; this task adds two scenarios and their
+  executing suites (D9), which `task-361` re-reads.
+- **Shared test, allowlist and changelog files:** `test/docs/name-resolvability.allowlist.ts` (eight rows, append-only,
+  deleted again in G3) and `test/docs/enumeration-parity.allowlist.ts` (three rows, append-only, deleted in G3);
+  `test/core/fixtures/capabilities-document.json` (three names inserted into a one-line JSON list: not append-only, it
+  conflicts with any task adding a command), `test/core/capabilities.test.ts` (only if the qa adds a case),
+  `test/core/production-registry.test.ts` and `test/core/parity.test.ts` (inserted list entries);
+  `test/docs/mcp-surface-parity.test.ts` and `CHANGELOG.md` not changed (D10).
+
+#### Tests run at this head (design)
+
+- The existing tests of every file this task changes, the submit-check suites, the Memory Resource suites, the
+  registry/parity/capabilities pins, the derived sweeps and the document gates, with the pending amendments and the
+  allowlist rows in the working tree (146 paths: every suite `grep -rlE` names for `memory submit`'s checks and
+  messages, for the Memory Resources and `createMcpServer`, plus the listed pins and gates; the three latency suites
+  excluded): `bash <waitslot> && npm test -- <the 146 paths> --maxWorkers=2 --noStackTrace` → exit `0`,
+  `Test Suites: 146 passed, 146 total`, `Tests: 2262 passed, 2262 total`, `Time: 579.533 s`.
+- The spec-reading and vision gates with the amendments: `npx jest test/docs/vision-index.test.ts test/docs/x-cli-cmds.test.ts test/docs/x-cli-cmds-citations.test.ts test/docs/vision-revision-history.test.ts test/docs/commands-parity.test.ts test/docs/name-resolvability.test.ts test/docs/enumeration-parity.allowlist.test.ts test/docs/mcp-surface-parity.test.ts test/docs/command-surface-specs.test.ts test/docs/exit-codes-parity.test.ts test/docs/spec-008-section-6.test.ts test/docs/spec-008-negatable-globals.test.ts test/docs/memory-types-parity.test.ts test/docs/cli-reference.test.ts test/docs/agents-md.test.ts test/core/dev-loop-v1-6.test.ts --maxWorkers=2`
+  → `Test Suites: 16 passed, 16 total`, `Tests: 139 passed, 139 total`. Before the allowlist rows the first thirteen
+  failed on `commands-parity` (`spec-008 §11 commands` surplus `memory show`, `memory types`, `memory validate`) and
+  `name-resolvability` (the eight names listed under the pending amendments).
+- `submit`'s refusal as the differential cases will see it, on the scratch project: `memory submit task-001-probe-task
+  --dry-run --format json` → exit `0`, a `{"dryRun":true,"subject":"wf(task): submit task-001-probe-task",…}` plan; with
+  the working-tree `title` blanked → `{"error":"missing required field on submit: title"}`, exit `1`.
+
+#### Hand-off
+
+- **`user-docs`:** the CHANGELOG 0.4.0 line for the three commands (D10); `docs/agents.md`'s CLI equivalents of the
+  Memory Resources (D8, `bug-537`).
+- **`w2` (`dl-214`, `bug-503`, `bug-504`):** change rows 5–6 in `prepareMemoryTransition` / `checkMemorySubmit` (or what
+  they call); `memory validate` follows with no edit, and `test/core/memory-validate-one-check.test.ts` fails if a second
+  copy appears.
+
+### Pending amendments (approver)
+
+Prepared in the worktree, uncommitted (`dl-047`); each is a `memory amend` at this design gate, before red:
+
+- `spec-008-cli-grammar` (§1, §5, §6, §11, §12, a Revision paragraph): `--reason "Add memory show, memory types and memory validate, with the compact default and --full on the types listing and validate's failing verdict at exit 1 (dl-200 (a), W1-R5, dl-215 (A)), as ruled at task-372's design gate."`
+- `spec-006-core-domain-api` (§2's `failed`, §3's Memory table, §6's table, a Revision paragraph): `--reason "Add the memoryShow, memoryTypes and memoryValidate rows, the one check function memoryValidate shares with memorySubmit and the record memoryShow shares with the Memory Resource (dl-200 (a), W1-R5), as ruled at task-372's design gate."`
+- `spec-005-cli-command-contract` (§1, a Revision paragraph): `--reason "State that memory validate's failing verdict exits 1 after its report and that memory types refuses an undeclared type at exit 2 (dl-200 (a)), as ruled at task-372's design gate."`
+
+Not Memory elements, also uncommitted, approved at the gate and committed by the green (G3 removes the *Not built*
+marks when the commands ship): `docs/01_vision/X_cli-cmds.md` (3.3) and `docs/01_vision/00_index.md`. The allowlist rows
+the amendments need, uncommitted in the same change: `test/docs/name-resolvability.allowlist.ts` (`spec-005`'s
+`wingfoil memory validate`; `spec-006`'s `wingfoil memory show`, `wingfoil memory types`, `wingfoil memory validate`,
+`checkMemorySubmit`, `loadMemoryDocument`, `memoryTypes`, `memoryValidate`, each `PLANNED` by `task-372`) and
+`test/docs/enumeration-parity.allowlist.ts` (`spec-008 §11 commands` `memory show`, `memory types`, `memory validate`).
+A full suite in this worktree with them uncommitted fails `test/cli/workflow-unbound-none.integration.test.ts` alone
+(`bug-534`, `W_UNCOMMITTED_INPUTS`): expected until the approver records them.
+
+### Retrospective
+
+<!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
+     reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
+     printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
+     Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
+     here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
