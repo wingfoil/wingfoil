@@ -420,3 +420,16 @@ describe('task-372 AC 1 / AC 2 — the command list gains `memory show` and `mem
     expect(CAPABILITIES.find((entry) => entry.name === 'memory-verbs')?.requires).toEqual(SPEC_CAPABILITIES.find((entry) => entry.name === 'memory-verbs')?.requires);
   });
 });
+
+// task-372 AC 3 (`dl-200` (a), W1-R5; `spec-019` §3.3): `memory validate` is a command of `CORE_MODULES`, so the document
+// lists it with no line of its own, right after `memory types` in code-unit order. The live fixture gains it (a hand edit
+// of the expected document, as for `memory show` and `memory types`: the name inserted after `"memory types"`, since the
+// command does not exist yet), and `memory-verbs`' `requires` is unchanged.
+describe('task-372 AC 3 — the command list gains `memory validate`', () => {
+  it('`commands` holds `memory search`, `memory show`, `memory submit`, `memory types`, `memory validate` in a row, and `memory-verbs` still requires its nine verbs', () => {
+    const commands = fullDocument().commands;
+    const at = commands.indexOf('memory search');
+    expect(commands.slice(at, at + 5)).toEqual(['memory search', 'memory show', 'memory submit', 'memory types', 'memory validate']);
+    expect(CAPABILITIES.find((entry) => entry.name === 'memory-verbs')?.requires).toEqual(SPEC_CAPABILITIES.find((entry) => entry.name === 'memory-verbs')?.requires);
+  });
+});

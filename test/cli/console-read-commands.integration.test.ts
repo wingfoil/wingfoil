@@ -252,10 +252,11 @@ describe('task-370 AC 5 (characterization) — the commands whose spec defines t
   });
 
   // task-371 (`dl-200` (a), design D4): `directive show` joins them, the eighth; task-372 (`dl-200` (a)): `memory show`
-  // and `memory types`, the ninth and tenth.
-  it('the read operations with no renderConsole are the ten the generic renderer prints', () => {
+  // and `memory types`, the ninth and tenth, and `memory validate`, the eleventh (its finding's `error:` line follows the
+  // generic rendering, `spec-008` §12).
+  it('the read operations with no renderConsole are the eleven the generic renderer prints', () => {
     const generic = entries.filter(({ operation }) => operation.mutates === false && operation.renderConsole === undefined && operation.renderToStderr === undefined);
-    expect(generic.map(({ path }) => path).sort()).toEqual(['directive show', 'directives list', 'dna show', 'memory history', 'memory search', 'memory show', 'memory types', 'paths', 'workflow list', 'workflow show']);
+    expect(generic.map(({ path }) => path).sort()).toEqual(['directive show', 'directives list', 'dna show', 'memory history', 'memory search', 'memory show', 'memory types', 'memory validate', 'paths', 'workflow list', 'workflow show']);
   });
 });
 
