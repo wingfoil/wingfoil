@@ -259,7 +259,7 @@ describe('task-369 AC 3 — a session Resource above 32,768 bytes is served in p
     const first = textOf((await client.readResource({ uri: `${ROLE_URI}/1` })).contents[0]);
     const again = textOf((await client.readResource({ uri: `${ROLE_URI}/1` })).contents[0]);
     expect(base).toBeDefined();
-    expect(base).toMatch(NEXT);
+    expect(cut(ROLE_URI, base!, undefined).marker).toMatch(NEXT);
     expect(first).toBe(base);
     expect(again).toBe(first);
     const second = textOf((await client.readResource({ uri: `${ROLE_URI}/2` })).contents[0]);
