@@ -272,7 +272,7 @@ describe('task-240 — agent list is registered (spec-016 §5, §8; spec-006 §3
     expect(operation.mutates).toBe(false);
     expect(operation.positional).toBeUndefined();
     // task-336 (`spec-008` §12, `spec-016` §5): `--active` is registered from v0.4.
-    expect((operation.flags ?? []).map((flag) => flag.name)).toEqual(['past', 'waiting', 'active']);
+    expect((operation.flags ?? []).map((flag) => flag.name)).toEqual(['past', 'waiting', 'active', 'full']);
     expect((operation.options ?? []).map((option) => [option.name, option.valueName])).toEqual([
       ['element', 'type:id'],
       ['phase', 'name'],

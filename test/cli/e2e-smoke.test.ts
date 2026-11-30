@@ -396,7 +396,7 @@ describe('dl-023 smoke (task-060) — scripts/e2e-smoke.cjs', () => {
     const EXECUTE_LABEL = '[Scrum/agent] wingfoil agent execute --element task:task-001-agent-run --role developer';
     const RECORD_LABEL = `[Scrum/agent] one agent: record commit for ${RUN}`;
     const SHOW_LABEL = `[Scrum/agent] wingfoil agent show ${RUN} --format json`;
-    const LIST_LABEL = '[Scrum/agent] wingfoil agent list --past --format json';
+    const LIST_LABEL = '[Scrum/agent] wingfoil agent list --past --full --format json';
     const READ_LABEL = `[Scrum/agent] the fake agent read the session Resource for ${RUN}`;
     const COPY_LABEL = '[Scrum/agent] commit .wingfoil/agents/custom/fake.yaml, test/fixtures/agents/fake-agent.cjs';
 
@@ -524,7 +524,7 @@ describe('dl-023 smoke (task-060) — scripts/e2e-smoke.cjs', () => {
         );
         expect(steps).toContainEqual(
           expect.objectContaining({
-            args: ['agent', 'list', '--past', '--format', 'json'],
+            args: ['agent', 'list', '--past', '--full', '--format', 'json'],
             exit: 0,
             json: true,
             expect: { 'past.length': 1, 'past.0.id': '{agent.id}/adhoc/1', 'past.0.adapter': 'custom/fake', 'diagnostics.length': 0 },
