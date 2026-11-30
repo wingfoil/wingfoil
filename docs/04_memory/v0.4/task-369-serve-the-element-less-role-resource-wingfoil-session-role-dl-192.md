@@ -575,6 +575,40 @@ goes back to a qa, to match the page's last line; neither the test nor the code 
 `git log --first-parent --no-merges --format=%h 9ac5689e5..HEAD -- <the 7 paths of the red commit 2caa79c52>`, run after
 the green 1 commit, prints nothing; this notes commit changes only the task file.
 
+### red 2 (qa, 2026-11-30)
+
+**Baseline.** Branch head `d06b901ad` (`git rev-list --count HEAD..main` → `0`; `main` not merged). The task's PATH
+shim checked first: `command -v wingfoil` names the shim; `wingfoil --version` and `node dist/cli.js --version` both
+printed `0.3.2 (9ac5689e573b5cd32c8d2649195e1a0f226d7841-dirty)`, not HEAD, so `npm run build` ran through the
+heavy-gate lock → exit `0`, then `node dist/cli.js --version` → `0.3.2 (d06b901ada63f3a6d8625f7ab0a76ba820e051c3)`.
+`node --version` prints `v22.21.0`. Scope: a qa send-back during the green, one pin correction of AC 3 (d), the open
+case of `### green 1` above. No file under the source or tooling directories was opened, and `dist/` was not read.
+
+**Red 2 commit: `be0d205d7`** (one test file; `git show --stat --format= be0d205d7` →
+`test/mcp/session-resource-pages.test.ts | 2 +-`, `1 file changed, 1 insertion(+), 1 deletion(-)`).
+
+#### File
+
+- `test/mcp/session-resource-pages.test.ts` line 262: `expect(base).toMatch(NEXT);` becomes
+  `expect(cut(ROLE_URI, base!, undefined).marker).toMatch(NEXT);`. `NEXT` is one marker line anchored `^…$` with no `m`
+  flag; a page is its piece, one LF and one marker line (`spec-004` §2.1 as amended at `ea2ee4da3`), so the match now
+  takes the page's last line through the file's own `cut`, as `readAllPages` already does. The pin's intent is
+  unchanged: the base URI serves page 1 of several. Nothing else in the file changed.
+
+#### Per AC
+
+| AC | Class | Test | Result against green 1 (`6ce0fb154`) |
+|---|---|---|---|
+| 3 d | characterization (pin correction) | pages: "(d) …/1 serves the base URI’s page; reading the same page twice gives the same bytes" | passes on first run |
+
+#### Runs (targeted, `--maxWorkers=2`, the task's PATH shim and `/usr/local/bin` first, in the worktree; each jest run in the Code frames form, only its summary read)
+
+- `npx jest test/mcp/session-resource-pages.test.ts --maxWorkers=2`, against the dist built at `d06b901ad` →
+  `Tests: 0 failed, 19 passed, 19 total`.
+- `npx jest test/lint test/validation/secret-scan.test.ts --maxWorkers=2` → `Tests: 0 failed, 250 passed, 250 total`.
+- `npx tsc --noEmit -p tsconfig.json` → exit `0`, no output.
+- The invisible-character grep on the test file → no hit (exit `1`).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
