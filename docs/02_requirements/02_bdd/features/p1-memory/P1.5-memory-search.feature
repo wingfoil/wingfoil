@@ -48,3 +48,12 @@ Feature: P1.5 (US-1-08) - wingfoil memory search
     When I run "wingfoil memory search --verify --format json"
     Then "task-1"'s match carries "unverified" holding the sha of the "docs: tidy" commit
     And "task-2"'s match carries no "unverified"
+
+  Scenario: Show one Memory document as the Resource serves it
+    # spec-008 §12 (dl-200 (a)): memory show prints the wingfoil://memory/{type}/{id} Resource's record.
+    Given the document titled "API design" has the id "adr-001-api-design"
+    When I run "wingfoil memory show adr-001-api-design --format json"
+    Then the command exits with code 0
+    And it prints the document's "id", "type", "status" and "title", then its "path", then its "text"
+    And that record is what the "wingfoil://memory/adr/adr-001-api-design" Resource serves: its metadata, then the path, then its text
+    And "wingfoil memory show adr-999-nothing" exits with code 1 and the error "document not found: adr-999-nothing"

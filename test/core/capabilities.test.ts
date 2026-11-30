@@ -406,3 +406,17 @@ describe('task-371 AC 3 — the command list gains `directive show`', () => {
     expect(CAPABILITIES.find((entry) => entry.name === 'directive-verbs')?.requires).toEqual(['directive create', 'directive assign', 'directive remove', 'directives list']);
   });
 });
+
+// task-372 AC 1 / AC 2 (`dl-200` (a); `spec-019` §3.3): `memory show` and `memory types` are commands of `CORE_MODULES`,
+// so the document lists them with no line of their own, in code-unit order: `memory show` between `memory search` and
+// `memory submit`, `memory types` after `memory submit`. The live fixture gains both (a hand edit of the expected
+// document: the command list a real `node dist/cli.js capabilities --format json` printed at red's head, the two names
+// inserted, since the commands do not exist yet), and `memory-verbs`' `requires` is unchanged.
+describe('task-372 AC 1 / AC 2 — the command list gains `memory show` and `memory types`', () => {
+  it('`commands` holds `memory search`, `memory show`, `memory submit`, `memory types` in a row, and `memory-verbs` still requires its nine verbs', () => {
+    const commands = fullDocument().commands;
+    const at = commands.indexOf('memory search');
+    expect(commands.slice(at, at + 4)).toEqual(['memory search', 'memory show', 'memory submit', 'memory types']);
+    expect(CAPABILITIES.find((entry) => entry.name === 'memory-verbs')?.requires).toEqual(SPEC_CAPABILITIES.find((entry) => entry.name === 'memory-verbs')?.requires);
+  });
+});

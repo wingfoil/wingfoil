@@ -54,7 +54,11 @@ describe('CORE_MODULES — production registry', () => {
       'memory.memoryPark',
       'memory.memoryReject',
       'memory.memorySearch',
+      // task-372 (`dl-200` (a), `spec-006` §3): `memory show`, read-only — the record the Memory Resource serves.
+      'memory.memoryShow',
       'memory.memorySubmit',
+      // task-372 (`dl-200` (a), `spec-006` §3): `memory types`, read-only — the types `memory.yaml` declares.
+      'memory.memoryTypes',
       'paths.paths',
       // task-365 (`spec-020` §2.1, T-35): `wingfoil verify`, read-only, CLI only (the production MCP server serves it on
       // no channel, design D5 (a)).

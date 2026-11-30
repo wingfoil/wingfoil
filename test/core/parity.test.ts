@@ -223,6 +223,9 @@ describe('REQ-SYS-05 parity — production registry (src/core/index.ts CORE_MODU
       'wingfoil://directives/list',
       'wingfoil://dna/show',
       'wingfoil://memory/search',
+      // task-372's `memory.memoryTypes` (read-only, one OPTIONAL positional `<type>`, `spec-006` §3): the test-only
+      // registrar derives the static URI, as for a read with no positional; the production server serves none (design D7 (a)).
+      'wingfoil://memory/types',
       'wingfoil://paths',
       // task-365's `verify.verify` is `mutates: false` and self-named: the test-only mechanical registrar derives the
       // static `wingfoil://verify`, as it derives `wingfoil://agent/list`; the production server does not run
@@ -251,6 +254,9 @@ describe('REQ-SYS-05 parity — production registry (src/core/index.ts CORE_MODU
       // task-049-memory-history's `memory.memoryHistory` is `mutates: false`, so the mechanical
       // registrar derives a Resource for it, exactly as it did for `memory.memorySearch`.
       'wingfoil://memory/history/{id}',
+      // task-372's `memory.memoryShow` (read-only, one required positional `<id>`, `spec-006` §3): the test-only registrar
+      // derives the template; the production server serves the same record as `wingfoil://memory/{type}/{id}`.
+      'wingfoil://memory/show/{id}',
       // task-204's `workflow.workflowShow` (read-only); not served by the production server (spec-017 §9).
       'wingfoil://workflow/show/{ref}',
       'wingfoil://workflow/tree/{ref}',
