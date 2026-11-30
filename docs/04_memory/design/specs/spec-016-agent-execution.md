@@ -142,6 +142,7 @@ without its MCP registration.
 | `mcp.via` | `config-file` \| `config-arg` \| `args` | yes | How the `wingfoil` MCP server is registered for the launched process (§2.5): a file, one argument holding the rendered `mcp.template`, or the server's command and argv as arguments. There is no `none`: an adapter that cannot register the server is refused (`adr-012` Consequences). |
 | `mcp.template` | string | `config-file`, `config-arg`: yes | The registration, with placeholders (§2.3). Under `config-file` it is rendered to a file outside the repository and its path passed as `{mcp_config_file}`; under `config-arg` the rendered text itself is passed as the one argument `{mcp_config}` (for an agent CLI that has no option taking a configuration file's path, task-237). |
 | `mcp.conflict_args` | string[] | no | Argv that exits `0` when the agent's own configuration already declares an MCP server named `wingfoil`, which the agent would merge into the server WingFoil registers (§2.5). Run before the launch as a post-run lookup runs (§2.6), no placeholder; exit `0` refuses the launch (§3.3 step 4, `MCP_SERVER_DECLARED`). Absent: no check. |
+| `mcp.max_read_bytes` | positive integer | no | The largest result of one MCP read, in bytes, that the agent hands its model whole (`bug-374`): a longer tool output may reach the model cut. `agent execute` compares it with the largest page of the session Resource the bootstrap names (`spec-004` §2.1, pages of at most 32,768 bytes) and warns when that page is larger (§3.3 step 8); nothing is refused. Read from the agent CLI's documentation or checked by hand at the version `verified_with` names; a limit the agent CLI states in tokens is converted to bytes by the manifest's author. Absent: nothing is compared. Optional at format 1, as `launch.*.trust` and `mcp.conflict_args` were added. |
 | `session.id` | `assign` \| `output` \| `lookup` \| `none` | yes | How the session id is obtained (§2.6). |
 | `session.assign_args` | string[] | `assign`: yes | Argv fragment carrying `{session_id}`, appended to the launch argv. |
 | `session.lookup_args` | string[] | `lookup`: yes | Argv run after the agent exits. Its stdout is one JSON value. |
@@ -288,6 +289,9 @@ exception to R5's "agent Resources are v0.4" (Q7). Its literal is:
 ```
 Read the MCP resource "wingfoil://session/{role}/{type}:{id}/{state_ref}".
 ```
+
+A context longer than one page is paged (`spec-004` §2.1, `bug-374`): each page's last line names the next page's
+URI, so the instruction above is unchanged and an agent reads on from the page it is given.
 
 Changing any literal above is a revision of this spec, because the bootstrap is part of the **I**
 component (`dl-131`).
@@ -731,6 +735,11 @@ output anywhere but stderr and that file (§3.5).
    (the DNA note, P5.3.3 sc. 3's `no relevant Memory found for task`) are not warnings: they reach the
    agent inside the session context's `warnings` (`spec-004` §3.2: the session Resource the bootstrap
    names, and the `{role}-session` Prompt, serve the same text), not stderr.
+   Then, when the adapter declares `mcp.max_read_bytes` (§2.2) and the largest page of the session Resource the
+   bootstrap names (`spec-004` §2.1: the payload of step 7 cut into pages of at most 32,768 bytes, marker lines
+   included) is larger, one `warning:` line (`bug-374`): `adapter '<name>' declares its agent reads at most <limit>
+   bytes of one MCP read whole (mcp.max_read_bytes), and a page of the session context is <largest> bytes: the agent
+   may read it cut`. The launch goes on; a dry run prints it too.
    The deduction's diagnostics of step 2 are printed before these, and before any refusal.
 9. Compute the run id (§4.3).
 10. Render `{bootstrap}` / `{bootstrap_file}`, and `{mcp_config_file}` or `{mcp_config}` from `mcp.template`
@@ -1824,3 +1833,14 @@ per item by default in every format, with `--full` for the whole record (`spec-0
 and an active entry carry the fields their console line prints, and the shape this item states is the `--full`
 payload. The console text, the sections, their order, the exit codes and the warnings are unchanged. Edited in place
 without a supersede or a state change (`dl-047`), pending the approver's `memory amend` at `task-371`'s design gate.
+
+**Revision (2026-11-30, `task-369-serve-the-element-less-role-resource-wingfoil-session-role-dl-192`)
+— the adapter's read limit and the paged session Resource.** `bug-374` asks that the context have a size an agent
+can read whole, or be paged with a way to read the rest, and that `agent execute` warn when the context exceeds what
+the adapter declares its agent can take. `spec-004` §2.1, amended the same day, pages a session Resource longer than
+32,768 bytes; §2.2 gains the optional field `mcp.max_read_bytes`, the largest MCP read the agent hands its model whole;
+§2.4 says that the bootstrap's instruction is unchanged, since each page names the next; §3.3 step 8 gains the warning
+printed when a page of the context is larger than the declared limit. The manifest format stays 1 (an optional field,
+as `launch.*.trust` in `task-353` and `mcp.conflict_args` in `task-356`); no built-in adapter declares the field, since
+neither limit was checked by hand at its `verified_with`. Edited in place without a supersede or a state change
+(`dl-047`), pending the approver's `memory amend` at `task-369`'s design gate.
