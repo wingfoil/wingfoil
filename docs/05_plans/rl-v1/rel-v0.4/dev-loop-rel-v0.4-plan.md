@@ -480,6 +480,23 @@ Secret sweep from a checkout with `dist/` (the known false positives of `bug-402
   - **Fix share ahead:** the three tasks after `task-371` are features and the one open fix is `w2`'s `task-382`, so
     the share rises as they merge: 250 ‰ after `task-371`, 333 ‰ after one more, and above the 300 ‰ trigger from
     then on. The re-plan reads it at each merge.
+- 2026-11-30: checkpoint W1-12, after `task-371` merged into `main` as `066a81c07` (approved in `af81143b4`; its
+  bugs `bug-264`, `bug-412` and `bug-451` closed). `w1` holds 20 `done` and 3 `backlog`: `task-361`, `task-369` and
+  `task-372`, all features. Fix share 250 ‰ (open 4, open fix 1, `w2`'s `task-382`), backlog growth 51 of 62: both
+  clear. `main` is not pushed; `origin/main` is still `ffad37db8`.
+  - **The fix share ahead:** after the first of `task-369` and `task-372` merges it is 333 ‰, and after both 500 ‰
+    (`task-361` and `task-382` open). Under W0-R4 that blocks only `task-361`'s start, until a fix task is `done`,
+    and the one open fix, `task-382`, is in `w2`.
+  - **Ruling** (approver): `task-361` moves to `w2`, last in that wave. It keeps its W1-R9 purpose, started last so
+    the suites the release adds are tagged in one pass, now including `w2`'s; in `w2` the fix share orders `task-382`
+    before it without an exception to W0-R4, and W1-R9's move of `task-382` stands. The approver amends
+    `task-361`'s `wave` from `w1` to `w2` with the re-plan's other commands, when `w2` is appended to `minor-v0.4`'s
+    `waves:`. The alternatives were `task-382` back into `w1` (undoing W1-R9) and a recorded exception to W0-R4 for
+    `task-361`.
+  - **Order:** `task-369` (started at `e6f70f2b5`, syncs of `bug-374` and `bug-537`) and `task-372` (started at
+    `94b2dcd81`) together, both from `066a81c07`. Their bodies name no common file; each design names, as its first
+    item, any file the other task may change, `CHANGELOG.md` and the parity allowlists included (R1 (b)), and the
+    pair splits if one is found. `w1` closes after both merge, with 22 tasks `done`.
 
 #### W0 measures
 
