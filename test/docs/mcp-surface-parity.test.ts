@@ -23,6 +23,7 @@ import { join } from 'node:path';
 
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { UriTemplate } from '@modelcontextprotocol/sdk/shared/uriTemplate.js';
 
 import { CORE_MODULES } from '../../src/core';
 import { createMcpServer } from '../../src/mcp';
@@ -44,13 +45,19 @@ interface McpSurface {
   readonly coreModuleTools: readonly string[];
 }
 
-/** List a connected client's Resources (URIs and URI templates) and Tools, sorted. */
+/**
+ * List a connected client's Resources (URIs and URI templates) and Tools, sorted. A listed URI that a listed template
+ * matches (the SDK's `UriTemplate`) is reported as that template (task-369 D9 (a)): `wingfoil://session/developer`,
+ * listed once per role, counts as `wingfoil://session/{role}`, the form `spec-004` §2.1 enumerates.
+ */
 async function listSurface(client: Client): Promise<{ resources: string[]; tools: string[] }> {
   const caps = client.getServerCapabilities();
   const uris = caps?.resources ? (await client.listResources()).resources.map((resource) => resource.uri) : [];
   const templates = caps?.resources ? (await client.listResourceTemplates()).resourceTemplates.map((template) => template.uriTemplate) : [];
   const tools = caps?.tools ? (await client.listTools()).tools.map((tool) => tool.name) : [];
-  return { resources: [...uris, ...templates].sort(), tools: tools.sort() };
+  const matchers = templates.map((template) => ({ template, matcher: new UriTemplate(template) }));
+  const reported = uris.map((uri) => matchers.find(({ matcher }) => matcher.match(uri) !== null)?.template ?? uri);
+  return { resources: [...new Set([...reported, ...templates])].sort(), tools: tools.sort() };
 }
 
 /** Every finding of `spec004` against `surface`. */
