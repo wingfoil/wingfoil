@@ -764,7 +764,8 @@ reinforce the rules.
 ### 9.3 Roles for agents
 
 Tell the agent which role it acts in, and have it load that role's rules — through the
-`<role>-session` Prompt, or with `wingfoil directives list --role <role>` and the listed files.
+`<role>-session` Prompt, or with `wingfoil directives list --role <role>`, then `wingfoil directive show <id>` for each
+listed id (new in 0.4).
 
 ### 9.4 Launch an agent
 
