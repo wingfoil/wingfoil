@@ -45,6 +45,8 @@ const SPEC_008 = 'docs/04_memory/design/specs/spec-008-cli-grammar.md';
 /** Every allowed finding, sorted by `enumeration|document|direction|item`. */
 export const PARITY_ALLOWLIST: readonly ParityAllowlistEntry[] = [
   { enumeration: 'spec-005 Context flat commands', document: SPEC_005, direction: 'surplus', item: 'audit', reason: AUDIT_V04 },
+  { enumeration: 'spec-008 §1 directive verbs', document: SPEC_008, direction: 'surplus', item: 'show', reason: PLANNED, plannedBy: ['task-371'] },
   { enumeration: 'spec-008 §1 flat commands', document: SPEC_008, direction: 'surplus', item: 'audit', reason: AUDIT_V04 },
+  { enumeration: 'spec-008 §11 commands', document: SPEC_008, direction: 'surplus', item: 'directive show', reason: PLANNED, plannedBy: ['task-371'] },
 ];
 
