@@ -138,22 +138,20 @@ describe('program.ts — real commander wiring (compiled + spawned, out-of-proce
   });
 
   it('`directives list --format json` exits 0 and lists the one fixture directive', () => {
-    // task-371 (`dl-215` (A), `spec-008` §12): the default entry is the compact `{id, title, assignment, precedence}`.
     const result = runCli('directives', 'list', '--format', 'json');
     expect(result.status).toBe(0);
     // dl-042 (task-055): the payload is `{ entries, warnings }`, no longer a bare array.
     const { entries: value, warnings } = JSON.parse(result.stdout) as {
-      entries: Array<{ id: string; assignment: string }>;
+      entries: Array<{ frontmatter: { id: string }; assignment: string }>;
       warnings: string[];
     };
     expect(warnings).toEqual([]);
     expect(value).toHaveLength(1);
-    expect(value[0]?.id).toBe('sample');
+    expect(value[0]?.frontmatter.id).toBe('sample');
     // P3.4 Scenario 1's "(or `unassigned`)": the fixture root carries a directive but no
     // `roles.yaml`, so nothing binds `sample` — and that is a successful listing, not an error
     // (task-053-directives-list).
     expect(value[0]?.assignment).toBe('unassigned');
-    expect(value[0]).toEqual({ id: 'sample', title: 'Sample', assignment: 'unassigned', precedence: 'applies' });
   });
 
   // task-204: `workflow list` reads `HEAD` (spec-017 §1.1, R15), and the static fixture root is not a
@@ -505,8 +503,7 @@ types:
     });
 
     it('`memory search --tag architecture` (no keyword) returns only the tagged document (BDD "Filter results by metadata tag")', () => {
-      // task-371 (`dl-215` (A)): the case reads each match's `tags`, which `memory search` prints only under `--full`.
-      const result = runCliInRoot(repo, 'memory', 'search', '--tag', 'architecture', '--full', '--format', 'json');
+      const result = runCliInRoot(repo, 'memory', 'search', '--tag', 'architecture', '--format', 'json');
       expect(result.status).toBe(0);
       const parsed = JSON.parse(result.stdout) as { matches: { id?: string; tags: string[] }[] };
       expect(parsed.matches.map((m) => m.id)).toEqual(['task-001-api-design']);
@@ -972,11 +969,10 @@ types:
 
     it('the created directive is visible to `directives list` (the read side of the same pillar)', () => {
       expect(runCliInRoot(repo, 'directive', 'create', '--name', 'no-direct-db-access').status).toBe(0);
-      // task-371 (`dl-215` (A), `spec-008` §12): the default entry is the compact `{id, title, assignment, precedence}`.
       const result = runCliInRoot(repo, 'directives', 'list', '--format', 'json');
       expect(result.status).toBe(0);
-      const listed = (JSON.parse(result.stdout) as { entries: { id: string }[] }).entries;
-      expect(listed.map((entry) => entry.id)).toContain('no-direct-db-access');
+      const listed = (JSON.parse(result.stdout) as { entries: { path: string; frontmatter: { id: string } }[] }).entries;
+      expect(listed.map((entry) => entry.frontmatter.id)).toContain('no-direct-db-access');
     });
   });
 
@@ -1010,12 +1006,11 @@ types:
       }).trim();
       expect(changed).toBe('.wingfoil/roles.yaml');
 
-      // task-371 (`dl-215` (A), `spec-008` §12): the default entry is the compact `{id, title, assignment, precedence}`.
       const listed = runCliInRoot(repo, 'directives', 'list', '--role', 'developer', '--format', 'json');
       expect(listed.status).toBe(0);
       // dl-042 (task-055): the listing payload is `{ entries, warnings }`.
-      const { entries } = JSON.parse(listed.stdout) as { entries: Array<{ id: string }> };
-      const ids = entries.map((e) => e.id);
+      const { entries } = JSON.parse(listed.stdout) as { entries: Array<{ frontmatter: { id: string } }> };
+      const ids = entries.map((e) => e.frontmatter.id);
       expect(ids).toContain('testing');
     });
 
@@ -1057,11 +1052,10 @@ types:
       }).trim();
       expect(changed).toBe('.wingfoil/roles.yaml');
 
-      // task-371 (`dl-215` (A), `spec-008` §12): the default entry is the compact `{id, title, assignment, precedence}`.
       const listed = runCliInRoot(repo, 'directives', 'list', '--role', 'developer', '--format', 'json');
       expect(listed.status).toBe(0);
-      const { entries } = JSON.parse(listed.stdout) as { entries: Array<{ id: string }> };
-      const ids = entries.map((e) => e.id);
+      const { entries } = JSON.parse(listed.stdout) as { entries: Array<{ frontmatter: { id: string } }> };
+      const ids = entries.map((e) => e.frontmatter.id);
       expect(ids).toEqual(expect.arrayContaining(['testing', 'security', 'documentation']));
     });
 
@@ -1179,21 +1173,19 @@ types:
     afterEach(() => removeTempDir(repo));
 
     it('lists only the developer-assigned directives (incl. globals), exit 0', () => {
-      // task-371 (`dl-215` (A), `spec-008` §12): the default entry is the compact `{id, title, assignment, precedence}`.
       const result = runCliInRoot(repo, 'directives', 'list', '--role', 'developer', '--format', 'json');
       expect(result.status).toBe(0);
-      const value = (JSON.parse(result.stdout) as { entries: Array<{ id: string; assignment: string }> }).entries;
-      expect(value.map((entry) => entry.id).sort()).toEqual(['security-secrets', 'testing']);
-      expect(value.find((entry) => entry.id === 'testing')?.assignment).toBe('developer');
+      const value = (JSON.parse(result.stdout) as { entries: Array<{ frontmatter: { id: string }; assignment: string }> }).entries;
+      expect(value.map((entry) => entry.frontmatter.id).sort()).toEqual(['security-secrets', 'testing']);
+      expect(value.find((entry) => entry.frontmatter.id === 'testing')?.assignment).toBe('developer');
       expect(result.stderr).toBe('');
     });
 
     it('without --role, lists every directive with its assignment (or "unassigned")', () => {
-      // task-371 (`dl-215` (A), `spec-008` §12): the default entry is the compact `{id, title, assignment, precedence}`.
       const result = runCliInRoot(repo, 'directives', 'list', '--format', 'json');
       expect(result.status).toBe(0);
-      const value = (JSON.parse(result.stdout) as { entries: Array<{ id: string; assignment: string }> }).entries;
-      expect(value.map((entry) => `${entry.id}=${entry.assignment}`)).toEqual([
+      const value = (JSON.parse(result.stdout) as { entries: Array<{ frontmatter: { id: string }; assignment: string }> }).entries;
+      expect(value.map((entry) => `${entry.frontmatter.id}=${entry.assignment}`)).toEqual([
         'code-review=reviewer',
         'security-secrets=global (all roles)',
         'testing=developer',
@@ -1203,11 +1195,10 @@ types:
     // task-055 (dl-042 D, dl-029): an unbound role is no longer silent on the real CLI — the warning
     // rides the payload, the command still exits 0 and lists the globals.
     it('--role for an unbound role carries the dl-029 warning in the payload, exit 0', () => {
-      // task-371 (`dl-215` (A), `spec-008` §12): the default entry is the compact `{id, title, assignment, precedence}`.
       const result = runCliInRoot(repo, 'directives', 'list', '--role', 'ghost', '--format', 'json');
       expect(result.status).toBe(0);
-      const value = JSON.parse(result.stdout) as { entries: Array<{ id: string }>; warnings: string[] };
-      expect(value.entries.map((entry) => entry.id)).toEqual(['security-secrets']);
+      const value = JSON.parse(result.stdout) as { entries: Array<{ frontmatter: { id: string } }>; warnings: string[] };
+      expect(value.entries.map((entry) => entry.frontmatter.id)).toEqual(['security-secrets']);
       expect(value.warnings).toEqual(["no directives assigned to role 'ghost'"]);
     });
   });
@@ -1231,11 +1222,10 @@ types:
         ['---', 'id: testing', 'name: "testing"', 'type: directive', 'kind: custom', 'title: "testing"', '---', ''].join('\n'),
       );
       symlinkSync(join(repo, 'gone.md'), join(repo, '.wingfoil/directives/custom/dangling.md'));
-      // task-371 (`dl-215` (A), `spec-008` §12): the default entry is the compact `{id, title, assignment, precedence}`.
       const result = runCliInRoot(repo, 'directives', 'list', '--format', 'json');
       expect(result.status).toBe(0);
-      const value = JSON.parse(result.stdout) as { entries: Array<{ id: string }>; warnings: string[] };
-      expect(value.entries.map((entry) => entry.id)).toEqual(['testing']);
+      const value = JSON.parse(result.stdout) as { entries: Array<{ frontmatter: { id: string } }>; warnings: string[] };
+      expect(value.entries.map((entry) => entry.frontmatter.id)).toEqual(['testing']);
       expect(value.warnings).toEqual([
         "directive entry '.wingfoil/directives/custom/dangling.md' skipped: it is a symbolic link whose target does not exist",
       ]);

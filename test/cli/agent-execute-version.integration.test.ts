@@ -122,8 +122,7 @@ describe('task-337 AC 2 — a run log of the 18-key form is read with agent_vers
     writeFixtureFile(root, '.wingfoil/dna.yaml', LEGACY_DNA);
     writeFixtureFile(root, `docs/runs/${name}`, readFileSync(join(__dirname, '..', 'fixtures', 'run-logs', name), 'utf-8'));
     commitAll(root, 'seed the 18-key run log');
-    // task-371 (`dl-215` (A), `spec-008` §12): `agent_version` and `agent_version_after` are printed only under `--full`.
-    const list = cli(root, ['agent', 'list', '--past', '--full', '--format', 'json']);
+    const list = cli(root, ['agent', 'list', '--past', '--format', 'json']);
     expect(list.status).toBe(0);
     const past = (JSON.parse(list.stdout) as { past: Record<string, unknown>[] }).past;
     expect(past.map((record) => [record['agent_version'], record['agent_version_after']])).toEqual([

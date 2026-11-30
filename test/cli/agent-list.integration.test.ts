@@ -80,9 +80,8 @@ describe('task-240 — wingfoil agent list on the compiled CLI', () => {
     expect(result.stdout).toBe(['past runs: 1', 'task-042-login-form/red/1  developer  claude  0  61.0s  1200/340', 'no waiting steps', 'no active runs', ''].join('\n'));
   });
 
-  // task-371 (`dl-215` (A), `spec-008` §12): the case pins the whole run record, printed only under `--full`.
   it('--format json --past: one object with baseline, past and diagnostics only', () => {
-    const result = runCliEntry(repo, ['agent', 'list', '--past', '--full', '--format', 'json']);
+    const result = runCliEntry(repo, ['agent', 'list', '--past', '--format', 'json']);
     expect(result.status).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({ baseline: { rev: 'HEAD', commit: sha }, past: [run('task-042-login-form', 'red', 1)], diagnostics: [] });
   });

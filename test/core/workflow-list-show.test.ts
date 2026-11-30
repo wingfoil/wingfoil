@@ -200,13 +200,8 @@ interface ListValue {
   diagnostics: { code: string; severity: string; file: string; path: string; message: string }[];
 }
 
-/**
- * task-371 (`dl-215` (A), `spec-008` §12's `--full` row): these cases pin the five-field `ListResult` entry, which
- * `workflow list` prints only under `--full` from `minor-v0.4`, so every call passes `full: true`. The compact default
- * is pinned by `test/core/compact-listings.test.ts`.
- */
 async function list(root: string, all = false): Promise<CoreResult<ListValue>> {
-  return (await operation('workflowList').fn(all ? { root, all: true, full: true } : { root, full: true })) as CoreResult<ListValue>;
+  return (await operation('workflowList').fn(all ? { root, all: true } : { root })) as CoreResult<ListValue>;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the show payload is asserted field by field

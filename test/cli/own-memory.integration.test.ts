@@ -75,8 +75,7 @@ describe("wingfoil memory verbs at this repository's root read its own Memory (t
   });
 
   it('memory search finds the element by type and by keyword, with its frontmatter state', () => {
-    // task-371 (`dl-215` (A), `spec-008` §12): the case reads each match's `path`, printed only under `--full`.
-    const byType = wingfoil('memory', 'search', '--type', 'bug', '--full', '--format', 'json');
+    const byType = wingfoil('memory', 'search', '--type', 'bug', '--format', 'json');
     expect(byType.stderr).toBe('');
     expect(byType.status).toBe(0);
     const typed = JSON.parse(byType.stdout) as { matches: { id?: string; path: string; status?: string }[] };

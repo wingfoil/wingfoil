@@ -79,8 +79,7 @@ describe('REQ-PERF-02 reference repository (1,000 Memory documents): what the qu
   });
 
   it('P1.5 "Find a decision by keyword": `memory search api` returns exactly the "API design" document (task-067)', async () => {
-    // task-371 (`dl-215` (A)): the case reads the match's `tags`, which `memory search` prints only under `--full`.
-    const outcome = await memoryOperation<{ matches: readonly ReferenceMatch[] }>('memorySearch')({ root, positional: P1_5_QUERY, full: true });
+    const outcome = await memoryOperation<{ matches: readonly ReferenceMatch[] }>('memorySearch')({ root, positional: P1_5_QUERY });
     expect(outcome.ok).toBe(true);
     if (!outcome.ok) return;
     // No other fixture document's id, title, tags or filler body contains "api": a second match would mean

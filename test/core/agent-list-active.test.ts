@@ -46,8 +46,6 @@ interface ActiveRequest {
   readonly past?: boolean;
   readonly waiting?: boolean;
   readonly active?: boolean;
-  /** task-371 (`dl-215` (A), `spec-008` §12): the whole record; without it each record is the compact one. */
-  readonly full?: boolean;
   readonly element?: string;
   readonly phase?: string;
 }
@@ -109,9 +107,8 @@ describe('task-336 AC 6 — the active section (spec-016 §5, §7)', () => {
     }
   });
 
-  // task-371: the case pins the whole §7 entry, which `agent list` prints only under `--full` from `minor-v0.4`.
   it('--active alone: baseline, active and diagnostics; the live entries in element, phase, n order, each entry §7 object', async () => {
-    const value = await listed(repo, { active: true, full: true });
+    const value = await listed(repo, { active: true });
     expect(Object.keys(value).filter((key) => key !== 'warnings')).toEqual(['baseline', 'active', 'diagnostics']);
     expect(activeIds(value)).toEqual(['task-a/green/1', 'task-a/red/2', 'task-a/red/10', 'task-b/red/1']);
     expect(value.active![0]).toEqual(entry('task:task-a', 'dev-loop', 'green', 1));

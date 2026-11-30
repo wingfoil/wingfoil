@@ -1,1 +1,1 @@
-{"entries":[{"path":"directives/custom/sample.md","frontmatter":{"id":"sample","name":"Sample","type":"directive","kind":"custom","title":"Sample","tags":["custom"],"ref":[]},"roles":[],"global":false,"assignment":"unassigned","precedence":"applies"}],"warnings":[]}
+{"entries":[{"path":"directives/custom/sample.md","frontmatter":{"id":"sample","name":"Sample","type":"directive","kind":"custom","title":"Sample","tags":["custom"],"ref":[]},"roles":[],"global":false,"assignment":"unassigned"}],"warnings":[]}

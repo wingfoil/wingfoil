@@ -80,9 +80,7 @@ afterAll(() => {
 });
 
 describe('a payload larger than the pipe buffer reaches the reader whole (task-249, bug-222)', () => {
-  // task-371 (`dl-215` (A), `spec-008` §12): the compact default no longer exceeds the pipe buffer on this
-  // repository, so the payload is the whole record, `--full`.
-  const SEARCH = ['memory', 'search', '--full', '--format', 'json'] as const;
+  const SEARCH = ['memory', 'search', '--format', 'json'] as const;
 
   /** What `memory search` returns for the reference repository: one entry per document. */
   function expectWholeSearchResult(text: string): void {

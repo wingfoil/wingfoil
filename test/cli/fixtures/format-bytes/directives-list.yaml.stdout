@@ -12,5 +12,4 @@ entries:
     roles: []
     global: false
     assignment: unassigned
-    precedence: applies
 warnings: []

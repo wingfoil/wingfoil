@@ -185,8 +185,7 @@ describe('roles.yaml — tech-lead loads traceability (task-197 review follow-up
   });
 
   it('directives list --role tech-lead lists traceability as a role binding, not a global one', async () => {
-    // task-371 (`dl-215` (A), `spec-008` §12): `path` and `global` are fields of the whole entry, printed only under `--full`.
-    const result = await directivesList().fn({ root: ROOT, options: { role: 'tech-lead' }, full: true });
+    const result = await directivesList().fn({ root: ROOT, options: { role: 'tech-lead' } });
     if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`);
     const entries = (result.value as { entries: { path: string; frontmatter: { id: string }; global: boolean }[] }).entries;
     expect(entries.filter((e) => e.frontmatter.id === 'traceability').map((e) => [e.path, e.global])).toEqual([
