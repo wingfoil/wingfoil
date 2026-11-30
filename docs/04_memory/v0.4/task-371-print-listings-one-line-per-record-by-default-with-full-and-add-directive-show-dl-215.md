@@ -1070,6 +1070,41 @@ Run after the code commit (this notes commit changes only the task file, frozen 
 → empty; `git log --first-parent --no-merges --format=%h b3a0cec0e..HEAD -- test/core/agent-list.test.ts test/cli/e2e-smoke.test.ts`
 → empty.
 
+### red 6, pin correction (qa, 2026-11-30)
+
+**Scope: the one pin `### green 2` left open** (approver, 2026-11-30: a qa send-back corrects it, nothing else). The
+task's PATH shim was checked first: `command -v wingfoil` names the shim, `wingfoil --version` and
+`node dist/cli.js --version` both printed `0.3.2 (bd91b91a5cf59ec92c79b41aab82c476504ba8be-dirty)` before the build
+below; `node --version` → `v22.21.0`; `git rev-list --count HEAD..main` → `0` (no merge of `main`).
+
+#### Files
+
+Test commit `ed8e83b4d`, one file, 1 insertion and 1 deletion; nothing else in the file changes, its header comment
+included:
+
+- `test/core/memory-search-type-refusal.test.ts` line 79: `expect(exitCodeForThrow(thrown)).toBe(2);` becomes
+  `expect(exitCodeForThrow(thrown).exitCode).toBe(2);`. `exitCodeForThrow` returns an outcome object: the run
+  `### green 2` records received `{"exitCode": 2, "reason": "invalid flag value: --type 'nosuch' is not a type
+  memory.yaml declares (declared: release-line, release, task, adr, bug)"}` where `2` was expected. The pin's intent
+  (exit `2`, D5) is unchanged; only the access is corrected.
+
+#### Per-AC mapping
+
+Characterization, a pin correction of part 2's AC 5 case. Against the committed G2 (`f947b350d`), the two cases of the
+`it.each` "--type '%s': rejects with UsageError, the declared types named in memory.yaml's order, exit 2", for
+`'nosuch'` and `''`, pass on first run.
+
+#### Runs
+
+- `npm run build` under the heavy-gate slot → exit `0`; the dist was built from head
+  `cd0462198ea88d7f18e5d9facd45a2346f0c9393` (the committed G2 notes; `node dist/cli.js --version` then printed
+  `0.3.2 (cd0462198ea88d7f18e5d9facd45a2346f0c9393)`).
+- `npx jest test/core/memory-search-type-refusal.test.ts --maxWorkers=2 --noStackTrace --json --outputFile=<scratch>/r.json`,
+  read through its summary → `Tests: 0 failed, 7 passed, 7 total`.
+- `npx jest test/lint test/validation/secret-scan.test.ts --maxWorkers=2 --noStackTrace --json --outputFile=<scratch>/r.json`
+  → `Tests: 0 failed, 250 passed, 250 total`.
+- `npx tsc --noEmit -p tsconfig.json` → exit `0`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
