@@ -855,6 +855,100 @@ P4.13 sc. 3 run the changed expectations; the changed cases of `memory-history` 
 task-253's, outside their scenario blocks). The two new suites
 execute no scenario. No feature file is changed and no scenario added.
 
+### green 1 (developer, 2026-11-30)
+
+**Scope: G1 only** (design D13: AC 1, AC 2, AC 4; the D10 callers). The task's PATH shim was checked first:
+`command -v wingfoil` names the shim, `wingfoil --version` and `node dist/cli.js --version` both print
+`0.3.2 (ea3f11b2f1ef659f37c7d1d392aed602faaab8ab)`; `node --version` → `v22.21.0`; `git rev-list --count HEAD..main` → `0`
+(no merge of `main`). Commits: `f462b63a1` (the four `src/core/` files), `47788a198` (the two scripts and the example).
+
+#### What G1 implements
+
+- **The flag.** `full` on `directives.directivesList`, `memory.memorySearch`, `workflow.workflowList` and
+  `agent.agentList` (`print each record whole instead of its compact fields, in every format`); no new command.
+- **The projections** (`spec-008` §12's `--full` row, D1 (a)), applied in the four fns unless `full === true`:
+  `compactDirectiveListing` (`src/core/directives-list.ts`: `id`, `title` from the frontmatter, `assignment`,
+  `precedence`), `compactMemorySearchMatch` (`src/core/index.ts`: `id`, `status`, `title`, then `unverified` only on a
+  match that carries it), `compactListResult` (`src/core/workflow-list-show.ts`: `name`, `startable`, `executableNow`)
+  and `compactAgentList` (`src/core/agent-list.ts`: `past[]` `id`, `role`, `agent`, `exit_status`, `duration_ms`,
+  `tokens`; `waiting[]` `key`, `role`, `agents`; `active[]` `id`, `role`, `agent`, `pid`, `started_ms`). The wrapper keys
+  and the order of the records are unchanged. The core builders `loadDirectiveListing`, `workflowListAtHead` and
+  `agentListAtHead` keep returning the whole record, so the MCP Resources and the in-process callers are unchanged.
+  `renderAgentListConsole` reads the compact type (D3), which the whole record also satisfies: the same text from
+  either.
+- **`precedence`** (D2 (a), `bug-412`): `buildDirectiveListing` calls `selectDirectivesById(directiveFiles)` once over
+  every file, whatever `--role` keeps; an entry is `applies` when its path is the file `byId` keeps for its id, else
+  `shadowed`. The same call supplies the unfiltered listing's shadow warnings, so the rule is never copied.
+  `DirectiveListEntry.precedence` (type `DirectivePrecedence`, re-exported from `src/core/index.ts`) follows `assignment`.
+- **D10.** `scripts/release-health/compare.cjs`: `cliSearch` runs `memory search <id> --full --format json` (it reads
+  each match's `type`), and its two error messages name that command; `searchCommand`, the report's candidate-tracker
+  pointer (`docs/08_health/report-layout.md`), is unchanged, since the id and status it points the reader at are
+  compact fields. `scripts/e2e-smoke.cjs`: `agent list --past --full` (it expects `past.0.adapter`).
+  `docs/examples/03-directives-per-role/run.sh`: reads `entries[].id`.
+
+#### The two readings of the red, checked against the spec
+
+- `agent list`'s compact `tokens` is the record's whole `tokens` object: `spec-008` §12 says the compact record "carries
+  only the fields below, in this order" and lists `past[]` — `id`, `role`, `agent`, `exit_status`, `duration_ms`,
+  `tokens`; `tokens` is the record's own field, a `RunTokens` object (`src/agent/run-log.ts`), and no sub-projection is
+  stated. `spec-016` §5: the compact record carries "the fields the console line below prints", and that line reads
+  `record.tokens.input` and `.output`. The spec states what the red asserts.
+- The compact entries in path order: `spec-008` §12 says the keys around the records "are the same with or without it,
+  and so are the order of the records"; the whole listing is in `loadDirectives`' lexicographic path order (the
+  module's own determinism note), so the compact listing is too. The spec states what the red asserts.
+
+#### Runs (targeted, in the worktree with the G1 code)
+
+- `npx jest test/core/compact-listings.test.ts test/core/directives-list-precedence.test.ts test/core/directives-list.test.ts test/core/workflow-list-show.test.ts test/core/agent-list.test.ts test/core/agent-list-active.test.ts test/core/memory-search.test.ts test/core/memory-scan-tolerant.test.ts test/core/query-reference-repo.test.ts test/directives/wingfoil-cli.test.ts test/directives/dev-loop-practice.test.ts --maxWorkers=2 --noStackTrace`
+  → `Test Suites: 1 failed, 10 passed, 11 total`, `Tests: 1 failed, 202 passed, 203 total`. The one failure:
+  `test/core/agent-list.test.ts` "is the agent module's read-only agentList: flags --past/--waiting/--active, …", whose
+  pinned flag list `['past', 'waiting', 'active']` receives `"full"` as well (below).
+- `npx jest test/cli/compact-listings.integration.test.ts test/cli/agent-execute-plan-element.integration.test.ts test/cli/agent-execute-version.integration.test.ts test/cli/agent-list-active.integration.test.ts test/cli/agent-list.integration.test.ts test/cli/console-read-commands.integration.test.ts test/cli/format-bytes.characterization.test.ts test/cli/own-memory.integration.test.ts test/cli/piped-output-drain.integration.test.ts test/cli/program.integration.test.ts test/release-health/propose.test.ts --maxWorkers=2 --noStackTrace`
+  → `Test Suites: 1 failed, 10 passed, 11 total`, `Tests: 3 failed, 225 passed, 228 total`; the three are G2's, in
+  `console-read-commands.integration` (below).
+- Part 1's red that turned green: every case of `compact-listings.test.ts`, `compact-listings.integration.test.ts`
+  (P5.1.4's new scenario included) and `directives-list-precedence.test.ts` (P3.4's shadow scenario included); the
+  sentinel cases of `program.integration`, `format-bytes.characterization` (the ten, through the helper's `--full`),
+  `console-read-commands.integration` (the `directives list --full` worked example and the no-colour scenario),
+  `piped-output-drain.integration`, `own-memory.integration`, `agent-list.integration`,
+  `agent-list-active.integration`, `agent-execute-plan-element.integration` and `agent-execute-version.integration`;
+  the `full: true` sentinel cases of the core and directive suites stay green.
+- `test/release-health/propose.test.ts` with the D10 fix: `npx jest test/release-health/propose.test.ts --maxWorkers=2`
+  → `Tests: 16 passed, 16 total`. With `scripts/release-health/compare.cjs` restored to its committed copy (the compact
+  default and no `--full`): `Tests: 1 failed, 15 passed, 16 total`, the failure "G07 breached and an open decision-log
+  mentions G07: the immediate line is still written, naming the candidate"; the fix was then re-applied with
+  `git apply`.
+- `test/cli/e2e-smoke.test.ts`, under the heavy-gate slot: `npm test -- test/cli/e2e-smoke.test.ts --maxWorkers=2` →
+  `Tests: 3 failed, 67 passed, 70 total`, exit `1` (below). The other four of the design's seven caller-side cases pass.
+- `npx tsc --noEmit -p tsconfig.json` → exit `0`.
+
+#### Failures still open at this commit
+
+Four, each a pin awaiting the qa's correction (approver, 2026-11-30); no code was fitted to them:
+
+- `test/core/agent-list.test.ts` line 275 (a red file; the pin predates this task, from `task-336`): the flag list
+  without `full`, which `spec-008` §12 gives `agent list`. The qa adds `'full'`.
+- `test/cli/e2e-smoke.test.ts`, three cases: `[Kanban]` and `[Scrum]` "agent show and agent list --past assert what was
+  recorded" (line 527 pins `args: ['agent', 'list', '--past', '--format', 'json']`) and `[Scrum]` "the fake agent read
+  the session Resource, and agent list --past passed, on the compiled CLI" (line 399's `LIST_LABEL`). D10 makes the
+  script run `agent list --past --full --format json`; the design's file list missed these pins, and the same qa
+  send-back adds `--full` to them.
+
+#### G2 reds that stay red
+
+`test/cli/console-read-commands.integration.test.ts`: the two `directive show sample` rows and "the read operations
+with no renderConsole are the eight the generic renderer prints" (run above). Not run in G1, and red by construction
+until G2 (no `directive show`, no `--type` refusal): `test/core/directive-show.test.ts`,
+`test/cli/directive-show.integration.test.ts`, `test/core/memory-search-type-refusal.test.ts`, the replaced case of
+`test/core/memory-search-type-warnings.test.ts`, and the registry, parity and capabilities pins
+(`production-registry`, `parity`, `capabilities`). G3's `left out` lead stays red too (`left-out-messages` and the AC 6
+pins).
+
+#### T4
+
+`git log --first-parent --no-merges --format=%h 91910b488..HEAD -- <the red's 51 files>` → empty, run after the two
+code commits; this notes commit changes only the task file, which is not one of the 51.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
