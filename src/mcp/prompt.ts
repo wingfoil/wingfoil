@@ -122,6 +122,8 @@ export interface SessionContext {
   readonly text: string;
   /** The directive-resolution warnings, then the builder's notes, then the `W_MEMORY_UNREADABLE` lines. */
   readonly warnings: readonly string[];
+  /** The commit `state` resolved to, which every page of a paged context names (task-369, `spec-004` §2.1). */
+  readonly sha: string;
 }
 
 /**
@@ -160,7 +162,7 @@ export function buildSessionContext(root: string, role: string, element: Executi
     throw readRefusalError(error.message, errorDetails(error));
   }
   const { payload, context, notes } = result.value;
-  return { text: payload, warnings: [...context.warnings, ...notes, ...(result.warnings ?? [])] };
+  return { text: payload, warnings: [...context.warnings, ...notes, ...(result.warnings ?? [])], sha };
 }
 
 /** The `prompts/get` result for `role` with `element` and `state`: one `user` message, the {@link buildSessionContext} text. */
@@ -263,22 +265,38 @@ function composeRolePromptText(role: string, directives: readonly RolePromptDire
   return [`# Role: ${role}`, ...blocks].join('\n\n');
 }
 
+/** A role's directives as text, with the diagnostics that ride beside it (task-369). */
+export interface RoleSessionText {
+  /** The `# Role:` header and one `## Directive:` block per directive the role is bound to (spec-004 §3.2). */
+  readonly text: string;
+  /** `resolveRoleDirectives`' warnings, in `spec-012` §5.1 order. */
+  readonly warnings: readonly string[];
+}
+
 /**
- * Build the `prompts/get` result for `role`: resolve its directives against the project **now**
- * (spec-004 §3.2 — per request, never cached from server boot) and compose them into one message.
+ * The text of `role`'s directives, resolved against the project **now** (spec-004 §3.2 — per request, never cached from
+ * server boot), with `resolveRoleDirectives`' warnings. ONE builder for both carriers (task-369, `dl-192` (a)): the
+ * argument-less `{role}-session` Prompt wraps the text in `messages` ({@link buildRolePrompt}), the element-less session
+ * Resource `wingfoil://session/{role}` in `contents` (`./session-resource.ts`), so the two answer the same bytes.
  *
- * `resolveRoleDirectives` also returns operator diagnostics (`warnings`, e.g. dl-029's "no directives
- * assigned to role 'intern'"); they are **not** embedded in the prompt. spec-004 §3.2 defines the
- * prompt payload as role header + directive blocks, and folding a diagnostic into agent-facing
- * instruction text would put an unratified string into the payload — the same reasoning
- * `src/core/context.ts` gives for keeping its own warnings out of the serialized context envelope.
+ * The Prompt does **not** carry the warnings: spec-004 §3.2 defines its payload as role header + directive blocks, and
+ * folding a diagnostic (e.g. dl-029's "no directives assigned to role 'intern'") into agent-facing instruction text
+ * would put an unratified string into the payload — the same reasoning `src/core/context.ts` gives for keeping its own
+ * warnings out of the serialized context envelope. The Resource carries them beside `contents`, as `warnings`
+ * (spec-004 §2.1, task-369 design D3 (a)).
  */
-function buildRolePrompt(root: string, role: string): GetPromptResult {
-  const { directives } = resolveRoleDirectives(loadDirectives(root), loadRolesYaml(root), role);
+export function buildRoleSessionText(root: string, role: string): RoleSessionText {
+  const { directives, warnings } = resolveRoleDirectives(loadDirectives(root), loadRolesYaml(root), role);
   const text = composeRolePromptText(
     role,
     directives.map((file) => ({ id: file.frontmatter.id, body: readDirectiveBody(root, file) })),
   );
+  return { text, warnings };
+}
+
+/** Build the argument-less `prompts/get` result for `role`: the {@link buildRoleSessionText} text in one message, without its warnings. */
+function buildRolePrompt(root: string, role: string): GetPromptResult {
+  const { text } = buildRoleSessionText(root, role);
   // MCP's `PromptMessage.role` is the two-value enum `"user" | "assistant"` (the SDK's
   // `PromptMessageSchema`); `user` is the only wire role that can deliver instructional content.
   // spec-004 §3.2's example says so since `dl-039` (role 1) — it used to show an unrepresentable
