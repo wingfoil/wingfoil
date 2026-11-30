@@ -539,6 +539,140 @@ No `.d.cts` was needed.
 - A document whose `type` is undeclared is pinned on its last stderr line only (exit `1`, stdout empty), so the green
   may print a warning before it; an unknown id is pinned on the whole stderr, as `memory history` prints it today.
 
+### red, part 2 (qa, 2026-11-30)
+
+**Scope.** Part 2 of the two-part red (D11): G2 — AC 3 (`memory validate`), AC 4 (one check function, W1-R5), D9's P1.6
+scenario, `memory validate --full` (AC 5's last case), and the R1 (a) pins for `memory validate`. AC 6 stays G3's.
+
+**Baseline.** Branch at `122c40442` (part 1's notes); `git rev-list --count HEAD..main` → `0` before the commit. The
+task's PATH shim checked first: `command -v wingfoil` names the shim, `wingfoil --version` and `node dist/cli.js
+--version` printed `0.3.2 (bb77e2982e2e24601b9d012320e3ebfedbed303f)` (the build of part 1's red; `src/` unchanged since
+`a5583a733`, so no rebuild). `node --version` → `v22.21.0`. No file under `src/` or `scripts/` was opened before the red
+commit; `git diff --stat bb77e2982 HEAD -- src scripts` after it printed nothing (T4 anchor of part 2).
+
+**Red commit:** `052307f00` — `test(cli): task-372 — failing test: memory validate and its one check with memory submit
+(G2, dl-200 (a), W1-R5)`.
+
+#### Files
+
+- New: `test/core/helpers/memory-validate-fixture.ts` (the fixture project, the submit refusals copied from real runs,
+  the copy and the "writes nothing" state), `test/core/memory-validate.test.ts`, `test/cli/memory-validate.integration.test.ts`,
+  `test/core/memory-validate-one-check.test.ts`.
+- Changed (R1 (a)), where part 1's notes put them: `test/core/production-registry.test.ts` (`'memory.memoryValidate'`
+  after `'memory.memoryTypes'`); `test/core/parity.test.ts` (`'wingfoil://memory/validate/{target}'` after
+  `'wingfoil://memory/show/{id}'` in the template list, nothing in the static list); `test/core/fixtures/capabilities-document.json`
+  (`"memory validate"` after `"memory types"`) with `test/core/capabilities.test.ts` (one new case, the five names in a
+  row; part 1's four-name case is left as it is, since it still holds once `memory validate` follows `memory types`);
+  `test/cli/console-read-commands.integration.test.ts` (`'memory validate'` in the no-`renderConsole` list, ten →
+  eleven, with the case's title and comment). No `GENERIC_READS` row: that `it.each` expects exit `0`, and the AC 4
+  repository has no document known to validate clean; AC 3's own CLI suite pins the console form.
+- `git diff -U0 122c40442 052307f00` removes four lines, each replaced by a line that only adds an entry: the
+  one-line `commands` list of the fixture JSON, the one-line expected list of the console case, that case's title (ten →
+  eleven) and the wrapped comment line above it. No entry part 1 pinned for `memory show` or `memory types` changed.
+- `test/core/fixtures/capabilities-document.json` is a **hand edit of the expected document**, as in part 1: the one name
+  inserted in code-unit order after `"memory types"`, the shape of the neighbouring entries kept.
+- BDD (D9): `docs/02_requirements/02_bdd/features/p1-memory/P1.6-memory-submit.feature`, scenario "Validate reports what
+  submit would refuse and writes nothing", executed by the test of the same name in
+  `test/cli/memory-validate.integration.test.ts`.
+- **Scenario-executing suites added or changed** (for `task-361`): `test/cli/memory-validate.integration.test.ts` (new,
+  P1.6 "Validate reports what submit would refuse and writes nothing"); `test/cli/console-read-commands.integration.test.ts`
+  (changed again; its two `P5.1.4-cli-ux.feature` scenario tests not edited).
+- No allowlist row added or removed (R4 (a)); `docs/agents.md`, `docs/cli-reference.md` and the vision files untouched.
+
+#### Fixtures and the commands that produced them
+
+- The project: the REAL Scrum scaffold (`initWingfoilProject(repo, 'Scrum')`) with a `card` type appended to its
+  `memory.yaml` (`states: { sequence: [draft, active, done], limits: { active: 1 } }`), committed: `task-001-probe-task`
+  (part 1's `PROBE_TASK_TEXT`, a real `memory add` output), `task-002-blank-title`, `task-003-already-pending`
+  (`status: pending`), `card-001-holder` (`active`), `card-002-waiting` (`draft`), `README.md`; then in the working tree
+  only, `task-002`'s `title` blanked and an uncommitted `task-004-uncommitted`.
+- The submit refusals: the same project was built in a scratch repository outside the worktree (`node
+  <worktree>/dist/cli.js init --template Scrum`, the same files and edits), copied before any verb ran, and on a fresh
+  copy per document `node <worktree>/dist/cli.js memory submit <x> --format json` printed, exit `1` each:
+  `task-002-blank-title` → `missing required field on submit: title`; `task-003-already-pending` → `illegal transition
+  pending -> (none) for type 'task'` (with a `details` entry); `task-999-x` → `document not found: task-999-x`;
+  `task-004-uncommitted` → `document not found: task-004-uncommitted — … is not committed at HEAD, …`; `card-002-waiting`
+  → `WIP limit reached for 'active' on type 'card' (limit 1): held by card-001-holder. …`; `task-001-probe-task` → exit
+  `0`, `{"id":"task-001-probe-task",…,"from":"draft","to":"pending"}`. Those runs, in an agent's shell, also printed
+  `W_NO_AGENT_ENTRY` warnings; the suites run `memory submit` with the agent markers scrubbed (`test/agent-markers.cjs`),
+  where it prints none. The full texts are `SUBMIT_REFUSALS` in the helper.
+- The codes: no surface prints a `CoreError` code (the MCP Tool `memory.submit`, called through `createMcpServer` from a
+  scratch script, returned `structuredContent` with `error` and `details` only), so each finding's `code` is compared,
+  in the suites, with the code the registered `memory.memorySubmit` returns on a copy. A temporary sanity suite (not
+  committed) ran that operation in process on copies of the helper's project: the five messages equalled
+  `SUBMIT_REFUSALS`, and the codes were `VALIDATION`, `INVALID_TRANSITION`, `NOT_FOUND`, `NOT_FOUND`, `CONFLICT`; the
+  CLI `memory submit` on copies printed the same five messages; the clean task submitted.
+- The P1.6 scenario's refusal: a scratch Scrum project with `task-101` (`title: "A task"`, committed, then `title: ""` in
+  the working tree), copied, and `memory submit task-101 --format json` on the copy → `{"error":"missing required field
+  on submit: title"}`, exit `1`.
+- The registrar's words: `node <worktree>/dist/cli.js memory history` → `error: missing required argument: <id>` and
+  `hint: usage: wingfoil memory history <id>`, exit `2`; `memory history <id> --dry-run` → `error: unknown option
+  '--dry-run'` (json: `{"error":"unknown option '--dry-run'"}`), `--full` → `error: unknown option '--full'`, exit `2`.
+- The identity control: on a scratch copy with `user.name`/`user.email` unset and a global config holding only
+  `useConfigOnly = true`, `memory submit task-001-probe-task --dry-run` → `error: git identity not configured
+  (user.name/user.email)`, exit `1`.
+- The path refusals: `spec-008` §6's row, written by hand (the command does not exist): `not a Memory document path:
+  README.md (no type memory.yaml declares has a path pattern that produces it)`, `no such file: docs/memory/task/nope.md`,
+  `docs/memory/task/copy.md declares id 'task-001-probe-task', which HEAD resolves to docs/memory/task/task-001-probe-task.md`.
+  Neither the design nor `spec-008` words the confinement guard's refusal or the symbolic-link refusal, so those two are
+  pinned by what each must name: `outside the project root`, and the path plus `symbolic link`.
+
+#### Per AC
+
+| AC | Class | Tests | Red (first failing assertion) |
+|----|-------|-------|-------------------------------|
+| 3 | red-first | `test/core/memory-validate.test.ts` (20): registration (`mutates: false`) and `buildCliCommands` shape (`target` required, no flag, no option); the clean task's report, key order, no `failed`, exit `0`; the five refused documents, each against `memory.memorySubmit` on a copy (code and message) and the literal, `failed.message` `memory submit would refuse <id>: <message>`, exit `1`, `id` … `from` (and `to` where known) on a located document, `target` and `findings` alone otherwise; writes nothing (status, `HEAD`, index, refs); the path form; the short reference `task-1`; absent/blank `<target>` → `UsageError`; the five path refusals (exit `1`, nothing written); no git identity. `test/cli/memory-validate.integration.test.ts` (16 in the AC 3 blocks): the clean report and its console (generic rendering); the five refused documents against `memory submit --format json` on one copy and the core code on a second, the json error document, the console's first `error:` line; writes nothing in either format; the path form; no operand; `--dry-run` (console and json); the five path refusals; no identity, with the `memory submit --dry-run` control | in process: `expect(received).toBeDefined()` / `Received: undefined` (no `memoryValidate` registered), `Expected: false` / `Received: undefined` for `mutates`, and `"found": false` for the derived command; CLI: `Expected: 1` / `Received: 2` or `[0, ""]` against `[2, "{\"error\":\"unknown command 'validate'\"}\n"]`, and `"stderr": "error: unknown command 'validate'"` against the expected refusal |
+| 4 | red-first | `test/core/memory-validate-one-check.test.ts` (13): each of `memorySubmit` and `memoryValidate` calls `checkMemorySubmit` and holds no `requireRequiredFields`, `checkMemoryTransition` or `renderSubmitDocument`; `checkMemorySubmit` calls the first two; `memoryValidate` calls `prepareMemoryTransition`, not `requireGitIdentity`; the five refusals, validate's finding = submit's `{code, message}`; `checkMemorySubmit` on `prepareMemoryTransition(repo, id, 'submit')` refuses the blank title as submit does, and on the clean task returns the rendering submit commits | `tsc`: `test/core/memory-validate-one-check.test.ts(27,10): error TS2305: Module '"../../src/core"' has no exported member 'checkMemorySubmit'.` (the one error); jest: `TypeError: Cannot read properties of undefined (reading 'toString')` and `TypeError: (0 , core_1.checkMemorySubmit) is not a function`; `memorySubmit`'s source: `{"checkMemorySubmit": false}` against `true`, and `"renderSubmitDocument": true`, `"requireRequiredFields": true` against `false`; `memoryValidate`: `Received: undefined` |
+| 5 (`memory validate --full`) | red-first | CLI AC 5 block (1): exit `2`, `error: unknown option '--full'` | `"stderr": "error: unknown command 'validate'"` against `error: unknown option '--full'` |
+| D9 P1.6 | red-first | the scenario's test (1): validate's report and finding, its error document, nothing written, then `memory submit` on the copy refuses with the same message | `Expected: 1` / `Received: 2` |
+| R1 (a) pins | red-first | the four suites | `production-registry`: `- "memory.memoryValidate"` beside part 1's two; `parity`: the static list's `- "wingfoil://memory/types"` (part 1's; the template list is the next assertion); capabilities T-10 and the new case: `- "memory validate"`; `console-read-commands`: `- "memory validate"` in the eleven |
+
+The source assertions compare booleans (`{ checkMemorySubmit: /…/.test(source) }`), so a failure names the pattern and
+never prints an operation's source. The first draft used `toMatch`, and its failure printed `memorySubmit`'s compiled
+source into the jest summary; the rewrite was made before the red commit, and no
+expected value was taken from that output.
+
+**Not pinned, on purpose:** the report's `to` for `task-003-already-pending`. `spec-008` §12 gives `id` … `to` "when
+the checks located the document", `to` being "the transition `memory submit` would make"; on an illegal transition the
+document is located and no transition exists (`memory submit` prints `(none)`), so whether `to` is absent, `null` or
+`(none)` is not stated. The suites pin `target`, `id`, `path`, `type`, `from: 'pending'`, the finding and `target`
+first, `findings` last. Equally, the stderr of a finding is pinned on the error document's `error` (json, last line) and
+the first console line, so the green may add the refusal's `details` after it, as `memory submit` does.
+
+#### Runs (targeted, `--maxWorkers=2 --noStackTrace --json`, read through the summary script)
+
+- `npx tsc --noEmit -p tsconfig.json` → exit `2`, the one TS2305 above.
+- `npx jest test/core/memory-validate.test.ts` → `Tests: 20 failed, 0 passed, 20 total`;
+  `npx jest test/core/memory-validate-one-check.test.ts` → `Tests: 13 failed, 0 passed, 13 total`;
+  `npx jest test/cli/memory-validate.integration.test.ts` → `Tests: 18 failed, 0 passed, 18 total`.
+- `npx jest test/core/production-registry.test.ts test/core/parity.test.ts test/core/capabilities.test.ts
+  test/cli/console-read-commands.integration.test.ts` → `Tests: 10 failed, 79 passed, 89 total` (part 1's nine plus the
+  new capabilities case).
+- Part 1's suites, unchanged: `npx jest test/core/memory-show.test.ts test/core/memory-types.test.ts` → `Tests: 25
+  failed, 0 passed, 25 total`; `npx jest test/cli/memory-show.integration.test.ts test/cli/memory-types.integration.test.ts`
+  → `Tests: 19 failed, 0 passed, 19 total` — as part 1 recorded.
+- `memory submit`'s check suites, unedited (the design's list; `fresh-init-transitions.test.ts` lives in `test/cli/`):
+  the 22 at `test/core/`, `test/memory/`, `test/cli/` and `test/mcp/mcp-memory-tools.test.ts` → `Tests: 0 failed, 398
+  passed, 398 total`; `npx jest test/cli/fresh-init-transitions.test.ts` → `Tests: 0 failed, 23 passed, 23 total`.
+- `npx jest test/lint test/core/latency-budget-placement.test.ts test/validation/secret-scan.test.ts` → `Tests: 1
+  failed, 2885 passed, 2886 total`: the one failure is `typecheck.clean … tsconfig.json typechecks with zero
+  diagnostics`, which runs the same `tsc` and so fails on the design's intended TS2305; it passes once the green exports
+  `checkMemorySubmit`.
+- The suites that read the feature files or the parity allowlists, and the unchanged-on-purpose ones
+  (`story-map-coverage`, `l0-traceability`, `bdd-dna-sections`, `memory-store-location-text`,
+  `req-sec-06-confinement-text`, `vision-change-w1-rows`, `name-resolvability`, `commands-parity`, `mcp-surface-parity`,
+  `format-bytes.characterization`, `capabilities-baseline`, `test-no-identity`) → `Tests: 0 failed, 299 passed, 299
+  total`.
+- Invisible-character grep and the clock-read grep on every changed file: no hit.
+
+#### Notes for the green (G2)
+
+- `memory.memoryValidate`'s registered `fn` is what the source assertions read: if it delegates to a function in
+  `memory-validate.ts`, that function's text is not in `fn.toString()`; register the function that calls
+  `prepareMemoryTransition` and `checkMemorySubmit` itself (the design's `memoryValidateFn`).
+- The core suite calls the operation with `{ root, positional, positionals: [positional] }`, as the submit suites call
+  `memorySubmit`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
