@@ -39,15 +39,11 @@ export const UNTRIAGED =
 export const AUDIT_V04 =
   "scheduled: P5.1.3 (wingfoil audit) is in minor-v0.4's features: list, which has no task for it yet; re-check when minor-v0.4 is planned";
 
-const SPEC_004 = 'docs/04_memory/design/specs/spec-004-mcp-surface-contract.md';
 const SPEC_005 = 'docs/04_memory/design/specs/spec-005-cli-command-contract.md';
 const SPEC_008 = 'docs/04_memory/design/specs/spec-008-cli-grammar.md';
 
 /** Every allowed finding, sorted by `enumeration|document|direction|item`. */
 export const PARITY_ALLOWLIST: readonly ParityAllowlistEntry[] = [
-  { enumeration: 'spec-004 §2.1 resources', document: SPEC_004, direction: 'surplus', item: 'wingfoil://session/{role}', reason: PLANNED, plannedBy: ['task-369'] },
-  { enumeration: 'spec-004 §2.1 resources', document: SPEC_004, direction: 'surplus', item: 'wingfoil://session/{role}/{element}/{state}/{page}', reason: PLANNED, plannedBy: ['task-369'] },
-  { enumeration: 'spec-004 §2.1 resources', document: SPEC_004, direction: 'surplus', item: 'wingfoil://session/{role}/{page}', reason: PLANNED, plannedBy: ['task-369'] },
   { enumeration: 'spec-005 Context flat commands', document: SPEC_005, direction: 'surplus', item: 'audit', reason: AUDIT_V04 },
   { enumeration: 'spec-008 §1 flat commands', document: SPEC_008, direction: 'surplus', item: 'audit', reason: AUDIT_V04 },
 ];
