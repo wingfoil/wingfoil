@@ -118,7 +118,10 @@ export function computeMemoryContentRoots(memoryYaml: MemoryYaml): string[] {
   return all.filter((dir) => !all.some((other) => other !== dir && dir.startsWith(`${other}/`)));
 }
 
-/** `W_MEMORY_UNREADABLE` (`spec-017` §1.4, §2): a Memory file a scan left out because it cannot read it. */
+/**
+ * `W_MEMORY_UNREADABLE` (`spec-017` §1.4, §2): a Memory document a scan left out — its frontmatter does not parse
+ * ({@link memoryUnreadableDiagnostic}) or a reader cannot take it for another cause ({@link memoryLeftOutDiagnostic}).
+ */
 export const W_MEMORY_UNREADABLE = 'W_MEMORY_UNREADABLE';
 
 /** The reason {@link W_MEMORY_UNREADABLE} gives for a symbolic link (task-171, `bug-189`). */

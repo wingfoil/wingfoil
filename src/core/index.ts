@@ -1258,6 +1258,12 @@ function compactMemorySearchMatch(match: MemorySearchResultItem): CompactMemoryS
 const NO_MEMORY_SEARCH_MATCHES_MESSAGE = 'no documents matched the query';
 
 /**
+ * The `--full` flag of the four listings (`directives list`, `memory search`, `workflow list`, `agent list`; task-371,
+ * `dl-215` (A), `spec-008` §12): one declaration, so the four commands describe it alike.
+ */
+const LISTING_FULL_FLAG = { name: 'full', description: 'print each record whole instead of its compact fields, in every format' } as const;
+
+/**
  * `memory search` `CoreOperation.fn` (P1.5, `mutates: false` — the FIRST Memory-document READ
  * operation registered in `CORE_MODULES`; spec-006-core-domain-api §3 memory table pins its MCP
  * exposure to the mechanical Resource `wingfoil://memory/search` verbatim, which serves the call with
@@ -1280,11 +1286,14 @@ const NO_MEMORY_SEARCH_MATCHES_MESSAGE = 'no documents matched the query';
  *    ranking, REQ-SYS-07), narrowed by `--tag` and `--type` through its own `MemorySearchOptions` —
  *    `--type` there, not as a filter of the result, because it also scopes the unreadable-file warnings
  *    to the files that type can hold (task-314, `bug-283`: its `path` pattern produces the path, or a
- *    newer-format document's own `type:` is it; an undeclared type is told about no file).
+ *    newer-format document's own `type:` is it). A `--type` `memory.yaml` does not declare, the empty value
+ *    included, never reaches the scan: it is a `UsageError` (exit 2) naming the declared types (task-371, `bug-451`).
  * 4. **`--status` narrows the already-ranked result** — a plain array filter, not a second scan pass:
  *    it is a base frontmatter field every Memory document carries (spec-010-memory-frontmatter-schema),
  *    and `searchMemoryDocuments` already projects it onto each match, so no extra file read is needed.
- * 5. **Zero matches is `coreOk`, never `coreErr`** (P1.5 BDD "Error - query with no matches" — the
+ * 5. **Compact by default** (task-371, `dl-215` (A), `spec-008` §12): each match is cut to its compact record
+ *    ({@link CompactMemorySearchResultItem}) unless `--full`, which keeps {@link MemorySearchResultItem}.
+ * 6. **Zero matches is `coreOk`, never `coreErr`** (P1.5 BDD "Error - query with no matches" — the
  *    scenario's own title says "Error" but its assertion is exit `0`, so this is deliberately a
  *    successful, empty result carrying the exact message, per spec-005-cli-command-contract §1: a
  *    read-only command can only exit `0`/`1`).
@@ -3060,7 +3069,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
           { name: 'past', description: 'list the recorded runs (the run log at HEAD); without --past, --waiting or --active, every section' },
           { name: 'waiting', description: "list the open workflows' ready steps whose role an agent executes and that no agent is running; without --past, --waiting or --active, every section" },
           { name: 'active', description: 'list the agents running now in this checkout (the registry .wingfoil/run/); without --past, --waiting or --active, every section' },
-          { name: 'full', description: 'print each record whole instead of its compact fields, in every format' },
+          LISTING_FULL_FLAG,
         ],
         options: [
           { name: 'element', valueName: 'type:id', description: 'keep the runs and steps of this element, e.g. task:task-042-login-form' },
@@ -3225,7 +3234,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
         ],
         flags: [
           { name: 'verify', description: 'mark each match whose history holds a commit the governance checks flag (spec-020)' },
-          { name: 'full', description: 'print each record whole instead of its compact fields, in every format' },
+          LISTING_FULL_FLAG,
         ],
         example: 'wingfoil memory search --status approved --type task',
         fn: memorySearchFn,
@@ -3325,7 +3334,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
         mutates: false,
         description: 'list directives with the roles each is assigned to',
         options: [{ name: 'role', valueName: 'role', description: 'keep only the directives that apply to this role, globals included' }],
-        flags: [{ name: 'full', description: 'print each record whole instead of its compact fields, in every format' }],
+        flags: [LISTING_FULL_FLAG],
         example: 'wingfoil directives list --role developer',
         fn: directivesListFn,
       },
@@ -3398,7 +3407,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
         description: 'list the workflows you can run now, as committed at HEAD',
         flags: [
           { name: 'all', description: 'list every workflow, the includable ones no open workflow has reached as well' },
-          { name: 'full', description: 'print each record whole instead of its compact fields, in every format' },
+          LISTING_FULL_FLAG,
         ],
         example: 'wingfoil workflow list --all',
         fn: workflowListFn,
