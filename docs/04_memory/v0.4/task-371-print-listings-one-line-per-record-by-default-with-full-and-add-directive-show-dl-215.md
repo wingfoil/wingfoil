@@ -369,6 +369,149 @@ planned by `task-371`). A full suite in this worktree with them uncommitted fail
 `test/cli/workflow-unbound-none.integration.test.ts` alone (`bug-534`, `W_UNCOMMITTED_INPUTS`): expected until the
 approver records them.
 
+### red (qa, 2026-11-30)
+
+**Scope: the G1 part of the red (design D13: AC 1, 2, 4).** The whole red did not fit one session, so this part is a
+complete red for G1 — every sentinel case G1 owns, the format-bytes helper and fixtures, P5.1.4's new scenario and P3.4's
+shadow scenario — and stops there. The G2/G3 red (AC 3, 5, 6, 7, 8: `directive show`, the `--type` refusal, the
+left-out messages, the Resources' characterization, `test/core/memory-search-type-warnings.test.ts`, the AC 6 pins, P3.4
+"Show one directive", the registry/parity/capabilities pins, the "seven generic" list of
+`test/cli/console-read-commands.integration.test.ts`) is written later by a new qa from this part's head. Red commit:
+`0540340837e63d559b89fa0775dd6b70c18cef1f`. The task's PATH shim checked first: `command -v wingfoil` names the shim,
+`wingfoil --version` and `node dist/cli.js --version` print `0.3.2 (48071efc32131f58f571a7e8fb408d8dfdf653be)`;
+`node --version` prints `v22.21.0`. `git rev-list --count HEAD..main` printed `0` before the commit. Nothing under
+`src/` or `scripts/` was opened (T3): expected values come from the design, the approved `spec-008` §12 row, the stored
+format-bytes fixtures and real runs.
+
+**Interface choice.** A boolean flag of an operation is a key of its input beside `options`, as `all`, `verify`, `past`,
+`waiting` and `active` are in the existing suites, so in process `--full` is `full: true` (`fn({ root, options, full:
+true })`); on the CLI it is `--full`. No new export is imported: `npx tsc --noEmit -p tsconfig.json` exits `0` with no
+error. The reds are assertions only.
+
+#### Files
+
+New: `test/core/compact-listings.test.ts`, `test/cli/compact-listings.integration.test.ts`,
+`test/core/directives-list-precedence.test.ts`. Changed: `test/cli/helpers/format-bytes-fixture.ts` (`--full` on
+`directives-list`, `memory-search`, `memory-search-verify`, `workflow-list`, `agent-list`),
+`test/cli/fixtures/format-bytes/directives-list.json.stdout` and `.yaml.stdout`, the BDD
+`P5.1.4-cli-ux.feature` and `P3.4-directives-list.feature`, and the 18 sentinel suites below.
+
+**The format-bytes fixtures — D2 (a)'s exception to AC 2, and the one exception to the real-run fixture rule.**
+`precedence` does not exist yet, so the two `directives-list` fixtures are hand-edited from D2 (a) and the amended
+`spec-008` §12 (`precedence` after `assignment`, `applies` for a file whose `id` no other file defines): the json line
+gains `,"precedence":"applies"` after `"assignment":"unassigned"` and nothing else (the file is one line, so `git diff`
+shows that line replaced; a byte comparison shows the new line is the old one with that insertion only), the yaml gains
+the one line `    precedence: applies` after `    assignment: unassigned` (`git diff` adds that line only). Every other
+fixture byte is the one stored by `task-370` from real runs. `--full` is today's record byte for byte except this key.
+
+#### Per-AC mapping (G1)
+
+| AC | Class | Tests |
+|----|-------|-------|
+| 1 | red-first | `test/core/compact-listings.test.ts` "task-371 AC 1 — the compact records …" (directives list, memory search, `--verify`, a no-match search, workflow list, `--all`), "… agent list …" no-flag case, the derived Resource `wingfoil://directives/list` case; `test/cli/compact-listings.integration.test.ts` "task-371 AC 1 — the compact default …" (json, yaml, console/default for the four generic runs; agent list json); the P5.1.4 scenario |
+| 2 | red-first | `test/cli/format-bytes.characterization.test.ts` through the helper (10 cases red: the eight of the sentinel plus `agent-list` json and yaml, now run with `--full`); `test/cli/compact-listings.integration.test.ts` "task-371 AC 2 — --full …" (console of the whole record; agent list console equal with and without `--full`); `test/core/compact-listings.test.ts` "task-371 AC 2 — full: true …" |
+| 4 | red-first | `test/core/directives-list-precedence.test.ts` (built-in + custom of one id: custom `applies`, built-in `shadowed`, a unique id `applies`; through `buildDirectiveListing` and the operation; the key after `assignment`; compact entries told apart by `title` and `precedence`; `--role` unchanged; the shadow warning unchanged; two `custom/` files: `directives/custom/a/testing.md` applies, `directives/custom/z/testing.md` shadowed); the P3.4 scenario |
+
+Passing on first run, on purpose: in `test/core/compact-listings.test.ts`, the `full: true` cases of memory search,
+`--verify`, workflow list and agent list (the operations ignore `full` today and return the whole record, which is what
+they must keep returning), and the no-match `memory search` (its wrapper keys are unchanged); in
+`test/cli/compact-listings.integration.test.ts`, `agent list --format json` (its three sections are empty on that
+repository, so compact and whole are the same bytes).
+
+#### Fixtures and the commands that produced them
+
+- The whole records: the stored `test/cli/fixtures/format-bytes/*.json.stdout` (`task-370`'s capture), read as is; the
+  compact expected records are the D1 projection of them. `node -e` over each of the five stored json files printed
+  `true` for `s === JSON.stringify(JSON.parse(s)) + "\n"`, so the compact bytes are that serialization of the projection.
+- The table of the P5.1.4 scenario: `node -e 'const {renderGenericConsole}=require("./dist/cli/output.js"); …'` on the
+  compact record `{entries:[{id:"sample",title:"Sample",assignment:"unassigned",precedence:"applies"}],warnings:[]}`
+  printed `entries:` / `  id      title   assignment  precedence` / `  sample  Sample  unassigned  applies` /
+  `warnings: (none)` (the code build's dist at this head, `git diff --stat f2e0a7005 HEAD -- src` empty).
+- The `agent list` project: `test/core/helpers/agent-list-fixture.ts`'s, with one registry entry as
+  `test/core/agent-list-active.test.ts` writes it; its whole records are the fixture's own `run(…)` and entry objects.
+
+#### The 81 sentinel cases (R1 (a))
+
+Rule applied: a case reading a field the compact record drops passes `--full` / `full: true`; a case reading only
+compact fields asserts the compact keys.
+
+- `test/core/directives-list.test.ts` (23): every case reads `frontmatter`, `path`, `roles` or `global`; the suite's
+  `runList` helper passes `full: true`, so all 23 (both dangling-symlink cases, both shadowed-id cases, the six
+  Scenario 1 cases named in the sentinel, the five Scenario 2 cases, Scenario 3, the missing roles.yaml case, the three
+  `scope` cases, the live-configuration case and the two warnings-channel cases) run on the whole record. They pass
+  today and after G1.
+- `test/core/workflow-list-show.test.ts` (3: sc. 1, sc. 2's frontier case, sc. 3): the `list` helper passes `full: true`.
+- `test/core/agent-list.test.ts` (2) and `test/core/agent-list-active.test.ts` (1): those cases pass `full: true` (the
+  `Request` types gain `full`).
+- `test/core/memory-search.test.ts` (1, `--tag`), `test/core/memory-scan-tolerant.test.ts` (1),
+  `test/core/query-reference-repo.test.ts` (1): `full: true` (they read `tags`, `path`/`type`, `tags`).
+- `test/directives/wingfoil-cli.test.ts` (9, through `listForRole`) and `test/directives/dev-loop-practice.test.ts` (1):
+  `full: true` (they read `path` and `global`).
+- `test/cli/program.integration.test.ts` (9): the eight `directives list` cases read only `id`, `assignment` and
+  `warnings`, so they now read the compact `id` (`frontmatter.id` → `id`), and the one-fixture case also pins the whole
+  compact entry `{id: 'sample', title: 'Sample', assignment: 'unassigned', precedence: 'applies'}`; the `memory search
+  --tag` case passes `--full` (it reads `tags`).
+- `test/cli/agent-list.integration.test.ts` (1), `test/cli/agent-list-active.integration.test.ts` (1),
+  `test/cli/agent-execute-plan-element.integration.test.ts` (2: the json case `--full`, the in-process case `full:
+  true`), `test/cli/agent-execute-version.integration.test.ts` (1), `test/cli/own-memory.integration.test.ts` (1, it
+  reads `path`): `--full`.
+- `test/cli/piped-output-drain.integration.test.ts` (6): the `SEARCH` command passes `--full` (the compact payload on
+  the fixture no longer exceeds the pipe buffer).
+- `test/cli/format-bytes.characterization.test.ts` (8): unchanged suite; the helper passes `--full` and the
+  `directives-list` fixtures gain `precedence` (above).
+- `test/cli/console-read-commands.integration.test.ts` (2): the worked example runs `directives list --full` and gains
+  the line `    precedence: applies`; the P5.1.4 no-colour scenario runs `directives list --full` (its feature steps amended
+  the same way).
+- **Red until G1, caller-side** (not edited, D10): `test/cli/e2e-smoke.test.ts` (7) and
+  `test/release-health/propose.test.ts` (1): the green makes their callers pass `--full`.
+
+Total: 23 + 3 + 2 + 1 + 1 + 1 + 1 + 9 + 1 + 9 + 1 + 1 + 2 + 1 + 1 + 6 + 8 + 2 + 7 + 1 = 81.
+
+#### Runs (targeted, `npx jest <paths> --maxWorkers=2 --noStackTrace --json --outputFile=<scratch>/r.json`, read through its summary)
+
+- `test/core/compact-listings.test.ts test/core/directives-list-precedence.test.ts test/cli/compact-listings.integration.test.ts`
+  → `Tests: 33 failed, 6 passed, 39 total`.
+- `test/core/directives-list.test.ts test/core/workflow-list-show.test.ts test/core/agent-list.test.ts test/core/agent-list-active.test.ts`
+  → `Tests: 0 failed, 114 passed, 114 total`.
+- `test/core/memory-search.test.ts test/core/memory-scan-tolerant.test.ts test/core/query-reference-repo.test.ts test/directives/wingfoil-cli.test.ts test/directives/dev-loop-practice.test.ts`
+  → `Tests: 0 failed, 70 passed, 70 total`.
+- `test/cli/format-bytes.characterization.test.ts test/cli/console-read-commands.integration.test.ts test/cli/program.integration.test.ts`
+  → `Tests: 21 failed, 117 passed, 138 total` (10 format-bytes, 2 console, 9 program).
+- `test/cli/agent-list.integration.test.ts test/cli/agent-list-active.integration.test.ts test/cli/agent-execute-plan-element.integration.test.ts test/cli/agent-execute-version.integration.test.ts`
+  → `Tests: 4 failed, 27 passed, 31 total`.
+- `test/cli/own-memory.integration.test.ts test/cli/piped-output-drain.integration.test.ts` → `Tests: 7 failed, 13 passed, 20 total`.
+- Gates: `test/lint test/core/latency-budget-placement.test.ts test/validation/secret-scan.test.ts` →
+  `Tests: 0 failed, 2841 passed, 2841 total`; the BDD readers `test/docs/story-map-coverage.test.ts
+  test/docs/l0-traceability.test.ts test/docs/bdd-dna-sections.test.ts` → `Tests: 0 failed, 185 passed, 185 total`.
+- `npx tsc --noEmit -p tsconfig.json` → exit `0`, no error.
+
+#### First failing assertion line of each red case (by kind)
+
+- In process, compact (7 cases of `compact-listings.test.ts`, the derived Resource included):
+  `expect(received).toEqual(expected) // deep equality`, the received record holding the dropped keys (e.g. `+ "path":
+  "docs/memory/task/t-1.md"`, `+ "type": "task"` on the memory match; `+ "description": null`, `+ "includable": false`
+  on the workflow; `+ "adapter": "custom/zed"` on the run record); `workflow list --all`: `Expected: true / Received:
+  false`; the agent console case: `expect(received).not.toEqual(expected)` (compact and whole are the same object today).
+- In process, `precedence` (the `directives list` `full: true` case and the six of `directives-list-precedence.test.ts`):
+  `- "precedence": "applies"` missing, or `-     "shadowed", +     undefined,` per entry.
+- CLI, compact default (12 cases): `expect(received).toEqual(expected) // deep equality` with the whole record received;
+  `program.integration` `directives list` cases: `Expected: "sample" / Received: undefined`, or `toContain` failing
+  with `Expected value: "no-direct-db-access"`.
+- CLI, `--full` (format-bytes 10, console-read 2, the four `--full` console cases, the agent console case, agent list
+  integration 4, own-memory 1, piped-output 6, program `--tag` 1): `"status": 2` received for `0`, stderr
+  `{"error":"unknown option '--full'"}` (or `Expected: 0 / Received: 2`).
+
+#### Scenario-executing suites changed or added (for `task-361`)
+
+Changed: `test/cli/console-read-commands.integration.test.ts` (P5.1.4), `test/core/directives-list.test.ts` (P3.4),
+`test/core/workflow-list-show.test.ts` (P4.6), `test/core/agent-list.test.ts`, `test/cli/program.integration.test.ts`
+(P3.2, P3.4, P3.7, P1.5 cases), `test/core/memory-search.test.ts` (P1.5), `test/core/query-reference-repo.test.ts`
+(P1.5). Added: `test/cli/compact-listings.integration.test.ts` (P5.1.4 "Listings print one compact record per item;
+--full prints the whole record"), `test/core/directives-list-precedence.test.ts` (P3.4 "Edge - two files share an id:
+one applies, the other is shadowed").
+
+**T4 anchor.** `git diff --stat 14866a247 HEAD -- src scripts` prints nothing.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
