@@ -76,7 +76,7 @@ describe('task-371 AC 5 — memorySearch refuses an undeclared --type with a Usa
     expect(settled).toBe('rejected');
     expect(thrown).toBeInstanceOf(UsageError);
     expect((thrown as Error).message).toBe(refusal(type));
-    expect(exitCodeForThrow(thrown)).toBe(2);
+    expect(exitCodeForThrow(thrown).exitCode).toBe(2);
   });
 
   it('(characterization) a declared type is unchanged: --type bug resolves with the bug match', async () => {
