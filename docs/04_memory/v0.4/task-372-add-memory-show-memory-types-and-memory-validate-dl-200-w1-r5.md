@@ -357,6 +357,68 @@ the amendments need, uncommitted in the same change: `test/docs/name-resolvabili
 A full suite in this worktree with them uncommitted fails `test/cli/workflow-unbound-none.integration.test.ts` alone
 (`bug-534`, `W_UNCOMMITTED_INPUTS`): expected until the approver records them.
 
+### design addendum (architect, 2026-11-30)
+
+**The approver's rulings at the design gate (2026-11-30), each the recommended option unless marked.**
+
+- D1 (a): `memory types` lists the declared types, and `memory types <type>` prints the resolved definition.
+- D2 (a): `memory show` prints `{id, type, status, title, path, text}`, with warnings on stderr and one `loadMemoryDocument` shared with the Resource; the departure from `task-371`'s hand-off is accepted.
+- D3 (a): `memory validate` runs rows 5–7 and reports the first refusal.
+- D4 (a): the operand is `<target>`.
+- D5 (a): the compact `memory types` record is `type`, `path`, `id_pattern`.
+- D6: the three spec amendments and the vision files, as prepared.
+- D7 (a): no production Resource for `memory types`.
+- **D8 changed:** this task edits `docs/agents.md` itself, ONLY the row of `wingfoil://memory/{type}/{id}` (line 105
+  at this head), so that its CLI equivalent names `memory show <id>` (new in 0.4). No other line of the file changes.
+  `task-369` edits the same file at lines 49, 81–84, 110–111 and 155, and adds a row after 111.
+- D9 (a): the two BDD scenarios, P1.6 and P1.5.
+- D10 (a): no CHANGELOG line.
+- D11: the split green G1 / G2 / G3, the red in two parts.
+
+**D8, the row.** `sed -n 105p docs/agents.md` at this head:
+
+```
+| `wingfoil://memory/{type}/{id}` — one full document | `wingfoil memory search <id> --type <type> --full` → read the file at `matches[].path` (`--full` new in 0.4) |
+```
+
+Proposed, from D2 and the usage `spec-008` §12 (pending) gives, one required positional `<id>`:
+
+```
+| `wingfoil://memory/{type}/{id}` — one full document | `wingfoil memory show <id>`: the Resource's `metadata` (`id`, `type`, `status`, `title`), then `path`, then `text`, the whole file (new in 0.4) |
+```
+
+The green copies the row as approved; the cells' text stays the reference's wording, the first cell unchanged.
+
+**Files to touch, amended.** Added: `docs/agents.md`, the line-105 row only, edited in **G3** (the documents), with
+`docs/cli-reference.md` and AGENTS.md §1, once `memory show` exists. Nothing else in the list changes.
+
+**R4 — parallel with `task-369`, under two conditions, by phase.**
+
+- (a) Every PLANNED row this task adds to `test/docs/name-resolvability.allowlist.ts` and
+  `test/docs/enumeration-parity.allowlist.ts` is gone by the merge. Red: the qa adds no allowlist row. Green: G3's last
+  step deletes the eight and three rows, and `git diff main...HEAD -- test/docs/*.allowlist.ts` prints nothing before
+  submit. Review: the reviewer runs the same command and requires it empty.
+- (b) Whichever of the two merges second takes `main` in its own step before its gates, when the first merge touched one
+  of its files — the allowlists only if a row survives there, and `docs/agents.md`. Red and green: if `task-369` merged
+  first, the phase that next runs gates starts with `git merge --no-edit main` and re-checks line 105's row (its line
+  number may move with `task-369`'s added row). Review: the reviewer checks that the merge of `main` precedes the gates
+  it reports when `task-369` is already on `main`.
+
+**Gates that read `docs/agents.md`.** `grep -rn "memory/{type}/{id}" test/docs/` → one hit:
+`test/docs/mcp-surface-parity.test.ts:92` (`expect(surface.resources).toEqual(expect.arrayContaining(['wingfoil://dna',
+'wingfoil://memory/{type}/{id}']))`) — the production server's Resource list, not `docs/agents.md`'s row; the red does
+not change it. `test/docs/agents-md.test.ts` reads `AGENTS.md`, not `docs/agents.md` (its `readFileSync(join(repoRoot,
+'AGENTS.md'))`). The suites that read `docs/agents.md` (`grep -rln "docs/agents.md\|'agents.md'" test/`):
+`test/docs/hand-driven-cycle.test.ts` (§2's `current work and decisions` row, §6 and §7; not row 105) and
+`test/docs/llms-txt.test.ts` (the file's presence in the page list). No gate pins line 105's text, so the red changes no
+existing test for D8.
+
+**Pending amendments.** D8 changes none: `docs/agents.md` is not a Memory element. The fingerprints, unchanged by this
+addendum (`git diff -- <spec> | grep -v '^index ' | sha256sum`): `spec-005`
+`0957517d659d5609b271ac8e64ac79bd2dbf4a0c7347325491a8329f69860b2b`, `spec-006`
+`15a47cdb4b12fc0244529a826afe9f3bf5c38b15a3c4e19fffb0b623ca5e9843`, `spec-008`
+`f3e47ec94085aa41ca490f739f8f7800852419b456c2abfc6ad24de6b9a8ae7f`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
