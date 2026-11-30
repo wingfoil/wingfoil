@@ -394,3 +394,15 @@ describe('task-362 AC 3 — T-11: the console layout of spec-019 §3.5', () => {
     expect(lines.slice(capabilitiesAt + 1)).toEqual([...document.capabilities.map((name) => `  ${name}`), '']);
   });
 });
+
+// task-371 AC 3 (`dl-200` (a), design D4; `spec-019` §3.3): `directive show` is a command of `CORE_MODULES`, so the
+// document lists it with no line of its own, between `directive remove` and `directives list` in code-unit order; the
+// live fixture gains it (written by hand from the amended `spec-008` §12, since the command does not exist yet), and
+// `directive-verbs`' `requires` is unchanged (D4).
+describe('task-371 AC 3 — the command list gains `directive show`', () => {
+  it('`commands` holds `directive show` right after `directive remove`, and `directive-verbs` still requires the four verbs', () => {
+    const commands = fullDocument().commands;
+    expect(commands.slice(commands.indexOf('directive remove'), commands.indexOf('directive remove') + 3)).toEqual(['directive remove', 'directive show', 'directives list']);
+    expect(CAPABILITIES.find((entry) => entry.name === 'directive-verbs')?.requires).toEqual(['directive create', 'directive assign', 'directive remove', 'directives list']);
+  });
+});

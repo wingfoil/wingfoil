@@ -50,3 +50,13 @@ Feature: P3.4 (US-4-04) - wingfoil directives list
     And every entry of an id no other file defines has precedence "applies"
     And the listing's warnings name both files and the custom/ file as the one used
     And "wingfoil directives list --format json" prints the same precedence for each entry, in the same order
+
+  # task-371 (dl-200 (a); spec-008 §12's directive show row, amended at the design gate): one id's rule, as context
+  # assembly resolves it — the file that applies, its body, and the listing's warnings that name the id.
+  Scenario: Show one directive
+    Given built-in directive "testing" and custom directive "testing" both exist
+    When I run "wingfoil directive show testing --format json"
+    Then the output is the whole entry of "directives/custom/testing.md", with precedence "applies"
+    And it carries the file's body, the text after its frontmatter block
+    And its warnings name both files and the custom/ file as the one used
+    And "wingfoil directive show ghost-directive" fails with exit code 1 and "unknown directive: ghost-directive"

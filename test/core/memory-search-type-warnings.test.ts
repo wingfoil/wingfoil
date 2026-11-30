@@ -14,6 +14,7 @@
 import { CORE_MODULES } from '../../src/core';
 import { renderGenericConsole } from '../../src/cli/output';
 import type { CoreFn } from '../../src/core/registry';
+import { UsageError } from '../../src/core/usage-error';
 import { runCliEntry } from '../cli/helpers/spawn-cli';
 import { commitAll, makeTempGitRepo, removeTempDir, writeFixtureFile } from '../storage/helpers/git-fixture';
 
@@ -85,10 +86,12 @@ describe('memorySearch with a type warns only about files that type can hold (ta
     expect(result.warnings).toEqual([unparsable(BROKEN_ADR), NEWER_FORMAT_ADR]);
   });
 
-  it('(red-first) --type nosuch, an undeclared type: no warning (design gate D3 (a))', async () => {
-    const result = (await op('memorySearch')({ root, options: { type: 'nosuch' } })) as Result;
-    expect(result.ok).toBe(true);
-    expect(result.warnings ?? []).toEqual([]);
+  // task-371 AC 5 (`bug-451`, design D5): an undeclared type is no longer a filter that matches nothing, warning-free
+  // (task-314's design gate D3 (a)); it is refused before any document is read, so no warning is raised either.
+  it('(red-first) --type nosuch, an undeclared type: refused with a UsageError naming the declared types, no warning (task-371 AC 5)', async () => {
+    const call = op('memorySearch')({ root, options: { type: 'nosuch' } });
+    await expect(call).rejects.toBeInstanceOf(UsageError);
+    await expect(call).rejects.toThrow("invalid flag value: --type 'nosuch' is not a type memory.yaml declares (declared: release-line, release, task, adr, bug)");
   });
 
   it('(characterization) no --type: every unreadable file of the fixture, in path order', async () => {
