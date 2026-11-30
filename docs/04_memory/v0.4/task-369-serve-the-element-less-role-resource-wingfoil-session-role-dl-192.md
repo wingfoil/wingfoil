@@ -46,3 +46,370 @@ per-tool output limit may truncate. `bug-537`: `docs/agents.md` does not name `-
 ## Execution Notes
 
 <!-- Filled by the dev-loop. -->
+
+### design (architect, 2026-11-30)
+
+**Baseline.** Branch `task/task-369-serve-the-element-less-role-resource-wingfoil-session-role-dl-192` at `fecdb0e0c`
+(the start `e6f70f2b5` and the syncs `19a9a985e` `bug-374`, `fecdb0e0c` `bug-537`), cut from `main` `066a81c07`
+(`task-371`'s merge). **Coverage baseline sha: `066a81c07`.** The task's PATH shim checked first: `command -v wingfoil`
+names the shim, `wingfoil --version` and `node dist/cli.js --version` both print
+`0.3.2 (066a81c07a0fc33cd937796b191f5499b552e812)`; `node --version` prints `v22.21.0`.
+
+**Contract at this head.** `dl-192` (a) and point 2, `ready` (`c4e667ac7`); `bug-374` (medium) and `bug-537` (low),
+`in-progress`; `spec-004` (`approved`, last amended `23f901c15` by `task-371`, §2.2's warning line) §1, §2.1, §3.2,
+§3.4; `spec-016` (`approved`, last amended `48e7135a4` by `task-371`, §5) §2.2, §2.4, §3.3 step 8; `spec-012`
+(`approved`) §6 `ContextLimits` and its Consequences ("any change to default caps … MUST supersede this spec").
+
+#### dl-015 — the Execution Notes read
+
+| Task | What this task relies on |
+|------|--------------------------|
+| `task-379` (`depends_on`; design, "Downstream: what `task-369` may rely on", the second-reject addenda, Retrospective) | `assembleExecutionContext`'s signature and result are unchanged and the payload stays format 1; every `<!-- begin:{key} -->` is unique; the commit is resolved once. It may not rely on a size bound (`bug-374` is this task's) nor on an element-less call (`ContextRequest.element` stays required), so the role Resource takes its own path to the directives: the argument-less Prompt's builder in `src/mcp/prompt.ts`. Its design also says that `src/core/agent-context.ts`, which this task's Files list names, is the agent-marker module: the warning belongs where `agent execute` assembles the context, `src/agent/execute.ts` step 7–8 (`sed -n 829,838p src/agent/execute.ts`). |
+| `task-367` (`depends_on`; design, Downstream, review fixes) | `createMcpServer` (`src/mcp/server.ts`) registers the read-only Resources, the role Prompts, the session Resource, the capabilities Resource and every Tool derived from `CORE_MODULES`. A Resource read is not a Tool call: no agent context, no trailer, nothing for the agent-refusal path. |
+| `task-368` (design D1–D15, risks) | REQ-SYS-05's bijection is between mutating CLI verbs and Tools: a new Resource adds no Tool and leaves the bijection and `ALL_TOOLS` unchanged. Its risk line for this task: `src/mcp/server.ts`, `spec-004`, `spec-016` and `test/mcp/session-context-resource.test.ts` 166–172 (the Tool list), which this task does not change. The W1-R14 packaging note (`docs/user-guide.md` §9.1) is about Tools; a gateway exposes Resources unchanged. |
+| `task-364` (Downstream) | Derived Resource templates come only from the test-only `registerCoreModules`; the production server hand-registers its Resources. So the new Resource is **hand-registered** in `src/mcp/session-resource.ts` beside the existing template, as `task-362` hand-registered `wingfoil://capabilities`; no `CoreOperation`, no registry change, no edit of `src/core/index.ts`. |
+| `task-362` | `wingfoil capabilities` lists commands and capabilities, no Resource (`test/core/fixtures/capabilities-document.json`): this task adds no command and no capability, and the adapter format stays 1 (D5), so the document and its tests are unchanged. |
+| `task-371` (`#### Hand-off`, D7, the review fixes) | This task builds on D7's three `docs/agents.md` edits and the `<role>-session` Prompt row fixed with them (lines 44, 82–84, 105, 110 at this head). It relies on `directive show <id>` as the CLI way to read one directive, on `directives list --role <role>` printing compact records with no `path`, and on `--full` for the whole record. |
+
+#### What the code does today (read at this head)
+
+- `src/mcp/session-resource.ts` registers one template, `wingfoil://session/{role}/{element}/{state}`, with no `list`
+  callback; `src/mcp/prompt.ts`'s `buildSessionContext` builds its text, and the argument-less Prompt's text comes from
+  the module-private `buildRolePrompt`, which drops `resolveRoleDirectives`' warnings.
+- The SDK (1.32.0) matches a read against every registered template with `^…$` and `([^/,]+)` per simple variable
+  (`node_modules/@modelcontextprotocol/sdk/dist/cjs/shared/uriTemplate.js` 166–224), so templates of one, two, three
+  and four segments after `session/` never match each other's URIs. A query variable (`{?page}`) is required by that
+  matcher, not optional, so a page is a path segment.
+- **Sizes on this repository at `fecdb0e0c`** (`node <scratch>/measure.cjs <worktree> <worktree>
+  task:task-369-serve-the-element-less-role-resource-wingfoil-session-role-dl-192`: `createMcpServer` over the SDK's
+  in-memory transport, the argument-less Prompt and `resources/read` of the session Resource at `HEAD`, `Buffer.byteLength`
+  of the text):
+
+  | Role | Argument-less Prompt (= the new Resource's text) | Session Resource on `task-369` |
+  |---|---|---|
+  | developer | 102,696 | 298,215 |
+  | reviewer | 115,430 | 311,056 |
+  | qa | 74,020 | 269,355 |
+  | architect | 102,714 | 298,235 |
+  | product-owner | 73,079 | 268,427 |
+  | tech-lead | 81,420 | 276,882 |
+  | facilitator | 73,077 | 268,423 |
+  | approver | 80,700 | 276,106 |
+  | coordinator | 71,486 | 266,830 |
+
+  The directives alone are 71–115 KB per role (`spec-004` §3.2 embeds 100 % of them, REQ-INT-02), and the Memory part
+  is bounded by `spec-012` §6 (`maxBytes` 262,144, `maxDocs` 40). The same run lists the Resources
+  `wingfoil://dna wingfoil://workflows wingfoil://workflows/-/next wingfoil://workflows/-/status wingfoil://capabilities`
+  and the templates `wingfoil://memory/{type} wingfoil://memory/{type}/{id} wingfoil://dna/{section}
+  wingfoil://workflows/{name} wingfoil://session/{role}/{element}/{state}`.
+- **Pages under D1 (a)** (`node <scratch>/pages.cjs <worktree> task:task-369-… <P>`, the D1 rule simulated on the same
+  texts): at 32,768 bytes the role Resource is 3–4 pages and the session Resource 9–10 pages for every role, no page
+  above 32,768; at 65,536 bytes, 2 and 5 pages.
+- `--project` (`bug-537`), run with the code build from the scratch directory, against a plain directory that is not
+  a git root: `node <worktree>/dist/cli.js --project <scratch>/notroot paths` → stderr
+  `error: E_NOT_AT_GIT_ROOT: --project is not a git root: <scratch>/notroot`, exit `1`; the same with
+  `--format console`, and with `--project` after the command (`paths sources --project …`). From a subdirectory with no
+  `--project`: `error: E_NOT_AT_GIT_ROOT: run wingfoil from the project root`, exit `1`; `--project <worktree> paths
+  sources` from `src/` → `category: sources`, `paths: src/`, exit `0`.
+
+#### Design
+
+1. **The element-less Resource (`dl-192` (a), AC 1–2).** `src/mcp/session-resource.ts` registers a second template,
+   `wingfoil://session/{role}`, **with** a `list` callback answering one entry per role of the start-time set, in its
+   order: `{ uri: 'wingfoil://session/<role>', name: '<role>-session', mimeType: 'text/markdown' }` (the template's
+   description: `the '{role}' role's directives, as the '{role}-session' prompt returns them without arguments
+   (read-only); paged when long`). A read refuses a write intent (`resources are read-only`), then a role outside the
+   set (`no session context for undefined role '<role>'`, `-32602`), then answers the argument-less Prompt's text, byte
+   for byte, built per request from the working tree as the Prompt is; its `warnings` are `resolveRoleDirectives`'
+   (D3). `src/mcp/prompt.ts` exports the role text builder both carriers share (`buildRoleSessionText(root, role):
+   { text, warnings }`), so the Prompt and the Resource keep one builder, as `buildSessionContext` does for the
+   execution context.
+2. **Pages (`bug-374`, AC 3; D1 (a), D2 (a)).** One pure function, `src/core/session-pages.ts`
+   (`SESSION_PAGE_BYTES = 32768`; `pageSessionText(text, pageUri: (k: number) => string): readonly string[]`), cuts a
+   text longer than `SESSION_PAGE_BYTES` into pages by the rule of the `spec-004` §2.1 amendment: the last LF that keeps
+   the page, its marker line included, within the size, else the last code-point boundary; each piece plus `\n` plus
+   its marker line, no final LF; the number of pages `n` found by iterating until the markers' lengths stop changing it.
+   A text within the size is one page, returned unchanged. It lives in `src/core` (a leaf module, imported by path, not
+   through the barrel), because both `src/mcp` and `src/agent` read it and `src/agent` imports nothing from `src/mcp`
+   (`grep -rn "from '\.\./mcp" src/agent src/core` prints nothing). Two page templates are registered:
+   `wingfoil://session/{role}/{page}` and `wingfoil://session/{role}/{element}/{state}/{page}`; the base URIs serve
+   page 1. Checks: write intent, role, page syntax (`malformed page <JSON>: …`), then the existing element and revision
+   checks, the build, the range (`page <k> out of range: the session context ends at page <n>`), all `-32602` (D4). The
+   marker names the next page with the resolved sha for an execution context, so one context's pages are read at one
+   commit. Every page carries the read's `warnings`. The Prompts are not paged.
+3. **The adapter's limit and the warning (`bug-374`, AC 4; D5 (a)).** `src/agent/schema.ts`: `mcp.max_read_bytes`, an
+   optional positive integer (`z.number().int().positive()`), format still 1. `src/agent/execute.ts` step 8: after the
+   context's warnings, when the manifest declares it, compute the pages of `assembled.value.payload` with the URI the
+   bootstrap names (`sessionContextUri`), and when the largest page's byte length is above the limit, one
+   `reportWarning(…)` line, exactly the `spec-016` §3.3 step 8 amendment's text:
+   `adapter '<name>' declares its agent reads at most <limit> bytes of one MCP read whole (mcp.max_read_bytes), and a
+   page of the session context is <largest> bytes: the agent may read it cut`. Nothing is refused; a dry run (steps 1–12)
+   prints it too. No built-in adapter declares the field (D6).
+4. **`docs/agents.md` (`dl-192` 2, `bug-537`, AC 5; D7)**: the text proposed below, confirmed by the approver at this
+   gate, committed by the green.
+5. **Specs (AC 6).** `spec-004` §1, §2.1 (block and two bullets), §3.4 (one row widened, two added) and `spec-016` §2.2
+   (one row), §2.4 (one sentence), §3.3 step 8 (one paragraph), each with a Revision note, are prepared uncommitted
+   (pending amendments below). Each names `mcp.max_read_bytes`, which no tracked file holds yet, so
+   `test/docs/name-resolvability.allowlist.ts` gains two `PLANNED` rows (`plannedBy: ['task-369']`); `spec-004` §2.1's
+   block names three URIs no server registers yet, so `test/docs/enumeration-parity.allowlist.ts` gains three `PLANNED`
+   `surplus` rows. All five go stale when the green ships the names, and the green removes them.
+
+#### Acceptance criteria — classification and what qa pins
+
+No test needs a name that does not exist: every pin below goes through `createMcpServer` and a real `Client` over the
+in-memory transport (the pattern and fixtures of `test/mcp/session-context-resource.test.ts`: its `MEMORY_YAML`,
+`DNA_YAML`, `ROLES_YAML`, `directiveMd`, `taskMd`, `seed`, `connect`, `refusal`, copied, not imported), or through
+`agentExecutePipeline` / `parseAdapterManifest` (the pattern of `test/agent/execute-mcp-conflict.test.ts` and
+`test/agent/manifest-trust.test.ts`, reading the field through a record so the suite type-checks before the schema
+has it). `npx tsc --noEmit -p tsconfig.json` stays clean at red and every red is an assertion. If qa chooses to unit-test
+`pageSessionText`, its import of `src/core/session-pages.ts` is red twice: `tsc` TS2307 and jest `Cannot find module`;
+the design does not ask for it. The SDK client renders a `-32602` refusal as `MCP error -32602: <message>`.
+
+| AC | Class | Test file |
+|---|---|---|
+| 1 listed, directives embedded | red-first | new `test/mcp/session-role-resource.test.ts` |
+| 2 unknown role refused | red-first | the same file |
+| 3 pages | red-first | new `test/mcp/session-resource-pages.test.ts` |
+| 4 the adapter's limit | red-first | new `test/agent/manifest-read-limit.test.ts`, new `test/agent/execute-read-limit.test.ts` |
+| 5 `docs/agents.md` | characterization (D8) | none; the approver confirms the text at this gate, review reads it |
+| 6 `spec-004` §2.1 | characterization | none new: `test/docs/mcp-surface-parity.test.ts` and `test/docs/name-resolvability.test.ts` gate the amendment |
+
+**AC 1** (roles `['developer', 'reviewer']`, the seed with a fourth directive file so `developer` has two blocks):
+
+| # | Pin | Today |
+|---|---|---|
+| a | `resources/list` holds, in this order, `{ uri: 'wingfoil://session/developer', name: 'developer-session', mimeType: 'text/markdown' }` and the same for `reviewer`, each with the description of design item 1 (role substituted) | red |
+| b | `resources/templates/list` holds `wingfoil://session/{role}`, `wingfoil://session/{role}/{page}` and `wingfoil://session/{role}/{element}/{state}/{page}` beside the existing `wingfoil://session/{role}/{element}/{state}` | red |
+| c | `resources/read` of `wingfoil://session/developer`: one `contents` entry, `uri` as requested, `mimeType: 'text/markdown'`, `text` equal byte for byte to `getPrompt({ name: 'developer-session' })`'s message text; it opens with `# Role: developer` and holds one `## Directive: <id>` per bound and global id | red |
+| d | A directive assigned to `developer` and committed after connecting appears in the next read (per request) | red |
+| e | `roles.yaml` binding a missing id `dangling`: `warnings` is `["directive 'dangling' bound to role 'developer' has no directive file"]` (the string `test/mcp/session-context-resource.test.ts` 245 already pins for the context); with nothing to report, no `warnings` key | red |
+| f | A read carrying the write intent (`_meta[WRITE_INTENT_META_KEY]`, as `test/mcp/capabilities-resource.test.ts` does) → `resources are read-only`; the fixture's files byte-for-byte unchanged | red |
+| g | `tools/list` is still `ALL_TOOLS` | characterization |
+
+**AC 2:** `resources/read` of `wingfoil://session/ghost` and of `wingfoil://session/ghost/2` → `McpError`, `code`
+`-32602`, `message` `MCP error -32602: no session context for undefined role 'ghost'` (red: today the SDK answers
+`Resource wingfoil://session/ghost not found`); a percent-encoded role (`wingfoil://session/develop%65r`) reads as
+`developer` (red).
+
+**AC 3** — a fixture whose texts exceed `bug-374`'s 436,204 bytes: the seed's directives plus one generated directive
+of about 440,000 bytes of 100-byte ASCII lines bound to `developer`, so both the role Resource and the execution context
+of `task:task-001-active` at `HEAD` are paged; a second generated directive holding one 40,000-byte line of `é`
+(two bytes each) for the code-point case. `P = 32768` is the spec's literal, written in the test.
+
+| # | Pin | Today |
+|---|---|---|
+| a | Reading `…/developer`, then each URI the marker names, until the last: every page's `Buffer.byteLength` ≤ 32,768; page k's last line is `<!-- wingfoil: page k of n; the context continues: read the MCP resource "wingfoil://session/developer/k+1" -->`; the last page's last line `<!-- wingfoil: page n of n; the end of the context -->`; each marker preceded by `\n` | red |
+| b | Joining the pages, each without its last line and the `\n` before it, equals the argument-less Prompt's text | red |
+| c | The same for `wingfoil://session/developer/task:task-001-active/HEAD`: the markers name `…/task:task-001-active/<40-hex sha of HEAD>/k+1`; the join equals the Prompt's text with `element` and `state` | red |
+| d | `…/1` equals the base URI's page; reading the same page twice gives the same bytes | red |
+| e | Page `n + 1` → `MCP error -32602: page <n+1> out of range: the session context ends at page <n>` | red |
+| f | Pages `0`, `01`, `x`, `-1` → `MCP error -32602: malformed page "0": a page is a positive integer with no leading zero` (the page as a JSON string) | red |
+| g | The 40,000-byte line of `é`: every page decodes as valid UTF-8 (`Buffer.from(text).toString() === text` and no U+FFFD) and the join equals the Prompt's text | red |
+| h | Every page's `warnings` equals page 1's | red |
+| i | A text of at most 32,768 bytes (the seed without the generated directives) is served unchanged, no marker line | characterization |
+| j | Prompts are not paged: `getPrompt` returns the whole text | characterization |
+
+**AC 4** — the fake adapter (`test/fixtures/agents/custom/fake.yaml`) with `mcp.max_read_bytes` added, through
+`agentExecutePipeline` with `withWarningSink` (the fixture of `test/agent/helpers/agent-execute-fixture.ts`):
+
+| # | Pin | Today |
+|---|---|---|
+| a | Schema: `100` accepted and returned; absent by default; `0`, `-1`, `1.5`, `"100"`, `null`, `[100]` each a validation issue at `mcp.max_read_bytes` | red (`Unrecognized key`) |
+| b | Limit `100`, a one-page context of `L` bytes (`L` read from `assembleExecutionContext(...).payload` at `HEAD`): exactly one warning, `adapter 'fake' declares its agent reads at most 100 bytes of one MCP read whole (mcp.max_read_bytes), and a page of the session context is L bytes: the agent may read it cut`, after the context's warnings; the run still launches and records (exit as without the field) | red |
+| c | The same with `--dry-run`: the warning, then the plan, exit `0` | red |
+| d | Limit equal to `L`, and the field absent: no such warning | characterization once a and b pass (red today only for the key) |
+
+**AC 5 and AC 6**: no new test (D8). The gates that read them: `test/docs/hand-driven-cycle.test.ts` (its pinned
+§2/§6/§7 lines are not edited), `test/docs/llms-txt.test.ts`, `test/docs/mcp-surface-parity.test.ts`,
+`test/docs/name-resolvability.test.ts`.
+
+**Existing tests qa updates at red (R1 (a); each pins a contract this task changes):**
+- `test/mcp/session-context-resource.test.ts` "resources/list names no wingfoil://session/ URI" (161–165): becomes
+  "names no `wingfoil://session/{role}/{element}/{state}` instance" (no listed URI with more than one segment after
+  `session/`);
+- `test/mcp/registrar.test.ts` 186–212 (the exact listed URIs and templates of `createMcpServer`): `wingfoil://session/developer`
+  joins the listed URIs and the three new templates join the templates; the derived-URI clause is unchanged;
+- `test/docs/mcp-surface-parity.test.ts` `listSurface` (D9 (a)): a listed URI that a listed template matches (the SDK's
+  `UriTemplate`) is reported as that template, so `wingfoil://session/developer` counts as `wingfoil://session/{role}`.
+
+**Existing tests that pin the session contract and stay as they are** (run below): `test/mcp/session-context-resource.test.ts`
+(the rest), `session-context-resource-encoding.test.ts`, `session-context-label.test.ts`, `role-prompts.test.ts`,
+`role-prompt-context.test.ts`, `mcp-prompts.feature.test.ts`, `server.test.ts`, `read-only-agent-channel.test.ts`,
+`listing-resources-unchanged.test.ts`, `capabilities-resource.test.ts`, `workflow-state-resources*.test.ts`,
+`verify-not-served.test.ts`, `workflow-tree-not-served.test.ts`; `test/agent/mcp-preflight-resource.test.ts`,
+`execute.test.ts`, `fake-agent.test.ts`, `agent-execute-full-context.test.ts` and the `test/cli/agent-execute*.integration`
+suites and `project-option.integration.test.ts` (they pin the bootstrap's URI, unchanged; their contexts are one page
+except the 60-document fixture, whose pre-flight reads page 1 and asks only for non-empty text).
+
+#### Files to touch
+
+- **Change:** `src/mcp/session-resource.ts`, `src/mcp/prompt.ts`, `src/mcp/server.ts` (module comment only),
+  `src/mcp/index.ts` (barrel: the new URI constants), `src/agent/schema.ts` (the field; its comment "A new manifest
+  field bumps it" reworded to `dl-149`'s rule, same class, the file touched), `src/agent/execute.ts`, `docs/agents.md`,
+  `CHANGELOG.md` (one bullet appended under `## [Unreleased]` / `### Upgrading from 0.3.2`, D10).
+- **New:** `src/core/session-pages.ts`.
+- **Tests (qa):** the four new files of the AC table; the three updates above. Green removes the five `PLANNED` rows
+  once their names resolve.
+- **Pending amendments (uncommitted):** `spec-004`, `spec-016`, `test/docs/name-resolvability.allowlist.ts` (two rows),
+  `test/docs/enumeration-parity.allowlist.ts` (three rows and a `SPEC_004` constant).
+- **Not changed:** `src/core/agent-context.ts` (the agent markers, as `task-379` noted), `src/core/index.ts` (no export
+  through the barrel), `src/storage/builtin-adapters.ts` and `.wingfoil/agents/built-in/claude-code.yaml` (D6),
+  `AGENTS.md` (no command added), the capabilities document.
+- **`version:` bumps: none.** No `.wingfoil/` file changes (`git diff --stat main...HEAD -- .wingfoil` prints nothing),
+  so `npm run check:mcp` and the pinned workflow reads have nothing to prove; specs and `docs/agents.md` declare no
+  `version:`; no `docs/01_vision/` file changes.
+- **Size (R5).** `src/` about 230 lines (the pager 80, the Resource and pages 100, the builder export 20, the schema and
+  the warning 30); tests about 550 lines. Green split (D11): **green 1** = AC 1–3 (`src/core/session-pages.ts`,
+  `src/mcp/*`), seam: its commit with the AC 1–3 red suites and the three updated suites passing and
+  `npx tsc --noEmit -p tsconfig.json` clean; **green 2** = AC 4–5 (`src/agent/*`, `docs/agents.md`, `CHANGELOG.md`, the
+  allowlist rows removed).
+
+#### Overlap with the open tasks (R1 (b))
+
+- **`docs/agents.md`** — `task-372` (`memory show`, `memory types`) may edit §5's row `wingfoil://memory/{type}/{id}`
+  (line 105) and §2; this task edits lines 49, 81–84, 110–111, 155 and adds one row after 111. Distinct hunks, the
+  same file: the orchestrator rules whether the pair stays parallel.
+- **`CHANGELOG.md`** `## [Unreleased]`: append-only, one bullet.
+- **`test/docs/mcp-surface-parity.test.ts`**: a change of `listSurface` (not append-only); no other open task names it.
+- **`test/docs/name-resolvability.allowlist.ts`, `test/docs/enumeration-parity.allowlist.ts`**: rows inserted in sort
+  order (additions only), removed again by the green.
+- `src/core/index.ts`, AGENTS.md §1, `docs/cli-reference.md`, the capabilities tests: not touched.
+- `task-382`, `task-361` (`w2`): no file in common.
+
+#### Tests run at this head (design, targeted, `--maxWorkers=2`, the task's PATH shim first, in the worktree)
+
+- Before the amendments: `npx jest test/mcp/session-context-resource.test.ts test/mcp/session-context-resource-encoding.test.ts test/mcp/session-context-label.test.ts test/mcp/role-prompts.test.ts test/mcp/role-prompt-context.test.ts test/mcp/mcp-prompts.feature.test.ts test/mcp/registrar.test.ts test/mcp/server.test.ts test/mcp/read-only-agent-channel.test.ts test/mcp/listing-resources-unchanged.test.ts test/mcp/capabilities-resource.test.ts test/mcp/workflow-state-resources.test.ts test/mcp/workflow-state-resources-review-fixes.test.ts test/mcp/verify-not-served.test.ts test/mcp/workflow-tree-not-served.test.ts test/docs/mcp-surface-parity.test.ts test/docs/hand-driven-cycle.test.ts test/docs/llms-txt.test.ts --maxWorkers=2`
+  → `Test Suites: 18 passed, 18 total`, `Tests: 182 passed, 182 total`.
+- `npx jest test/agent/manifest.test.ts test/agent/manifest-trust.test.ts test/agent/manifest-conflict-args.test.ts test/agent/execute.test.ts test/agent/execute-mcp-conflict.test.ts test/agent/mcp-preflight-resource.test.ts test/agent/fake-agent.test.ts test/agent/agent-execute-full-context.test.ts test/storage/builtin-adapter-codex-cli.test.ts test/cli/project-option.integration.test.ts test/docs/project-option-docs.test.ts --maxWorkers=2`
+  → `Test Suites: 11 passed, 11 total`, `Tests: 271 passed, 271 total`.
+- With the two spec amendments and before the allowlist rows: `npx jest test/docs/name-resolvability.test.ts test/docs/mcp-surface-parity.test.ts --maxWorkers=2`
+  → 2 failed, 12 passed: the unlisted findings `spec-004 …|config|mcp.max_read_bytes`, `spec-016 …|config|mcp.max_read_bytes`
+  and the three `surplus` URIs of `spec-004` §2.1; with the rows, the run recorded under "Pending amendments".
+- No full suite at design.
+
+#### Decisions for the approver (design gate)
+
+- **D1 — budget or paging (`bug-374`).** (a) Page every session Resource above 32,768 bytes, each page ending with a
+  marker line naming the next; (b) a budget: cut the context to a size an agent reads whole; (c) no bound in the server,
+  only the adapter warning. **Recommended: (a).** (b) cannot hold: the directives alone are up to 115,430 bytes for
+  `reviewer` and must all be carried (REQ-INT-02, `spec-004` §3.2), and lowering `ContextLimits` changes the selection,
+  which `spec-012`'s Consequences says must supersede `spec-012`. (c) leaves AC 3 unmet. (a) changes no byte of a
+  context of one page, nor the bootstrap.
+- **D2 — the page size.** (a) 32,768 bytes; (b) 65,536. **Recommended: (a)**, roughly 8,000–11,000 tokens at 3–4
+  bytes a token, so likely under both agent CLIs' per-output limits; that figure is an estimate, not checked against
+  either CLI here (no agent CLI is launched at design). It costs 9–10 reads for this repository's contexts (5 under
+  (b)).
+- **D3 — the role Resource's `warnings`.** (a) Carry `resolveRoleDirectives`' warnings, which the argument-less Prompt
+  drops; (b) mirror the Prompt: none. **Recommended: (a)**: `spec-004` §2.2 has every Resource report what it left out,
+  and an agent with no element otherwise never learns that a bound directive has no file. The text stays the Prompt's,
+  byte for byte.
+- **D4 — the unknown-role refusal (AC 2's "the Resource channel's not-found error").** (a) `no session context for
+  undefined role '<role>'`, `-32602`, `spec-004` §3.4's row widened; (b) the SDK's own `Resource <uri> not found`
+  (also `-32602`), by registering one static Resource per role. **Recommended: (a)**: one refusal for every session URI,
+  the same code as the SDK's not-found, and a role checked before anything is read.
+- **D5 — how an adapter declares its limit (`spec-016` §2).** (a) `mcp.max_read_bytes`, an optional positive integer
+  in bytes, compared with the largest page of the context; (b) the same field compared with the whole context. **Recommended:
+  (a)**: under D1 (a) the agent never reads more than one page at a time, so (b) would warn on every real repository
+  for an agent that reads each page whole. The manifest format stays 1: an optional key, the precedent of
+  `launch.*.trust` (`task-353`) and `mcp.conflict_args` (`task-356`), within `dl-149`'s rule.
+- **D6 — the built-in adapters.** (a) Neither `claude-code` nor `codex-cli` declares the field in this task; (b) declare
+  values from the vendors' documentation. **Recommended: (a)**: every built-in field is checked by hand at its
+  `verified_with` (`spec-016` §2.8), which needs a real agent CLI this task does not launch. A follow-up element can do
+  that pass; until then, absent means no comparison.
+- **D7 — `docs/agents.md`** (AC 5; the approver confirms). Item 3 at this head (lines 81–84):
+
+  > 3. **Load your role's directives before working**, and obey them: the `<role>-session` MCP Prompt, or
+  >    `wingfoil directives list --role <role>`, then `wingfoil directive show <id>` for each id it lists (new in 0.4).
+  >    A file in `directives/custom/` with the same `id` as one in `directives/built-in/` overrides it: the listing marks
+  >    it `precedence: applies` and the other `shadowed`, and `directive show` prints the one that applies.
+
+  Proposed:
+
+  > 3. **Load your role's directives before working**, and obey them. Read the MCP resource `wingfoil://session/<role>`
+  >    (new in 0.4): the server lists it, and it carries every directive your role is bound to; a long one comes in
+  >    pages, each ending with a line that names the next page to read. Without the MCP server, run
+  >    `wingfoil directives list --role <role>`, then `wingfoil directive show <id>` for each id it lists (new in 0.4).
+  >    The `<role>-session` MCP Prompt carries the same text, but a client may offer it only to the human, as a slash
+  >    command they type: do not wait for it. A file in `directives/custom/` with the same `id` as one in
+  >    `directives/built-in/` overrides it: the listing marks it `precedence: applies` and the other `shadowed`, and
+  >    `directive show` prints the one that applies.
+
+  The other edits, same file, each quoted as it would read:
+  - §2, line 49's first sentence:
+
+    > Run every `wingfoil` command from the repository root, or name the root with `--project <dir>` from anywhere
+    > else (new in 0.4).
+
+  - §5, a row after the Prompt row:
+
+    > | `wingfoil://session/{role}` — your role's directives, the text of `<role>-session` without arguments; listed, one per role, paged when long (new in 0.4) | `wingfoil directives list --role <role>` → `wingfoil directive show <id>` for each listed id (new in 0.4) |
+
+  - §5, the Prompt row's first cell ends with "; a client may offer it only as the user's slash command", and the
+    `wingfoil://session/{role}/{element}/{state}` row's first cell with "; paged when long (new in 0.4)";
+  - §5, after the table:
+
+    > A session Resource longer than one page ends each page with a line naming the next page's URI: read them in order.
+
+  - §6, the last error row:
+
+    > | `E_NOT_AT_GIT_ROOT` | `cd` to the repository root, or pass `--project <root>` (new in 0.4). A `--project` that names a directory which is not a git root is refused: `error: E_NOT_AT_GIT_ROOT: --project is not a git root: <dir>` |
+
+  The 0.4 alignment of the rest of the file (the release line 9, §5's "exposes no Tools", §9) stays `user-docs`'.
+  **Recommended: approve the text as written.**
+- **D8 — AC 5's classification.** (a) Characterization with no test, the approver confirming the text here and the
+  review reading it, as `task-371` AC 8; (b) red-first, a docs test pinning item 3's order and the quoted refusal.
+  **Recommended: (a)**, the criterion's own class; the refusal quoted is the real run above.
+- **D9 — the parity gate and a listed template.** (a) `test/docs/mcp-surface-parity.test.ts` maps a listed URI matched by
+  a listed template to that template; (b) a permanent `missing|wingfoil://session/developer` row in
+  `enumeration-parity.allowlist.ts` (append-only, tied to the test's role set). **Recommended: (a)**: a rule, not an
+  exception, and no other listed URI matches a template today (`wingfoil://workflows/-/next` holds a `/`, which
+  `{name}` does not match).
+- **D10 — CHANGELOG.** (a) One bullet under `### Upgrading from 0.3.2`: `wingfoil://session/<role>` is new and listed,
+  and a session Resource above 32,768 bytes is read in pages, each naming the next (`mcp.max_read_bytes` for adapters),
+  `(task-369)`; (b) leave it to `user-docs`. **Recommended: (a)**: a reader of the execution context on a large
+  repository now gets page 1, a behaviour change an integrator must know.
+- **D11 — split green (R5).** As under "Files to touch". red may split on the same seam.
+- **D12 — BDD.** Recommended: no scenario change; the criteria name none. Alternative: a `P5.2.1-mcp-resources.feature`
+  scenario for the listed role Resource.
+
+#### Risks
+
+- `task-372` (in design, parallel): `docs/agents.md` only (above); `memory show` may become §5's CLI equivalent of
+  `wingfoil://memory/{type}/{id}`, a line this task leaves alone.
+- A page of the role Resource read across an edit of a directive can tear (it is read per request, as the Prompt is);
+  the marker's `<n>` lets the reader notice, and the spec says to start again.
+- `bug-534`: with the pending amendments in the tree, `test/cli/workflow-unbound-none.integration.test.ts` fails alone
+  with `W_UNCOMMITTED_INPUTS` until the approver records them.
+- The user-facing descriptions of the session Resource (`docs/user-guide.md` §9 lines 688, 702, 791;
+  `docs/cli-reference.md` 301 and 2283; `README.md` 119) do not name the role Resource or the pages: `user-docs`'
+  alignment (hand-off).
+
+#### Candidate findings (not filed)
+
+- `spec-014` §3's block says `createMcpServer` registers "exactly these channels" and omits
+  `registerSessionContextResource` (`sed -n 96,106p docs/04_memory/design/specs/spec-014-mcp-server-entry-point.md`),
+  which `src/mcp/server.ts` has called since `task-236`. Expected: the block lists it. Severity low.
+
+### Pending amendments (approver)
+
+Prepared uncommitted in this worktree, under the recommendations D1 (a), D2 (a), D3 (a), D4 (a), D5 (a), D6 (a); a
+different ruling changes this text before red.
+
+- `spec-004-mcp-surface-contract`: §1, §2.1 (block, the role Resource, the pages), §3.4, Revision note.
+  `--reason "Add the listed element-less Resource wingfoil://session/{role} and page every session Resource above 32,768 bytes with a marker line naming the next page, per task-369 (dl-192 (a), bug-374)."`
+- `spec-016-agent-execution`: §2.2 `mcp.max_read_bytes`, §2.4, §3.3 step 8, Revision note.
+  `--reason "Add the optional adapter field mcp.max_read_bytes and the agent execute warning when a page of the session context exceeds it, per task-369 (bug-374); the manifest format stays 1."`
+- With them, uncommitted too: `test/docs/name-resolvability.allowlist.ts` (two `PLANNED` rows) and
+  `test/docs/enumeration-parity.allowlist.ts` (three `PLANNED` rows, the `SPEC_004` constant).
+- Until the approver records the amendments, `test/cli/workflow-unbound-none.integration.test.ts` fails alone in this
+  worktree with `W_UNCOMMITTED_INPUTS` (`bug-534`).
+- With all four files in the tree: `npx jest test/docs/name-resolvability.test.ts test/docs/mcp-surface-parity.test.ts test/docs/enumeration-parity.allowlist.test.ts --maxWorkers=2`
+  → `Test Suites: 3 passed, 3 total`, `Tests: 17 passed, 17 total`.
+
+### Retrospective
+
+<!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
+     reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
+     printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
+     Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
+     here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
