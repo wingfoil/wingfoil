@@ -58,3 +58,7 @@ diagnostic for a well-formed document reads like a YAML error.
 
 Captured on 2026-10-06 by `bug-ingest-rel-v0.3-w2b4a-review-findings-plan`, from the independent reviews of
 `task-253` and `task-257` (W2 B4a, `dev-loop-rel-v0.3-plan`), checked against `main` at `b0c3e472`.
+
+### Retrospective
+
+- Fixed by task-371: every non-parse cause now leads with `left out <file>: <reason>`, and the spec literal of `spec-017` §1.4 was amended by the approver in `4444a1618`. The bug predates the template's Retrospective section, so the section was added at its fix. No other item.
