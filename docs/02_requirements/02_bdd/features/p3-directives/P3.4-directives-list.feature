@@ -39,3 +39,14 @@ Feature: P3.4 (US-4-04) - wingfoil directives list
     And no directive file defines "ghost-directive"
     When I run "wingfoil directives list"
     Then the listing's warnings name "ghost-directive" and role "qa"
+
+  # task-371 (bug-412; dl-042 (A); spec-008 §12's --full row, amended at the design gate): each entry of a duplicated id
+  # says, in its "precedence" field, whether it is the file that applies (spec-012 §5 as amended by dl-037 A.1).
+  Scenario: Edge - two files share an id: one applies, the other is shadowed
+    Given built-in directive "testing" and custom directive "testing" both exist
+    When I run "wingfoil directives list --full --format json"
+    Then the entry of "directives/custom/testing.md" has precedence "applies"
+    And the entry of "directives/built-in/testing.md" has precedence "shadowed"
+    And every entry of an id no other file defines has precedence "applies"
+    And the listing's warnings name both files and the custom/ file as the one used
+    And "wingfoil directives list --format json" prints the same precedence for each entry, in the same order

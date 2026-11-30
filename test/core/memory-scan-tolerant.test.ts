@@ -69,7 +69,8 @@ describe('memory search over a malformed file and non-elements (bug-031, bug-164
   });
 
   it('(red-first) every match carries an id and a type; the frontmatter-less plan is left out without a warning', async () => {
-    const result = (await op('memorySearch')({ root: repo, positional: 'good' })) as Result;
+    // task-371 (dl-215 (A)): `path` and `type` are fields of the whole match, so the case passes `full` (--full's record).
+    const result = (await op('memorySearch')({ root: repo, positional: 'good', full: true })) as Result;
     const matches = (result.value as { matches: { id?: string; type?: string; path: string }[] }).matches;
     expect(matches.map((m) => m.path)).toEqual([GOOD]);
     expect(matches.every((m) => typeof m.id === 'string' && typeof m.type === 'string')).toBe(true);

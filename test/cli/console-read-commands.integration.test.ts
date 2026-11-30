@@ -133,8 +133,11 @@ describe('task-370 AC 1 — the design\'s worked examples on the static fixture,
     });
   });
 
-  it('`directives list` prints its entry as a block, `global: false` as `✗ global`', () => {
-    expect(outcome(runCliHarness(CLI_FIXTURE_ROOT, ['directives', 'list']))).toEqual({
+  // task-371 (dl-215 (A), spec-008 §12's --full row): the block form is the whole record's, `--full`'s from minor-v0.4,
+  // with the `precedence` key the row adds after `assignment` (design D2 (a)); the compact table is pinned by
+  // `compact-listings.integration.test.ts`.
+  it('`directives list --full` prints its entry as a block, `global: false` as `✗ global`', () => {
+    expect(outcome(runCliHarness(CLI_FIXTURE_ROOT, ['directives', 'list', '--full']))).toEqual({
       status: 0,
       stdout: lines(
         'entries:',
@@ -150,6 +153,7 @@ describe('task-370 AC 1 — the design\'s worked examples on the static fixture,
         '    roles: (none)',
         '    ✗ global',
         '    assignment: unassigned',
+        '    precedence: applies',
         'warnings: (none)',
       ),
       stderr: '',
@@ -199,12 +203,13 @@ describe('task-370 — P5.1.4-cli-ux.feature, one test per scenario', () => {
   it('Console - no colour when stdout is not a terminal, nor under --no-color or NO_COLOR', () => {
     const harness = (args: readonly string[], extra: Record<string, string> = {}): SpawnedRun =>
       spawnCapture('node', [CLI_HARNESS, DIST_DIR, CLI_FIXTURE_ROOT, ...args], { env: env(extra) });
-    const piped = harness(['directives', 'list']);
+    // task-371 (dl-215 (A)): the `global` boolean is a field of the whole record, so the scenario runs `--full`.
+    const piped = harness(['directives', 'list', '--full']);
     expect(piped.status).toBe(0);
     expect(piped.stdout).toContain('✗ global');
     expect(piped.stdout).not.toContain(ESC);
-    expect(harness(['directives', 'list', '--no-color']).stdout).toBe(piped.stdout);
-    expect(harness(['directives', 'list'], { NO_COLOR: '1' }).stdout).toBe(piped.stdout);
+    expect(harness(['directives', 'list', '--full', '--no-color']).stdout).toBe(piped.stdout);
+    expect(harness(['directives', 'list', '--full'], { NO_COLOR: '1' }).stdout).toBe(piped.stdout);
   });
 });
 

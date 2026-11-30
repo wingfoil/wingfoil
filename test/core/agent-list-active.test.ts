@@ -54,7 +54,8 @@ interface ActiveRequest {
 async function listed(root: string, request: ActiveRequest = {}): Promise<Value> {
   const { element: elementOption, phase, ...flags } = request;
   const options = { ...(elementOption === undefined ? {} : { element: elementOption }), ...(phase === undefined ? {} : { phase }) };
-  const raw = await (agentListOperation().fn as CoreFn<unknown, Value>)({ root, options, ...flags });
+  // task-371 (dl-215 (A)): this suite pins spec-016 §7's whole entry, so it passes `full`, as the CLI's --full does.
+  const raw = await (agentListOperation().fn as CoreFn<unknown, Value>)({ root, options, full: true, ...flags });
   const result = (typeof raw === 'object' && raw !== null && 'ok' in raw ? raw : { ok: true, value: raw }) as CoreResult<Value>;
   if (!result.ok) throw new Error(`agent list refused: ${result.error.message}`);
   return { ...result.value, ...(result.warnings === undefined ? {} : { warnings: result.warnings }) };

@@ -251,7 +251,8 @@ interface Request {
 async function list(root: string, request: Request = {}): Promise<CoreResult<ListValue>> {
   const { element: elementOption, phase, ...flags } = request;
   const options = { ...(elementOption === undefined ? {} : { element: elementOption }), ...(phase === undefined ? {} : { phase }) };
-  const value = await (agentListOperation().fn as CoreFn<unknown, ListValue>)({ root, options, ...flags });
+  // task-371 (dl-215 (A)): this suite pins spec-016 §5's whole record, so it passes `full`, as the CLI's --full does.
+  const value = await (agentListOperation().fn as CoreFn<unknown, ListValue>)({ root, options, full: true, ...flags });
   return (typeof value === 'object' && value !== null && 'ok' in value ? value : { ok: true, value }) as CoreResult<ListValue>;
 }
 

@@ -80,7 +80,9 @@ afterAll(() => {
 });
 
 describe('a payload larger than the pipe buffer reaches the reader whole (task-249, bug-222)', () => {
-  const SEARCH = ['memory', 'search', '--format', 'json'] as const;
+  // task-371 (dl-215 (A)): the compact default no longer exceeds the pipe buffer on this repository, so the payload
+  // under test is --full's whole record, as large as the one bug-222 was found on.
+  const SEARCH = ['memory', 'search', '--full', '--format', 'json'] as const;
 
   /** What `memory search` returns for the reference repository: one entry per document. */
   function expectWholeSearchResult(text: string): void {
@@ -90,7 +92,7 @@ describe('a payload larger than the pipe buffer reaches the reader whole (task-2
   }
 
   it.each(Array.from({ length: RUNS }, (_, run) => run + 1))(
-    'memory search --format json through spawnSync: complete, parseable JSON and exit 0 (run %i)',
+    'memory search --full --format json through spawnSync: complete, parseable JSON and exit 0 (run %i)',
     () => {
       const run = runCliEntry(root, SEARCH);
       expect(run.stderr).toBe('');
@@ -100,7 +102,7 @@ describe('a payload larger than the pipe buffer reaches the reader whole (task-2
   );
 
   it.each(Array.from({ length: RUNS }, (_, run) => run + 1))(
-    'memory search --format json | <slow reader>: complete, parseable JSON and exit 0 (run %i)',
+    'memory search --full --format json | <slow reader>: complete, parseable JSON and exit 0 (run %i)',
     () => {
       const run = runThroughShellPipe(root, SEARCH, 'stdout');
       expect(run.status).toBe(0);

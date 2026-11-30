@@ -93,8 +93,9 @@ describe('task-353 AC 3 — an unscoped step of an unbound instance runs on plan
     expect(headOf(repo)).toBe(before);
   });
 
-  it('agent list --waiting --format json: the waiting step\'s element is plan:sw-life-cycle-1-plan; the console line is unchanged', () => {
-    const json = cli(repo, ['agent', 'list', '--waiting', '--format', 'json']);
+  // task-371 (dl-215 (A), spec-008 §12's --full row): `instance` and `element` are fields of the whole record, --full's.
+  it('agent list --waiting --full --format json: the waiting step\'s element is plan:sw-life-cycle-1-plan; the console line is unchanged', () => {
+    const json = cli(repo, ['agent', 'list', '--waiting', '--full', '--format', 'json']);
     expect([json.status, json.stderr]).toEqual([0, '']);
     expect(waitingOf(json.stdout)).toEqual([
       expect.objectContaining({ instance: INSTANCE, key: 'sw-life-cycle.inception', element: PLAN_REF, role: 'product-owner', agents: ['Fake Agent'] }),
@@ -116,7 +117,7 @@ describe('task-353 AC 3 — an unscoped step of an unbound instance runs on plan
   it('in process: the agentList operation reports the same element', async () => {
     const operation = CORE_MODULES.find((module) => module.name === 'agent')?.operations['agentList'];
     if (operation === undefined) throw new Error('"agentList" is not registered on the agent module');
-    const result = (await (operation.fn as CoreFn<unknown, unknown>)({ root: repo, options: {}, waiting: true })) as Record<string, unknown>;
+    const result = (await (operation.fn as CoreFn<unknown, unknown>)({ root: repo, options: {}, waiting: true, full: true })) as Record<string, unknown>;
     const value = ('ok' in result ? result['value'] : result) as { waiting: Waiting[] };
     expect(value.waiting.map((step) => [step.key, step.element])).toEqual([['sw-life-cycle.inception', PLAN_REF]]);
   });
