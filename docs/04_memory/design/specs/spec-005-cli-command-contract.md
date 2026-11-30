@@ -51,9 +51,10 @@ Rules:
   format defined in §3 below — a bare non-zero exit with no message is a contract violation.
 - **A completed check whose verdict fails exits `1` after its payload.** `wingfoil verify` (`spec-020` §8.1) prints its
   report on stdout in every verdict; when a finding is gated it then writes its `error:` line on stderr (§3, the
-  `E_VERIFY_FINDINGS` reason of `spec-008` §6) and exits `1`. The rule above holds: the exit carries its message. It is
-  the one success that exits non-zero (`spec-006` §2's `failed`); stdout tells it from a refusal, which prints no
-  payload.
+  `E_VERIFY_FINDINGS` reason of `spec-008` §6) and exits `1`. The rule above holds: the exit carries its message. From
+  `minor-v0.4`, `wingfoil memory validate` (`spec-008` §12) does the same: it prints its report in every verdict and,
+  on a finding, writes `spec-008` §6's `memory submit would refuse` line and exits `1`. They are the successes that
+  exit non-zero (`spec-006` §2's `failed`); stdout tells each from a refusal, which prints no payload.
 - A **noun invoked without its verb** (`wingfoil dna`) and `wingfoil` invoked with no command at all
   are **"missing required argument"** in the row above — the third case already enumerated there, not
   a fourth one; `wingfoil help <unknown>` is the row's **unknown command**, refused as §3.1 states.
@@ -66,10 +67,11 @@ Rules:
   by name (`wingfoil help`, `wingfoil help <known-command>`, `wingfoil help memory add`): a request the
   CLI satisfied is a success, and it is distinct from the incomplete invocation above even when the two
   print the same text.
-- Read-only commands (`memory search`, `dna show`, `workflow status`, `paths`, `verify`, …) can only exit `0`
-  (found/empty result) or `1` (e.g. malformed query, or `verify`'s failing verdict); they never exit `2` once argument
-  parsing has succeeded, except for a refused option value (`spec-008` §5: a blank `--project`, or `verify`'s blank
-  `--base` or `--introduced-at`).
+- Read-only commands (`memory search`, `memory show`, `memory types`, `memory validate`, `dna show`, `workflow status`,
+  `paths`, `verify`, …) can only exit `0` (found/empty result) or `1` (e.g. malformed query, or the failing verdict of
+  `verify` or `memory validate`); they never exit `2` once argument parsing has succeeded, except for a refused option
+  value (`spec-008` §5: a blank `--project`, or `verify`'s blank `--base` or `--introduced-at`) or a refused operand
+  value (`memory types`' undeclared type, `spec-008` §12).
 - This is a **three-code** contract: `0`/`1`/`2` only. There is no dedicated dry-run or interrupt exit
   code reserved by this spec — a command that adds a `--dry-run` mode or handles `SIGINT` still reports
   through `0`/`1`/`2` per the rules above, and defines the exact mapping for its own case in that
@@ -532,3 +534,12 @@ the rule that a completed check whose verdict fails prints its payload, then its
 (`spec-006` §2's `failed`), and the read-only bullet names `verify` and the refused option values `spec-008` §5 already
 makes exit `2`. No other exit code or format changes. Edited in place without a supersede or a state change
 (`dl-047`), pending the approver's `memory amend`.
+
+**Revision (2026-11-30, `task-372-add-memory-show-memory-types-and-memory-validate-dl-200-w1-r5`) — §1: `memory
+validate`'s failing verdict and `memory types`' refused operand.** `dl-200` (a) (`ready`) adds `memory validate`, a dry
+check of a Memory document against `memory submit`'s checks (`spec-008` §12, W1-R5): like `verify`, a completed check
+whose verdict fails prints its report, then its `error:` line, and exits `1` (`spec-006` §2's `failed`). The read-only
+bullet names the three new reads, and `memory types <type>` with a type `memory.yaml` does not declare as a refused
+operand value, exit `2`, the case `spec-008` §5 calls a refused value. No other exit code or format changes. Edited in
+place without a supersede or a state change (`dl-047`), pending the approver's `memory amend` at `task-372`'s design
+gate.
