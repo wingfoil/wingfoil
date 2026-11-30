@@ -14,7 +14,7 @@ git commit --quiet -am "docs(directive): write the api-style rule"
 
 step directive assign --directive api-style --role developer
 
-IDS=$(json_field "$(wf directives list --role developer --format json)" 'd.entries.map(e=>e.frontmatter.id).join(",")')
+IDS=$(json_field "$(wf directives list --role developer --format json)" 'd.entries.map(e=>e.id).join(",")')
 printf '\ndeveloper directives: %s\n' "$IDS"
 case ",$IDS," in *,api-style,*) ;; *) fail "api-style not listed for developer" ;; esac
 

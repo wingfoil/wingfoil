@@ -311,7 +311,9 @@ function agentRunSteps(template) {
       },
     },
     {
-      args: ['agent', 'list', '--past', ...JSON_FORMAT],
+      // `--full`: the run record's `adapter` is not a field of the compact record `agent list` prints by default
+      // (task-371, `dl-215` (A)).
+      args: ['agent', 'list', '--past', '--full', ...JSON_FORMAT],
       exit: 0,
       json: true,
       expect: { 'past.length': 1, 'past.0.id': run, 'past.0.adapter': 'custom/fake', 'diagnostics.length': 0 },
