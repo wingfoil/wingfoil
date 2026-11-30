@@ -46,6 +46,8 @@ export interface AgentListParams {
   readonly past?: boolean;
   readonly waiting?: boolean;
   readonly active?: boolean;
+  /** The parsed `--full` flag (task-371, `dl-215` (A)): each item is the whole record instead of the compact one. */
+  readonly full?: boolean;
   readonly options?: Readonly<Record<string, string | readonly string[] | undefined>>;
 }
 
@@ -79,6 +81,56 @@ export interface AgentListResult {
   /** The running launches (§7's entries), from the working tree's registry (task-336). */
   readonly active?: readonly ActiveRunEntry[];
   readonly diagnostics: readonly Diagnostic[];
+}
+
+/** A `past[]` item as `agent list` prints it by default (`spec-008` §12's `--full` row, `spec-016` §5; task-371 D1, D3). */
+export type CompactRunRecord = Pick<RunRecord, 'id' | 'role' | 'agent' | 'exit_status' | 'duration_ms' | 'tokens'>;
+
+/** A `waiting[]` item as `agent list` prints it by default. */
+export type CompactWaitingStep = Pick<WaitingStep, 'key' | 'role' | 'agents'>;
+
+/** An `active[]` item as `agent list` prints it by default. */
+export type CompactActiveRunEntry = Pick<ActiveRunEntry, 'id' | 'role' | 'agent' | 'pid' | 'started_ms'>;
+
+/**
+ * `agent list`'s default payload (`dl-215` (A), task-371 design D1 (a), D3): {@link AgentListResult} with each item cut to
+ * the fields its console line prints, so {@link renderAgentListConsole} prints the same text from either.
+ */
+export interface CompactAgentListResult {
+  readonly baseline: Baseline;
+  readonly past?: readonly CompactRunRecord[];
+  readonly waiting?: readonly CompactWaitingStep[];
+  readonly active?: readonly CompactActiveRunEntry[];
+  readonly diagnostics: readonly Diagnostic[];
+}
+
+/**
+ * The default `agent list` payload: each item of `result` cut to its compact record, in the key order `spec-008` §12
+ * gives (`past[]` `id`, `role`, `agent`, `exit_status`, `duration_ms`, `tokens`; `waiting[]` `key`, `role`, `agents`;
+ * `active[]` `id`, `role`, `agent`, `pid`, `started_ms`), each value the whole record's; `baseline`, `diagnostics`, the
+ * selected sections and the order of the items unchanged. {@link agentListAtHead} keeps returning the whole record,
+ * which `--full` prints.
+ */
+export function compactAgentList(result: AgentListResult): CompactAgentListResult {
+  const { past, waiting, active } = result;
+  return {
+    baseline: result.baseline,
+    ...(past === undefined
+      ? {}
+      : {
+          past: past.map((record) => ({
+            id: record.id,
+            role: record.role,
+            agent: record.agent,
+            exit_status: record.exit_status,
+            duration_ms: record.duration_ms,
+            tokens: record.tokens,
+          })),
+        }),
+    ...(waiting === undefined ? {} : { waiting: waiting.map(({ key, role, agents }) => ({ key, role, agents })) }),
+    ...(active === undefined ? {} : { active: active.map(({ id, role, agent, pid, started_ms }) => ({ id, role, agent, pid, started_ms })) }),
+    diagnostics: result.diagnostics,
+  };
 }
 
 /** A single option value: the last occurrence, as Commander gives a non-repeatable option. */
@@ -223,8 +275,8 @@ export function agentListAtHead(root: string, selection: Selection): CoreResult<
  * 2. {@link agentListAtHead}; a `spec-003` error in the registry at `HEAD` is `VALIDATION` with every
  *    diagnostic in `details`, an invalid committed file `VALIDATION` with its issues, as `workflow status`.
  */
-export const agentListFn: CoreFn<unknown, AgentListResult> = async (params) => {
-  const { root, past, waiting, active, options } = params as AgentListParams;
+export const agentListFn: CoreFn<unknown, AgentListResult | CompactAgentListResult> = async (params) => {
+  const { root, past, waiting, active, full, options } = params as AgentListParams;
   const elementOption = single(options?.element);
   const phase = single(options?.phase);
   if (elementOption !== undefined) {
@@ -244,7 +296,9 @@ export const agentListFn: CoreFn<unknown, AgentListResult> = async (params) => {
   if (!initialized.ok) return initialized;
 
   try {
-    return agentListAtHead(root, selection);
+    const listed = agentListAtHead(root, selection);
+    // task-371 (`dl-215` (A)): the compact record unless `--full`; the warnings ride the result unchanged.
+    return listed.ok && full !== true ? { ...listed, value: compactAgentList(listed.value) } : listed;
   } catch (error) {
     if (error instanceof RevisionError) return coreErr(error.toCoreError());
     if (error instanceof DiagnosticsError) return coreErr({ code: 'VALIDATION', message: error.message, details: { diagnostics: error.diagnostics } });
@@ -261,7 +315,7 @@ function duration(ms: number): string {
 }
 
 /** `<tokens>`: `in/out`, or `not-reported` when the agent reported neither (§5). */
-function tokens(record: RunRecord): string {
+function tokens(record: CompactRunRecord): string {
   const { input, output } = record.tokens;
   return input === 'not-reported' && output === 'not-reported' ? 'not-reported' : `${input}/${output}`;
 }
@@ -274,7 +328,8 @@ function tokens(record: RunRecord): string {
  * success warnings).
  */
 export function renderAgentListConsole(value: unknown): string {
-  const { past, waiting, active } = value as AgentListResult;
+  // The compact record is what the lines print (task-371 D3); the whole record carries those fields too.
+  const { past, waiting, active } = value as CompactAgentListResult;
   const lines: string[] = [];
   if (past !== undefined) {
     if (past.length === 0) lines.push('no past runs');

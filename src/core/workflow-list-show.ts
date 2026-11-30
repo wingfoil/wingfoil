@@ -75,6 +75,30 @@ export interface ListResult {
   readonly diagnostics: readonly Diagnostic[];
 }
 
+/**
+ * One `workflow list` entry as the command prints it by default (`dl-215` (A), `spec-008` §12's `--full` row, task-371
+ * design D1 (a)): `name`, `startable`, `executableNow`, one line of `spec-008` §2's console table. `--full` prints the
+ * whole {@link ListEntry}.
+ */
+export type CompactListEntry = Pick<ListEntry, 'name' | 'startable' | 'executableNow'>;
+
+/** The default `workflow list` payload: {@link ListResult} with each workflow cut to its compact record. */
+export interface CompactListResult extends Omit<ListResult, 'workflows'> {
+  readonly workflows: readonly CompactListEntry[];
+}
+
+/**
+ * The default `workflow list` payload (task-371 design D1 (a)): each workflow of `result` cut to its compact record, in
+ * that key order; `baseline`, `message` and `diagnostics`, and the order of the workflows, unchanged.
+ * {@link workflowListAtHead} keeps returning the whole record, which `--full` prints.
+ */
+export function compactListResult(result: ListResult): CompactListResult {
+  return {
+    ...result,
+    workflows: result.workflows.map(({ name, startable, executableNow }) => ({ name, startable, executableNow })),
+  };
+}
+
 /** An action or check token with its binding (`spec-017` §6.1); a check is never evaluated in v0.3. */
 export interface TokenView {
   readonly token: string;

@@ -88,6 +88,37 @@ export interface DirectiveListEntry {
    * fact structurally for machine consumers.
    */
   readonly assignment: string;
+  /**
+   * Whether this file is the one in force for its `frontmatter.id` (`bug-412`, `dl-042` (A), `spec-008` §12's `--full`
+   * row, task-371 design D2 (a)): `applies` for the file {@link selectDirectivesById} keeps for the id — the precedence
+   * of `spec-012` §5 as amended by `dl-037` A.1 — and `shadowed` for every other file defining the same id; a file whose
+   * id no other file defines `applies`. Computed over every directive file, so a `--role` filter never changes it: it
+   * says which file is in force for the id, not whether the role is bound.
+   */
+  readonly precedence: DirectivePrecedence;
+}
+
+/** {@link DirectiveListEntry.precedence}'s closed set (task-371 design D2 (a)). */
+export type DirectivePrecedence = 'applies' | 'shadowed';
+
+/**
+ * One `directives list` entry as the listing prints it by default (`dl-215` (A), `spec-008` §12's `--full` row, task-371
+ * design D1 (a)): the compact record, one line of §2's console table. `--full` prints the whole
+ * {@link DirectiveListEntry} instead.
+ */
+export interface CompactDirectiveListEntry {
+  /** The frontmatter's `id`. */
+  readonly id: string;
+  /** The frontmatter's `title`. */
+  readonly title: DirectiveFrontmatter['title'];
+  readonly assignment: string;
+  readonly precedence: DirectivePrecedence;
+}
+
+/** The default `directives list` payload: {@link DirectiveListing} with each entry cut to its compact record. */
+export interface CompactDirectiveListing {
+  readonly entries: readonly CompactDirectiveListEntry[];
+  readonly warnings: readonly string[];
 }
 
 /**
@@ -192,6 +223,9 @@ export function buildDirectiveListing(
   const byId = rolesByDirectiveId(rolesYaml);
   const globalIds = new Set<string>(rolesYaml?.global ?? []);
 
+  // The one precedence rule (`./context.ts`), over every file whatever `role` keeps: the file it puts in force for an
+  // id `applies`, every other file of that id is `shadowed` (task-371 design D2 (a); never a second copy of the rule).
+  const selection = selectDirectivesById(directiveFiles);
   const entries: DirectiveListEntry[] = [];
   for (const file of directiveFiles) {
     const roles = byId.get(file.frontmatter.id) ?? [];
@@ -204,13 +238,14 @@ export function buildDirectiveListing(
       roles: [...roles],
       global: isGlobal,
       assignment: renderAssignment(roles, isGlobal),
+      precedence: selection.byId.get(file.frontmatter.id)?.path === file.path ? 'applies' : 'shadowed',
     });
   }
   let warnings: readonly string[];
   if (role === undefined) {
     warnings = [
       ...danglingBindingWarnings(directiveFiles, rolesYaml, byId),
-      ...selectDirectivesById(directiveFiles).warnings,
+      ...selection.warnings,
       ...directiveScopeWarnings(directiveFiles, rolesYaml),
     ];
   } else {
@@ -255,4 +290,22 @@ export function loadDirectiveListing(root: string, role?: string): DirectiveList
   const { files, warnings } = loadDirectiveInventory(root);
   const rolesYaml = readRolesYaml(root);
   return buildDirectiveListing(files, rolesYaml, role, warnings);
+}
+
+/**
+ * The default `directives list` payload (`dl-215` (A), `spec-008` §12's `--full` row, task-371 design D1 (a)): each
+ * entry of `listing` cut to `id`, `title` (the frontmatter's), `assignment` and `precedence`, in that order; the entries'
+ * order and the `warnings` unchanged. {@link loadDirectiveListing} keeps returning the whole record, which `--full`
+ * prints.
+ */
+export function compactDirectiveListing(listing: DirectiveListing): CompactDirectiveListing {
+  return {
+    entries: listing.entries.map((entry) => ({
+      id: entry.frontmatter.id,
+      title: entry.frontmatter.title,
+      assignment: entry.assignment,
+      precedence: entry.precedence,
+    })),
+    warnings: listing.warnings,
+  };
 }

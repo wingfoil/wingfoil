@@ -83,7 +83,7 @@ import {
   loadDnaYaml,
   loadMemoryYaml,
 } from './loaders';
-import { workflowListAtHead, workflowShowAtHead, type ListResult, type ShowResult } from './workflow-list-show';
+import { compactListResult, workflowListAtHead, workflowShowAtHead, type CompactListResult, type ListResult, type ShowResult } from './workflow-list-show';
 import { renderNextConsole, workflowNextAtHead, type NextResult } from './workflow-next';
 import {
   renderEndConsole,
@@ -110,7 +110,7 @@ import {
   type WorkflowCreateParams,
   type WorkflowRemoveParams,
 } from './workflow-create-remove';
-import { loadDirectiveListing, type DirectiveListing } from './directives-list';
+import { compactDirectiveListing, loadDirectiveListing, type CompactDirectiveListing, type DirectiveListing } from './directives-list';
 import { selectDirectivesById } from './context';
 import { checkAssignable, checkUnreferenced, updateRoleAssignments } from './directive-assign';
 import type { MemoryYaml } from '../memory/schema';
@@ -351,7 +351,7 @@ export {
   GLOBAL_ASSIGNMENT,
   UNASSIGNED_ASSIGNMENT,
 } from './directives-list';
-export type { DirectiveListEntry, DirectiveListing } from './directives-list';
+export type { DirectiveListEntry, DirectiveListing, DirectivePrecedence } from './directives-list';
 export type {
   AssembledExecutionContext,
   ContextDirective,
@@ -1187,6 +1187,8 @@ export interface MemorySearchParams {
   readonly options?: Readonly<Record<string, string>>;
   /** The parsed `--verify` flag (`task-378`, `spec-020` §4.13): mark each match whose history the checks flag. */
   readonly verify?: boolean;
+  /** The parsed `--full` flag (task-371, `dl-215` (A)): each match is the whole {@link MemorySearchResultItem}. */
+  readonly full?: boolean;
 }
 
 /**
@@ -1221,6 +1223,28 @@ export interface MemorySearchResult {
   readonly query: string;
   readonly matches: readonly MemorySearchResultItem[];
   readonly message?: string;
+}
+
+/**
+ * One `memory search` match as the command prints it by default (`dl-215` (A), `spec-008` §12's `--full` row, task-371
+ * design D1 (a)): `id`, `status`, `title`, then `unverified` on a match `--verify` marks — one line of `spec-008` §2's
+ * console table. `--full` prints the whole {@link MemorySearchResultItem}.
+ */
+export type CompactMemorySearchResultItem = Pick<MemorySearchResultItem, 'id' | 'status' | 'title' | 'unverified'>;
+
+/** The default `memory search` payload: {@link MemorySearchResult} with each match cut to its compact record. */
+export interface CompactMemorySearchResult extends Omit<MemorySearchResult, 'matches'> {
+  readonly matches: readonly CompactMemorySearchResultItem[];
+}
+
+/** A match cut to its compact record, in `spec-008` §12's key order; `unverified` only where the match carries it. */
+function compactMemorySearchMatch(match: MemorySearchResultItem): CompactMemorySearchResultItem {
+  return {
+    id: match.id,
+    status: match.status,
+    title: match.title,
+    ...(match.unverified === undefined ? {} : { unverified: match.unverified }),
+  };
 }
 
 const NO_MEMORY_SEARCH_MATCHES_MESSAGE = 'no documents matched the query';
@@ -1265,8 +1289,8 @@ const NO_MEMORY_SEARCH_MATCHES_MESSAGE = 'no documents matched the query';
  * (no `--status`, or a `--status` naming a live state such as `draft`) stays under the default
  * exclusion.
  */
-const memorySearchFn: CoreFn<unknown, MemorySearchResult> = async (params) => {
-  const { root, positional, options, verify } = params as MemorySearchParams;
+const memorySearchFn: CoreFn<unknown, MemorySearchResult | CompactMemorySearchResult> = async (params) => {
+  const { root, positional, options, verify, full } = params as MemorySearchParams;
 
   if (positional !== undefined) validateSearchQuery(positional);
   const query = positional ?? '';
@@ -1303,9 +1327,11 @@ const memorySearchFn: CoreFn<unknown, MemorySearchResult> = async (params) => {
 
   // task-171 (`bug-031`): a file the scan could not read is a warning, never the search's failure.
   const warnings = diagnostics.map(formatDiagnostic);
+  // task-371 (`dl-215` (A)): the compact record of each match unless `--full`.
+  const printed = full === true ? matches : matches.map(compactMemorySearchMatch);
   return matches.length === 0
-    ? coreOk({ query, matches, message: NO_MEMORY_SEARCH_MATCHES_MESSAGE }, undefined, warnings)
-    : coreOk({ query, matches }, undefined, warnings);
+    ? coreOk({ query, matches: printed, message: NO_MEMORY_SEARCH_MATCHES_MESSAGE }, undefined, warnings)
+    : coreOk({ query, matches: printed }, undefined, warnings);
 };
 
 /**
@@ -2173,6 +2199,8 @@ export interface DirectiveCreateParams {
 export interface DirectivesListParams {
   readonly root: string;
   readonly options?: Readonly<Record<string, string>>;
+  /** The parsed `--full` flag (task-371, `dl-215` (A)): each entry is the whole {@link DirectiveListEntry}. */
+  readonly full?: boolean;
 }
 
 /**
@@ -2596,25 +2624,35 @@ const directiveRemoveFn: CoreFn<unknown, DirectiveRemoveResult> = async (params)
  * keeps every field that registration returned (`path`, `frontmatter`, per entry, unchanged) and adds
  * the role annotation P3.4 requires. Since task-055 (dl-042) the value is `{ entries, warnings }`.
  */
-const directivesListFn: CoreFn<unknown, DirectiveListing> = async (params) => {
-  const { root, options } = params as DirectivesListParams;
+const directivesListFn: CoreFn<unknown, DirectiveListing | CompactDirectiveListing> = async (params) => {
+  const { root, options, full } = params as DirectivesListParams;
   // task-143 (bug-154): with no `.wingfoil/` the loaders read nothing and the listing came back empty,
   // exit 0 — under `--role`, with a "no directives assigned" warning nothing was read to establish.
   const initialized = requireInitializedProject(root);
   if (!initialized.ok) return initialized;
-  return loadOrError(() => loadDirectiveListing(root, options?.role));
+  // task-371 (`dl-215` (A)): the compact record of each entry unless `--full`; the builder keeps the whole one.
+  return loadOrError(() => {
+    const listing = loadDirectiveListing(root, options?.role);
+    return full === true ? listing : compactDirectiveListing(listing);
+  });
 };
 
 /** `wingfoil workflow list [--all]` params (task-204): `all` is the parsed `--all` flag. */
 export interface WorkflowListParams {
   readonly root: string;
   readonly all?: boolean;
+  /** The parsed `--full` flag (task-371, `dl-215` (A)): each workflow is the whole {@link ListEntry}. */
+  readonly full?: boolean;
 }
 
 /** `workflowList` `CoreOperation.fn` (P4.6, `spec-017` §7.5): {@link workflowListAtHead}, refusals mapped. */
-const workflowListFn: CoreFn<unknown, ListResult> = async (params) => {
-  const { root, all } = params as WorkflowListParams;
-  return loadOrError(() => workflowListAtHead(root, all === true));
+const workflowListFn: CoreFn<unknown, ListResult | CompactListResult> = async (params) => {
+  const { root, all, full } = params as WorkflowListParams;
+  // task-371 (`dl-215` (A)): the compact record of each workflow unless `--full`; the builder keeps the whole one.
+  return loadOrError(() => {
+    const listed = workflowListAtHead(root, all === true);
+    return full === true ? listed : compactListResult(listed);
+  });
 };
 
 /** `wingfoil workflow show <ref>` params (task-204): the `<ref>` rides the bare positional (`spec-008` §1). */
@@ -2979,6 +3017,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
           { name: 'past', description: 'list the recorded runs (the run log at HEAD); without --past, --waiting or --active, every section' },
           { name: 'waiting', description: "list the open workflows' ready steps whose role an agent executes and that no agent is running; without --past, --waiting or --active, every section" },
           { name: 'active', description: 'list the agents running now in this checkout (the registry .wingfoil/run/); without --past, --waiting or --active, every section' },
+          { name: 'full', description: 'print each record whole instead of its compact fields, in every format' },
         ],
         options: [
           { name: 'element', valueName: 'type:id', description: 'keep the runs and steps of this element, e.g. task:task-042-login-form' },
@@ -3141,7 +3180,10 @@ export const CORE_MODULES: readonly CoreModule[] = [
           { name: 'status', valueName: 'status', description: 'keep documents in this state' },
           { name: 'type', valueName: 'type', description: 'keep documents of this Memory type' },
         ],
-        flags: [{ name: 'verify', description: 'mark each match whose history holds a commit the governance checks flag (spec-020)' }],
+        flags: [
+          { name: 'verify', description: 'mark each match whose history holds a commit the governance checks flag (spec-020)' },
+          { name: 'full', description: 'print each record whole instead of its compact fields, in every format' },
+        ],
         example: 'wingfoil memory search --status approved --type task',
         fn: memorySearchFn,
       },
@@ -3240,6 +3282,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
         mutates: false,
         description: 'list directives with the roles each is assigned to',
         options: [{ name: 'role', valueName: 'role', description: 'keep only the directives that apply to this role, globals included' }],
+        flags: [{ name: 'full', description: 'print each record whole instead of its compact fields, in every format' }],
         example: 'wingfoil directives list --role developer',
         fn: directivesListFn,
       },
@@ -3310,7 +3353,10 @@ export const CORE_MODULES: readonly CoreModule[] = [
         name: 'workflowList',
         mutates: false,
         description: 'list the workflows you can run now, as committed at HEAD',
-        flags: [{ name: 'all', description: 'list every workflow, the includable ones no open workflow has reached as well' }],
+        flags: [
+          { name: 'all', description: 'list every workflow, the includable ones no open workflow has reached as well' },
+          { name: 'full', description: 'print each record whole instead of its compact fields, in every format' },
+        ],
         example: 'wingfoil workflow list --all',
         fn: workflowListFn,
       },
