@@ -497,6 +497,23 @@ Secret sweep from a checkout with `dist/` (the known false positives of `bug-402
     `94b2dcd81`) together, both from `066a81c07`. Their bodies name no common file; each design names, as its first
     item, any file the other task may change, `CHANGELOG.md` and the parity allowlists included (R1 (b)), and the
     pair splits if one is found. `w1` closes after both merge, with 22 tasks `done`.
+  - **Shared files** (R4, approver): the designs found two. Both tasks add `PLANNED` rows to
+    `test/docs/name-resolvability.allowlist.ts` and `test/docs/enumeration-parity.allowlist.ts` and remove them in
+    their own `green`, so each merges with no change to them; and `task-372` edits the `wingfoil://memory/{type}/{id}`
+    row of `docs/agents.md` (its D8, ruled with its design), a hunk apart from `task-369`'s. They stay in parallel on
+    two conditions: (a) each review checks that `git diff main...HEAD -- test/docs/*.allowlist.ts` is empty; (b) the
+    one that merges second takes `main` in its own step, before its gates, when the first merge touched one of its
+    files.
+  - **Design gates** (approver, 2026-11-30): `task-369` with its D1–D12 as recommended, pages of 32,768 bytes (D2) and
+    no built-in `mcp.max_read_bytes` (D6 (a)): `spec-004` and `spec-016` amended (`ea2ee4da3`, `094da06c7`), record
+    `390138aa3`. The hand check of both adapters' limits, and of the page size against them, is `bug-573`, triaged into
+    `v0.4` with `bug-574` (`spec-014` §3 does not list the session-context Resource); both entered `main` with the
+    ingest merge `10a70f841`, and `bug-573` is to be scheduled into `w2`. `task-372` with its D1–D11 as recommended,
+    `memory show` shaped as the Resource (`text`, warnings on stderr) and `memory validate` reporting the first
+    problem: `spec-008`, `spec-006` and `spec-005` amended (`bce2918c6`, `7dbf0e014`, `70bbf2237`), record
+    `9871bc8d7`. Each task then committed its allowlist rows (`bb2942154`; `f270ab738`) and `task-372` its
+    `docs/01_vision/` rows (`dbcc59e09`). Both branches are one ingest merge behind `main`; it touches none of their
+    files, and no `main` is merged into a `red`.
 
 #### W0 measures
 
