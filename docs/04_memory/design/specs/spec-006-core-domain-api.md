@@ -131,8 +131,8 @@ details are the whole message.
 It is not an error: there is no `CoreError` and no refusal, and `value` is printed as on any success. `message` is the
 one-line reason the CLI prints after the payload, as its `error:` line (`spec-005` §1, §3), and `exitCodeForResult`
 (`src/core/exit-code.ts`) maps a result carrying it to exit `1`, so both surfaces read the code from the same
-function. Absent — every other success — the result exits `0`, as it always has. Only `verify` sets it (§3); it is
-never set on a result that carries a `commit`. The production MCP server serves `verify` on neither channel (§3), so
+function. Absent — every other success — the result exits `0`, as it always has. Only `verify` and, from `minor-v0.4`,
+`memoryValidate` set it (§3); it is never set on a result that carries a `commit`. The production MCP server serves `verify` on neither channel (§3), so
 no MCP response renders `failed` in v0.4; the test-only registrar's mechanical Resource returns the `value` as its
 content, as for any success. A later revision that serves such an operation over MCP states how that channel flags
 the failing verdict (`spec-004`).
@@ -206,6 +206,9 @@ exemption).
 | `memoryAmend`        | `memory`               | true    | `wingfoil memory amend`  | Tool `memory.amend`           |
 | `memoryPark`         | `memory`               | true    | `wingfoil memory park`   | Tool `memory.park`            |
 | `memoryHistory`      | `memory`               | false   | `wingfoil memory history`| Resource `wingfoil://memory/history/{id}` |
+| `memoryShow`         | `memory`               | false   | `wingfoil memory show`   | Resource `wingfoil://memory/show/{id}` (the test-only registrar's); the production server serves the same record as `wingfoil://memory/{type}/{id}` (`spec-004` §2.1), both through `loadMemoryDocument` — from `minor-v0.4` |
+| `memoryTypes`        | `memory`               | false   | `wingfoil memory types`  | Resource `wingfoil://memory/types` (the test-only registrar's; the production server serves none) — from `minor-v0.4` |
+| `memoryValidate`     | `memory`               | false   | `wingfoil memory validate` | Resource `wingfoil://memory/validate/{target}` (the test-only registrar's; the production server serves none). Sets `failed` on a finding (§2). It and `memorySubmit` call one check function, `checkMemorySubmit`, and neither holds a second copy of a check it runs (W1-R5) — from `minor-v0.4` |
 
 **DNA pillar** (P2, `src/dna`):
 
@@ -480,9 +483,9 @@ users is `spec-008-cli-grammar` §11):
 
 | Baseline | Operations |
 |----------|------------|
-| `HEAD`, gating (item 1) | `memoryAdd` (type registry and scaffold; its `{n}` counter reads the wider baseline `command-baseline` declares, which can only raise the id), `memorySubmit`, `memoryApprove`, `memoryReject`, `memoryDeprecate`, `memoryAmend` (the WIP-limit holder count of `memoryAdd`, `memorySubmit` and `memoryApprove` reads the decided commit plus every local and remote-tracking branch tip and its merge-base with that commit, the second baseline `command-baseline` declares, `dl-156` Q1 (a); state machine, the document their `<id>` names and its committed `status` — `findMemoryDocumentByIdAtRev` at the one sha `prepareMemoryTransition` resolves — and approver authority on the gated verbs; the working tree supplies the content `memorySubmit` and `memoryAmend` commit and is checked to be the element `HEAD` records); `dnaSet`, `dnaAdd`, `dnaUpdate`, `dnaRemove` (`dna.yaml`, read only after item 2 has refused any difference from `HEAD`); `directiveAssign` (role catalogue, directive inventory, bindings); `directiveRemove` (the directive its `<name>` names, `loadDirectiveInventoryAtHead`, the working tree only wording a refusal; and its referrer check, `roles.yaml`, `loadRolesYamlAtHead`); `workflowNext`, from the task that ships it in v0.3 |
+| `HEAD`, gating (item 1) | `memoryAdd` (type registry and scaffold; its `{n}` counter reads the wider baseline `command-baseline` declares, which can only raise the id), `memorySubmit`, `memoryApprove`, `memoryReject`, `memoryDeprecate`, `memoryAmend` (the WIP-limit holder count of `memoryAdd`, `memorySubmit` and `memoryApprove` reads the decided commit plus every local and remote-tracking branch tip and its merge-base with that commit, the second baseline `command-baseline` declares, `dl-156` Q1 (a); state machine, the document their `<id>` names and its committed `status` — `findMemoryDocumentByIdAtRev` at the one sha `prepareMemoryTransition` resolves — and approver authority on the gated verbs; the working tree supplies the content `memorySubmit` and `memoryAmend` commit and is checked to be the element `HEAD` records); `dnaSet`, `dnaAdd`, `dnaUpdate`, `dnaRemove` (`dna.yaml`, read only after item 2 has refused any difference from `HEAD`); `directiveAssign` (role catalogue, directive inventory, bindings); `directiveRemove` (the directive its `<name>` names, `loadDirectiveInventoryAtHead`, the working tree only wording a refusal; and its referrer check, `roles.yaml`, `loadRolesYamlAtHead`); `workflowNext`, from the task that ships it in v0.3; `memoryValidate` (`minor-v0.4`: what `memorySubmit` reads, through `checkMemorySubmit`, its path operand's file on the working tree; the answer decides its exit code, `failed` in §2, and gates no write) |
 | `HEAD`, declared (item 6) | `workflowStatus`, `workflowList`, `workflowShow`, `workflowTree` (`minor-v0.4`), `agentList`, `agentShow`, the two v0.3 workflow Resources — each from the task that ships it in v0.3 |
-| working tree, gating nothing (item 4) | `dnaShow`, `paths`, `directivesList`, `directiveShow` (`minor-v0.4`), `memorySearch`, `memoryHistory` (its log is git's, its `memory.yaml` the working tree's; its unverified mark is item 9's), the shipped MCP Resources and the role Prompts |
+| working tree, gating nothing (item 4) | `dnaShow`, `paths`, `directivesList`, `directiveShow` (`minor-v0.4`), `memorySearch`, `memoryHistory` (its log is git's, its `memory.yaml` the working tree's; its unverified mark is item 9's), `memoryShow` and `memoryTypes` (`minor-v0.4`), the shipped MCP Resources and the role Prompts |
 | filesystem, predicting an effect (item 5) | the confinement and symlink guards of every writing or deleting operation, and `directiveCreate`'s check that its target file does not exist |
 | none: the build only (item 8) | `capabilities` and its Resource `wingfoil://capabilities` (`spec-019` §3.2) |
 | committed history (item 9) | `verify` (`spec-020` §2.3, §4.1); the unverified mark of `memoryHistory` and of `memorySearch` with `--verify` (`spec-020` §4.13) |
@@ -1126,3 +1129,15 @@ does (`spec-008` §11, §12). Its required positional derives the template `wing
 test-only registrar (`task-364`); the production server does not serve it, as for every read operation it does not
 hand-register (`spec-014` §3). No other row changes. Edited in place without a supersede or a state change
 (`dl-047`), pending the approver's `memory amend` at `task-371`'s design gate.
+
+**Revision (2026-11-30, `task-372-add-memory-show-memory-types-and-memory-validate-dl-200-w1-r5`) — §2's `failed`,
+§3's Memory table and §6's baseline table: `memoryShow`, `memoryTypes` and `memoryValidate`.** `dl-200` (a) (`ready`)
+adds three Memory reads, registered on the `memory` module, `mutates: false`. `memoryShow` and the production
+`wingfoil://memory/{type}/{id}` Resource read one record through one function, `loadMemoryDocument`, so the CLI prints
+what the Resource serves (`spec-008` §12). `memoryTypes` reads the working tree's `memory.yaml`. `memoryValidate` is
+the dry check W1-R5 rules: it and `memorySubmit` call one check function, `checkMemorySubmit`, so a change to a check
+reaches both; it reads `memorySubmit`'s baseline and sets §2's `failed` on a finding, the second operation to do so
+after `verify`. The test-only registrar derives `wingfoil://memory/show/{id}`, `wingfoil://memory/types` and
+`wingfoil://memory/validate/{target}` (`task-364`); the production server hand-registers none of them (`spec-014`
+§3). No other row changes. Edited in place without a supersede or a state change (`dl-047`), pending the approver's
+`memory amend` at `task-372`'s design gate.
