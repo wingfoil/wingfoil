@@ -512,6 +512,13 @@ one applies, the other is shadowed").
 
 **T4 anchor.** `git diff --stat 14866a247 HEAD -- src scripts` prints nothing.
 
+### red withdrawn (approver ruling, 2026-11-30)
+
+The G1 red (`054034083`) is withdrawn by `fca758214`. Before that red commit, its qa agent ran a command that named a file under
+the sources directory, piped to `head -0`. The command printed no line of that file, but `testing` T3 forbids naming such a path in any
+command before the red commit, whatever the output. The approver ruled that a new qa agent redoes the red phase black-box. The section
+`### red (qa, 2026-11-30)` above describes the withdrawn tests and is not the contract of the new red.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
