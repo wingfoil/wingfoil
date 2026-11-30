@@ -499,6 +499,82 @@ opened before the red commit (black box).
   pages are read at the resolved sha the markers name.
 - `T4` is measured from `2caa79c52`.
 
+### green 1 (developer, 2026-11-30)
+
+**Baseline.** Branch head `9ac5689e5` (`git rev-list --count HEAD..main` → `0`; `main` not merged in this step). The
+task's PATH shim checked first: `command -v wingfoil` names the shim; `node --version` prints `v22.21.0`. Built at
+HEAD first: `npm run build` (through the heavy-gate lock) → exit `0`, then `node dist/cli.js --version` →
+`0.3.2 (9ac5689e573b5cd32c8d2649195e1a0f226d7841)`. Scope: green 1 of the split green (D11), AC 1–3.
+
+**Green 1 commit: `6ce0fb154`.**
+
+#### What green 1 implements
+
+- `src/core/session-pages.ts` (new, a leaf, imported by path, not through the `src/core` barrel): `SESSION_PAGE_BYTES = 32768`
+  and `pageSessionText(text, pageUri)`. The cut is the last LF within the page's budget (the LF stays in the piece),
+  else the last code-point boundary, computed on the UTF-8 bytes; each piece plus `\n` plus its marker line; a text of at
+  most 32,768 bytes is returned unchanged. The number of pages `n` is iterated from 2 to a fixed point: a larger `n`
+  only lengthens the markers, so the count never decreases and the iteration terminates; a decrease throws rather than
+  loops.
+- `src/mcp/prompt.ts`: new export `buildRoleSessionText(root, role): { text, warnings }` (`RoleSessionText`), the one
+  role-text builder; the argument-less Prompt uses it and drops the warnings (its bytes unchanged). `SessionContext`
+  gains `sha`, the commit `state` resolved to, so the commit is still resolved once and the page markers name it.
+- `src/mcp/session-resource.ts`: four templates — the execution context, its page template, the listed
+  `wingfoil://session/{role}` with a `list` callback (one entry per role of the start-time set, in its order: `uri`,
+  `name` `<role>-session`, `text/markdown`, the description with the role substituted), and the role page template.
+  Checks in D4's order: write intent, role, page syntax, element, revision, build, range; every refusal `-32602`;
+  every page carries the read's `warnings`.
+- `src/mcp/index.ts`: the URI constants `SESSION_CONTEXT_PAGE_URI_TEMPLATE`, `SESSION_ROLE_URI_TEMPLATE`,
+  `SESSION_ROLE_PAGE_URI_TEMPLATE`.
+- `src/mcp/server.ts`: the module comment only.
+
+**AC 1 a's `description`.** Implemented as the red pins it (`test/mcp/session-role-resource.test.ts` L87–88): each listed
+entry carries design item 1's template description with the role substituted, set by the `list` callback (the SDK
+spreads the template's metadata, then the entry, so the entry's description wins); the template keeps the literal
+`{role}`. This contradicts neither design item 1, whose template description it is, nor `spec-004` as amended
+(`ea2ee4da3`), which pins no description text.
+
+**Design deviation.** I appended "; paged when long" to the existing execution-context template's description
+(`src/mcp/session-resource.ts`, `session.context`). It is outside the design and visible in `resources/templates/list`;
+no test or document pins that string (`grep -rn "as the '{role}-session' prompt returns it" test docs src` prints only
+the source line). The review rules whether it stays or is reverted in green 2.
+
+#### Runs (targeted, `--maxWorkers=2`, the task's PATH shim and `/usr/local/bin` first, in the worktree)
+
+- Seam: `npx jest test/mcp/session-role-resource.test.ts test/mcp/session-resource-pages.test.ts test/mcp/session-context-resource.test.ts test/mcp/registrar.test.ts test/docs/mcp-surface-parity.test.ts --maxWorkers=2`
+  → `Test Suites: 1 failed, 4 passed, 5 total`, `Tests: 1 failed, 63 passed, 64 total`. AC 1 a–g, AC 2 and AC 3 a, b, c,
+  e, f, g, h, i, j pass (16 pages for the role Resource of the fixture); the three updated suites pass; the one failure
+  is AC 3 (d), the open case below.
+- `npx tsc --noEmit -p tsconfig.json` → exit `0`, no output.
+- `npx eslint src/core/session-pages.ts src/mcp/session-resource.ts src/mcp/prompt.ts src/mcp/index.ts src/mcp/server.ts` → exit `0`.
+- The design's "stay as they are" suites, the docs gates and AC 4's two suites: `npx jest test/mcp/session-context-resource-encoding.test.ts test/mcp/session-context-label.test.ts test/mcp/role-prompts.test.ts test/mcp/role-prompt-context.test.ts test/mcp/mcp-prompts.feature.test.ts test/mcp/server.test.ts test/mcp/read-only-agent-channel.test.ts test/mcp/listing-resources-unchanged.test.ts test/mcp/capabilities-resource.test.ts test/mcp/workflow-state-resources.test.ts test/mcp/workflow-state-resources-review-fixes.test.ts test/mcp/verify-not-served.test.ts test/mcp/workflow-tree-not-served.test.ts test/agent/mcp-preflight-resource.test.ts test/agent/execute.test.ts test/agent/fake-agent.test.ts test/agent/agent-execute-full-context.test.ts test/cli/project-option.integration.test.ts test/docs/hand-driven-cycle.test.ts test/docs/llms-txt.test.ts test/docs/name-resolvability.test.ts test/docs/enumeration-parity.allowlist.test.ts test/agent/manifest-read-limit.test.ts test/agent/execute-read-limit.test.ts --maxWorkers=2`
+  → `Test Suites: 2 failed, 22 passed, 24 total`, `Tests: 13 failed, 288 passed, 301 total`; the two failing suites are
+  `test/agent/manifest-read-limit.test.ts` (8) and `test/agent/execute-read-limit.test.ts` (5), AC 4, red until green 2.
+- The 25 `test/cli/agent-execute*.integration` suites (`ls test/cli/ | grep '^agent-execute.*integration'`), a filtered
+  run through the heavy-gate slot: `npm test -- <the 25 paths> --maxWorkers=2` → exit `0`,
+  `Test Suites: 25 passed, 25 total`, `Tests: 253 passed, 253 total`.
+- The PLANNED allowlist rows stay for green 2; the parity mode is `warn` (`test/docs/enumeration-parity.allowlist.ts`
+  line 29), so the now-stale rows fail nothing.
+
+#### Open case: AC 3 (d), `test/mcp/session-resource-pages.test.ts` L262
+
+`expect(base).toMatch(NEXT)` matches the whole page against `NEXT` (L180), a single-line regex anchored with `^…$` and
+no `m` flag; `readAllPages` applies the same regex, correctly, to `page.marker` (L193). A page is a piece, `\n` and the
+marker line (`spec-004` §2.1), so no conforming page can match. Received: `"# Role: developer·\n## Directive: accents\n### accents··\n<!-- wingfoil: page 1 of 16; the context continues: read the MCP resource \"wingfoil://session/developer/2\" -->"`.
+Check: `node -e` with the same regex → `marker alone: true | piece+LF+marker: false | empty piece: false`. The pin
+goes back to a qa, to match the page's last line; neither the test nor the code is changed here.
+
+#### Candidate finding (not filed)
+
+- A short head followed by one very long line leaves page 1 tiny: on the AC 3 fixture, page 1 is about 50 bytes
+  (`# Role: developer`, the `accents` heading) before the 40,000-byte line, which is then cut at a code-point boundary.
+  Correct per `spec-004` §2.1's rule (the last LF within the size) and unchanged; for the review.
+
+#### T4
+
+`git log --first-parent --no-merges --format=%h 9ac5689e5..HEAD -- <the 7 paths of the red commit 2caa79c52>`, run after
+the green 1 commit, prints nothing; this notes commit changes only the task file.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
