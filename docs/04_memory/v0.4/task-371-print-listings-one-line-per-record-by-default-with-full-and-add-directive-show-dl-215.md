@@ -1299,6 +1299,68 @@ the compact records' "no `path`" is pinned by the key lists, which also show the
 None. (The design's five spec amendments were recorded by the approver: `324599e36`, `136b80383`, `48e7135a4`,
 `4444a1618` and `23f901c15`; `git status --short` is empty before submit.)
 
+### review fixes (developer, 2026-11-30)
+
+Start: HEAD `98b2cf247` (the refactor record), clean tree, `git rev-list --count HEAD..main` → `0` (no merge of
+`main`). The reviewer's verdict: APPROVE WITH FIXES.
+
+#### F1 (should-fix) — the spent PLANNED allowlist rows
+
+Deleted the four rows that carried `plannedBy: ['task-371']` for names that now exist: in
+`test/docs/enumeration-parity.allowlist.ts`, `spec-008 §1 directive verbs` / `show` and `spec-008 §11 commands` /
+`directive show`; in `test/docs/name-resolvability.allowlist.ts`, command `wingfoil directive show` and symbol
+`directiveShow`. `git diff -- test/docs` showed exactly those four `-` lines and no `+` line (`PLANNED` stays used by
+other rows and exported).
+
+- `npx jest test/docs/commands-parity.test.ts test/docs/exit-codes-parity.test.ts test/docs/mcp-surface-parity.test.ts test/docs/memory-types-parity.test.ts test/docs/enumeration-parity.allowlist.test.ts test/docs/name-resolvability.test.ts test/core/dev-loop-v1-6.test.ts --maxWorkers=2`
+  (the suites `grep -rl "enumeration-parity.allowlist\|name-resolvability.allowlist" test/` names) →
+  `Test Suites: 7 passed, 7 total`, `Tests: 49 passed, 49 total`.
+- Before the commit: `npx jest test/lint test/validation/secret-scan.test.ts --maxWorkers=2` → `Test Suites: 17 passed,
+  17 total`, `Tests: 250 passed, 250 total`. Commit `5ef49df1e`.
+
+#### F3 — `docs/user-guide.md` §9.3
+
+The approver ruled to fix it in the task, although `docs/user-guide.md` is outside "#### Files to touch". Old clause:
+"or with `wingfoil directives list --role <role>` and the listed files." New: "or with `wingfoil directives list --role
+<role>`, then `wingfoil directive show <id>` for each listed id (new in 0.4)." — the form of `docs/agents.md`'s row and
+rule 3. No other line changed; the file has no `version:` field.
+
+- The grep: `grep -n "listed files\|matches\[\]\.path\|\.path\b\|each listed\|entry's \`path\`\|entries\[\]" docs/user-guide.md`
+  → one hit, line 767 (the clause above). The four listings' other mentions (`grep -n "directives list\|memory
+  search\|workflow list\|agent list" docs/user-guide.md`, lines 178, 358, 368, 410, 506, 602, 603, 607, 828, 831,
+  837, 876, 909, 936, 937, 939) take no `path` and no listed file: line 876 reads `matches.length`, a wrapper the compact
+  default keeps; line 909 is the "Upgrading from 0.2.x" history of 0.3's `workflow list` output, not an instruction. No
+  other same-class hit.
+- `npx jest test/docs/user-guide-scaffold.test.ts test/docs/hand-driven-cycle.test.ts test/docs/project-option-docs.test.ts test/docs/mcp-gateway-note.test.ts test/docs/l0-attribution-text.test.ts test/docs/agent-output-secrets.test.ts test/docs/llms-txt.test.ts test/docs/pages-render.test.ts --maxWorkers=2`
+  → `Test Suites: 8 passed, 8 total`, `Tests: 98 passed, 98 total`.
+- Before the commit: `npx jest test/lint test/validation/secret-scan.test.ts --maxWorkers=2` → `Test Suites: 17 passed,
+  17 total`, `Tests: 250 passed, 250 total`. Commit `03834ca3f`.
+
+#### F2 — a departure for the approver
+
+Refactor `59c018aa2` changed behaviour in a refactor step: `directiveShowFn` now throws
+`UsageError('missing required argument: <name>')` for an absent or blank name, where G2's code returned `NOT_FOUND`,
+`unknown directive: `. Its `it.each` in `test/core/compact-listings-edges.test.ts` was written by the developer as a
+characterization, with no qa red. Two departures: from the refactor rule ("behaviour does not change") and from T1
+red-first. The reason: the `CorePositional` contract in `src/core/registry.ts` — "The operation's own `CoreFn` refuses
+it too, in the same words, for a caller that reaches core without the registrar" — which G2's `positional ?? ''` had
+broken, and `directive remove`'s identical refusal, pinned by `test/core/directive-remove.test.ts` (`missing required
+argument: <name>`). The CLI is unchanged (its registrar refuses first). The reviewer recommends keeping it; the approver
+decides at approval. The self-review's "Departures" list omitted it; it is recorded here instead of editing that list.
+
+#### Hand-off addendum
+
+- user-docs: `docs/user-guide.md` §9.3 is fixed in this task (review F3); the rest of the guide's 0.3 wording stays
+  user-docs'.
+
+#### T4
+
+Run after the two fix commits (this notes commit changes only the task file, frozen in no list):
+`git log --first-parent --no-merges --format=%h 91910b488..HEAD -- <the red's 51 files but test/core/agent-list.test.ts and test/core/memory-search-type-refusal.test.ts>`
+→ empty; `git log --first-parent --no-merges --format=%h b3a0cec0e..HEAD -- test/core/agent-list.test.ts test/cli/e2e-smoke.test.ts`
+→ empty; `git log --first-parent --no-merges --format=%h ed8e83b4d..HEAD -- test/core/memory-search-type-refusal.test.ts`
+→ empty.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
