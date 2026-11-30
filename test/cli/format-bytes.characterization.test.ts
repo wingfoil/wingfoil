@@ -10,6 +10,11 @@
  * before any green: the red notes name the capture. This suite only compares.
  *
  * Passes on first run: it pins today's bytes, which the green must keep.
+ *
+ * task-371 AC 2 (red-first; `dl-215` (A), `spec-008` §12's `--full` row): `directives list`, `memory search` (twice) and
+ * `workflow list` and `agent list` run with `--full` (`./helpers/format-bytes-fixture`), which prints the stored bytes;
+ * the stored `directives-list` bytes gain `precedence: applies` after each `assignment` (design D2 (a), the one change
+ * to a stored record). Expected red until the green: `error: unknown option '--full'`, exit 2.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

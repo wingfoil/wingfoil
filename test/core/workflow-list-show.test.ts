@@ -200,8 +200,9 @@ interface ListValue {
   diagnostics: { code: string; severity: string; file: string; path: string; message: string }[];
 }
 
+/** task-371 (`dl-215` (A)): this suite pins spec-017 §8's whole `ListResult` entry, `--full`'s from `minor-v0.4`. */
 async function list(root: string, all = false): Promise<CoreResult<ListValue>> {
-  return (await operation('workflowList').fn(all ? { root, all: true } : { root })) as CoreResult<ListValue>;
+  return (await operation('workflowList').fn(all ? { root, all: true, full: true } : { root, full: true })) as CoreResult<ListValue>;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the show payload is asserted field by field

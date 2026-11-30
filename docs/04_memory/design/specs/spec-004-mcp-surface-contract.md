@@ -130,7 +130,7 @@ found" error — this is a read-path error, distinct from the write-refusal belo
 A Memory read reports the files it could not read — a document whose frontmatter does not parse, a
 symbolic link, a document written in a newer `format:` — as the CLI does: one `W_MEMORY_UNREADABLE`
 line per file (`spec-017` §1.4), in path order, in a top-level `warnings` array beside `contents`
-(`["W_MEMORY_UNREADABLE (<file>): unreadable frontmatter in <file>: <reason>", …]`). A collection read
+(`["W_MEMORY_UNREADABLE (<file>): <message>", …]`, `<message>` the one `spec-017` §1.4 gives for the cause). A collection read
 (`wingfoil://memory/{type}`) scans every document and reports every such file that type can hold: a
 document whose frontmatter does not parse, and a link, when the type's `path` pattern can produce its
 path (`spec-017` §1.4's token rule: a token in the file name is one name, a token in a directory one or
@@ -745,3 +745,10 @@ paragraph that states the work run only, the refusal of a run that resolves `int
 a verification run, and where a run's notices and output go. Item 5's last sentence says that the shipped server serves
 every Tool of §4.1, derived from `CORE_MODULES` (`spec-014` §3). No URI, Prompt, Tool name, input schema or argument
 rule changes. Edited in place without a supersede or a state change (`dl-047`), pending the approver's `memory amend`.
+
+**Revision (2026-11-28, `task-371-print-listings-one-line-per-record-by-default-with-full-and-add-directive-show-dl-215`)
+— §2.2's warning line.** The example quoted `spec-017` §1.4's message, `unreadable frontmatter in <file>: <reason>`,
+which from `minor-v0.4` is the message of one cause only (`bug-264`): a document a scan leaves out for another cause —
+a symbolic link, a newer `format:` — leads with `left out <file>:`. The example now names the message §1.4 gives for
+the cause. No Resource, payload or other line changes. Edited in place without a supersede or a state change
+(`dl-047`), pending the approver's `memory amend` at `task-371`'s design gate.

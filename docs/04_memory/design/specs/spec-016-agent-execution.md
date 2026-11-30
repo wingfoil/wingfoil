@@ -1146,7 +1146,8 @@ wingfoil agent list [--past] [--waiting] [--active] [--element <type>:<id>] [--p
   order, then iteration order), unchanged by filtering. active: element id ascending (byte order), then
   phase (byte order), then `n` as a number — never directory order (`determinism`).
 - **JSON / YAML** (`REQ-INT-05`): a single object with `baseline` and `diagnostics` always, and only
-  the selected source keys: `{ "baseline": { "rev": "HEAD", "commit": <sha> }, "past": [<record>…],
+  the selected source keys. From `minor-v0.4` each item is, by default, the compact record `spec-008` §12 fixes —
+  the fields the console line below prints — and the shape here is the `--full` payload (`dl-215` (A)): `{ "baseline": { "rev": "HEAD", "commit": <sha> }, "past": [<record>…],
   "waiting": [{ "instance", "key", "workflow", "phase", "element", "role", "allowedModes", "agents"
   }…], "active": [<entry>…], "diagnostics": [<Diagnostic>…] }`, an `<entry>` being §7's object, keys in
   §7's order. `baseline` and `Diagnostic` are `spec-017` §8's shapes
@@ -1816,3 +1817,10 @@ is told apart from a CLI run (the MCP Tools channel marker, `spec-018` §1.2), t
 `LOG_INTERACTIVE`, and §8's `agentExecute` MCP cell follows. The CLI's launch-kind resolution, its options and its
 other refusals do not change. Edited in place without a supersede or a state change (`dl-047`), pending the approver's
 `memory amend`.
+
+**Revision (2026-11-28, `task-371-print-listings-one-line-per-record-by-default-with-full-and-add-directive-show-dl-215`)
+— §5's JSON / YAML item: the compact default.** `dl-215` (A) (`ready`) makes `agent list` print one compact record
+per item by default in every format, with `--full` for the whole record (`spec-008` §12): a past record, a waiting step
+and an active entry carry the fields their console line prints, and the shape this item states is the `--full`
+payload. The console text, the sections, their order, the exit codes and the warnings are unchanged. Edited in place
+without a supersede or a state change (`dl-047`), pending the approver's `memory amend` at `task-371`'s design gate.

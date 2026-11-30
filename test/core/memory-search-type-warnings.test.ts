@@ -14,6 +14,7 @@
 import { CORE_MODULES } from '../../src/core';
 import { renderGenericConsole } from '../../src/cli/output';
 import type { CoreFn } from '../../src/core/registry';
+import { UsageError } from '../../src/core/usage-error';
 import { runCliEntry } from '../cli/helpers/spawn-cli';
 import { commitAll, makeTempGitRepo, removeTempDir, writeFixtureFile } from '../storage/helpers/git-fixture';
 
@@ -40,8 +41,9 @@ const BROKEN_RELEASE_LINE = 'docs/04_memory/planning/rl-v9-broken.md';
 
 const unparsable = (file: string): string =>
   `W_MEMORY_UNREADABLE (${file}): unreadable frontmatter in ${file}: unexpected end of the stream within a flow collection (4:1)`;
+// task-371 AC 6 (`bug-264`, `spec-017` §1.4): a readable document refused for its newer format is left out, not unreadable.
 const NEWER_FORMAT_ADR =
-  `W_MEMORY_UNREADABLE (${FUTURE_ADR}): unreadable frontmatter in ${FUTURE_ADR}: E_INVALID_FORMAT: this file is written in format 99; this WingFoil reads up to format 1: upgrade WingFoil`;
+  `W_MEMORY_UNREADABLE (${FUTURE_ADR}): left out ${FUTURE_ADR}: E_INVALID_FORMAT: this file is written in format 99; this WingFoil reads up to format 1: upgrade WingFoil`;
 
 function broken(id: string, type: string): string {
   return ['---', `id: ${id}`, `type: ${type}`, 'title: [unclosed', '---', '', 'Broken.', ''].join('\n');
@@ -85,10 +87,12 @@ describe('memorySearch with a type warns only about files that type can hold (ta
     expect(result.warnings).toEqual([unparsable(BROKEN_ADR), NEWER_FORMAT_ADR]);
   });
 
-  it('(red-first) --type nosuch, an undeclared type: no warning (design gate D3 (a))', async () => {
-    const result = (await op('memorySearch')({ root, options: { type: 'nosuch' } })) as Result;
-    expect(result.ok).toBe(true);
-    expect(result.warnings ?? []).toEqual([]);
+  // task-371 AC 5 (`bug-451`, design D5): an undeclared type is no longer a filter that matches nothing, warning-free
+  // (task-314's design gate D3 (a)); it is refused before any document is read, so no warning is raised either.
+  it('(red-first) --type nosuch, an undeclared type: refused with a UsageError naming the declared types, no warning (task-371 AC 5)', async () => {
+    const call = op('memorySearch')({ root, options: { type: 'nosuch' } });
+    await expect(call).rejects.toBeInstanceOf(UsageError);
+    await expect(call).rejects.toThrow("invalid flag value: --type 'nosuch' is not a type memory.yaml declares (declared: release-line, release, task, adr, bug)");
   });
 
   it('(characterization) no --type: every unreadable file of the fixture, in path order', async () => {

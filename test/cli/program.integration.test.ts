@@ -137,21 +137,27 @@ describe('program.ts — real commander wiring (compiled + spawned, out-of-proce
     expect(JSON.parse(result.stdout)).toMatchObject({ version: 1.1 });
   });
 
+  // task-371 (dl-215 (A)): the `directives list` cases of this suite read the id and the assignment, the fields of the
+  // compact default, so they read the compact record's `id` where they read `frontmatter.id`.
   it('`directives list --format json` exits 0 and lists the one fixture directive', () => {
     const result = runCli('directives', 'list', '--format', 'json');
     expect(result.status).toBe(0);
     // dl-042 (task-055): the payload is `{ entries, warnings }`, no longer a bare array.
     const { entries: value, warnings } = JSON.parse(result.stdout) as {
-      entries: Array<{ frontmatter: { id: string }; assignment: string }>;
+      entries: Array<{ id: string; assignment: string }>;
       warnings: string[];
     };
     expect(warnings).toEqual([]);
     expect(value).toHaveLength(1);
-    expect(value[0]?.frontmatter.id).toBe('sample');
+    expect(value[0]?.id).toBe('sample');
     // P3.4 Scenario 1's "(or `unassigned`)": the fixture root carries a directive but no
     // `roles.yaml`, so nothing binds `sample` — and that is a successful listing, not an error
     // (task-053-directives-list).
     expect(value[0]?.assignment).toBe('unassigned');
+    // task-371 (dl-215 (A), spec-008 §12's --full row): by default each entry is the compact record, exactly
+    // `id`, `title`, `assignment`, `precedence`, in that order; a file no other file shares its id with `applies`.
+    expect(value.map((entry) => Object.keys(entry))).toEqual([['id', 'title', 'assignment', 'precedence']]);
+    expect(value[0]).toEqual({ id: 'sample', title: 'Sample', assignment: 'unassigned', precedence: 'applies' });
   });
 
   // task-204: `workflow list` reads `HEAD` (spec-017 §1.1, R15), and the static fixture root is not a
@@ -503,7 +509,8 @@ types:
     });
 
     it('`memory search --tag architecture` (no keyword) returns only the tagged document (BDD "Filter results by metadata tag")', () => {
-      const result = runCliInRoot(repo, 'memory', 'search', '--tag', 'architecture', '--format', 'json');
+      // task-371 (dl-215 (A)): `tags` is a field of the whole match, --full's from minor-v0.4.
+      const result = runCliInRoot(repo, 'memory', 'search', '--tag', 'architecture', '--full', '--format', 'json');
       expect(result.status).toBe(0);
       const parsed = JSON.parse(result.stdout) as { matches: { id?: string; tags: string[] }[] };
       expect(parsed.matches.map((m) => m.id)).toEqual(['task-001-api-design']);
@@ -971,8 +978,8 @@ types:
       expect(runCliInRoot(repo, 'directive', 'create', '--name', 'no-direct-db-access').status).toBe(0);
       const result = runCliInRoot(repo, 'directives', 'list', '--format', 'json');
       expect(result.status).toBe(0);
-      const listed = (JSON.parse(result.stdout) as { entries: { path: string; frontmatter: { id: string } }[] }).entries;
-      expect(listed.map((entry) => entry.frontmatter.id)).toContain('no-direct-db-access');
+      const listed = (JSON.parse(result.stdout) as { entries: { id: string }[] }).entries;
+      expect(listed.map((entry) => entry.id)).toContain('no-direct-db-access');
     });
   });
 
@@ -1009,8 +1016,8 @@ types:
       const listed = runCliInRoot(repo, 'directives', 'list', '--role', 'developer', '--format', 'json');
       expect(listed.status).toBe(0);
       // dl-042 (task-055): the listing payload is `{ entries, warnings }`.
-      const { entries } = JSON.parse(listed.stdout) as { entries: Array<{ frontmatter: { id: string } }> };
-      const ids = entries.map((e) => e.frontmatter.id);
+      const { entries } = JSON.parse(listed.stdout) as { entries: Array<{ id: string }> };
+      const ids = entries.map((e) => e.id);
       expect(ids).toContain('testing');
     });
 
@@ -1054,8 +1061,8 @@ types:
 
       const listed = runCliInRoot(repo, 'directives', 'list', '--role', 'developer', '--format', 'json');
       expect(listed.status).toBe(0);
-      const { entries } = JSON.parse(listed.stdout) as { entries: Array<{ frontmatter: { id: string } }> };
-      const ids = entries.map((e) => e.frontmatter.id);
+      const { entries } = JSON.parse(listed.stdout) as { entries: Array<{ id: string }> };
+      const ids = entries.map((e) => e.id);
       expect(ids).toEqual(expect.arrayContaining(['testing', 'security', 'documentation']));
     });
 
@@ -1175,17 +1182,17 @@ types:
     it('lists only the developer-assigned directives (incl. globals), exit 0', () => {
       const result = runCliInRoot(repo, 'directives', 'list', '--role', 'developer', '--format', 'json');
       expect(result.status).toBe(0);
-      const value = (JSON.parse(result.stdout) as { entries: Array<{ frontmatter: { id: string }; assignment: string }> }).entries;
-      expect(value.map((entry) => entry.frontmatter.id).sort()).toEqual(['security-secrets', 'testing']);
-      expect(value.find((entry) => entry.frontmatter.id === 'testing')?.assignment).toBe('developer');
+      const value = (JSON.parse(result.stdout) as { entries: Array<{ id: string; assignment: string }> }).entries;
+      expect(value.map((entry) => entry.id).sort()).toEqual(['security-secrets', 'testing']);
+      expect(value.find((entry) => entry.id === 'testing')?.assignment).toBe('developer');
       expect(result.stderr).toBe('');
     });
 
     it('without --role, lists every directive with its assignment (or "unassigned")', () => {
       const result = runCliInRoot(repo, 'directives', 'list', '--format', 'json');
       expect(result.status).toBe(0);
-      const value = (JSON.parse(result.stdout) as { entries: Array<{ frontmatter: { id: string }; assignment: string }> }).entries;
-      expect(value.map((entry) => `${entry.frontmatter.id}=${entry.assignment}`)).toEqual([
+      const value = (JSON.parse(result.stdout) as { entries: Array<{ id: string; assignment: string }> }).entries;
+      expect(value.map((entry) => `${entry.id}=${entry.assignment}`)).toEqual([
         'code-review=reviewer',
         'security-secrets=global (all roles)',
         'testing=developer',
@@ -1197,8 +1204,8 @@ types:
     it('--role for an unbound role carries the dl-029 warning in the payload, exit 0', () => {
       const result = runCliInRoot(repo, 'directives', 'list', '--role', 'ghost', '--format', 'json');
       expect(result.status).toBe(0);
-      const value = JSON.parse(result.stdout) as { entries: Array<{ frontmatter: { id: string } }>; warnings: string[] };
-      expect(value.entries.map((entry) => entry.frontmatter.id)).toEqual(['security-secrets']);
+      const value = JSON.parse(result.stdout) as { entries: Array<{ id: string }>; warnings: string[] };
+      expect(value.entries.map((entry) => entry.id)).toEqual(['security-secrets']);
       expect(value.warnings).toEqual(["no directives assigned to role 'ghost'"]);
     });
   });
@@ -1224,8 +1231,8 @@ types:
       symlinkSync(join(repo, 'gone.md'), join(repo, '.wingfoil/directives/custom/dangling.md'));
       const result = runCliInRoot(repo, 'directives', 'list', '--format', 'json');
       expect(result.status).toBe(0);
-      const value = JSON.parse(result.stdout) as { entries: Array<{ frontmatter: { id: string } }>; warnings: string[] };
-      expect(value.entries.map((entry) => entry.frontmatter.id)).toEqual(['testing']);
+      const value = JSON.parse(result.stdout) as { entries: Array<{ id: string }>; warnings: string[] };
+      expect(value.entries.map((entry) => entry.id)).toEqual(['testing']);
       expect(value.warnings).toEqual([
         "directive entry '.wingfoil/directives/custom/dangling.md' skipped: it is a symbolic link whose target does not exist",
       ]);

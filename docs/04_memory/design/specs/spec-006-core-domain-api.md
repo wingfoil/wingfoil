@@ -228,6 +228,7 @@ per-directive mutations (BDD P3.1–P3.3), plural `directives` for the listing (
 | `directiveCreate`    | `directive`               | true    | `wingfoil directive create`  | Tool `directive.create`       |
 | `directiveAssign`    | `directive`               | true    | `wingfoil directive assign`  | Tool `directive.assign`       |
 | `directiveRemove`    | `directive`               | true    | `wingfoil directive remove`  | Tool `directive.remove`       |
+| `directiveShow`      | `directive`               | false   | `wingfoil directive show`    | Resource `wingfoil://directive/show/{name}` (the test-only registrar's; the production server serves none) — from `minor-v0.4` |
 | `directivesList`     | `directives`              | false   | `wingfoil directives list`   | Resource `wingfoil://directives/list`  |
 
 **Workflow pillar** (P4, `src/workflow`) — the v0.3 surface (`minor-v0.3` `features:` P4.2–P4.9, plus
@@ -481,7 +482,7 @@ users is `spec-008-cli-grammar` §11):
 |----------|------------|
 | `HEAD`, gating (item 1) | `memoryAdd` (type registry and scaffold; its `{n}` counter reads the wider baseline `command-baseline` declares, which can only raise the id), `memorySubmit`, `memoryApprove`, `memoryReject`, `memoryDeprecate`, `memoryAmend` (the WIP-limit holder count of `memoryAdd`, `memorySubmit` and `memoryApprove` reads the decided commit plus every local and remote-tracking branch tip and its merge-base with that commit, the second baseline `command-baseline` declares, `dl-156` Q1 (a); state machine, the document their `<id>` names and its committed `status` — `findMemoryDocumentByIdAtRev` at the one sha `prepareMemoryTransition` resolves — and approver authority on the gated verbs; the working tree supplies the content `memorySubmit` and `memoryAmend` commit and is checked to be the element `HEAD` records); `dnaSet`, `dnaAdd`, `dnaUpdate`, `dnaRemove` (`dna.yaml`, read only after item 2 has refused any difference from `HEAD`); `directiveAssign` (role catalogue, directive inventory, bindings); `directiveRemove` (the directive its `<name>` names, `loadDirectiveInventoryAtHead`, the working tree only wording a refusal; and its referrer check, `roles.yaml`, `loadRolesYamlAtHead`); `workflowNext`, from the task that ships it in v0.3 |
 | `HEAD`, declared (item 6) | `workflowStatus`, `workflowList`, `workflowShow`, `workflowTree` (`minor-v0.4`), `agentList`, `agentShow`, the two v0.3 workflow Resources — each from the task that ships it in v0.3 |
-| working tree, gating nothing (item 4) | `dnaShow`, `paths`, `directivesList`, `memorySearch`, `memoryHistory` (its log is git's, its `memory.yaml` the working tree's; its unverified mark is item 9's), the shipped MCP Resources and the role Prompts |
+| working tree, gating nothing (item 4) | `dnaShow`, `paths`, `directivesList`, `directiveShow` (`minor-v0.4`), `memorySearch`, `memoryHistory` (its log is git's, its `memory.yaml` the working tree's; its unverified mark is item 9's), the shipped MCP Resources and the role Prompts |
 | filesystem, predicting an effect (item 5) | the confinement and symlink guards of every writing or deleting operation, and `directiveCreate`'s check that its target file does not exist |
 | none: the build only (item 8) | `capabilities` and its Resource `wingfoil://capabilities` (`spec-019` §3.2) |
 | committed history (item 9) | `verify` (`spec-020` §2.3, §4.1); the unverified mark of `memoryHistory` and of `memorySearch` with `--verify` (`spec-020` §4.13) |
@@ -1117,3 +1118,11 @@ v0.3 rows" bullet on Tools said that no Tool is served and that `agent.execute` 
 says that v0.3 serves none and v0.4 serves every mutating operation's Tool (`spec-014` §3), and the `agentExecute` row's
 MCP cell reads as `spec-016` §8's (`dl-181`). No operation, `mutates` value or other row changes. Edited in place
 without a supersede or a state change (`dl-047`), pending the approver's `memory amend`.
+
+**Revision (2026-11-28, `task-371-print-listings-one-line-per-record-by-default-with-full-and-add-directive-show-dl-215`)
+— §3's Directives table and §6's baseline table: `directiveShow`.** `dl-200` (a) (`ready`) adds `directive show
+<name>`, registered on the singular `directive` module, `mutates: false`, reading the working tree as `directivesList`
+does (`spec-008` §11, §12). Its required positional derives the template `wingfoil://directive/show/{name}` in the
+test-only registrar (`task-364`); the production server does not serve it, as for every read operation it does not
+hand-register (`spec-014` §3). No other row changes. Edited in place without a supersede or a state change
+(`dl-047`), pending the approver's `memory amend` at `task-371`'s design gate.

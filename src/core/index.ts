@@ -15,7 +15,7 @@ import { join, relative, sep } from 'path';
 
 import { dump } from 'js-yaml';
 
-import { type Diagnostic, DiagnosticsError, diagnosticWarning, formatDiagnostic, generateId, isNewerFormatError, parseYaml, patternTokens, raiseConfigVersion, reportWarning, toValidationError, ValidationError } from '../validation';
+import { type Diagnostic, DiagnosticsError, diagnosticWarning, E_INVALID_FORMAT, formatDiagnostic, generateId, isNewerFormatError, parseYaml, patternTokens, raiseConfigVersion, reportWarning, toValidationError, ValidationError } from '../validation';
 import { DnaYaml, Paths } from '../dna/schema';
 import { applyDnaEditInText } from '../dna/edit';
 import { applyDnaMutation, type DnaMutationRequest, type DnaMutationVerb } from '../dna/mutate';
@@ -47,6 +47,7 @@ import {
   firstLineOf,
   formatMemoryCommitMessage,
   loadMemoryDocuments,
+  memoryLeftOutDiagnostic,
   memoryUnreadableDiagnostic,
   hasNumericToken,
   isArchivedStatus,
@@ -83,7 +84,7 @@ import {
   loadDnaYaml,
   loadMemoryYaml,
 } from './loaders';
-import { workflowListAtHead, workflowShowAtHead, type ListResult, type ShowResult } from './workflow-list-show';
+import { compactListResult, workflowListAtHead, workflowShowAtHead, type CompactListResult, type ListResult, type ShowResult } from './workflow-list-show';
 import { renderNextConsole, workflowNextAtHead, type NextResult } from './workflow-next';
 import {
   renderEndConsole,
@@ -110,7 +111,14 @@ import {
   type WorkflowCreateParams,
   type WorkflowRemoveParams,
 } from './workflow-create-remove';
-import { loadDirectiveListing, type DirectiveListing } from './directives-list';
+import {
+  compactDirectiveListing,
+  loadDirectiveListing,
+  loadDirectiveShow,
+  type CompactDirectiveListing,
+  type DirectiveListing,
+  type DirectiveShowRecord,
+} from './directives-list';
 import { selectDirectivesById } from './context';
 import { checkAssignable, checkUnreferenced, updateRoleAssignments } from './directive-assign';
 import type { MemoryYaml } from '../memory/schema';
@@ -351,7 +359,7 @@ export {
   GLOBAL_ASSIGNMENT,
   UNASSIGNED_ASSIGNMENT,
 } from './directives-list';
-export type { DirectiveListEntry, DirectiveListing } from './directives-list';
+export type { DirectiveListEntry, DirectiveListing, DirectivePrecedence, DirectiveShowRecord } from './directives-list';
 export type {
   AssembledExecutionContext,
   ContextDirective,
@@ -1187,6 +1195,8 @@ export interface MemorySearchParams {
   readonly options?: Readonly<Record<string, string>>;
   /** The parsed `--verify` flag (`task-378`, `spec-020` §4.13): mark each match whose history the checks flag. */
   readonly verify?: boolean;
+  /** The parsed `--full` flag (task-371, `dl-215` (A)): each match is the whole {@link MemorySearchResultItem}. */
+  readonly full?: boolean;
 }
 
 /**
@@ -1223,7 +1233,35 @@ export interface MemorySearchResult {
   readonly message?: string;
 }
 
+/**
+ * One `memory search` match as the command prints it by default (`dl-215` (A), `spec-008` §12's `--full` row, task-371
+ * design D1 (a)): `id`, `status`, `title`, then `unverified` on a match `--verify` marks — one line of `spec-008` §2's
+ * console table. `--full` prints the whole {@link MemorySearchResultItem}.
+ */
+export type CompactMemorySearchResultItem = Pick<MemorySearchResultItem, 'id' | 'status' | 'title' | 'unverified'>;
+
+/** The default `memory search` payload: {@link MemorySearchResult} with each match cut to its compact record. */
+export interface CompactMemorySearchResult extends Omit<MemorySearchResult, 'matches'> {
+  readonly matches: readonly CompactMemorySearchResultItem[];
+}
+
+/** A match cut to its compact record, in `spec-008` §12's key order; `unverified` only where the match carries it. */
+function compactMemorySearchMatch(match: MemorySearchResultItem): CompactMemorySearchResultItem {
+  return {
+    id: match.id,
+    status: match.status,
+    title: match.title,
+    ...(match.unverified === undefined ? {} : { unverified: match.unverified }),
+  };
+}
+
 const NO_MEMORY_SEARCH_MATCHES_MESSAGE = 'no documents matched the query';
+
+/**
+ * The `--full` flag of the four listings (`directives list`, `memory search`, `workflow list`, `agent list`; task-371,
+ * `dl-215` (A), `spec-008` §12): one declaration, so the four commands describe it alike.
+ */
+const LISTING_FULL_FLAG = { name: 'full', description: 'print each record whole instead of its compact fields, in every format' } as const;
 
 /**
  * `memory search` `CoreOperation.fn` (P1.5, `mutates: false` — the FIRST Memory-document READ
@@ -1248,11 +1286,14 @@ const NO_MEMORY_SEARCH_MATCHES_MESSAGE = 'no documents matched the query';
  *    ranking, REQ-SYS-07), narrowed by `--tag` and `--type` through its own `MemorySearchOptions` —
  *    `--type` there, not as a filter of the result, because it also scopes the unreadable-file warnings
  *    to the files that type can hold (task-314, `bug-283`: its `path` pattern produces the path, or a
- *    newer-format document's own `type:` is it; an undeclared type is told about no file).
+ *    newer-format document's own `type:` is it). A `--type` `memory.yaml` does not declare, the empty value
+ *    included, never reaches the scan: it is a `UsageError` (exit 2) naming the declared types (task-371, `bug-451`).
  * 4. **`--status` narrows the already-ranked result** — a plain array filter, not a second scan pass:
  *    it is a base frontmatter field every Memory document carries (spec-010-memory-frontmatter-schema),
  *    and `searchMemoryDocuments` already projects it onto each match, so no extra file read is needed.
- * 5. **Zero matches is `coreOk`, never `coreErr`** (P1.5 BDD "Error - query with no matches" — the
+ * 5. **Compact by default** (task-371, `dl-215` (A), `spec-008` §12): each match is cut to its compact record
+ *    ({@link CompactMemorySearchResultItem}) unless `--full`, which keeps {@link MemorySearchResultItem}.
+ * 6. **Zero matches is `coreOk`, never `coreErr`** (P1.5 BDD "Error - query with no matches" — the
  *    scenario's own title says "Error" but its assertion is exit `0`, so this is deliberately a
  *    successful, empty result carrying the exact message, per spec-005-cli-command-contract §1: a
  *    read-only command can only exit `0`/`1`).
@@ -1265,8 +1306,8 @@ const NO_MEMORY_SEARCH_MATCHES_MESSAGE = 'no documents matched the query';
  * (no `--status`, or a `--status` naming a live state such as `draft`) stays under the default
  * exclusion.
  */
-const memorySearchFn: CoreFn<unknown, MemorySearchResult> = async (params) => {
-  const { root, positional, options, verify } = params as MemorySearchParams;
+const memorySearchFn: CoreFn<unknown, MemorySearchResult | CompactMemorySearchResult> = async (params) => {
+  const { root, positional, options, verify, full } = params as MemorySearchParams;
 
   if (positional !== undefined) validateSearchQuery(positional);
   const query = positional ?? '';
@@ -1277,6 +1318,15 @@ const memorySearchFn: CoreFn<unknown, MemorySearchResult> = async (params) => {
   const tag = options?.tag;
   const type = options?.type;
   const status = options?.status;
+
+  // task-371 (`bug-451`, `spec-008` §12, design D5): a type `memory.yaml` does not declare, the empty value included, is
+  // a usage error, decided after `memory.yaml` is read and before any document is.
+  if (type !== undefined) {
+    const declared = Object.keys(loaded.value.types);
+    if (!declared.includes(type)) {
+      throw new UsageError(`invalid flag value: --type '${type}' is not a type memory.yaml declares (declared: ${declared.join(', ')})`);
+    }
+  }
 
   const diagnostics: Diagnostic[] = [];
   const scanned = searchMemoryDocuments(root, loaded.value, query, {
@@ -1303,9 +1353,11 @@ const memorySearchFn: CoreFn<unknown, MemorySearchResult> = async (params) => {
 
   // task-171 (`bug-031`): a file the scan could not read is a warning, never the search's failure.
   const warnings = diagnostics.map(formatDiagnostic);
+  // task-371 (`dl-215` (A)): the compact record of each match unless `--full`.
+  const printed = full === true ? matches : matches.map(compactMemorySearchMatch);
   return matches.length === 0
-    ? coreOk({ query, matches, message: NO_MEMORY_SEARCH_MATCHES_MESSAGE }, undefined, warnings)
-    : coreOk({ query, matches }, undefined, warnings);
+    ? coreOk({ query, matches: printed, message: NO_MEMORY_SEARCH_MATCHES_MESSAGE }, undefined, warnings)
+    : coreOk({ query, matches: printed }, undefined, warnings);
 };
 
 /**
@@ -1509,7 +1561,11 @@ const memoryHistoryFn: CoreFn<unknown, MemoryHistoryResult> = async (params) => 
   // frontmatter does not parse (`bug-188`), named with its commit.
   for (const transition of transitions) {
     if (transition.unreadable !== undefined) {
-      diagnostics.push(memoryUnreadableDiagnostic(found.path, `${firstLineOf(transition.unreadable)} (at ${transition.sha})`));
+      // task-371 (`bug-264`, D6 (a)): a revision whose frontmatter does not parse keeps the parse lead; one written in a
+      // newer format, which was read and refused, is left out.
+      const reason = `${firstLineOf(transition.unreadable)} (at ${transition.sha})`;
+      const newer = transition.unreadable.startsWith(`${E_INVALID_FORMAT}: `);
+      diagnostics.push(newer ? memoryLeftOutDiagnostic(found.path, reason) : memoryUnreadableDiagnostic(found.path, reason));
     }
   }
   return coreOk({ id, path: found.path, entries }, undefined, diagnostics.map(formatDiagnostic));
@@ -2173,6 +2229,8 @@ export interface DirectiveCreateParams {
 export interface DirectivesListParams {
   readonly root: string;
   readonly options?: Readonly<Record<string, string>>;
+  /** The parsed `--full` flag (task-371, `dl-215` (A)): each entry is the whole {@link DirectiveListEntry}. */
+  readonly full?: boolean;
 }
 
 /**
@@ -2596,25 +2654,58 @@ const directiveRemoveFn: CoreFn<unknown, DirectiveRemoveResult> = async (params)
  * keeps every field that registration returned (`path`, `frontmatter`, per entry, unchanged) and adds
  * the role annotation P3.4 requires. Since task-055 (dl-042) the value is `{ entries, warnings }`.
  */
-const directivesListFn: CoreFn<unknown, DirectiveListing> = async (params) => {
-  const { root, options } = params as DirectivesListParams;
+const directivesListFn: CoreFn<unknown, DirectiveListing | CompactDirectiveListing> = async (params) => {
+  const { root, options, full } = params as DirectivesListParams;
   // task-143 (bug-154): with no `.wingfoil/` the loaders read nothing and the listing came back empty,
   // exit 0 — under `--role`, with a "no directives assigned" warning nothing was read to establish.
   const initialized = requireInitializedProject(root);
   if (!initialized.ok) return initialized;
-  return loadOrError(() => loadDirectiveListing(root, options?.role));
+  // task-371 (`dl-215` (A)): the compact record of each entry unless `--full`; the builder keeps the whole one.
+  return loadOrError(() => {
+    const listing = loadDirectiveListing(root, options?.role);
+    return full === true ? listing : compactDirectiveListing(listing);
+  });
+};
+
+/** `wingfoil directive show <name>` params (task-371): the directive id rides the bare positional. */
+export interface DirectiveShowParams {
+  readonly root: string;
+  readonly positional?: string;
+}
+
+/**
+ * `directive show` `CoreOperation.fn` (task-371, `dl-200` (a), `spec-008` §12's `directive show` row, `spec-006` §3;
+ * design D4 (a); `mutates: false`, the working tree as `directives list` reads it): {@link loadDirectiveShow}'s record of
+ * the one file that applies for the id. An id no file defines is `NOT_FOUND`, `unknown directive: <name>` (exit 1),
+ * `directive remove`'s wording; the registrar refuses a missing `<name>` (exit 2) before this runs.
+ */
+const directiveShowFn: CoreFn<unknown, DirectiveShowRecord> = async (params) => {
+  const { root, positional: name } = params as DirectiveShowParams;
+  // A caller that bypasses the registrar's required positional is refused as `directive remove` refuses it.
+  if (name === undefined || name.trim().length === 0) throw new UsageError(missingOperandReason('name'));
+  const initialized = requireInitializedProject(root);
+  if (!initialized.ok) return initialized;
+  const shown = loadOrError(() => loadDirectiveShow(root, name));
+  if (!shown.ok) return shown;
+  return shown.value === undefined ? coreErr({ code: 'NOT_FOUND', message: `unknown directive: ${name}` }) : coreOk(shown.value);
 };
 
 /** `wingfoil workflow list [--all]` params (task-204): `all` is the parsed `--all` flag. */
 export interface WorkflowListParams {
   readonly root: string;
   readonly all?: boolean;
+  /** The parsed `--full` flag (task-371, `dl-215` (A)): each workflow is the whole {@link ListEntry}. */
+  readonly full?: boolean;
 }
 
 /** `workflowList` `CoreOperation.fn` (P4.6, `spec-017` §7.5): {@link workflowListAtHead}, refusals mapped. */
-const workflowListFn: CoreFn<unknown, ListResult> = async (params) => {
-  const { root, all } = params as WorkflowListParams;
-  return loadOrError(() => workflowListAtHead(root, all === true));
+const workflowListFn: CoreFn<unknown, ListResult | CompactListResult> = async (params) => {
+  const { root, all, full } = params as WorkflowListParams;
+  // task-371 (`dl-215` (A)): the compact record of each workflow unless `--full`; the builder keeps the whole one.
+  return loadOrError(() => {
+    const listed = workflowListAtHead(root, all === true);
+    return full === true ? listed : compactListResult(listed);
+  });
 };
 
 /** `wingfoil workflow show <ref>` params (task-204): the `<ref>` rides the bare positional (`spec-008` §1). */
@@ -2979,6 +3070,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
           { name: 'past', description: 'list the recorded runs (the run log at HEAD); without --past, --waiting or --active, every section' },
           { name: 'waiting', description: "list the open workflows' ready steps whose role an agent executes and that no agent is running; without --past, --waiting or --active, every section" },
           { name: 'active', description: 'list the agents running now in this checkout (the registry .wingfoil/run/); without --past, --waiting or --active, every section' },
+          LISTING_FULL_FLAG,
         ],
         options: [
           { name: 'element', valueName: 'type:id', description: 'keep the runs and steps of this element, e.g. task:task-042-login-form' },
@@ -3141,7 +3233,10 @@ export const CORE_MODULES: readonly CoreModule[] = [
           { name: 'status', valueName: 'status', description: 'keep documents in this state' },
           { name: 'type', valueName: 'type', description: 'keep documents of this Memory type' },
         ],
-        flags: [{ name: 'verify', description: 'mark each match whose history holds a commit the governance checks flag (spec-020)' }],
+        flags: [
+          { name: 'verify', description: 'mark each match whose history holds a commit the governance checks flag (spec-020)' },
+          LISTING_FULL_FLAG,
+        ],
         example: 'wingfoil memory search --status approved --type task',
         fn: memorySearchFn,
       },
@@ -3240,6 +3335,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
         mutates: false,
         description: 'list directives with the roles each is assigned to',
         options: [{ name: 'role', valueName: 'role', description: 'keep only the directives that apply to this role, globals included' }],
+        flags: [LISTING_FULL_FLAG],
         example: 'wingfoil directives list --role developer',
         fn: directivesListFn,
       },
@@ -3310,7 +3406,10 @@ export const CORE_MODULES: readonly CoreModule[] = [
         name: 'workflowList',
         mutates: false,
         description: 'list the workflows you can run now, as committed at HEAD',
-        flags: [{ name: 'all', description: 'list every workflow, the includable ones no open workflow has reached as well' }],
+        flags: [
+          { name: 'all', description: 'list every workflow, the includable ones no open workflow has reached as well' },
+          LISTING_FULL_FLAG,
+        ],
         example: 'wingfoil workflow list --all',
         fn: workflowListFn,
       },
@@ -3512,7 +3611,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
   // the concurrently-edited `directives` block; `enumerateOperations` sorts, so position is inert.
   {
     name: 'directive',
-    description: 'create, assign and remove custom directives',
+    description: 'create, assign and remove custom directives, and show the one that applies for an id',
     operations: {
       // The FIRST Directives-pillar mutation (P3.1) — `mutates: true`, so by construction an MCP Tool
       // (`directive.create`) + CLI command (`wingfoil directive create`), and the third op the
@@ -3555,6 +3654,17 @@ export const CORE_MODULES: readonly CoreModule[] = [
         positional: { name: 'name', required: true, description: 'the custom directive to delete (built-in directives cannot be removed)' },
         example: 'wingfoil directive remove api-style',
         fn: directiveRemoveFn,
+      },
+      // task-371 (`dl-200` (a), `spec-008` §12, `spec-006` §3; design D4 (a)): read-only, the working tree. One required
+      // positional, so the test-only registrar derives the Resource template `wingfoil://directive/show/{name}`
+      // (task-364); console: the generic renderer (`spec-008` §2), no text of its own.
+      directiveShow: {
+        name: 'directiveShow',
+        mutates: false,
+        description: 'show the directive file that applies for an id, with its body and the warnings that name it',
+        positional: { name: 'name', required: true, description: 'the directive id to show' },
+        example: 'wingfoil directive show testing',
+        fn: directiveShowFn,
       },
     },
   },

@@ -58,7 +58,7 @@ const env = (extra: Record<string, string> = {}): NodeJS.ProcessEnv => {
   return { ...base, ...extra };
 };
 
-/** The seven generic-rendered read commands (and `memory search --verify`), on the AC 4 repository. */
+/** The seven generic-rendered read commands (and `memory search --verify`), on the AC 4 repository; task-371 adds `directive show`. */
 const GENERIC_READS: readonly (readonly string[])[] = [
   ['paths'],
   ['dna', 'show'],
@@ -68,6 +68,8 @@ const GENERIC_READS: readonly (readonly string[])[] = [
   ['memory', 'search'],
   ['memory', 'search', '--verify'],
   ['memory', 'history', 't-1'],
+  // task-371 (`dl-200` (a), design D4): `directive show`, a read with no console text, is the eighth.
+  ['directive', 'show', 'sample'],
 ];
 
 describe('task-370 AC 1 / AC 3 — each generic-rendered read command prints renderGenericConsole of its json payload', () => {
@@ -89,7 +91,10 @@ describe('task-370 AC 1 / AC 3 — each generic-rendered read command prints ren
   });
 
   it.each(GENERIC_READS.map((args) => [args.join(' '), args]))('task-370 AC 2 — `%s`: the default, --no-color and NO_COLOR=1 print the same bytes, no escape sequence', (_label, args) => {
-    const expected = renderGenericConsole(JSON.parse(run([...args, '--format', 'json']).stdout), { color: false });
+    // task-371: the json run's exit first, so a command that does not exist yet fails on an assertion, not on JSON.parse.
+    const asJson = run([...args, '--format', 'json']);
+    expect(asJson.status).toBe(0);
+    const expected = renderGenericConsole(JSON.parse(asJson.stdout), { color: false });
     const byDefault = run(args);
     const noColorFlag = run([...args, '--no-color']);
     const noColorEnv = run(args, { NO_COLOR: '1' });
@@ -133,8 +138,11 @@ describe('task-370 AC 1 — the design\'s worked examples on the static fixture,
     });
   });
 
-  it('`directives list` prints its entry as a block, `global: false` as `✗ global`', () => {
-    expect(outcome(runCliHarness(CLI_FIXTURE_ROOT, ['directives', 'list']))).toEqual({
+  // task-371 (dl-215 (A), spec-008 §12's --full row): the block form is the whole record's, `--full`'s from minor-v0.4,
+  // with the `precedence` key the row adds after `assignment` (design D2 (a)); the compact table is pinned by
+  // `compact-listings.integration.test.ts`.
+  it('`directives list --full` prints its entry as a block, `global: false` as `✗ global`', () => {
+    expect(outcome(runCliHarness(CLI_FIXTURE_ROOT, ['directives', 'list', '--full']))).toEqual({
       status: 0,
       stdout: lines(
         'entries:',
@@ -150,6 +158,7 @@ describe('task-370 AC 1 — the design\'s worked examples on the static fixture,
         '    roles: (none)',
         '    ✗ global',
         '    assignment: unassigned',
+        '    precedence: applies',
         'warnings: (none)',
       ),
       stderr: '',
@@ -199,12 +208,13 @@ describe('task-370 — P5.1.4-cli-ux.feature, one test per scenario', () => {
   it('Console - no colour when stdout is not a terminal, nor under --no-color or NO_COLOR', () => {
     const harness = (args: readonly string[], extra: Record<string, string> = {}): SpawnedRun =>
       spawnCapture('node', [CLI_HARNESS, DIST_DIR, CLI_FIXTURE_ROOT, ...args], { env: env(extra) });
-    const piped = harness(['directives', 'list']);
+    // task-371 (dl-215 (A)): the `global` boolean is a field of the whole record, so the scenario runs `--full`.
+    const piped = harness(['directives', 'list', '--full']);
     expect(piped.status).toBe(0);
     expect(piped.stdout).toContain('✗ global');
     expect(piped.stdout).not.toContain(ESC);
-    expect(harness(['directives', 'list', '--no-color']).stdout).toBe(piped.stdout);
-    expect(harness(['directives', 'list'], { NO_COLOR: '1' }).stdout).toBe(piped.stdout);
+    expect(harness(['directives', 'list', '--full', '--no-color']).stdout).toBe(piped.stdout);
+    expect(harness(['directives', 'list', '--full'], { NO_COLOR: '1' }).stdout).toBe(piped.stdout);
   });
 });
 
@@ -237,9 +247,10 @@ describe('task-370 AC 5 (characterization) — the commands whose spec defines t
     for (const { path, operation } of own) expect({ path, generic: (operation.renderConsole as unknown) === (renderGenericConsole as unknown) }).toEqual({ path, generic: false });
   });
 
-  it('the read operations with no renderConsole are the seven the generic renderer prints', () => {
+  // task-371 (`dl-200` (a), design D4): `directive show` joins them, the eighth.
+  it('the read operations with no renderConsole are the eight the generic renderer prints', () => {
     const generic = entries.filter(({ operation }) => operation.mutates === false && operation.renderConsole === undefined && operation.renderToStderr === undefined);
-    expect(generic.map(({ path }) => path).sort()).toEqual(['directives list', 'dna show', 'memory history', 'memory search', 'paths', 'workflow list', 'workflow show']);
+    expect(generic.map(({ path }) => path).sort()).toEqual(['directive show', 'directives list', 'dna show', 'memory history', 'memory search', 'paths', 'workflow list', 'workflow show']);
   });
 });
 

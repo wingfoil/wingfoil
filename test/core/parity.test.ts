@@ -245,6 +245,9 @@ describe('REQ-SYS-05 parity — production registry (src/core/index.ts CORE_MODU
       // it here; the production server does not serve it before v0.4 (spec-016 §7, §8). The run id is one
       // percent-encoded segment (`spec-006` §3).
       'wingfoil://agent/show/{run-id}',
+      // task-371's `directive.directiveShow` (read-only, one required positional `<name>`, `spec-006` §3): the test-only
+      // registrar derives the template; the production server serves none.
+      'wingfoil://directive/show/{name}',
       // task-049-memory-history's `memory.memoryHistory` is `mutates: false`, so the mechanical
       // registrar derives a Resource for it, exactly as it did for `memory.memorySearch`.
       'wingfoil://memory/history/{id}',

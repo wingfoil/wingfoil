@@ -764,7 +764,8 @@ reinforce the rules.
 ### 9.3 Roles for agents
 
 Tell the agent which role it acts in, and have it load that role's rules — through the
-`<role>-session` Prompt, or with `wingfoil directives list --role <role>` and the listed files.
+`<role>-session` Prompt, or with `wingfoil directives list --role <role>`, then `wingfoil directive show <id>` for each
+listed id (new in 0.4).
 
 ### 9.4 Launch an agent
 
@@ -908,7 +909,8 @@ initialising a project with 0.2.2 and running both versions on it.
   Write `include: scrum-delivery` (or `kanban-delivery`) and commit.
 - **`wingfoil workflow list` has a new output.** It prints `{baseline, workflows: [{name, startable,
   includable, description, executableNow}], diagnostics: [...]}` for the workflows you can run now (`--all` for every one)
-  instead of the raw manifest; `wingfoil workflow show <name>` prints one workflow's phases.
+  instead of the raw manifest; `wingfoil workflow show <name>` prints one workflow's phases. From 0.4 each entry is
+  the compact record `{name, startable, executableNow}`, and `--full` prints the whole record shown above.
 - **To run workflows and agents, add what 0.3's `init` scaffolds.** `workflow start` needs the `plan`
   type (`error: memory type 'plan' is not declared in memory.yaml; workflow start records an instance as a
   plan element`); `agent execute` needs `paths.runs` and an adapter. Copy the `plan` entry of

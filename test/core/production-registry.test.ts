@@ -32,6 +32,8 @@ describe('CORE_MODULES — production registry', () => {
       'directive.directiveAssign',
       'directive.directiveCreate',
       'directive.directiveRemove',
+      // task-371 (`dl-200` (a), `spec-006` §3): `directive show`, read-only, on the singular `directive` module.
+      'directive.directiveShow',
       'directives.directivesList',
       // task-093-dna-mutation-surface-add-remove-update adds the three verbs `dl-081` ratified
       // (option (E)): the collection travels in the verb's `<path>` positional rather than in the verb

@@ -251,7 +251,8 @@ interface Request {
 async function list(root: string, request: Request = {}): Promise<CoreResult<ListValue>> {
   const { element: elementOption, phase, ...flags } = request;
   const options = { ...(elementOption === undefined ? {} : { element: elementOption }), ...(phase === undefined ? {} : { phase }) };
-  const value = await (agentListOperation().fn as CoreFn<unknown, ListValue>)({ root, options, ...flags });
+  // task-371 (dl-215 (A)): this suite pins spec-016 §5's whole record, so it passes `full`, as the CLI's --full does.
+  const value = await (agentListOperation().fn as CoreFn<unknown, ListValue>)({ root, options, full: true, ...flags });
   return (typeof value === 'object' && value !== null && 'ok' in value ? value : { ok: true, value }) as CoreResult<ListValue>;
 }
 
@@ -271,7 +272,7 @@ describe('task-240 — agent list is registered (spec-016 §5, §8; spec-006 §3
     expect(operation.mutates).toBe(false);
     expect(operation.positional).toBeUndefined();
     // task-336 (`spec-008` §12, `spec-016` §5): `--active` is registered from v0.4.
-    expect((operation.flags ?? []).map((flag) => flag.name)).toEqual(['past', 'waiting', 'active']);
+    expect((operation.flags ?? []).map((flag) => flag.name)).toEqual(['past', 'waiting', 'active', 'full']);
     expect((operation.options ?? []).map((option) => [option.name, option.valueName])).toEqual([
       ['element', 'type:id'],
       ['phase', 'name'],

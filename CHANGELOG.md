@@ -12,6 +12,20 @@ From 0.4.0 on, every release section opens with two lines a script can read, eac
 `Formats read:`, the file formats whose readable range changed since the previous release, and `Capabilities:`, the
 capabilities new in this release (`dl-213`), computed by `node scripts/changelog-section.cjs <X.Y.Z> --lines`.
 
+## [Unreleased]
+
+### Upgrading from 0.3.2
+
+- `directives list`, `memory search`, `workflow list` and `agent list` print one compact record per item, in `json`
+  and `yaml` too: `directives list` `id`, `title`, `assignment`, `precedence`; `memory search` `id`, `status`, `title`
+  (and `unverified` under `--verify`); `workflow list` `name`, `startable`, `executableNow`; `agent list` the fields
+  its console line prints. A script that reads another field passes the new `--full`, which prints the 0.3.2 record,
+  `directives list` adding `precedence` (`applies` or `shadowed`, the file in force for its id). The new
+  `directive show <id>` prints the one directive file that applies for an id, with its text. `memory search --type`
+  refuses a type `memory.yaml` does not declare, the empty value included, at exit `2`, naming the declared types. A
+  left-out Memory document's `W_MEMORY_UNREADABLE` warning reads `left out <file>: <reason>`, unless its frontmatter
+  does not parse, which keeps `unreadable frontmatter in <file>: <reason>`. (task-371)
+
 ## [0.3.2] - 2026-11-02
 
 A patch of the 0.3 line, mostly fixes: clearer errors for configuration files that cannot be read or are malformed,

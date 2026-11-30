@@ -178,7 +178,7 @@ function maxDocs(count: number): Partial<ContextRequest> {
 }
 
 function twoTextsWarning(path: string): string {
-  return `W_MEMORY_UNREADABLE (${path}): unreadable frontmatter in ${path}: ${TWO_TEXTS}, so an execution context cannot carry it`;
+  return `W_MEMORY_UNREADABLE (${path}): left out ${path}: ${TWO_TEXTS}, so an execution context cannot carry it`;
 }
 
 /** The lines of the first fenced YAML block after a heading line; none when the heading is absent. */

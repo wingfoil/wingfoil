@@ -168,7 +168,7 @@ describe('(red-first) memory search and memory history report a newer-format ele
     expect((result.value as { matches: { id: string }[] }).matches.map((match) => match.id)).toEqual(['task-004-pending-absent', 'task-005-pending-one']);
     expect(result.warnings).toEqual(
       ['task-001-draft-newer', 'task-002-pending-newer', 'task-003-approved-newer'].map(
-        (id) => `W_MEMORY_UNREADABLE (${pathOf(id)}): unreadable frontmatter in ${pathOf(id)}: E_INVALID_FORMAT: ${REFUSAL}`,
+        (id) => `W_MEMORY_UNREADABLE (${pathOf(id)}): left out ${pathOf(id)}: E_INVALID_FORMAT: ${REFUSAL}`,
       ),
     );
   });

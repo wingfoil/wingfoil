@@ -55,7 +55,7 @@
  * `next`/`status` tasks).
  */
 import type { MemoryYaml, StateMachine } from '../memory/schema';
-import { memoryUnreadableDiagnostic, type MemoryDocumentSummary } from '../memory/query';
+import { memoryLeftOutDiagnostic, type MemoryDocumentSummary } from '../memory/query';
 import { isArchivedStatus, resolveStateMachine, validateFrontmatterState } from '../memory/state-machine';
 // The module, not the `../storage` barrel, as `src/memory/entry.ts` imports `resolveConfinedMemoryPath`.
 import { pathPatternRegExp } from '../storage/memory-path';
@@ -610,7 +610,7 @@ function readElements(snapshot: DeductionSnapshot): { elements: Element[]; diagn
   for (const document of snapshot.documents) {
     const { path, frontmatter } = document;
     const unreadable = (reason: string): void => {
-      diagnostics.push(memoryUnreadableDiagnostic(path, reason));
+      diagnostics.push(memoryLeftOutDiagnostic(path, reason));
     };
     if (Object.keys(frontmatter).length === 0) {
       // A file on no type's path is not a Memory document at all — the `X_*` plans `dl-019` grandfathers at

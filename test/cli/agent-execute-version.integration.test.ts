@@ -115,14 +115,14 @@ describe('task-337 AC 2 — the agent version read before the launch and after i
 });
 
 describe('task-337 AC 2 — a run log of the 18-key form is read with agent_version_after not-reported (spec-016 §4.2; D7 (a))', () => {
-  it("agent list --past --format json on the task-236 run log (written by 0.2.2, read by every build up to 0.3.2): both runs, agent_version_after not-reported", () => {
+  it("agent list --past --full --format json on the task-236 run log (written by 0.2.2, read by every build up to 0.3.2): both runs, agent_version_after not-reported", () => {
     const root = makeTempGitRepo();
     repos.push(root);
     const name = 'task-236-ship-verify-hand-builtin-claude-code-adapter-point.jsonl';
     writeFixtureFile(root, '.wingfoil/dna.yaml', LEGACY_DNA);
     writeFixtureFile(root, `docs/runs/${name}`, readFileSync(join(__dirname, '..', 'fixtures', 'run-logs', name), 'utf-8'));
     commitAll(root, 'seed the 18-key run log');
-    const list = cli(root, ['agent', 'list', '--past', '--format', 'json']);
+    const list = cli(root, ['agent', 'list', '--past', '--full', '--format', 'json']);
     expect(list.status).toBe(0);
     const past = (JSON.parse(list.stdout) as { past: Record<string, unknown>[] }).past;
     expect(past.map((record) => [record['agent_version'], record['agent_version_after']])).toEqual([

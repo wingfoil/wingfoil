@@ -75,9 +75,20 @@ Feature: P5.1.4 (US-0A-14) - CLI UX Improvements
     And stdout holds no "{"
     And the command exits with code 0
 
+  # task-371 (dl-215 (A)): the "global" boolean is a field of the whole record, which "--full" prints from minor-v0.4.
   Scenario: Console - no colour when stdout is not a terminal, nor under --no-color or NO_COLOR
     Given a project with one custom directive assigned to no role
-    When I run "wingfoil directives list" with stdout piped
+    When I run "wingfoil directives list --full" with stdout piped
     Then stdout holds the line "✗ global" and no ANSI escape sequence
-    And "wingfoil directives list --no-color" prints the same bytes
-    And "wingfoil directives list" with NO_COLOR=1 prints the same bytes
+    And "wingfoil directives list --full --no-color" prints the same bytes
+    And "wingfoil directives list --full" with NO_COLOR=1 prints the same bytes
+
+  # task-371 (dl-215 (A); spec-008 §12's --full row, amended at the design gate): a listing prints one compact record
+  # per item by default, the same in console, json and yaml; --full prints the whole record.
+  Scenario: Listings print one compact record per item; --full prints the whole record
+    Given a project with one custom directive "sample" assigned to no role
+    When I run "wingfoil directives list --format json"
+    Then each entry holds exactly the keys "id", "title", "assignment" and "precedence", in that order
+    And "wingfoil directives list" prints under "entries:" the header line "id      title   assignment  precedence" and the line "sample  Sample  unassigned  applies"
+    And "wingfoil directives list --full --format json" prints the entry's whole record, its "path" and "frontmatter" included
+    And every command exits with code 0

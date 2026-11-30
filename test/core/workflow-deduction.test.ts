@@ -442,8 +442,8 @@ describe('task-198 AC 3 — tolerant reads (spec-017 §1.4, BDD P4.13 sc. 3)', (
       ['W_MEMORY_INVALID_STATE', 'docs/tasks/c-illegal.md'],
       ['W_MEMORY_UNREADABLE', 'docs/tasks/d-no-frontmatter.md'],
     ]);
-    expect(memory[1]!.message).toBe("unreadable frontmatter in docs/tasks/b-no-status.md: no 'status' field");
-    expect(memory[3]!.message).toBe('unreadable frontmatter in docs/tasks/d-no-frontmatter.md: no frontmatter');
+    expect(memory[1]!.message).toBe("left out docs/tasks/b-no-status.md: no 'status' field");
+    expect(memory[3]!.message).toBe('left out docs/tasks/d-no-frontmatter.md: no frontmatter');
     expect(memory[2]).toEqual({
       code: 'W_MEMORY_INVALID_STATE',
       severity: 'warning',
@@ -749,7 +749,7 @@ describe('task-198 — the HEAD snapshot reader at its edges (spec-017 §1.1–�
       const deduction = deduceWorkflowStateAtHead(repo);
       expect(deduction.instances).toEqual([]);
       expect(deduction.diagnostics.filter((d) => d.code === W_UNCOMMITTED_INPUTS).map((d) => d.file)).toEqual(['out/x/a.txt']);
-      expect(deduction.diagnostics.map((d) => d.message)).toContain("unreadable frontmatter in docs/plans/p-none.md: no 'status' field");
+      expect(deduction.diagnostics.map((d) => d.message)).toContain("left out docs/plans/p-none.md: no 'status' field");
     } finally {
       removeTempDir(repo);
     }

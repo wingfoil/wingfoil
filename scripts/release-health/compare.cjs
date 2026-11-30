@@ -36,7 +36,7 @@
  * the current catalogue (`measureRelease`); the stored report is never rewritten. When that fails, or with
  * `--no-remeasure`, a metric redefined since is `not-comparable`, an added one `new`, the rest compared as stored.
  *
- * **Propose** (`dl-089` §4, approver rulings E, F): for each finding, `wingfoil memory search <id> --format json`
+ * **Propose** (`dl-089` §4, approver rulings E, F): for each finding, `wingfoil memory search <id> --full --format json`
  * (the code build `dist/cli.js`, at the working tree: whether it is tracked now). The search is a substring match,
  * so a match — a `bug`, `task`, `decision-log` or `change-proposal` whose status is neither its type's last
  * `sequence` state nor `deprecated` — is only a **candidate** tracker, which the propose phase (facilitator)
@@ -416,7 +416,7 @@ const searchCommand = (id) => `node dist/cli.js memory search ${id} --format jso
 
 /**
  * Search Memory for each finding and draft the Proposals (`dl-089` §4; approver rulings E, F). `search(id)` returns
- * the parsed output of `memory search <id> --format json`.
+ * the parsed output of `memory search <id> --full --format json` (each match's whole record, `type` included).
  */
 async function propose(comparison, { search, memoryYaml }) {
   const tracked = [];
@@ -641,18 +641,24 @@ function readJson(path, what) {
   }
 }
 
-/** The default search: the code build's `memory search <id> --format json` at `root`. */
+/**
+ * The command the default search runs: `--full`, because `propose` reads each match's `type`, which the compact record
+ * `memory search` prints by default does not carry (task-371, `dl-215` (A)).
+ */
+const fullSearchCommand = (id) => `node dist/cli.js memory search ${id} --full --format json`;
+
+/** The default search: the code build's `memory search <id> --full --format json` at `root`. */
 function cliSearch(root) {
   return (id) => {
-    const result = spawnSync(process.execPath, [DIST_CLI, 'memory', 'search', id, '--format', 'json'], { cwd: root, encoding: 'utf-8' });
+    const result = spawnSync(process.execPath, [DIST_CLI, 'memory', 'search', id, '--full', '--format', 'json'], { cwd: root, encoding: 'utf-8' });
     if (result.status !== 0) {
       const line = String(result.stderr || result.error || '').trim().split('\n')[0];
-      throw new UsageError(`could not search Memory for ${id} (\`${searchCommand(id)}\` exited ${result.status}): ${line}`);
+      throw new UsageError(`could not search Memory for ${id} (\`${fullSearchCommand(id)}\` exited ${result.status}): ${line}`);
     }
     try {
       return JSON.parse(result.stdout);
     } catch {
-      throw new UsageError(`could not read \`${searchCommand(id)}\`'s output as JSON`);
+      throw new UsageError(`could not read \`${fullSearchCommand(id)}\`'s output as JSON`);
     }
   };
 }

@@ -417,6 +417,6 @@ describe('CORE_MODULES memory.memoryHistory — a past revision in a newer forma
     ]);
     expect(entries[1]!.sha).toBe(submit);
     expect('unreadable' in entries[2]!).toBe(false);
-    expect(result.warnings).toEqual([`W_MEMORY_UNREADABLE (${PROBE}): unreadable frontmatter in ${PROBE}: ${NEWER} (at ${submit})`]);
+    expect(result.warnings).toEqual([`W_MEMORY_UNREADABLE (${PROBE}): left out ${PROBE}: ${NEWER} (at ${submit})`]);
   });
 });

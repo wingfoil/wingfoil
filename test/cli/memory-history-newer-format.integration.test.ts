@@ -61,6 +61,6 @@ describe('task-313 AC 3 (bug-262) — wingfoil memory history over a past revisi
     ]);
     expect(entries[1]!.sha).toBe(submit);
     // Under `--format json` a warning is one JSON line on stderr (checked on a revision whose frontmatter does not parse).
-    expect(run.stderr).toBe(`${JSON.stringify({ warning: `W_MEMORY_UNREADABLE (${PROBE}): unreadable frontmatter in ${PROBE}: ${NEWER} (at ${submit})` })}\n`);
+    expect(run.stderr).toBe(`${JSON.stringify({ warning: `W_MEMORY_UNREADABLE (${PROBE}): left out ${PROBE}: ${NEWER} (at ${submit})` })}\n`);
   });
 });

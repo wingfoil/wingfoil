@@ -96,7 +96,8 @@ describe('CORE_MODULES memory.memorySearch — P1.5 fit criteria', () => {
   });
 
   it('AC(b): `--tag architecture` (no keyword) returns only documents carrying that tag (BDD "Filter results by metadata tag")', async () => {
-    const result = await memorySearchFn()({ root: repo, options: { tag: 'architecture' } });
+    // task-371 (dl-215 (A)): `tags` is a field of the whole match, so the case passes `full`, as the CLI's --full does.
+    const result = await memorySearchFn()({ root: repo, options: { tag: 'architecture' }, full: true });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     const ids = result.value.matches.map((m) => (m as { id?: string }).id);
