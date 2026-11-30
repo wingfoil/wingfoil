@@ -78,7 +78,7 @@ Accepted by every command, except `--dry-run`, which only the commands that chan
 
 | Option | Effect |
 |---|---|
-| `--format <console\|json\|yaml>` | Output format. `console` (default) is for people, `json` and `yaml` for scripts. On success, a command that only reads (`paths`, `dna show`, `directives list`, `memory search`, `memory history`, `workflow list`, `workflow show`) prints, new in 0.4, the result `json` prints as text: one `key: value` line per field in the order `json` prints them, nested fields indented two spaces, `(none)` for an empty or `null` value, a list of values on one line (`a, b, c`), a list of records as a table with a header line, a `true` field as `✓ <field>` and a `false` one as `✗ <field>`, and each item of a `diagnostics`, `issues`, `unreadable`, `unverified` or `warnings` list after `⚠ `. Every field `json` prints is shown. The commands whose entry shows their own console text print that text instead — `capabilities`, `verify`, `agent list`, `agent show`, `workflow next`, `workflow status`, `workflow tree`, `workflow start`, `workflow end`, `workflow finalize`, `workflow adopt`, `workflow rekey`, `workflow create`, `workflow remove`. The commands that change the project (their `--dry-run` plans included) and `init` print the result `json` prints, indented by two spaces. Errors and warnings keep their `error:`/`hint:`/`warning:` lines on stderr, with no `✓`/`✗`/`⚠`. The console text may change from one release to the next: a script passes `--format json` rather than parse the default. `json` prints compact single-line JSON; `yaml` prints YAML; both write only the result — nothing else — and print the same bytes as before 0.4. |
+| `--format <console\|json\|yaml>` | Output format. `console` (default) is for people, `json` and `yaml` for scripts. On success, a command that only reads (`paths`, `dna show`, `directives list`, `directive show`, `memory search`, `memory history`, `workflow list`, `workflow show`) prints, new in 0.4, the result `json` prints as text: one `key: value` line per field in the order `json` prints them, nested fields indented two spaces, `(none)` for an empty or `null` value, a list of values on one line (`a, b, c`), a list of records as a table with a header line, a `true` field as `✓ <field>` and a `false` one as `✗ <field>`, and each item of a `diagnostics`, `issues`, `unreadable`, `unverified` or `warnings` list after `⚠ `. Every field `json` prints is shown. The commands whose entry shows their own console text print that text instead — `capabilities`, `verify`, `agent list`, `agent show`, `workflow next`, `workflow status`, `workflow tree`, `workflow start`, `workflow end`, `workflow finalize`, `workflow adopt`, `workflow rekey`, `workflow create`, `workflow remove`. The commands that change the project (their `--dry-run` plans included) and `init` print the result `json` prints, indented by two spaces. Errors and warnings keep their `error:`/`hint:`/`warning:` lines on stderr, with no `✓`/`✗`/`⚠`. The console text may change from one release to the next: a script passes `--format json` rather than parse the default. `json` prints compact single-line JSON; `yaml` prints YAML; both write only the result — nothing else — and print the same bytes as before 0.4, except for the four listings: `directives list`, `memory search`, `workflow list` and `agent list` print, new in 0.4, one compact record per item in every format, and `--full` prints the record they printed before (see their entries). |
 | `--dry-run` | New in 0.3. Show the commit the command would make, and make nothing. Taken by every command that changes the project — `memory add`, `submit`, `approve`, `reject`, `deprecate`, `park`, `amend`, `dna set`, `add`, `update`, `remove`, `directive create`, `assign`, `remove`, `workflow start`, `end`, `finalize`, `create`, `remove`, `adopt`, `rekey`, `agent execute` — after the verb (`wingfoil memory submit task-001-my-first-task --dry-run`); any other command refuses it as an unknown option (exit `2`). The command runs all its checks, then prints `{"dryRun": true, "subject", "message", "paths", "diff"}`: the commit subject, its full message, the files it would contain, and the unified diff from the last commit — and exits `0`, leaving the working tree, the index and the branch untouched. If the real run would be refused, the dry run is refused the same way, with the same exit code; the warnings the real run would print are printed too, a rewrite warning worded as a plan (`dna.yaml would be rewritten as a whole file (--force): …`). The diff is of what the commit would store — after your `core.autocrlf` or `.gitattributes` line-ending conversion — and is laid out with git's default diff settings, whatever your own git configuration says, so `git show` with a customized `diff.*` configuration can group the same changes into different hunks. It does not run git hooks, for a `memory approve` that also moves a superseded document it shows only the approve commit, and for `workflow start` only the plan's `add` commit. `workflow finalize`'s, `workflow adopt`'s and `workflow rekey`'s commits change no file, so their `paths` is `[]` and their `diff` is empty. `agent execute` prints the launch it would make instead, with no `message` or `diff`: its commit records how the agent's run ended, which cannot be known beforehand (see [`agent execute`](#wingfoil-agent-execute)). |
 | `--co-author <name>` | New in 0.4. Says the command runs in an agent's session, as the `team.agents` entry `<name>`. Taken by every command that takes `--dry-run` except `agent execute`, after the verb; any other command refuses it as an unknown option (exit `2`), and a blank `<name>` is refused at exit `2` (`error: invalid flag value: --co-author must not be blank`). It is one of the agent markers (`spec-018` §1), beside the `WINGFOIL_AGENT`, `CLAUDE_CODE_CHILD_SESSION` and `CODEX_SANDBOX` environment variables, defined with any value, the empty one included (`CLAUDECODE` is not one): with any of them present, the commands that need the approver — `memory approve`, `reject`, `amend`, `workflow finalize` on an approval phase, `workflow adopt --plan --apply`, `workflow rekey` — are refused (exit `1`, `error: E_AGENT_CONTEXT: '<command>' needs the approver and does not run in an agent's session (<markers>): …`, with a `hint:` line), before anything is written. Run them yourself, from a terminal no agent started. On the other commands their commit names the agent: `Co-Authored-By: <name> <<email>>` and `AI-Model:` (see `--ai-model`) after `WingFoil-Version:`, in the same final paragraph, from the `team.agents` entry `<name>` — without `--co-author`, the entry a non-blank `WINGFOIL_AGENT` names, else the one whose `adapter` matches the session (`CLAUDE_CODE_CHILD_SESSION` → `claude-code`, `CODEX_SANDBOX` → `codex-cli`), else the first entry, said in the commit body's first line and by `warning: W_AGENT_ENTRY_GUESSED: …`. A `<name>` naming no `team.agents` entry exits `1` (`error: unknown team.agents entry …`), and so does an entry with no `email`, with nothing written; with no `team.agents` entry at all the commit names no co-author and `warning: W_NO_AGENT_ENTRY: …` is printed. Without any marker every commit is what it was before 0.4. |
 | `--ai-model <id>` | New in 0.4. The model identifier the agent's `AI-Model:` trailer records. Taken by the commands that take `--co-author`, after the verb; without it the `WINGFOIL_AGENT_MODEL` environment variable's value, and without either `not-reported`. It is not an agent marker. Refused at exit `2` before anything is read: a blank value (`error: invalid flag value: --ai-model must not be blank`), a value holding a line break or another control character, tab included (`error: invalid flag value: --ai-model must be one line`), and the option given in a session no agent marker marks (`error: invalid flag combination: --ai-model needs an agent context (--co-author, or a session an agent started)`). `WINGFOIL_AGENT_MODEL` follows the same one-line rule (`error: invalid environment value: WINGFOIL_AGENT_MODEL must be one line`), and a blank one counts as unset. The value is written trimmed. |
@@ -1103,7 +1103,7 @@ this WingFoil reads up to format 1: upgrade WingFoil"`, and the warning naming t
 Find documents by keyword and/or metadata.
 
 ```
-wingfoil memory search [<keyword>] [--type <type>] [--status <status>] [--tag <tag>] [--verify]
+wingfoil memory search [<keyword>] [--type <type>] [--status <status>] [--tag <tag>] [--verify] [--full]
 ```
 
 The keyword is a case-insensitive substring matched against each document's title, id, tags and body
@@ -1113,6 +1113,19 @@ browse by metadata.
 
 ```console
 $ wingfoil memory search --status approved --type task
+query: ""
+matches:
+  id                      status    title
+  task-001-my-first-task  approved  My first task
+```
+
+New in 0.4: each match is a compact record, `id`, `status`, `title` (then `unverified`, below), the same in
+`--format json` and `yaml`: `{"query":"","matches":[{"id":"task-001-my-first-task","status":"approved","title":"My
+first task"}]}`. `--full` prints each match whole, as 0.3 printed it — `path`, `id`, `title`, `type`, `status`,
+`tags` — so a script that reads `path`, `type` or `tags` passes `--full`:
+
+```console
+$ wingfoil memory search --status approved --type task --full
 query: ""
 matches:
   path                                        id                      title          type  status    tags
@@ -1126,15 +1139,24 @@ New in 0.4: `--verify` reads each match's history as [`memory history`](#wingfoi
 match whose history holds a commit the governance checks of `wingfoil verify` flag: such a match carries
 `unverified`, the shas of those commits, oldest first (the entries `memory history <id>` marks). A match with no
 flagged commit, and every match without `--verify`, has no such key. It reads every match's history, so it is slower
-than a plain search.
+than a plain search. In the compact record `unverified` follows `title`.
 
 New in 0.3: every match is a Memory element, with an `id` and a `type`. A Markdown file under a
 Memory directory with neither, such as an old plan with no frontmatter, is left out. A file whose
 frontmatter is not valid YAML, or a symbolic link, is left out too, and a `W_MEMORY_UNREADABLE` warning
-on stderr names it. One bad file no longer fails the search. With `--type`, the warnings name only the
-files that type could hold: a file on a path the type's `path` pattern can produce, or a document in a
-newer `format:` whose `type:` is that type; a `--type` that `memory.yaml` does not declare prints no
-warnings.
+on stderr names it. One bad file no longer fails the search. New in 0.4: the warning reads `unreadable frontmatter
+in <file>: <reason>` only for a frontmatter that does not parse; a file left out for any other cause — a symbolic
+link, a newer `format:` — reads `left out <file>: <reason>`, the reason unchanged. With `--type`, the warnings name
+only the files that type could hold: a file on a path the type's `path` pattern can produce, or a document in a
+newer `format:` whose `type:` is that type.
+
+New in 0.4: a `--type` that `memory.yaml` does not declare, the empty value included, is refused before any document
+is read, exit `2`, naming the declared types in `memory.yaml`'s order:
+
+```console
+$ wingfoil memory search --type story
+error: invalid flag value: --type 'story' is not a type memory.yaml declares (declared: adr, bug, decision-log, plan, release, release-line, task, tech-spec)
+```
 
 - **Commit:** none.
 
@@ -1151,11 +1173,31 @@ removed) or `.wingfoil/directives/custom/` (yours). `roles.yaml` binds directive
 List directives with the roles each is assigned to.
 
 ```
-wingfoil directives list [--role <role>]
+wingfoil directives list [--role <role>] [--full]
 ```
 
-Each entry carries `path`, `frontmatter` (`id`, `name`, `kind`, …), `roles`, `global` and a readable
+New in 0.4: each entry is a compact record, `id` and `title` (the file's), `assignment` (the roles, `global (all
+roles)` or `unassigned`) and `precedence`, the same in `--format json` and `yaml`. `precedence` says which of the
+files that define one id is in force: `applies` for the one WingFoil uses — a `custom/` file over a built-in one,
+then the smallest path — and `shadowed` for every other; an id one file defines `applies`. It says which file is in
+force for the id, whatever `--role` keeps. `--full` prints each entry whole, as 0.3 printed it — `path`,
+`frontmatter` (`id`, `name`, `kind`, …), `roles`, `global` and `assignment` — with `precedence` after
 `assignment`. `--role` keeps only the directives that apply to that role, globals included.
+[`directive show <id>`](#wingfoil-directive-show) prints the file that applies for one id, with its text.
+
+```console
+$ wingfoil directives list --role qa
+entries:
+  id                title                     assignment          precedence
+  documentation     Documentation             global (all roles)  applies
+  security          Security                  global (all roles)  applies
+  testing           Testing                   developer, qa       shadowed
+  doc-versioning    Documentation versioning  global (all roles)  applies
+  security-secrets  Secret hygiene            global (all roles)  applies
+  testing           Testing (ours)            developer, qa       applies
+warnings:
+  ⚠ directive 'testing' defined in directives/built-in/testing.md, directives/custom/testing.md; using directives/custom/testing.md
+```
 
 The payload also carries `warnings`, which lists what the entries cannot show:
 - an entry under `.wingfoil/directives/` that cannot be read (a symbolic link whose target does not
@@ -1178,6 +1220,30 @@ The payload also carries `warnings`, which lists what the entries cannot show:
   A `roles.yaml` that exists but cannot be read (a symbolic-link loop included) → exit `1`,
   `.wingfoil/roles.yaml cannot be read (…)`; an absent one, or a symbolic link whose target does not
   exist, means nothing is bound (new in 0.3.2).
+
+### `wingfoil directive show`
+
+Show the directive file that applies for an id, with its body and the warnings that name it.
+
+```
+wingfoil directive show <name>
+```
+
+New in 0.4. Read-only; reads the working tree, as `directives list` does. `<name>` is a directive `id`. It prints
+the one file that applies for that id (`precedence: applies` in `directives list`): its `directives list --full`
+entry (`path`, `frontmatter`, `roles`, `global`, `assignment`, `precedence`), then `body`, the file's text after its
+frontmatter block, then `warnings`, the warnings of `directives list` that name the id — the files that define it
+too, a `scope` that `roles.yaml` contradicts — empty when there are none.
+
+```console
+$ wingfoil directive show testing --format json
+{"path":"directives/custom/testing.md","frontmatter":{"id":"testing","name":"Testing","type":"directive","kind":"custom","title":"Testing (ours)"},"roles":["developer","qa"],"global":false,"assignment":"developer, qa","precedence":"applies","body":"\n# Testing (ours)\n\nEvery bug fix starts with a failing test.\n","warnings":["directive 'testing' defined in directives/built-in/testing.md, directives/custom/testing.md; using directives/custom/testing.md"]}
+```
+
+- **Commit:** none.
+- **Errors:** an id no directive file defines → exit `1`, `unknown directive: <name>`; no `<name>` → exit `2`,
+  `missing required argument: <name>`; no `.wingfoil/` at the project root, or an invalid directive file or
+  `roles.yaml` → exit `1`, as `directives list`.
 
 ### `wingfoil directive create`
 
@@ -1303,7 +1369,7 @@ active: release-cycle (release-cycle-minor-v1-plan)
 List the workflows you can run now, as committed at `HEAD`.
 
 ```
-wingfoil workflow list [--all]
+wingfoil workflow list [--all] [--full]
 ```
 
 Read-only. It reads the workflow files, `memory.yaml`, `dna.yaml` and the Memory
@@ -1316,12 +1382,15 @@ uncommitted change to `roles.yaml` or a directive file, which `workflow next`, `
 Without `--all` it lists the workflows you can start (`startable`), plus an includable workflow when an
 open workflow has reached a phase that includes it — `dev-loop` while a `release-cycle` is in its
 development phase. An open workflow is a `plan` document in `draft` or `active` that names it (see
-`workflow show`). With `--all` it lists every workflow the configuration loads. Each entry has `name`,
-`startable`, `includable`, `description` and `executableNow`, sorted by name:
+`workflow show`). With `--all` it lists every workflow the configuration loads, sorted by name. New in 0.4: each
+entry is a compact record, `name`, `startable` and `executableNow`, the same in `--format json` and `yaml`; `--full`
+prints each entry whole, as 0.3 printed it, with `includable` and `description` too:
 
 ```console
 $ wingfoil workflow list --format json
-{"baseline":{"rev":"HEAD","commit":"<sha>"},"workflows":[{"name":"adr-ingest","startable":true,"includable":false,"description":"Capture a single Architectural Decision Record (ADR) into Memory.","executableNow":true}, …],"diagnostics":[…]}
+{"baseline":{"rev":"HEAD","commit":"<sha>"},"workflows":[{"name":"adr-ingest","startable":true,"executableNow":true}, …],"diagnostics":[]}
+$ wingfoil workflow list --full --format json
+{"baseline":{"rev":"HEAD","commit":"<sha>"},"workflows":[{"name":"adr-ingest","startable":true,"includable":false,"description":"Capture an ADR on demand","executableNow":true}, …],"diagnostics":[]}
 ```
 
 With no `workflows.yaml` at `HEAD` it lists nothing and adds `"message": "no workflows defined"`, exit `0`.
@@ -2343,7 +2412,7 @@ none of `--next`, `--workflow`, `--step` and `--element` it exits `2` with
 List the recorded agent runs, the workflow steps waiting for an agent (both as committed at HEAD) and the agents running now.
 
 ```
-wingfoil agent list [--past] [--waiting] [--active] [--element <type>:<id>] [--phase <name>]
+wingfoil agent list [--past] [--waiting] [--active] [--element <type>:<id>] [--phase <name>] [--full]
 ```
 
 Read-only. It has three sections:
@@ -2397,11 +2466,14 @@ prints `<step key>  <role>  <agents>` (`none` when no agent of the role declares
 prints `<run-id>  <role>  <agent>  <pid>  <started>`, the instant it started in UTC with milliseconds. An empty
 section prints `no past runs`, `no waiting steps` or `no active runs`.
 
-`--format json` and `--format yaml` print `{"baseline": {"rev": "HEAD", "commit": "<sha>"}, "past":
-[…records…], "waiting": [{"instance", "key", "workflow", "phase", "element", "role", "allowedModes",
-"agents"}…], "active": [{"id", "pid", "workflow", "phase", "element", "role", "agent", "session",
-"started_ms"}…], "diagnostics": […]}`, with only the sections selected: each record is the run log's line, as
-[`agent show`](#wingfoil-agent-show) prints it; `element` is `<type>:<id>`, the element `agent execute --next`
+New in 0.4: `--format json` and `--format yaml` print, for each item, the fields its console line prints: `{"baseline":
+{"rev": "HEAD", "commit": "<sha>"}, "past": [{"id", "role", "agent", "exit_status", "duration_ms", "tokens"}…],
+"waiting": [{"key", "role", "agents"}…], "active": [{"id", "role", "agent", "pid", "started_ms"}…], "diagnostics":
+[…]}`. The console text is the same with or without `--full`. With `--full` they print each item whole:
+`{"baseline": {"rev": "HEAD", "commit": "<sha>"}, "past": […records…], "waiting": [{"instance", "key",
+"workflow", "phase", "element", "role", "allowedModes", "agents"}…], "active": [{"id", "pid", "workflow", "phase",
+"element", "role", "agent", "session", "started_ms"}…], "diagnostics": […]}`, with only the sections selected: each
+record is the run log's line, as [`agent show`](#wingfoil-agent-show) prints it; `element` is `<type>:<id>`, the element `agent execute --next`
 runs the step on (changed in 0.4: a step with no element of its own on a workflow with none names the workflow's
 plan, `plan:<instance-id>`, where it was `null`).
 

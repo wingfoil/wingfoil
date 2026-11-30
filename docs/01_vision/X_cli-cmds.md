@@ -1,7 +1,7 @@
 # CLI Commands Reference — WingFoil
 
-**Version:** 3.1
-**Date:** 2026-11-26  
+**Version:** 3.2
+**Date:** 2026-11-30  
 **Status:** Approved
 
 ---
@@ -27,7 +27,7 @@ level.
 | Command | Description | Actors | Journeys | Notes |
 |---------|-------------|--------|----------|-------|
 | `wingfoil memory add --type <type> --title <title> [--tags <t1,t2>] [--set <name>=<value> ...] [--workflow <ref> [--step <key>]]` | Create new Memory document (draft state) with specified type | Morgan, Alex, Casey | 0a, 0b, 5 | Creates the document from its type's template at the path the type declares in `.wingfoil/memory.yaml`, inside the project root, with frontmatter state. The id comes from the type's `id_pattern`; `--set` fills an `id_pattern`/`path` token. `--workflow` (and `--step`) links the document to a step of an open workflow instance (`spec-017` §7.10) |
-| `wingfoil memory search [<keyword>] [--type <type>] [--status <status>] [--tag <tag>] [--verify]` | Query Memory by keyword, type, status and tag | Casey, Alex, Jordan | 1, 3, 5 | Keyword search only. Filters by type (adr, task, etc.) and status (states are type-dependent — see `.wingfoil/memory.yaml`; e.g. draft, pending, approved, deprecated). `--verify` marks a match whose history holds a commit the checks of `wingfoil verify` flag (`spec-020` §4.13) |
+| `wingfoil memory search [<keyword>] [--type <type>] [--status <status>] [--tag <tag>] [--verify] [--full]` | Query Memory by keyword, type, status and tag | Casey, Alex, Jordan | 1, 3, 5 | Keyword search only. Filters by type (adr, task, etc.) and status (states are type-dependent — see `.wingfoil/memory.yaml`; e.g. draft, pending, approved, deprecated). `--verify` marks a match whose history holds a commit the checks of `wingfoil verify` flag (`spec-020` §4.13). Each match is a compact record (`id`, `status`, `title`), `--full` the whole one (`dl-215`); a `--type` `memory.yaml` does not declare is refused, exit `2` (`bug-451`, `spec-008` §12) |
 | `wingfoil memory import [<path>] [--action copy\|move\|link]` | Scan existing docs and import into Memory | Morgan, Alex | 0b | *Not built* (v0.4). Interactive if `--action` not specified. Prevents duplicates by checking filename hash. Supports: copy (new file), move (original deleted), link (symlink, avoids duplication) |
 | `wingfoil memory submit <id>` | Submit Memory document for approval (advances per the type's "submit" edge) | Morgan, Alex | 2, 4, 5 | Performs the type's legal submit transition (e.g. task draft → pending). Recorded in frontmatter + git commit |
 | `wingfoil memory approve <id> --reason <text>` | Approve Memory document (advances per the type's "accept" edge) | Morgan, Casey, Sam | 2, 4, 5 | Destination state depends on type + current state (e.g. task: pending → backlog, in-review → approved). Needs the approver role. Records approver, timestamp, reason. Creates git commit |
@@ -126,7 +126,8 @@ decomposition, and `dl-082` fixed the spelling.
 | `wingfoil directive create --name <name>` | Create a custom directive from a scaffold | Morgan, Alex | 0a, 4 | Creates `.wingfoil/directives/custom/<name>.md`. Unique within custom directives. Not auto-removed. Flag-based; it does not prompt (see *On interactivity* in Pillar 2) |
 | `wingfoil directive assign --directive <name[,name...]> --role <role> [--force]` | Bind custom directive(s) to a role | Morgan | 2, 6 | Maps directives to a role defined in DNA. One directive can bind to multiple roles. Records in `.wingfoil/roles.yaml`, edited in place; `--force` authorizes a whole-file rewrite when it cannot be (`dl-062`, `task-169`). Global bindings are the `global:` list of `roles.yaml` |
 | `wingfoil directive remove <name>` | Remove a custom directive | Morgan, Alex | 2, 4, 6 | Only removes custom directives (built-in ones cannot be removed, REQ-SEC-07). The referrer check always runs: a directive `roles.yaml` still assigns is refused |
-| `wingfoil directives list [--role <role>]` | List all directives (built-in + custom) and role assignments | All | All | Shows: directive id, name, kind (built-in/custom), roles assigned, scope. `--role` keeps the directives that apply to that role, globals included |
+| `wingfoil directive show <name>` | Show the directive file that applies for an id | All | 2, 6 | Read-only, the working tree: the `directives list --full` entry of the file that applies, its body, and the warnings that name the id; an unknown id is refused, exit `1` (`dl-200`, `spec-008` §12) |
+| `wingfoil directives list [--role <role>] [--full]` | List all directives (built-in + custom) and role assignments | All | All | Shows one compact record per directive: id, title, roles assigned, and whether the file applies or is shadowed by another file of the same id (`bug-412`); `--full` the whole record (`dl-215`). `--role` keeps the directives that apply to that role, globals included |
 
 ### Parameters for Pillar 3 Commands
 
@@ -177,7 +178,7 @@ instance and makes the previous one active. The Memory verbs take a document `<i
 | `wingfoil workflow start <name> [--element <type>:<id>] [--title <title>] [--set phase=<v>] [--set scope=<v>]` | Open a startable workflow; set it as the active context; init first step | Morgan, Alex | 0a, 0b | Only startable workflows are startable. Records the instance as a `plan` element (an `add` and a `submit` commit). `--set` overrides a derived plan token (`spec-017` §7.1) |
 | `wingfoil workflow end [<ref>]` | Close the active (or selected) workflow; restore previous context | Morgan, Alex | 0a, 0b | Refused while the instance is not complete. Moves its plan `active → done`; the previous open instance becomes active. Creates git commit |
 | `wingfoil workflow finalize [<ref>] [--step <key>] [--reason <text>]` | Record that a step with no Memory or file evidence is complete | Morgan, Sam | 2, 4 | One empty commit with the phase-record trailers; on a phase that declares `approval:`, needs the approver role and `--reason` (`spec-017` §7.9) |
-| `wingfoil workflow list [--all]` | List workflows **executable now** (`--all` for every defined workflow) | All | 0a, 0b | Context-aware: startable workflows + an includable one when it is the next executable step. `--all` shows every defined workflow. Shows name, startable, includable, description |
+| `wingfoil workflow list [--all] [--full]` | List workflows **executable now** (`--all` for every defined workflow) | All | 0a, 0b | Context-aware: startable workflows + an includable one when it is the next executable step. `--all` shows every defined workflow. Shows name, startable, executable now; `--full` adds includable and description (`dl-215`) |
 | `wingfoil workflow show <ref>` | Display details of a workflow (phases, steps, directives, Memory structure) | All | 0a, 0b | Shows the workflow resolved: phases, roles and their directives, actions, checks, `produces`, approvals, included workflows nested under their phases; `<ref>` may be any instance plan's id, open or closed, and the answer names that instance (`spec-017` §7.6) |
 | `wingfoil workflow create <name> (--kind main\|sub \| [--startable] [--includable]) [--element <type>] [--description <text>]` | Create new custom workflow file | Morgan, Alex | 2, 4, 6 | Creates `.wingfoil/workflows/custom/<name>.yaml` with one phase and includes it in `workflows.yaml`. Flag-based; interactive creation is post-v0.3 (P4.8). Not auto-removed on DNA change |
 | `wingfoil workflow remove <ref>` | Remove custom workflow after verifying it's not included elsewhere | Morgan, Alex | 2, 4, 6 | Only removes custom workflows (built-in ones cannot be removed). The check always runs: refused while another workflow includes it or an open instance runs it (`spec-017` §7.8) |
@@ -199,6 +200,7 @@ instance and makes the previous one active. The Memory verbs take a document `<i
 | `--all` | flag | On `workflow list`; shows every defined workflow instead of only executable-now | User specifies via flag | If set, lists all defined workflows; otherwise only executable-now | N/A (affects query scope only) |
 | `--preview` | flag | On `workflow tree`: shows what `workflow start <ref>` would deduce, the instance it would record added as the active one | User specifies via flag | `--element` needs it (`spec-008` §12); checks `start`'s refusals, not the git identity (`spec-017` §7.13) | N/A (writes nothing) |
 | `--full` | flag | On `workflow status`: lists the ungated elements one per line instead of the summary line | User specifies via flag | Console only: `--format json` and `yaml` are the same with or without it (`spec-017` §7.4) | N/A (affects the console only) |
+| `--full` | flag | On `directives list`, `memory search`, `workflow list` and `agent list`: prints each record whole instead of its compact fields | User specifies via flag | Every format, `json` and `yaml` included (`dl-215`, `spec-008` §12) | N/A (affects the output only) |
 
 ---
 
@@ -235,7 +237,7 @@ needs; `--template` names the methodology without a prompt; the mode inferred fr
 | Command | Description | Actors | Journeys | Notes |
 |---------|-------------|--------|----------|-------|
 | `wingfoil agent execute [--next] [--workflow <ref>] [--step <key>] [--element <type>:<id>] [--role <role>] [--agent <name>] [--headless \| --interactive] [--timeout <duration>] [--log <path>]` | Launch agent with auto-loaded context (directives, Memory, target element) | All | 0a, 1, 2, 4, 6 | With `--next` (normal path): **workflow, phase, element and role are resolved from the active instance's next step**; `--workflow <ref>` and `--step <key>` select another instance or step and imply `--next`. Override with `--element type:id` (and optionally `--role`); `--agent` picks a `team.agents` entry. At least one of `--next`, `--workflow`, `--step`, `--element` is required. A step that only waits (an approval, an approval record, another party) is refused unless `--element` names the target. `--headless` launches the work run without a terminal, `--interactive` in this terminal, either one over the phase's `launch`; `--timeout` bounds the run. A headless run's stdout and stderr are forwarded to stderr line by line; `--log <path>` appends a copy to a file (a headless launch only); the output may hold secrets and is never committed (`dl-182`). While the agent runs, its entry under the git-ignored `.wingfoil/run/` refuses a second launch of the run id (`spec-016` §7). Records the run in the run log (`spec-016` §4). Pre-loads Memory context in <30 sec. `--resume` / `--ref` are v0.4 |
-| `wingfoil agent list [--past] [--waiting] [--active] [--element <type>:<id>] [--phase <name>]` | List the recorded agent runs, the workflow steps waiting for an agent and the agents running now | All | 1, 2, 4 | `--past` the run log at `HEAD`, `--waiting` the open instances' ready steps whose role an agent executes and no agent is running, `--active` the running launches of the working tree's `.wingfoil/run/`; none of them (or all three) shows all three. `--element` and `--phase` filter every section (`spec-016` §5) |
+| `wingfoil agent list [--past] [--waiting] [--active] [--element <type>:<id>] [--phase <name>] [--full]` | List the recorded agent runs, the workflow steps waiting for an agent and the agents running now | All | 1, 2, 4 | `--past` the run log at `HEAD`, `--waiting` the open instances' ready steps whose role an agent executes and no agent is running, `--active` the running launches of the working tree's `.wingfoil/run/`; none of them (or all three) shows all three. `--element` and `--phase` filter every section (`spec-016` §5). Each item is the compact record its console line prints, `--full` the whole one (`dl-215`) |
 | `wingfoil agent show <run-id>` | Print one recorded agent run and the commit that added it | All | 1, 2, 4 | `<run-id>` is `<element-id>/<phase>/<n>` (`spec-016` §6) |
 
 ### Parameters for Agent Execution
@@ -345,7 +347,10 @@ Every command accepts these, except `--dry-run`, which only the commands that ch
 
 - Pillar 1: `memory import`, `verify`
 - Pillar 2: `dna infer`
+- Pillar 3: `directive show` (`dl-200`)
 - Pillar 4: `workflow tree` (P4.5, `bug-485`)
+- Listings: one compact record per item by default, `--full` on `directives list`, `memory search`, `workflow list` and
+  `agent list` (`dl-215`)
 - Pillar 5: `audit`, `init --mode infer`, `init --template`, `capabilities`
 
 **v1.0 (Aug 7):**
@@ -404,6 +409,12 @@ Every command accepts these, except `--dry-run`, which only the commands that ch
 ---
 
 ## Revision history
+
+**Version 3.2 (2026-11-30) — compact listings, `--full` and `directive show`, per `task-371` (`dl-215`, `dl-200`,
+`bug-412`, `bug-451`; `spec-008` §12).** The `directives list`, `memory search`, `workflow list` and `agent list` rows
+gain `[--full]` and say what the compact record shows; Pillar 3 gains the `directive show` row; the `memory search`
+row names the `--type` refusal; the parameters table gains the listings' `--full`; the v0.4 timeline lists the
+command and the flag.
 
 **Version 3.1 (2026-11-26) — `workflow tree`, per `task-383` (`bug-485`, `spec-017` §7.13).** Pillar 4 gains the
 `workflow tree` row (an open instance, a closed run, or a preview of a start, as a tree); the parameters table names
