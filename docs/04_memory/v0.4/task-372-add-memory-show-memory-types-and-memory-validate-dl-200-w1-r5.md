@@ -419,6 +419,126 @@ addendum (`git diff -- <spec> | grep -v '^index ' | sha256sum`): `spec-005`
 `15a47cdb4b12fc0244529a826afe9f3bf5c38b15a3c4e19fffb0b623ca5e9843`, `spec-008`
 `f3e47ec94085aa41ca490f739f8f7800852419b456c2abfc6ad24de6b9a8ae7f`.
 
+### red, part 1 (qa, 2026-11-30)
+
+**Scope.** Part 1 of the two-part red (D11): G1 — AC 1 (`memory show`), AC 2 (`memory types`), AC 5 (the compact
+`memory types` record, `--full`, `memory show --full` refused), D9's P1.5 scenario, and the R1 (a) pins G1's two
+commands change. AC 3, AC 4, D9's P1.6 scenario and `memory validate --full` are part 2's; AC 6 is G3's.
+
+**Baseline.** Branch at `a5583a733` (the orchestrator's merge of `main` `10a70f841`); `git rev-list --count HEAD..main`
+→ `0` before the commit. The task's PATH shim checked first: `command -v wingfoil` names the shim, `wingfoil --version`
+and `node dist/cli.js --version` printed `0.3.2 (9752460b56d0056cfc3792ae5cf6137e1e0853ad)`, so the code build was
+rebuilt through the slot (`npm run build`, exit `0`), after which `node dist/cli.js --version` printed
+`0.3.2 (a5583a733ef88c330f24ef408ed3f550040ea195)`. `node --version` → `v22.21.0`. No file under `src/` or `scripts/`
+was opened before the red commit; `git diff --stat a5583a733 HEAD -- src scripts` after it printed nothing (T4 anchor).
+
+**Red commit:** `bb77e2982` — `test(cli): task-372 — failing test: memory show and memory types (G1, dl-200 (a))`.
+
+#### Files
+
+- New: `test/core/helpers/memory-read-fixture.ts` (the fixture project, the literals copied from real runs, the
+  production-server client), `test/core/memory-show.test.ts`, `test/cli/memory-show.integration.test.ts`,
+  `test/core/memory-types.test.ts`, `test/cli/memory-types.integration.test.ts`.
+- Changed (R1 (a)): `test/core/production-registry.test.ts` (`memory.memoryShow` after `memory.memorySearch`,
+  `memory.memoryTypes` after `memory.memorySubmit`; not the mutating list), `test/core/parity.test.ts` (static
+  `wingfoil://memory/types` after `wingfoil://memory/search`; template `wingfoil://memory/show/{id}` after
+  `wingfoil://memory/history/{id}`), `test/core/capabilities.test.ts` (one case: `memory search`, `memory show`,
+  `memory submit`, `memory types` in a row; `memory-verbs`' `requires` unchanged) with
+  `test/core/fixtures/capabilities-document.json`, `test/cli/console-read-commands.integration.test.ts`
+  (`GENERIC_READS` gains `memory show t-1` and `memory types`; the reads with no `renderConsole`: eight → ten).
+- BDD (D9): `docs/02_requirements/02_bdd/features/p1-memory/P1.5-memory-search.feature`, scenario "Show one Memory
+  document as the Resource serves it", executed by the test of the same name in `test/cli/memory-show.integration.test.ts`.
+- **Where part 2 adds `memory validate`:** `production-registry.test.ts`, `'memory.memoryValidate'` after
+  `'memory.memoryTypes'`; `parity.test.ts`, `'wingfoil://memory/validate/{target}'` after `'wingfoil://memory/show/{id}'`
+  in the template list (nothing in the static list); `capabilities-document.json`, `"memory validate"` after
+  `"memory types"`, and the `capabilities.test.ts` case's slice grows to five; `console-read-commands.integration.test.ts`,
+  `memory validate` in the no-`renderConsole` list (ten → eleven) and, if part 2 wants it, a `GENERIC_READS` row on a
+  document that validates clean (`memory validate` exits `1` on a finding, which that `it.each` does not expect).
+- **Scenario-executing suites added or changed** (for `task-361`): `test/cli/memory-show.integration.test.ts` (new, P1.5
+  "Show one Memory document as the Resource serves it"); `test/cli/console-read-commands.integration.test.ts` (changed;
+  it executes the two `P5.1.4-cli-ux.feature` scenarios, whose tests this red did not edit).
+- No allowlist row added or removed (R4 (a)); `docs/agents.md`, `docs/cli-reference.md` and the vision files untouched.
+
+#### Fixtures and the commands that produced them
+
+- The project: the REAL Scrum scaffold (`initWingfoilProject(repo, 'Scrum')`, the function `wingfoil init --template
+  Scrum` runs) plus four committed documents. In a scratch repository outside the worktree, `node <worktree>/dist/cli.js
+  init --template Scrum`, then `memory add --type task --title "Probe task"`, `memory add --type adr --title "Old
+  choice"` and `memory deprecate adr-001-old-choice --reason "Retire the probe decision."` wrote the two files the
+  fixture holds byte for byte (`PROBE_TASK_TEXT`, `OLD_ADR_TEXT`); `aaa-broken.md` (`---\nid: [\n---\n`) and
+  `widget-001-odd.md` (a `type` memory.yaml does not declare) were added by hand.
+- The Resource payloads: a scratch script outside the worktree read, through `createMcpServer` and the SDK's in-memory
+  client, `wingfoil://memory/task/task-001-probe-task` → `metadata` `{"id":"task-001-probe-task","type":"task",
+  "status":"draft","title":"Probe task"}`, `contents[0].text` the whole file, and the one warning `UNREADABLE_WARNING`;
+  `wingfoil://memory/adr/adr-001-old-choice` → the deprecated adr, no `warnings`; `wingfoil://memory/{adr,bug,decision-log,
+  plan,release,release-line,tech-spec}` resolve; `wingfoil://memory/types`, `…/nosuch` → `resource not found`;
+  `wingfoil://memory/widget/widget-001-odd` → `resource not found: memory/widget/widget-001-odd`. The suites read the
+  Resource again on their own project and compare against it (the differential), and also pin the probe's literal record.
+- The CLI's warning channel: `memory search probe --type task --format json` on that scratch project printed
+  `{"warning":"W_MEMORY_UNREADABLE (…)"}` on stderr (console: `warning: …`); `memory history task-999-x` printed
+  `error: document not found: task-999-x`, exit `1`, with no warning line.
+- The `memory types` records: the scaffold's `.wingfoil/memory.yaml` (the file that real `init` wrote) read as
+  `spec-008` §12 states (compact `type`, `path`, `id_pattern`; whole record `type`, `path`, declared `id_pattern`/`name`/
+  `description`/`tags`/`template`, `amendable`, `states`, `states_from`, top-level keys in that order). The built-in
+  machine is REQ-STATE-08's. A temporary sanity suite (not committed) checked that the in-process scaffold's
+  `memory.yaml`, its `defaults.states` and the jest-side Resource reads equal every literal of the helper: `1 passed`.
+- The refusals: `node test/cli/fixtures/cli-harness.cjs $(pwd)/dist $(pwd)/test/cli/fixtures/wingfoil-root directive
+  show sample --full` → `error: unknown option '--full'`, exit `2`; `… directive show` → `error: missing required
+  argument: <name>` and `hint: usage: wingfoil directive show <name>`, exit `2` — the registrar's words `memory show`'s
+  pins take. `memory types`' refusal is `spec-008` §6's row, written by hand (the command does not exist).
+- `test/core/fixtures/capabilities-document.json` is a **hand edit of the expected document**: `node dist/cli.js
+  capabilities --format json` at the rebuilt head, minus its `wingfoil` key, equalled the committed fixture byte for byte
+  (checked with a `node -e` comparison); the two names were then inserted in code-unit order, `"memory show"` between
+  `"memory search"` and `"memory submit"`, `"memory types"` after `"memory submit"`. The design's R1 (a) row says "after
+  `"memory search"`", its dl-015 row "(code-unit order)": `spec-019` §3.3 sorts by code unit, so `memory types` cannot
+  sit next to `memory show`; the pin follows the code-unit order.
+
+#### Per AC
+
+| AC | Class | Tests | Red (first failing assertion) |
+|----|-------|-------|-------------------------------|
+| 1 | red-first | `test/core/memory-show.test.ts` (11): registration and `buildCliCommands` shape; the probe vs the Resource read (key order, warnings); the probe literally; the deprecated adr; the short reference `task-1`; `task-999-x` and `widget-001-odd` → `NOT_FOUND`; absent/blank `<id>` → `UsageError`. `test/cli/memory-show.integration.test.ts` (7 in the AC 1 block + the P1.5 scenario): json vs the Resource with `{"warning"}` lines; console and default = `renderGenericConsole` with `warning:` lines; the adr; the short reference; unknown id; undeclared type; no operand | in process: `expect(received).toBeDefined()` / `Received: undefined` (no `memoryShow` registered), and `Expected: false` / `Received: undefined` for `mutates`; CLI: `Expected: 0` / `Received: 2` with stderr `{"error":"unknown command 'show'"}`, or `"stderr": "error: unknown command 'show'"` where the case expects a refusal |
+| 2 | red-first | `test/core/memory-types.test.ts`: registration and shape (optional `type`, flag `full`); the listing's type set = the types whose Resource resolves; `task` (`states_from: defaults`), `plan` (`type`), `release-line` (`amendable: false`), and a `memory.yaml` with neither (`built-in`, `amendable: false` when absent, declared `name`/`description`/`tags`); `nosuch` and `''` → `UsageError` exit `2`. `test/cli/memory-types.integration.test.ts` AC 2 block (5): json listing vs the Resources; `memory types task`; `nosuch`/`''` exit `2`; json error line | in process: `Received: undefined` as for AC 1; CLI: `Expected: 0` / `Received: 2`, `{"error":"unknown command 'types'"}`, and for the refusals `"stderr": "error: unknown command 'types'"` against the `invalid argument: <type> …` line |
+| 5 | red-first | core: compact records exactly `type`, `path`, `id_pattern` (and `full: false`), `--full` whole records equal to the single-type record, `memory types task` with `full` unchanged, `id_pattern: null`. CLI AC 5 block (5): json and yaml compact key order; console = §2's table (`types:`, header, one line per type) = `renderGenericConsole`; `--full` json/yaml whole records; `memory types task --full` = `memory types task`; and `memory show <id> --full` → exit `2`, `error: unknown option '--full'` | as AC 2; `memory show --full`: `"stderr": "error: unknown command 'show'"` against `error: unknown option '--full'` |
+| R1 (a) pins | red-first | the four suites above | `production-registry`: `- "memory.memoryShow"`, `- "memory.memoryTypes"`; `parity`: `- "wingfoil://memory/types"` (the static list; the template list is the next assertion); `capabilities` T-10: the fixture line against the build's; the new case: `- "memory show"`, `- "memory types"` / `+ "paths"`, `+ "verify"`; `console-read-commands`: `Expected: 0` / `Received: 2` for the two new rows, and `- "memory show"`, `- "memory types"` in the ten |
+
+`tsc` stays clean: `memoryShow` and `memoryTypes` are operations looked up at runtime, not exports, so there is no
+TS2305 (`npx tsc --noEmit -p tsconfig.json` → exit `0`, after one TS2532 of the red's own was fixed in a test line).
+No `.d.cts` was needed.
+
+#### Runs (targeted, `--maxWorkers=2 --noStackTrace`)
+
+- `npx jest test/core/memory-show.test.ts test/core/memory-types.test.ts` → `Tests: 25 failed, 0 passed, 25 total`.
+- `npx jest test/cli/memory-show.integration.test.ts test/cli/memory-types.integration.test.ts` → `Tests: 19 failed, 0
+  passed, 19 total`.
+- `npx jest test/core/production-registry.test.ts test/core/parity.test.ts test/core/capabilities.test.ts
+  test/cli/console-read-commands.integration.test.ts` → `Tests: 9 failed, 79 passed, 88 total` (the nine are the pins
+  above; every other case passes).
+- `npx jest test/lint test/core/latency-budget-placement.test.ts test/validation/secret-scan.test.ts` → `Tests: 0
+  failed, 2874 passed, 2874 total`.
+- The Memory Resource suites that must stay green (`test/mcp/read-only-resources.test.ts`, `resource-warnings.test.ts`,
+  `resource-warnings-type-scope.test.ts`, `resource-reference-repo.test.ts`, `listing-resources-unchanged.test.ts`,
+  `server.test.ts`, `read-only-agent-channel.test.ts`, `error-details.test.ts`, `resource-latency.test.ts`) → `Tests: 0
+  failed, 69 passed, 69 total`.
+- The suites that read the feature files or the parity allowlists, and the unchanged-on-purpose ones
+  (`test/docs/story-map-coverage.test.ts`, `l0-traceability.test.ts`, `bdd-dna-sections.test.ts`,
+  `memory-store-location-text.test.ts`, `req-sec-06-confinement-text.test.ts`, `vision-change-w1-rows.test.ts`,
+  `name-resolvability.test.ts`, `commands-parity.test.ts`, `mcp-surface-parity.test.ts`,
+  `test/cli/format-bytes.characterization.test.ts`, `test/core/capabilities-baseline.test.ts`) → `Tests: 0 failed, 290
+  passed, 290 total`.
+- Invisible-character grep on every changed file and the clock-read grep (`Date.now`, `performance.now`,
+  `process.hrtime`, `perf_hooks`) on the new files: no hit.
+
+#### Notes for the green (G1)
+
+- The registrar's missing-operand stderr for `memory show` is pinned with its `hint: usage: wingfoil memory show <id>`
+  line, as `directive show`'s is; `memory types`' refusal is pinned as one `error:` line with no hint, as `memory search
+  --type`'s core `UsageError` prints.
+- The whole record's top-level key order is pinned as `spec-008` §12 lists it; nested `template` and `states` are
+  compared by value only.
+- A document whose `type` is undeclared is pinned on its last stderr line only (exit `1`, stdout empty), so the green
+  may print a warning before it; an unknown id is pinned on the whole stderr, as `memory history` prints it today.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
