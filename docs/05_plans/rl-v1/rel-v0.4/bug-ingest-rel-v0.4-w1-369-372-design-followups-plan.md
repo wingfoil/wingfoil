@@ -47,6 +47,12 @@ Memory operations run on the code build of `main`; the pinned build is `npm run 
 
 ## Execution Notes
 
+- capture: `bug-573` add `378d38e8c`, submit `7a005a93a` (`open`, `medium`). Its frontmatter has no `task` field and the
+  plan records no element, so it inherited nothing. The plan's capture step closed with that submit (`workflow next`
+  then offered only `bug-ingest.triage@bug:bug-573-…`, and `memory add --step bug-ingest.capture` was refused as off the
+  frontier), so the `spec-014` §3 bug went through its own plan, `bug-ingest-rel-v0.4-w1-spec-014-channel-list-plan`,
+  as `bug-574`.
+
 ### Retrospective
 
 - None yet.

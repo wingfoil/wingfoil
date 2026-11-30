@@ -39,6 +39,9 @@ Memory operations run on the code build of `main`; the pinned build is `npm run 
 
 ## Execution Notes
 
+- capture: `bug-574` add `6be7c577b`, submit `85e5cd64b` (`open`, `low`). No `task` field and no plan element, so it
+  inherited nothing. Both steps of Steps to Reproduce were re-run at `066a81c07`.
+
 ### Retrospective
 
 - None yet.
