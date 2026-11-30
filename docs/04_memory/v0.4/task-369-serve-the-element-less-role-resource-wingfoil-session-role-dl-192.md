@@ -406,6 +406,99 @@ different ruling changes this text before red.
 - With all four files in the tree: `npx jest test/docs/name-resolvability.test.ts test/docs/mcp-surface-parity.test.ts test/docs/enumeration-parity.allowlist.test.ts --maxWorkers=2`
   → `Test Suites: 3 passed, 3 total`, `Tests: 17 passed, 17 total`.
 
+### red (qa, 2026-11-30)
+
+**Baseline.** Branch head `18f063f80` (`git rev-list --count HEAD..main` → `0`). The task's PATH shim checked first:
+`command -v wingfoil` names the shim; `wingfoil --version` and `node dist/cli.js --version` both print
+`0.3.2 (d36827e540deb40b33753f4a484f23afc3797c44)`; `node --version` prints `v22.21.0`. Contract: the design above,
+the approver's rulings in the design record `390138aa3` (D1–D12 as recommended), `spec-004` §2.1/§3.4 as amended at
+`ea2ee4da3`, `spec-016` §2.2/§3.3 step 8 as amended at `094da06c7`. No file under the source or tooling directories was
+opened before the red commit (black box).
+
+**Red commit: `2caa79c52`** (test files only; `git diff --stat 18f063f80 HEAD -- src scripts` prints nothing).
+
+#### Files
+
+- New: `test/mcp/session-role-resource.test.ts` (AC 1, AC 2), `test/mcp/session-resource-pages.test.ts` (AC 3),
+  `test/agent/manifest-read-limit.test.ts` (AC 4 a), `test/agent/execute-read-limit.test.ts` (AC 4 b–d).
+- Updated (R1 (a)): `test/mcp/session-context-resource.test.ts` (the listing clause becomes "names no
+  `wingfoil://session/{role}/{element}/{state}` instance": no listed URI with a `/` after `session/`);
+  `test/mcp/registrar.test.ts` (`wingfoil://session/developer` joins the listed URIs, the three new templates join the
+  templates, the derived-URI clause unchanged); `test/docs/mcp-surface-parity.test.ts` `listSurface` (D9 (a): a listed
+  URI that a listed template matches, by the SDK's `UriTemplate`, is reported as that template).
+- No new export is imported: every pin goes through `createMcpServer` and a real `Client` over the in-memory transport,
+  or through `agentExecutePipeline` / `parseAdapterManifest` (the field read through a record), so no `.d.cts` was
+  written and `npx tsc --noEmit -p tsconfig.json` is clean. The helpers of `test/mcp/session-context-resource.test.ts`
+  are copied, not imported. AC 3's fixture is generated in the test (a 440,000-byte directive of 100-byte ASCII lines and
+  a directive holding one 40,000-byte line of `é`, both bound to `developer`, plus a `dangling` binding so every read
+  carries one warning); `P = 32768` is written as a literal. No fixture file is added.
+
+#### Per AC
+
+| AC | Class | Tests (file: describe / case) | Today |
+|---|---|---|---|
+| 1 a | red-first | role-resource: "(a) resources/list holds wingfoil://session/developer then …/reviewer …" | red: `expect(received).toEqual(expected)`, received `Array []` |
+| 1 b | red-first | "(b) resources/templates/list declares wingfoil://session/{role} and both page templates …" | red: `toEqual`, the received list holds only `wingfoil://session/{role}/{element}/{state}` |
+| 1 c | red-first | "(c) one text/markdown entry … equal to the Prompt text …", "(c) the role decides the directives …" | red: `McpError: MCP error -32602: Resource wingfoil://session/developer not found` (…/reviewer for the second) |
+| 1 d | red-first | "(d) a directive assigned to developer and committed after connecting appears in the next read" | red: the same `Resource … not found` |
+| 1 e | red-first | "(e) with nothing to report …", "(e) a bound id with no directive file: warnings is […] (D3)" | red: the same `Resource … not found` |
+| 1 f | red-first | "(f) a read carrying a write intent is refused …; the fixture is byte for byte unchanged" | red: `Expected substring: "resources are read-only"`, `Received string: "MCP error -32602: Resource wingfoil://session/developer not found"` |
+| 1 g | characterization | "(g, characterization) tools/list is still ALL_TOOLS …" | passes on first run |
+| 2 | red-first | "wingfoil://session/ghost → …", "wingfoil://session/ghost/2 → …", "a percent-encoded role (wingfoil://session/develop%65r) reads as developer" | red: `Expected: "MCP error -32602: no session context for undefined role 'ghost'"`, `Received: "MCP error -32602: Resource wingfoil://session/ghost not found"` (`…/ghost/2 not found`); the encoded role: `Resource wingfoil://session/develop%65r not found` |
+| 3 a, b, d, g | red-first | pages: "(a) the role Resource: every page at most 32,768 bytes …", "(b) … join into the argument-less Prompt text", "(d) …/1 serves the base URI's page …", "(g) the 40,000-byte line of é …" | red: `McpError: MCP error -32602: Resource wingfoil://session/developer not found` |
+| 3 c | red-first | "(c) the execution context at HEAD: the markers name …/<sha of HEAD>/k+1 …" | red: `expect(received).toBeGreaterThan(expected)`, `Expected: > 1`, `Received: 1` (served whole, no marker) |
+| 3 e | red-first | "(e) page n + 1 → …", "(e) the same past the last page of the execution context" | red: the role Resource `Resource … not found`; the context: `Expected: "MCP error -32602: page 2 out of range: the session context ends at page 1"`, `Received: "MCP error -32602: Resource wingfoil://session/developer/task:task-001-active/<sha>/2 not found"` |
+| 3 f | red-first | "(f) page 0 / 01 / x / -1 → …", "(f) the same on an execution context page: …" (8 cases) | red: `Expected: "MCP error -32602: malformed page \"0\": a page is a positive integer with no leading zero"`, `Received: "MCP error -32602: Resource wingfoil://session/developer/0 not found"` (and the like for each page and for the context URI) |
+| 3 h | red-first | "(h) every page's warnings equals page 1's, on the role Resource and on the execution context" | red: `Resource wingfoil://session/developer not found` |
+| 3 i | characterization | "task-369 AC 3 (i, characterization) — … the execution context of the seed without the generated directives …" | passes on first run (pinned on the execution context: the role Resource does not exist yet, AC 1 c pins its one-page text) |
+| 3 j | characterization | "(j, characterization) the Prompts are not paged …" | passes on first run |
+| 3 fixture | sanity | "the fixture: both texts are larger than bug-374's 436,204 bytes" | passes |
+| 4 a | red-first | manifest-read-limit: "100: accepted …", "a page-sized limit (32768) …", six refusals `0`, `-1`, `1.5`, `"100"`, `null`, `[100]` | red: accepted cases `toEqual([])` received one issue `Unrecognized key: "max_read_bytes"` at path `mcp`; refusals `expect(received).toBe(expected)`, `Expected: true`, `Received: false` (the issue is at `mcp`, not `mcp.max_read_bytes`); "absent" passes |
+| 4 b | red-first | execute-read-limit: "limit 100, a one-page context of L bytes: exactly the step 8 warning …", "the warning comes after the context's warnings …" | red: `toEqual`, expected `["adapter 'fake' declares its agent reads at most 100 bytes of one MCP read whole (mcp.max_read_bytes), and a page of the session context is 1511 bytes: the agent may read it cut"]`, received `Array []` (the adapter is refused at load) |
+| 4 c | red-first | "in process: --dry-run, limit 100 …", "the compiled CLI: agent execute --dry-run → the warning line on stderr, the plan on stdout, exit 0" | red: the same expected warning (`warning: …` on the CLI), received `Array []` |
+| 4 d | characterization once a and b pass | "limit equal to L: no read-limit warning, the launch runs", "the field absent: no read-limit warning; the context's own warnings still reach the sink" | the first red only for the key: `toEqual({ ok: true, value: undefined })` received `VALIDATION` `adapter 'fake': mcp: Unrecognized key: "max_read_bytes"`; the second passes |
+| 5, 6 | characterization (D8) | none | — |
+
+`L` is `1511` bytes in the fixture of `test/agent/helpers/agent-execute-fixture.ts` (read from
+`assembleExecutionContext(...).payload` at `HEAD`, as printed by the failing assertion above).
+
+#### Runs (targeted, `--maxWorkers=2`, the task's PATH shim and `/usr/local/bin` first, in the worktree; each jest run in the Code frames form, only its summary read)
+
+- `npx tsc --noEmit -p tsconfig.json` → exit `0`, no output.
+- `npx jest test/lint test/core/latency-budget-placement.test.ts test/validation/secret-scan.test.ts --maxWorkers=2` →
+  `Tests: 0 failed, 2871 passed, 2871 total` (a first run reported one `lint.clean` error, an unused `LAST` constant in
+  `test/mcp/session-resource-pages.test.ts`, fixed before the commit by asserting the last marker against it).
+- One file at a time: `test/mcp/session-role-resource.test.ts` → `Tests: 11 failed, 1 passed, 12 total`;
+  `test/mcp/session-resource-pages.test.ts` → `16 failed, 3 passed, 19 total`; `test/agent/manifest-read-limit.test.ts`
+  → `8 failed, 1 passed, 9 total`; `test/agent/execute-read-limit.test.ts` → `5 failed, 1 passed, 6 total`.
+- The updated suites and the suites that stay as they are: `npx jest test/mcp/session-context-resource-encoding.test.ts
+  test/mcp/session-context-label.test.ts test/mcp/role-prompts.test.ts test/mcp/role-prompt-context.test.ts
+  test/mcp/mcp-prompts.feature.test.ts test/mcp/server.test.ts test/mcp/read-only-agent-channel.test.ts
+  test/mcp/listing-resources-unchanged.test.ts test/mcp/capabilities-resource.test.ts
+  test/mcp/workflow-state-resources.test.ts test/mcp/workflow-state-resources-review-fixes.test.ts
+  test/mcp/verify-not-served.test.ts test/mcp/workflow-tree-not-served.test.ts test/agent/mcp-preflight-resource.test.ts
+  test/agent/execute.test.ts test/agent/fake-agent.test.ts test/agent/agent-execute-full-context.test.ts
+  test/cli/project-option.integration.test.ts test/docs/hand-driven-cycle.test.ts test/docs/llms-txt.test.ts
+  test/docs/name-resolvability.test.ts test/docs/enumeration-parity.allowlist.test.ts
+  test/mcp/session-context-resource.test.ts test/mcp/registrar.test.ts test/docs/mcp-surface-parity.test.ts --maxWorkers=2`
+  → `Tests: 1 failed, 318 passed, 319 total`; the one failure is the updated `test/mcp/registrar.test.ts` case (red by
+  design: `Expected - 1`, the missing `"wingfoil://session/developer"`). The updated
+  `test/mcp/session-context-resource.test.ts` clause and `test/docs/mcp-surface-parity.test.ts` pass today (the
+  parity change is a rule that changes no finding until the server lists the role URI).
+- Not run at red: the `test/cli/agent-execute*.integration` suites (25 files, `ls test/cli/ | grep '^agent-execute.*integration'`):
+  the red changes no file they import or run (`git diff --stat 18f063f80 HEAD -- src scripts` prints nothing), so they
+  are as at the design's run; the green runs them.
+
+#### Notes for green
+
+- AC 1 a pins each listed entry's `description` with the role substituted (`the 'developer' role's directives, as the
+  'developer-session' prompt returns them without arguments (read-only); paged when long`), as the design's pin table
+  says; design item 1's list callback names only `uri`, `name`, `mimeType`, so the description comes from the callback,
+  not from the template's literal `{role}` text.
+- AC 3 c compares the join with the Prompt's text for `state: 'HEAD'`, the state the first read named; the following
+  pages are read at the resolved sha the markers name.
+- `T4` is measured from `2caa79c52`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
