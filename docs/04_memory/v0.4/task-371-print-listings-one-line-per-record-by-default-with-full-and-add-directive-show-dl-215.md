@@ -1361,6 +1361,50 @@ Run after the two fix commits (this notes commit changes only the task file, fro
 → empty; `git log --first-parent --no-merges --format=%h ed8e83b4d..HEAD -- test/core/memory-search-type-refusal.test.ts`
 → empty.
 
+### re-review follow-up (developer, 2026-11-30)
+
+Start: HEAD `bd24f627f`, clean tree, `git rev-list --count HEAD..main` → `0` (no merge of `main`). The light
+re-review's verdict: APPROVE with one follow-up, which the approver ruled (2026-11-30) is fixed in this task:
+`docs/user-guide.md` §12 "Upgrading from 0.2.x" describes `workflow list`'s 0.3 record, which 0.4 prints only under
+`--full`.
+
+#### The real outputs
+
+The worktree's `dist/` rebuilt at HEAD under the heavy-gate slot (`npm run build` → exit `0`;
+`node <worktree>/dist/cli.js --version` → `0.3.2 (bd24f627f6e149b045183255b08aa334f86b0654)`). In a fresh scratch
+git repository outside the repository, with its own identity:
+
+- `node <worktree>/dist/cli.js init --template Scrum` → exit `0` (`init` alone is refused without a terminal:
+  `missing required argument: --template (one of: Scrum, Kanban)`).
+- `node <worktree>/dist/cli.js workflow list --format json` →
+  `{"baseline":{"rev":"HEAD","commit":"1e4986e3e…"},"workflows":[{"name":"adr-ingest","startable":true,"executableNow":true}, …],"diagnostics":[]}`
+- `node <worktree>/dist/cli.js workflow list --format json --full` →
+  `{"baseline":{"rev":"HEAD","commit":"1e4986e3e…"},"workflows":[{"name":"adr-ingest","startable":true,"includable":false,"description":"Capture an ADR on demand","executableNow":true}, …],"diagnostics":[]}`
+
+#### The change
+
+The bullet stays as written (true of 0.3, for a reader upgrading from 0.2.x): "**`wingfoil workflow list` has a new
+output.** It prints `{baseline, workflows: [{name, startable, includable, description, executableNow}], diagnostics:
+[...]}` for the workflows you can run now (`--all` for every one) instead of the raw manifest; `wingfoil workflow show
+<name>` prints one workflow's phases." Added at its end: "From 0.4 each entry is the compact record `{name, startable,
+executableNow}`, and `--full` prints the whole record shown above." No other line of the file changed (the added
+sentence wraps onto one new line). Commit `8cbfced13`.
+
+#### Runs
+
+- `npx jest test/docs/user-guide-scaffold.test.ts test/docs/hand-driven-cycle.test.ts test/docs/project-option-docs.test.ts test/docs/mcp-gateway-note.test.ts test/docs/l0-attribution-text.test.ts test/docs/agent-output-secrets.test.ts test/docs/llms-txt.test.ts test/docs/pages-render.test.ts --maxWorkers=2`
+  → `Test Suites: 8 passed, 8 total`, `Tests: 98 passed, 98 total`.
+- Before each commit: `npx jest test/lint test/validation/secret-scan.test.ts --maxWorkers=2` → `Test Suites: 17
+  passed, 17 total`, `Tests: 250 passed, 250 total`.
+
+#### T4
+
+Run after the user-guide commit (this notes commit changes only the task file, frozen in no list):
+`git log --first-parent --no-merges --format=%h 91910b488..HEAD -- <the red's 51 files but test/core/agent-list.test.ts and test/core/memory-search-type-refusal.test.ts>`
+→ empty; `git log --first-parent --no-merges --format=%h b3a0cec0e..HEAD -- test/core/agent-list.test.ts test/cli/e2e-smoke.test.ts`
+→ empty; `git log --first-parent --no-merges --format=%h ed8e83b4d..HEAD -- test/core/memory-search-type-refusal.test.ts`
+→ empty.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
