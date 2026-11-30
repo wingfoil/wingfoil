@@ -80,7 +80,7 @@ describe('wingfoil://memory/{type} — the files the scan left out reach the cli
     expect(warnings).toHaveLength(3);
     expect(warnings[0]).toMatch(new RegExp(`^W_MEMORY_UNREADABLE \\(${BROKEN}\\): unreadable frontmatter in ${BROKEN}: `));
     expect(warnings[1]).toMatch(new RegExp(`^W_MEMORY_UNREADABLE \\(${FUTURE}\\): .*E_INVALID_FORMAT`));
-    expect(warnings[2]).toBe(`W_MEMORY_UNREADABLE (${LINK}): unreadable frontmatter in ${LINK}: a symbolic link is not read as a Memory document`);
+    expect(warnings[2]).toBe(`W_MEMORY_UNREADABLE (${LINK}): left out ${LINK}: a symbolic link is not read as a Memory document`);
   });
 
   it('a single document read carries the files its lookup passed on the way', async () => {

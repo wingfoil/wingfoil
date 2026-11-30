@@ -87,9 +87,9 @@ describe('task-198 — deduceWorkflowState on synthetic snapshots', () => {
       ),
     );
     expect(deduction.diagnostics.map((d) => d.message)).toEqual([
-      "unreadable frontmatter in docs/a.md: no 'type' field",
-      "unreadable frontmatter in docs/b.md: type 'widget' is not declared in memory.yaml",
-      "unreadable frontmatter in docs/c.md: no 'id' field",
+      "left out docs/a.md: no 'type' field",
+      "left out docs/b.md: type 'widget' is not declared in memory.yaml",
+      "left out docs/c.md: no 'id' field",
     ]);
     expect(deduction).toMatchObject({ active: null, instances: [], baseline: { rev: 'HEAD', commit: 'c0ffee' } });
   });
@@ -318,7 +318,7 @@ phases:
     expect(deduction.diagnostics.map((d) => d.message)).toEqual(["token '{id}' of grab.capture has no value: no element in scope"]);
 
     const bare = deduceWorkflowState(snapshot([], [doc('docs/tasks/t1.md', { id: 't1', type: 'task', status: 'draft' }), doc('docs/tasks/t2.md', {})], { memoryYaml: null }));
-    expect(bare.diagnostics.map((d) => [d.code, d.message])).toEqual([['W_MEMORY_UNREADABLE', "unreadable frontmatter in docs/tasks/t1.md: type 'task' is not declared in memory.yaml"]]);
+    expect(bare.diagnostics.map((d) => [d.code, d.message])).toEqual([['W_MEMORY_UNREADABLE', "left out docs/tasks/t1.md: type 'task' is not declared in memory.yaml"]]);
     expect(W_MEMORY_INVALID_STATE).toBe('W_MEMORY_INVALID_STATE');
   });
 

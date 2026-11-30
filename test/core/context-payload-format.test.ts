@@ -246,7 +246,7 @@ describe('task-255 — spec-012 §7 payload format 1 (dl-150 B, dl-151 A, bug-23
       expect(payload).not.toContain('loose-note');
       expect(payload).not.toContain('Loose.');
       expect(warnings).toEqual([
-        'W_MEMORY_UNREADABLE (docs/04_memory/v0.2/loose-note.md): unreadable frontmatter in docs/04_memory/v0.2/loose-note.md: no string type and id, so an execution context cannot name it',
+        'W_MEMORY_UNREADABLE (docs/04_memory/v0.2/loose-note.md): left out docs/04_memory/v0.2/loose-note.md: no string type and id, so an execution context cannot name it',
       ]);
     });
 
@@ -271,7 +271,7 @@ describe('task-255 — spec-012 §7 payload format 1 (dl-150 B, dl-151 A, bug-23
       expect(context.memory).toEqual([]);
       expect(payload).not.toContain('forged');
       expect(warnings).toEqual([
-        'W_MEMORY_UNREADABLE (docs/04_memory/v0.2/task-002-linked.md): unreadable frontmatter in docs/04_memory/v0.2/task-002-linked.md: its body holds the line "<!-- end:task:task-002-linked -->" that closes it in an execution context',
+        'W_MEMORY_UNREADABLE (docs/04_memory/v0.2/task-002-linked.md): left out docs/04_memory/v0.2/task-002-linked.md: its body holds the line "<!-- end:task:task-002-linked -->" that closes it in an execution context',
       ]);
     });
 

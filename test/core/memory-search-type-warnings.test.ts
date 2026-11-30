@@ -41,8 +41,9 @@ const BROKEN_RELEASE_LINE = 'docs/04_memory/planning/rl-v9-broken.md';
 
 const unparsable = (file: string): string =>
   `W_MEMORY_UNREADABLE (${file}): unreadable frontmatter in ${file}: unexpected end of the stream within a flow collection (4:1)`;
+// task-371 AC 6 (`bug-264`, `spec-017` §1.4): a readable document refused for its newer format is left out, not unreadable.
 const NEWER_FORMAT_ADR =
-  `W_MEMORY_UNREADABLE (${FUTURE_ADR}): unreadable frontmatter in ${FUTURE_ADR}: E_INVALID_FORMAT: this file is written in format 99; this WingFoil reads up to format 1: upgrade WingFoil`;
+  `W_MEMORY_UNREADABLE (${FUTURE_ADR}): left out ${FUTURE_ADR}: E_INVALID_FORMAT: this file is written in format 99; this WingFoil reads up to format 1: upgrade WingFoil`;
 
 function broken(id: string, type: string): string {
   return ['---', `id: ${id}`, `type: ${type}`, 'title: [unclosed', '---', '', 'Broken.', ''].join('\n');

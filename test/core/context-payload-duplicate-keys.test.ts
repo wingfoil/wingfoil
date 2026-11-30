@@ -76,7 +76,7 @@ function request(overrides: Partial<ContextRequest> = {}): ContextRequest {
 }
 
 function sameTextWarning(path: string): string {
-  return `W_MEMORY_UNREADABLE (${path}): unreadable frontmatter in ${path}: two of its frontmatter keys have the same text, so an execution context cannot carry it`;
+  return `W_MEMORY_UNREADABLE (${path}): left out ${path}: two of its frontmatter keys have the same text, so an execution context cannot carry it`;
 }
 
 function linesEqualTo(text: string, line: string): number {

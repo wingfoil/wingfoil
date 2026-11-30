@@ -209,7 +209,10 @@ describe('bug-189 — one rule for symbolic links and nested repositories in bot
     expect(loadMemoryDocumentsAtRev(repo, 'HEAD', MEMORY_YAML, { onDiagnostic: head.onDiagnostic }).map((d) => d.path)).toEqual([
       'docs/04_memory/v0.1/task-001-real.md',
     ]);
-    expect(tree.diagnostics).toEqual([memoryUnreadableDiagnostic(LINK, 'a symbolic link is not read as a Memory document')]);
+    // task-371 AC 6 (`bug-264`, `spec-017` §1.4): a symbolic link is left out, not unreadable.
+    expect(tree.diagnostics).toEqual([
+      { code: W_MEMORY_UNREADABLE, severity: 'warning', file: LINK, path: '', message: `left out ${LINK}: a symbolic link is not read as a Memory document` },
+    ]);
     expect(head.diagnostics).toEqual(tree.diagnostics);
   });
 

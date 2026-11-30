@@ -112,11 +112,11 @@ function linesEqualTo(text: string, line: string): number {
 }
 
 function notDeclaredWarning(path: string, type: string): string {
-  return `W_MEMORY_UNREADABLE (${path}): unreadable frontmatter in ${path}: its type '${type}' is not declared for its path, so an execution context cannot name it`;
+  return `W_MEMORY_UNREADABLE (${path}): left out ${path}: its type '${type}' is not declared for its path, so an execution context cannot name it`;
 }
 
 function repeatWarning(path: string, carried: string): string {
-  return `W_MEMORY_UNREADABLE (${path}): unreadable frontmatter in ${path}: its type and id repeat those of ${carried}, so an execution context cannot name it`;
+  return `W_MEMORY_UNREADABLE (${path}): left out ${path}: its type and id repeat those of ${carried}, so an execution context cannot name it`;
 }
 
 /** The DNA sections a hand-built context needs, as `test/core/context-payload-format.test.ts` builds them. */

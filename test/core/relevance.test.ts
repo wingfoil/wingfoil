@@ -34,7 +34,7 @@ import {
 } from '../../src/core/relevance';
 import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { memoryUnreadableDiagnostic, W_MEMORY_UNREADABLE } from '../../src/memory/query';
+import { W_MEMORY_UNREADABLE } from '../../src/memory/query';
 import { ARCHIVED_STATUSES } from '../../src/memory/state-machine';
 import type { MemoryYaml } from '../../src/memory/schema';
 import { commitAll, makeTempGitRepo, removeTempDir, writeFixtureFile } from '../storage/helpers/git-fixture';
@@ -668,7 +668,14 @@ describe('filterRelevantMemoryDocuments (task-035-bounded-context-relevance, REQ
             path: '',
             message: expect.stringMatching(/^unreadable frontmatter in docs\/04_memory\/bugs\/bug-900-bad\.md: \S/),
           },
-          memoryUnreadableDiagnostic('docs/04_memory/bugs/bug-901-link.md', 'a symbolic link is not read as a Memory document'),
+          // task-371 AC 6 (`bug-264`, `spec-017` §1.4): a symbolic link is left out, not unreadable.
+          {
+            code: W_MEMORY_UNREADABLE,
+            severity: 'warning',
+            file: 'docs/04_memory/bugs/bug-901-link.md',
+            path: '',
+            message: 'left out docs/04_memory/bugs/bug-901-link.md: a symbolic link is not read as a Memory document',
+          },
         ]);
       } finally {
         removeTempDir(root);

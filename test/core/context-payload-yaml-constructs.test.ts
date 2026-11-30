@@ -165,7 +165,7 @@ function maxDocs(count: number): Partial<ContextRequest> {
 }
 
 function leftOutWarning(path: string, reason: string): string {
-  return `W_MEMORY_UNREADABLE (${path}): unreadable frontmatter in ${path}: ${reason}, so an execution context cannot carry it`;
+  return `W_MEMORY_UNREADABLE (${path}): left out ${path}: ${reason}, so an execution context cannot carry it`;
 }
 
 function elementRefusal(reason: string): string {

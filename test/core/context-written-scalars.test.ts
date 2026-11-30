@@ -154,7 +154,7 @@ describe('task-379 — the edges of scalars as written', () => {
       if (!result.ok) throw new Error(result.error.message);
       expect(result.value.context.memory).toEqual([]);
       expect(result.warnings).toEqual([
-        `W_MEMORY_UNREADABLE (${linked}): unreadable frontmatter in ${linked}: its frontmatter cannot be read as written, so an execution context cannot carry it`,
+        `W_MEMORY_UNREADABLE (${linked}): left out ${linked}: its frontmatter cannot be read as written, so an execution context cannot carry it`,
       ]);
     });
 
@@ -178,7 +178,7 @@ describe('task-379 — the edges of scalars as written', () => {
       if (!result.ok) throw new Error(result.error.message);
       expect(result.value.context.memory).toEqual([]);
       expect(result.warnings).toEqual([
-        `W_MEMORY_UNREADABLE (${linked}): unreadable frontmatter in ${linked}: its frontmatter cannot be read as written, so an execution context cannot carry it`,
+        `W_MEMORY_UNREADABLE (${linked}): left out ${linked}: its frontmatter cannot be read as written, so an execution context cannot carry it`,
       ]);
     });
   });
