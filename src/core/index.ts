@@ -2680,8 +2680,9 @@ export interface DirectiveShowParams {
  * `directive remove`'s wording; the registrar refuses a missing `<name>` (exit 2) before this runs.
  */
 const directiveShowFn: CoreFn<unknown, DirectiveShowRecord> = async (params) => {
-  const { root, positional } = params as DirectiveShowParams;
-  const name = positional ?? '';
+  const { root, positional: name } = params as DirectiveShowParams;
+  // A caller that bypasses the registrar's required positional is refused as `directive remove` refuses it.
+  if (name === undefined || name.trim().length === 0) throw new UsageError(missingOperandReason('name'));
   const initialized = requireInitializedProject(root);
   if (!initialized.ok) return initialized;
   const shown = loadOrError(() => loadDirectiveShow(root, name));
