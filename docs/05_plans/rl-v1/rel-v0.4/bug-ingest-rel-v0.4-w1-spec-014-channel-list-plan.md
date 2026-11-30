@@ -42,6 +42,9 @@ Memory operations run on the code build of `main`; the pinned build is `npm run 
 - capture: `bug-574` add `6be7c577b`, submit `85e5cd64b` (`open`, `low`). No `task` field and no plan element, so it
   inherited nothing. Both steps of Steps to Reproduce were re-run at `066a81c07`.
 
+- triage: the approver ran `memory approve` on `bug-574` (`e52bddc24`, `open → triaged`) from their own terminal. The
+  orchestrator then assigned it to `v0.4` with `wf(bug): assign release v0.4 to …` (`84e1dc468`), the release line only.
+
 ### Retrospective
 
-- None yet.
+- None.

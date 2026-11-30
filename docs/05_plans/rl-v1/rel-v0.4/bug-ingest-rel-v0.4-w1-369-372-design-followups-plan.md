@@ -53,6 +53,10 @@ Memory operations run on the code build of `main`; the pinned build is `npm run 
   frontier), so the `spec-014` §3 bug went through its own plan, `bug-ingest-rel-v0.4-w1-spec-014-channel-list-plan`,
   as `bug-574`.
 
+- triage: the approver ran `memory approve` on `bug-573` (`7530a2ea4`, `open → triaged`) from their own terminal. The
+  orchestrator then assigned it to `v0.4` with `wf(bug): assign release v0.4 to …` (`adb7616a9`), the release line only.
+
 ### Retrospective
 
-- None yet.
+- The capture step closes when its first bug is submitted, so a second bug of the same ingest needs its own plan: a
+  second `memory add --step bug-ingest.capture` was refused as off the frontier (`bug-574`'s plan).
