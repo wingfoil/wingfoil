@@ -1196,6 +1196,109 @@ Run after the two code and document commits (this notes commit changes only the 
 → empty; `git log --first-parent --no-merges --format=%h ed8e83b4d..HEAD -- test/core/memory-search-type-refusal.test.ts`
 → empty.
 
+### refactor (developer, 2026-11-30)
+
+Start: HEAD `cea820798` (the green record), clean tree, `git rev-list --count HEAD..main` → `0` (no merge of `main`).
+The task's PATH shim checked first; `node --version` → `v22.21.0`.
+
+#### What changed (`git diff 91910b488 HEAD -- src scripts` read for duplication, naming and dead code)
+
+- `21f0b062d`: the four listings' `--full` flag declared once (`LISTING_FULL_FLAG`, `src/core/index.ts`) instead of four
+  copies of one literal; `memorySearchFn`'s doc comment, which still said an undeclared `--type` "is told about no
+  file", now says it is refused, and names the compact default; `W_MEMORY_UNREADABLE`'s doc comment
+  (`src/memory/query.ts`) says it covers both builders. No behaviour change.
+- `59c018aa2`: `directiveShowFn` refuses a missing or blank `<name>` with `UsageError(missingOperandReason('name'))`, as
+  `directiveRemoveFn` does (same class; the CLI's registrar refuses it first, so the CLI is unchanged — it replaced a
+  `positional ?? ''` that turned an absent name into `unknown directive: `). `test/core/compact-listings-edges.test.ts`
+  (new, characterization, passes on first run): that refusal (absent, `''`, blank), `directive show` on a root with no
+  `.wingfoil/` and over an invalid `roles.yaml` (`VALIDATION`, as `directives list`), and `agent list --active` alone
+  compact (only the active section). It covers the branches the first coverage run left uncovered (below).
+
+#### Gates (each under the heavy-gate slot, `--maxWorkers=2`, foreground or a tracked background command)
+
+- `npm run build` → exit `0`; `node dist/cli.js --version` → `0.3.2 (59c018aa21909b84957b6127c95174ff0cf3dc2d)`, HEAD.
+- `npm test -- --maxWorkers=2` → exit `0`, `Test Suites: 791 passed, 791 total`, `Tests: 14606 passed, 14606 total`
+  (run as a tracked background command, waited for). The runner prints no per-suite line; the coverage run's json
+  (below) gives `test/cli/e2e-smoke.test.ts` → `passed`, `70/70`.
+- `npm run test:coverage -- --maxWorkers=2 --json --outputFile=<scratch>/cov-results2.json` → exit `0`,
+  `Test Suites: 791 passed, 791 total`, `Tests: 14606 passed, 14606 total`; `All files` statements `99.13`, branches
+  `97.24`, functions `98.85`, lines `99.56`.
+- `npm run lint` → exit `0` (`eslint .`, no finding). `npm run docs:api` → exit `0`. `npm run typecheck` → exit `0`
+  (both tsc configs).
+- `npm run -s check:governance -- --base origin/main` → exit `0`, `gated: 0 findings`, `history: 0 findings`,
+  `state not checked: 0 entries`.
+
+#### Coverage against the baseline of `f2e0a7005`
+
+`sha256sum -c coverage-summary.json.sha256` in the baseline directory → `coverage-summary.json: OK`. Covered/total,
+baseline → head (uncovered in parentheses); `src/memory/index.ts` is in neither summary (a barrel):
+
+| File | lines | statements | functions | branches |
+|------|-------|------------|-----------|----------|
+| total | 12109/12162 → 12155/12208 (53→53) | 14639/14767 → 14690/14818 (128→128) | 2914/2948 → 2929/2963 (34→34) | 9342/9608 → 9382/9648 (266→266) |
+| `src/core/agent-list.ts` | 97/98 → 104/105 (1→1) | 119/122 → 126/129 (3→3) | 18/19 → 22/23 (1→1) | 106/110 → 116/120 (4→4) |
+| `src/core/context.ts` | 318/318 → 318/318 (0→0) | 384/385 → 384/385 (1→1) | 106/106 → 106/106 (0→0) | 235/236 → 235/236 (1→1) |
+| `src/core/directives-list.ts` | 46/46 → 59/59 (0→0) | 57/57 → 73/73 (0→0) | 9/9 → 14/14 (0→0) | 34/34 → 40/40 (0→0) |
+| `src/core/index.ts` | 765/768 → 786/789 (3→3) | 955/964 → 978/987 (9→9) | 234/252 → 237/255 (18→18) | 445/456 → 469/480 (11→11) |
+| `src/core/workflow-list-show.ts` | 127/127 → 130/130 (0→0) | 165/165 → 168/168 (0→0) | 49/49 → 51/51 (0→0) | 177/179 → 177/179 (2→2) |
+| `src/memory/query.ts` | 214/214 → 216/216 (0→0) | 256/256 → 258/258 (0→0) | 65/65 → 66/66 (0→0) | 163/164 → 163/164 (1→1) |
+| `src/workflow/deduce.ts` | 644/645 → 644/645 (1→1) | 800/801 → 800/801 (1→1) | 179/180 → 179/180 (1→1) | 647/650 → 647/650 (3→3) |
+
+Uncovered grows nowhere. The first coverage run, at `21f0b062d`, had: total statements 128→130 and branches 266→270,
+`src/core/index.ts` statements 9→11 and branches 11→14 (`directiveShowFn`'s three fallback branches, from `lcov.info`'s
+`BRDA` lines intersected with the task's diff), `src/core/agent-list.ts` branches 4→5 (`compactAgentList` with no past
+section); `59c018aa2` closed them.
+
+#### T4
+
+Run after `59c018aa2`, the last commit before these notes, each printing nothing:
+`git log --first-parent --no-merges --format=%h 91910b488..HEAD -- <the red's 51 files but test/core/agent-list.test.ts and test/core/memory-search-type-refusal.test.ts>`
+→ empty; `git log --first-parent --no-merges --format=%h b3a0cec0e..HEAD -- test/core/agent-list.test.ts test/cli/e2e-smoke.test.ts`
+→ empty; `git log --first-parent --no-merges --format=%h ed8e83b4d..HEAD -- test/core/memory-search-type-refusal.test.ts`
+→ empty.
+
+### self-review (developer, 2026-11-30)
+
+Against `code-review`, AC by AC; every run named is in green 1–3 or the refactor above.
+
+| AC | Met | Evidence |
+|----|-----|----------|
+| 1 | yes | `compact-listings.test.ts`, `compact-listings.integration.test.ts` (P5.1.4's new scenario) and the sentinel suites pass in the full run (791/791). The compact keys are exactly `spec-008` §12's, in order; console = the generic table for three listings, `agent list` the same text with or without `--full` (D3). Real runs copied into `docs/cli-reference.md` (green 3). |
+| 2 | yes | `format-bytes.characterization.test.ts` through the helper's `--full` (the stored 0.3.2 bytes, `directives-list` with `precedence`, D2 (a)'s recorded exception); `compact-listings`' `--full` cases. |
+| 3 | yes | `directive-show.test.ts`, `directive-show.integration.test.ts` (P3.4 "Show one directive"), the registry, parity and capabilities pins, `console-read-commands`' eight reads; `compact-listings-edges.test.ts` for the refusals the registrar does not reach. |
+| 4 | yes | `directives-list-precedence.test.ts` (P3.4's shadow scenario): `precedence` from one `selectDirectivesById` call, the same under `--role`, the warning text unchanged. |
+| 5 | yes | `memory-search-type-refusal.test.ts` (7/7 after red 6), `memory-search-type-warnings`' replaced case; exit `2`, the declared types in `memory.yaml`'s order, no document read. |
+| 6 | yes | `left-out-messages.test.ts` and the sixteen AC 6 pin suites plus `relevance` and `query-tolerant` (green 3: 18 suites, 382/382); the parse-lead suites unchanged (111/111). `spec-017` §1.4 as amended (`4444a1618`) defines the code. |
+| 7 | yes | `listing-resources-unchanged.test.ts` passes (in the full run): `wingfoil://memory/{type}` and `wingfoil://workflows` keep their payloads; the core builders still return the whole record. |
+| 8 | yes | `test/docs/cli-reference.test.ts` 4/4, `x-cli-cmds` 16/16, `agents-md` 16/16, `vision-index` 13/13, `changelog-lines` 28/28, `llms-txt` 22/22; every `test/docs` suite 44/44 (green 3). `docs/agents.md`'s three D7 edits (approved at the design gate); CHANGELOG's `## [Unreleased]` / `### Upgrading from 0.3.2` item. |
+
+Same-class instances fixed in files touched: the `docs/agents.md` Prompt row (below); `directive show`'s missing-operand
+refusal (refactor); the four `--full` declarations (refactor). No absence claim is made without its positive case:
+the compact records' "no `path`" is pinned by the key lists, which also show the keys that are there.
+
+**Departures for the review to judge.**
+
+- The `directive` module's description is widened to `create, assign and remove custom directives, and show the one
+  that applies for an id` (shown by `wingfoil directive --help`); no test pins it and the design did not name it.
+- `docs/agents.md`: besides D7's three edits, the `<role>-session` Prompt row, whose CLI equivalent read "each entry's
+  `path`", a field the compact record no longer carries; it now names `directive show <id>`.
+- D5's "as `validateSearchQuery` throws" names the wrong class (`ValidationError`); the refusal is the `UsageError` part
+  2's red pins and D5's own "a `UsageError` thrown from `memorySearchFn`" states.
+- The design's AC 6 list missed `test/core/relevance.test.ts` and `test/memory/query-tolerant.test.ts`, whose
+  symbolic-link expectations part 3's red rewrote; both pass at this head.
+- The design's file list missed the two `test/cli/e2e-smoke.test.ts` pins (`LIST_LABEL` and the `agent list --past`
+  args), which the D10 fix to `scripts/e2e-smoke.cjs` needed; the approver ruled (2026-11-30) that red 5 add `--full`
+  to them (`b3a0cec0e`).
+- Examples 01, 02 and 05, run by hand from an agent's shell, stop on the agent markers (01, 02: `memory approve`
+  refused with `E_AGENT_CONTEXT`; 05: the `W_NO_AGENT_ENTRY` warning line mixes into the JSON it parses), not on this
+  change. `test/cli/e2e-smoke.test.ts`, which runs the examples with the markers scrubbed, passes in the full coverage
+  run: `passed`, `70/70` (the run's json).
+
+### Pending amendments (approver)
+
+None. (The design's five spec amendments were recorded by the approver: `324599e36`, `136b80383`, `48e7135a4`,
+`4444a1618` and `23f901c15`; `git status --short` is empty before submit.)
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -1203,3 +1306,17 @@ Run after the two code and document commits (this notes commit changes only the 
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- The green stopped three times on a pin a correct implementation could not pass, each settled by a qa send-back
+  rather than code fitted to the test. G1: `test/core/agent-list.test.ts`'s flag list, a `task-336` pin the red file
+  kept without `full` — fixed by red 5 (`b3a0cec0e`). G1: `test/cli/e2e-smoke.test.ts`'s `agent list --past` pins, in
+  a file outside the design's list, which D10's `--full` needed — the approver ruled (2026-11-30) that red 5 add
+  `--full`. G2: `memory-search-type-refusal.test.ts` compared `exitCodeForThrow(thrown)` (a `{ reason, exitCode }`)
+  with `2` — fixed by red 6 (`ed8e83b4d`). Proposal: the design's R1 (a) sentinel should also patch the operation's
+  registration (a flag added), not only its payload, so registry pins like the first surface at design.
+- The red came in three parts plus two corrections (parts 1–3, red 5, red 6) and the green in three steps, with a
+  resume per step: the seams held (each step's red green, the next step's red still red), at the cost of nine
+  orchestrator resumes for one task.
+- Examples 01, 02 and 05 cannot be re-run by hand from an agent's shell (the markers refuse `memory approve`, and the
+  `W_NO_AGENT_ENTRY` warning mixes into example 05's parsed output); only the e2e-smoke suite, which scrubs the
+  markers, exercises them. Proposal: an example runner mode that sets the markers aside the way the suite does.
