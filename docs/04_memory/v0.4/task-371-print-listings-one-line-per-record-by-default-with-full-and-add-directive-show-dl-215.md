@@ -1105,6 +1105,97 @@ Characterization, a pin correction of part 2's AC 5 case. Against the committed 
   → `Tests: 0 failed, 250 passed, 250 total`.
 - `npx tsc --noEmit -p tsconfig.json` → exit `0`.
 
+### green 3 (developer, 2026-11-30)
+
+**Scope: G3** (design D13: AC 6, AC 8). Start: HEAD `e9f067e63` (the qa's red 6 notes), clean tree,
+`git rev-list --count HEAD..main` → `0` (no merge of `main`). Commits: `2f0494dd0` (code), `d3086ec35` (documents).
+
+#### The qa's correction, confirmed before any G3 change
+
+`npx jest test/core/memory-search-type-refusal.test.ts --maxWorkers=2` → `Tests: 7 passed, 7 total` (`ed8e83b4d` reads
+`exitCodeForThrow(thrown).exitCode`): the two cases G2 left open pass.
+
+#### AC 6 — one lead per cause (D6 (a), `bug-264`)
+
+- `memoryLeftOutDiagnostic(file, reason)` beside `memoryUnreadableDiagnostic` in `src/memory/query.ts`, re-exported by
+  `src/memory/index.ts`: the same code `W_MEMORY_UNREADABLE`, `severity: 'warning'`, `file` and `path: ''`, the
+  message `left out <file>: <reason>`, the reason unchanged.
+- The callers switched to it: `query.ts`'s newer-format diagnostic (scan, lookup, commit scan) and its three
+  symbolic-link reports; `src/workflow/deduce.ts` `readElements` (no frontmatter, no `type`, an undeclared type, no
+  `id`, no `status`); `src/core/context.ts` `payloadCandidates` (every reason an execution context leaves a document
+  out for); `memoryHistoryFn` (`src/core/index.ts`) for a revision whose unreadable reason starts `E_INVALID_FORMAT: `
+  (the newer-format refusal `src/memory/audit.ts` records in that form).
+- Kept on `memoryUnreadableDiagnostic`, `unreadable frontmatter in <file>: …`: the scan's frontmatter that does not
+  parse (`query.ts` `parseScanned`) and `memory history`'s unparsable revision.
+
+#### The build, before any document
+
+`npm run build` from the committed head `2f0494dd0`, under the heavy-gate slot → exit `0`;
+`node dist/cli.js --version` → `0.3.2 (2f0494dd08a6a2bf74c2e598a8808d42610c26af)`, no `-dirty`.
+
+#### AC 8 — the documents
+
+Every example below was re-run with that build on a scratch Scrum project (`node <worktree>/dist/cli.js …`, outside
+the worktree; the one approved task's `status` set by hand in that scratch repository) and copied.
+
+- `docs/cli-reference.md`: the `--format` row lists `directive show` among the generic-rendered reads (the eighth) and
+  says the four listings print compact records in every format, `--full` the 0.3.2 record; `memory search`
+  (`[--full]`, the compact example, the `--full` example, `unverified` after `title`, the `left out` lead, the `--type`
+  refusal with its real run); `directives list` (`[--full]`, the compact record and `precedence`, a real `--role qa`
+  run with a shadowed `testing`); a new `directive show` entry (a real `--format json` run, its errors); `workflow
+  list` (`[--full]`, both json forms); `agent list` (`[--full]`, the compact and the whole json shapes; the console is
+  unchanged, D3).
+- `docs/01_vision/X_cli-cmds.md` (D11): 3.1 → 3.2, dated 2026-11-30, a revision-history entry; the four rows gain
+  `[--full]`, a `wingfoil directive show <name>` row, the parameters table's listings `--full` row, the v0.4 timeline.
+  `docs/01_vision/00_index.md`: its row (3.2, 2026-11-30, 578 lines), the section ranges, `Last indexed: 2026-11-30`.
+- `AGENTS.md` §1: `directive`: … `show`; 38 → 39 commands.
+- `docs/agents.md` (D7): the "rules for your role" row and rule 3 name `directive show <id>` and `precedence`; the
+  `wingfoil://memory/{type}/{id}` row passes `--full`; a sentence after §2's table says the listings print compact
+  records and `--full` gives the whole one; each marked "new in 0.4". Same class, fixed too: the `<role>-session`
+  Prompt row read "each entry's `path`", which the compact record no longer carries; it now names `directive show`.
+- `CHANGELOG.md` (D8): `## [Unreleased]` at the top, `### Upgrading from 0.3.2`, one item (the compact listings and
+  `--full`, `directive show`, the `--type` refusal, the `left out` lead), `(task-371)`.
+
+#### Runs (targeted)
+
+- The G3 red and every AC 6 pin: `npx jest test/memory/left-out-messages.test.ts test/core/memory-search-type-warnings.test.ts test/mcp/resource-warnings-type-scope.test.ts test/mcp/resource-warnings.test.ts test/core/memory-element-format.test.ts test/core/memory-history.test.ts test/cli/memory-history-newer-format.integration.test.ts test/core/workflow-deduction.test.ts test/workflow/deduce.test.ts test/core/relevance.test.ts test/memory/query-tolerant.test.ts test/core/context-payload-format.test.ts test/core/context-payload-integrity.test.ts test/core/context-payload-yaml-constructs.test.ts test/core/context-payload-written-marks.test.ts test/core/context-payload-duplicate-keys.test.ts test/core/context-written-scalars.test.ts test/mcp/listing-resources-unchanged.test.ts --maxWorkers=2 --noStackTrace`
+  → `Test Suites: 18 passed, 18 total`, `Tests: 382 passed, 382 total`: the G3 red is green in every suite named.
+- The parse-lead suites part 3 left unchanged on purpose: `npx jest test/core/memory-scan-tolerant.test.ts test/core/context-builder.test.ts test/core/memory-transition-head-baseline.test.ts test/core/memory-wip-unreadable-order.test.ts --maxWorkers=2 --noStackTrace`
+  → `Test Suites: 4 passed, 4 total`, `Tests: 111 passed, 111 total`.
+- The document gates, one run each (`npx jest <path> --maxWorkers=2 --noStackTrace`): `test/docs/cli-reference.test.ts`
+  → `Tests: 4 passed, 4 total`; `test/docs/x-cli-cmds.test.ts` → `Tests: 16 passed, 16 total`;
+  `test/docs/agents-md.test.ts` → `Tests: 16 passed, 16 total`; `test/docs/vision-index.test.ts` → `Tests: 13 passed,
+  13 total`; `test/docs/changelog-lines.test.ts` → `Tests: 28 passed, 28 total`; `test/docs/llms-txt.test.ts` →
+  `Tests: 22 passed, 22 total`. Also `test/docs/x-cli-cmds-citations.test.ts` and
+  `test/docs/vision-revision-history.test.ts` with the first two: passed.
+- Every document suite, under the heavy-gate slot: `npm test -- test/docs --maxWorkers=2 --noStackTrace` →
+  `Test Suites: 44 passed, 44 total`, `Tests: 677 passed, 677 total`.
+- `docs/examples/03-directives-per-role/run.sh` with `WINGFOIL="node <worktree>/dist/cli.js"` → exit `0`, `OK: directives:
+  create → assign → list → unassign → remove`. Examples 01, 02 and 05, run the same way from this agent's shell, stop on
+  the agent markers (01 and 02: `memory approve` refused, `E_AGENT_CONTEXT`; 05: the `W_NO_AGENT_ENTRY` warning line
+  joins the output the script parses), not on this task's change; the e2e-smoke suite runs them with the markers
+  scrubbed.
+- `npx tsc --noEmit -p tsconfig.json` → exit `0`.
+
+#### Hand-off
+
+- **user-docs** renames `## [Unreleased]` to `## [0.4.0] - <date>` and adds `task-370`'s console-rendering line under
+  it (D8), with the two lines `dl-213` requires.
+- **task-372** builds `memory show`, `memory types` and `memory validate` on `directive show`'s shape (the whole record,
+  then `body`, then `warnings`) and on the `--full` name; it changes `docs/cli-reference.md`, `src/core/index.ts`,
+  `docs/01_vision/X_cli-cmds.md`, `00_index.md` and AGENTS.md §1's count after this merge.
+- **task-369** builds on the three `docs/agents.md` edits of D7 (and the Prompt row fixed with them).
+- **The checkpoint:** every script that reads one of the four listings passes `--full` for a field outside the compact
+  record (in this repository: `scripts/release-health/compare.cjs`, `scripts/e2e-smoke.cjs`'s `agent list --past`).
+
+#### T4
+
+Run after the two code and document commits (this notes commit changes only the task file, frozen in no list):
+`git log --first-parent --no-merges --format=%h 91910b488..HEAD -- <the red's 51 files except test/core/agent-list.test.ts and test/core/memory-search-type-refusal.test.ts>`
+→ empty; `git log --first-parent --no-merges --format=%h b3a0cec0e..HEAD -- test/core/agent-list.test.ts test/cli/e2e-smoke.test.ts`
+→ empty; `git log --first-parent --no-merges --format=%h ed8e83b4d..HEAD -- test/core/memory-search-type-refusal.test.ts`
+→ empty.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
