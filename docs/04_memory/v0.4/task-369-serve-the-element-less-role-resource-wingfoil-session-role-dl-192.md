@@ -609,6 +609,73 @@ case of `### green 1` above. No file under the source or tooling directories was
 - `npx tsc --noEmit -p tsconfig.json` → exit `0`, no output.
 - The invisible-character grep on the test file → no hit (exit `1`).
 
+### green 2 (developer, 2026-11-30)
+
+**Baseline.** Branch head `0d26c2338` (the qa's notes after the red-2 correction `be0d205d7`), `git status --short`
+empty, `git rev-list --count HEAD..main` → `0` (`main` not merged in this step). The dist printed `d06b901ad`, so
+`npm run build` (through the heavy-gate lock) → exit `0`, then `node dist/cli.js --version` →
+`0.3.2 (0d26c2338f156187b6ec2111e1daebc94e486ebd)`. Scope: green 2 of the split green (D11), AC 4 and AC 5.
+
+**The red-2 correction confirmed.** `be0d205d7` makes L262 match the page's marker line
+(`expect(cut(ROLE_URI, base!, undefined).marker).toMatch(NEXT)`), the open case of green 1. Before any green 2 change:
+`npx jest test/mcp/session-resource-pages.test.ts --maxWorkers=2` → `Test Suites: 1 passed, 1 total`,
+`Tests: 19 passed, 19 total`.
+
+**Commits:** `0d96c5d07` (`src/agent/`), `c31ecd515` (`docs/agents.md`, `CHANGELOG.md`, the two allowlists).
+
+#### What green 2 implements
+
+- `src/agent/schema.ts` (AC 4, D5 (a)): `mcp.max_read_bytes`, `z.number().int().positive().optional()`, the manifest
+  format still 1. The format comment "A new manifest field bumps it" now states `dl-149`'s rule: only a
+  backward-incompatible change bumps it, and an optional field a format-1 manifest may omit keeps format 1.
+- `src/agent/execute.ts` (AC 4, `spec-016` §3.3 step 8 as amended at `094da06c7`): after the context's warnings, a
+  module-private `readLimitWarning` pages `assembled.value.payload` with `pageSessionText` and the URI the bootstrap
+  names (`sessionContextUri(role, elementRef, sha)` + `/<k>`), and, when the manifest declares a limit and the largest
+  page's byte length is above it, reports the design's line exactly. Nothing is refused, and a dry run prints it too.
+  D6: no built-in adapter declares a value (`bug-573` is the follow-up).
+- `docs/agents.md` (AC 5, D7, as confirmed at the design gate): §2's first sentence names `--project`; item 3 is
+  replaced by the confirmed text; §5's Prompt row ends with "; a client may offer it only as the user's slash command",
+  the execution-context row with "; paged when long (new in 0.4)", the role Resource's row follows that row, and the
+  page note follows the table; §6's `E_NOT_AT_GIT_ROOT` row names `--project` and quotes its refusal. The
+  `wingfoil://memory/{type}/{id}` row (`task-372`'s, R4) is unchanged.
+- `CHANGELOG.md` (D10): one bullet appended under `## [Unreleased]` / `### Upgrading from 0.3.2`.
+- The allowlists: the two `PLANNED` rows of `test/docs/name-resolvability.allowlist.ts` and the three of
+  `test/docs/enumeration-parity.allowlist.ts`, with its `SPEC_004` constant, all added by `bb2942154`, are removed;
+  nothing else. `git diff main...HEAD -- test/docs/name-resolvability.allowlist.ts test/docs/enumeration-parity.allowlist.ts`
+  prints nothing.
+- The "; paged when long" deviation of green 1 (the execution context template's description) is left as committed,
+  for the review.
+
+#### Runs (targeted, `--maxWorkers=2`, the task's PATH shim and `/usr/local/bin` first, in the worktree)
+
+- After the `src/agent/` change: `npx tsc --noEmit -p tsconfig.json` → exit `0`;
+  `npx eslint src/agent/schema.ts src/agent/execute.ts` → exit `0`;
+  `npx jest test/agent/manifest-read-limit.test.ts test/agent/execute-read-limit.test.ts --maxWorkers=2` →
+  `Test Suites: 2 passed, 2 total`, `Tests: 15 passed, 15 total`. Per case (`--json`):
+  `manifest-read-limit` — "100: accepted, and returned as declared", "a page-sized limit (32768): accepted, and
+  returned as declared", "absent: the manifest still validates and declares none (it is optional)", and the six
+  refusals `0`, `-1`, `1.5`, the string `"100"`, `null`, `[100]` ("a validation issue at mcp.max_read_bytes"), all
+  passed; `execute-read-limit` — "limit 100, a one-page context of L bytes: exactly the step 8 warning; …", "the
+  warning comes after the context's warnings (a bound directive with no file)", "in process: --dry-run, limit 100 → the
+  one warning, and the pipeline succeeds", "the compiled CLI: agent execute --dry-run → the warning line on stderr, the
+  plan on stdout, exit 0", "limit equal to L: no read-limit warning, the launch runs", "the field absent: no read-limit
+  warning; the context's own warnings still reach the sink", all passed.
+- The seam, with every green 2 change in the tree: `npx tsc --noEmit -p tsconfig.json` → exit `0`;
+  `npx jest test/agent/manifest-read-limit.test.ts test/agent/execute-read-limit.test.ts test/mcp/session-role-resource.test.ts test/mcp/session-resource-pages.test.ts test/mcp/session-context-resource.test.ts test/mcp/registrar.test.ts test/docs/mcp-surface-parity.test.ts test/docs/name-resolvability.test.ts test/docs/enumeration-parity.allowlist.test.ts test/docs/commands-parity.test.ts test/docs/hand-driven-cycle.test.ts test/docs/llms-txt.test.ts test/docs/changelog-lines.test.ts --maxWorkers=2`
+  → `Test Suites: 13 passed, 13 total`, `Tests: 168 passed, 168 total`; per suite: `manifest-read-limit` 9/9,
+  `execute-read-limit` 6/6, `session-role-resource` 12/12, `session-resource-pages` 19/19, `session-context-resource`
+  15/15, `registrar` 15/15, `mcp-surface-parity` 3/3, `name-resolvability` 11/11, `enumeration-parity.allowlist` 3/3,
+  `commands-parity` 4/4, `hand-driven-cycle` 21/21, `llms-txt` 22/22, `changelog-lines` 28/28.
+- The suites that read `docs/agents.md` or `CHANGELOG.md` (`grep -rlE "agents\.md|CHANGELOG" test --include=*.ts`):
+  `npx jest test/cli/changelog-lines-edges.test.ts test/cli/changelog-section.test.ts test/cli/publish-pipeline.test.ts test/core/release-publishing-changelog-lines.test.ts test/directives/git-conventions.test.ts test/docs/changelog-lines.test.ts test/docs/hand-driven-cycle.test.ts test/docs/llms-txt.test.ts --maxWorkers=2`
+  → `Test Suites: 8 passed, 8 total`, `Tests: 244 passed, 244 total`.
+
+#### T4
+
+- `git log --first-parent --no-merges --format=%h 9ac5689e5..HEAD -- <the red commit's paths but test/mcp/session-resource-pages.test.ts>`
+  and `git log --first-parent --no-merges --format=%h be0d205d7..HEAD -- test/mcp/session-resource-pages.test.ts`, run
+  after the green 2 commits, print nothing; this notes commit changes only the task file.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
