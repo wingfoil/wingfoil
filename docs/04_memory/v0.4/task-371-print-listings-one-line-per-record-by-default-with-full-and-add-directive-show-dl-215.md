@@ -633,6 +633,102 @@ No new export is imported: `tsc` is clean and no TS2305 is expected (the in-proc
 new), `test/core/directives-list-precedence.test.ts` (P3.4, new), `test/core/directives-list.test.ts` (P3.4),
 `test/core/workflow-list-show.test.ts` (P4.6), `test/cli/program.integration.test.ts` (P3.4, P1.5 cases).
 
+### red, part 2 (qa, 2026-11-30)
+
+**Scope: the G2 red only** (design D13: AC 3, AC 5). The part does not fit one session, so it is split as part 1 was:
+the G3 red (AC 6, 7, 8) is written later by a new qa from this head. Written black-box from the design, the approver's
+rulings (`5e9b36284`), `spec-008` §1, §11, §12 as amended (`324599e36`), `spec-006` §3/§6 as amended (`136b80383`) and
+real runs; no file under the sources or scripts directories was opened or named in a command before the red commit,
+and neither the withdrawn red nor the section `### red (qa, 2026-11-30)` was read. The task's PATH shim was checked
+first; `node --version` → `v22.21.0`; `git rev-list --count HEAD..main` → `0`. Red commit: `1528e5444`.
+
+#### Files
+
+- New: `test/core/directive-show.test.ts` (AC 3 in process), `test/cli/directive-show.integration.test.ts` (AC 3 on
+  the compiled CLI; P3.4's "Show one directive"), `test/core/memory-search-type-refusal.test.ts` (AC 5).
+- Changed: `test/core/production-registry.test.ts` (the operation list gains `directive.directiveShow`, not the
+  mutating list); `test/core/parity.test.ts` (the derived template list gains `wingfoil://directive/show/{name}`);
+  `test/core/capabilities.test.ts` (a new case: `commands` holds `directive show` between `directive remove` and
+  `directives list`, and `directive-verbs`' `requires` is unchanged, D4); `test/core/fixtures/capabilities-document.json`
+  (`"directive show"` inserted after `"directive remove"`; the 0.3.2 baseline fixture is untouched);
+  `test/core/memory-search-type-warnings.test.ts` (the case "(red-first) --type nosuch, an undeclared type: no warning
+  (design gate D3 (a))" becomes "(red-first) --type nosuch, an undeclared type: refused with a UsageError naming the
+  declared types, no warning (task-371 AC 5)"; its `NEWER_FORMAT_ADR` is G3's and is not touched here).
+- Files part 1's red commit changed, and what this part adds to them:
+  - `P3.4-directives-list.feature`: the scenario "Show one directive" appended after part 1's; part 1's scenario is
+    unchanged.
+  - `test/cli/console-read-commands.integration.test.ts`: `['directive', 'show', 'sample']` appended to
+    `GENERIC_READS` (two new `it.each` cases, D4's eighth command); the AC 5 registry case's expected list gains
+    `directive show` and its title reads "the eight"; the AC 2 `it.each` body asserts the json run's exit `0` before
+    `JSON.parse` (so the new `directive show` case fails on an assertion, not a `SyntaxError`; the other eight rows pass
+    it). Part 1's two cases (the `directives list --full` worked example, the no-colour scenario) are unchanged.
+- **The 81 sentinel cases:** all accounted for by part 1; part 2 owns none and touches none.
+
+#### Per-AC mapping (G2)
+
+| AC | Class | Tests |
+|----|-------|-------|
+| 3 | red-first | `directive-show.test.ts`: registered on `directive` (not `directives`), `mutates: false`; `buildCliCommands` derives `directive show` with one required positional `name`, no flag, no option; a shadowed id → the `custom/` file's whole entry, `precedence: applies`, `body`, `warnings` = its shadow warning, keys in D4's order; a unique id → only the warning that names it (its `scope` disagreement, not another id's); an id `roles.yaml` binds but no file defines → `NOT_FOUND`, `unknown directive: ghost`, exit 1; an id with no warning → `warnings: []`. `directive-show.integration.test.ts`: on the static fixture json exit 0 with the literal record, console and default = `renderGenericConsole` of it, unknown id exit 1 `error: unknown directive: ghost` (and `{"error": …}` under json), no operand exit 2; on a temp repository a shadowed id's json and console; the P3.4 scenario. Registry, parity, capabilities and `console-read-commands` as listed above |
+| 5 | red-first | `memory-search-type-refusal.test.ts`: `--type nosuch` and `--type ''` reject in process with a `UsageError` whose message is D5's (`declared: release-line, release, task, adr, bug`), `exitCodeForThrow` → 2; on the CLI exit 2, stdout empty, stderr exactly `error: <message>` and no `W_MEMORY_UNREADABLE` line although the fixture holds an unreadable bug (no document read); `--format json` one `{"error": …}` line; `--type bug` unchanged (characterization, passes). `memory-search-type-warnings.test.ts`: the replaced case |
+
+No new export is imported: `directiveShow` is an operation, so `tsc` is clean (no TS2305). `memoryLeftOutDiagnostic`
+is G3's and is not imported.
+
+#### Hand-written expected values and the real runs behind them
+
+- Written by hand from the amended specs (the command and the refusal do not exist yet): the `directive show` records
+  (`spec-008` §12's row: "`directives list --full`'s entry for it, then `body` …, then `warnings` — the listing's
+  warnings that name that `id`"; D4 (a)); the `capabilities-document.json` entry (`spec-019` §3.3: `commands` is every
+  command of `CORE_MODULES`, code-unit sorted); the refusal message (`spec-008` §12's `memory search --type` row and D5:
+  `invalid flag value: --type '<type>' is not a type memory.yaml declares (declared: <types>)`); the missing-operand
+  error of `directive show` (`error: missing required argument: <name>` / `hint: usage: wingfoil directive show
+  <name>`), worded as the registrar words it for `directive remove`.
+- From real runs of the code build at this head: each record's `path`, `frontmatter`, `roles`, `global` and
+  `assignment`, and the three warning texts (shadow, `scope` disagreement, unbound id) — `node <worktree>/dist/cli.js
+  directives list --format json` on a scratch repository holding the same files as the test fixtures; the static
+  fixture's entry — `node test/cli/fixtures/cli-harness.cjs $(pwd)/dist $(pwd)/test/cli/fixtures/wingfoil-root
+  directives list --format json`; `body` — a runtime probe of the code build's `splitFrontmatter` on that fixture's
+  `sample.md` returned `"\n# Directive — Sample\n"`; the registrar's missing-operand form — `… cli-harness.cjs … directive
+  remove` → exit 2, `error: missing required argument: <name>`, `hint: usage: wingfoil directive remove <name>`; the
+  `UsageError` message and exit — a runtime probe of the code build's `UsageError` (`message` is the reason as given,
+  `exitCodeForThrow` → 2); `roles.yaml` with `assignments: {}` lists the directive `unassigned` with no warning — the
+  same `directives list` run.
+
+#### Runs (targeted, `npx jest <paths> --maxWorkers=2 --noStackTrace --json --outputFile=<scratch>/r.json`, read through its summary)
+
+- The three new suites and `memory-search-type-warnings`: `Tests: 18 failed, 7 passed, 25 total` (the 7: the two
+  `--type bug` characterizations and the five other cases of `memory-search-type-warnings`).
+- `directive-show.test.ts`, `production-registry`, `parity`, `capabilities`, `capabilities-baseline`,
+  `test/cli/changelog-lines.test.ts`, `console-read-commands.integration`: `Tests: 15 failed, 103 passed, 118 total`
+  (before the AC 2 body edit); `console-read-commands.integration` alone after it: `Tests: 5 failed, 31 passed, 36
+  total` — three are this part's (the two `directive show sample` rows, the "eight" registry case), two are part 1's
+  (`directives list --full`). `capabilities-baseline` and `changelog-lines` pass.
+- `test/lint`, `test/core/latency-budget-placement.test.ts`, `test/validation/secret-scan.test.ts`:
+  `Tests: 0 failed, 2850 passed, 2850 total`; `test/docs/story-map-coverage.test.ts`, `l0-traceability`,
+  `bdd-dna-sections`: `Tests: 0 failed, 185 passed, 185 total`.
+- `npx tsc --noEmit -p tsconfig.json` → exit `0`, no error.
+- After the red commit: `git diff --stat 14866a247 HEAD -- src scripts` → empty.
+
+#### First failing assertion line of each red case (by kind)
+
+- `directive show` in process: `expect(received).toBeDefined()`, `Received: undefined` (the four record cases);
+  `expect(received).toBe(expected)`, `Expected: false`, `Received: undefined` (`mutates`); the derived command:
+  `toEqual`, `found: false` where `true` is expected.
+- `directive show` on the CLI: `toEqual`, `status: 2` and `stderr: "error: unknown command 'show'"` (`{"error":"unknown
+  command 'show'"}` under json) where exit 0 / 1 / the missing-operand error is expected.
+- Registry: `toEqual`, the list without `directive.directiveShow`; parity: the template list without
+  `wingfoil://directive/show/{name}`; capabilities: T-10's byte comparison with the fixture, and the new case's
+  `["directive remove", "directives list"]`; `console-read-commands`: the "eight" list without `directive show`, and
+  `Expected: 0`, `Received: 2` on the `directive show sample` rows.
+- `--type` in process: `expect(received).toBe(expected)`, `Expected: "rejected"`, `Received: "resolved"`; the replaced
+  case: `expect(received).rejects.toBeInstanceOf()`, `Received promise resolved instead of rejected`; on the CLI:
+  `toEqual`, `status: 0`, stdout `no documents matched the query` where exit 2 and the `error:` line are expected.
+
+#### Scenario-executing suites changed or added (for `task-361`)
+
+`test/cli/directive-show.integration.test.ts` (P3.4, new), `test/cli/console-read-commands.integration.test.ts`
+(P5.1.4), `test/core/memory-search-type-warnings.test.ts` (P1.5).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
