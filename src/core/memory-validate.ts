@@ -172,7 +172,7 @@ const SYMLINK_NOT_READ = 'a symbolic link is not read as a Memory document';
  * 6. a file other than the one `HEAD` resolves that `id` to.
  *
  * A path that passes names the element its `id` declares, with no short-reference retry. When `HEAD` holds no
- * readable `memory.yaml`, steps 3 and 6 cannot be asked and the path itself is handed on: `prepareMemoryTransition`
+ * readable `memory.yaml`, steps 3 and 6 cannot be asked and that `id` is handed on as it is: `prepareMemoryTransition`
  * then refuses as `memory submit` would, on the missing committed configuration.
  */
 function resolveValidateTarget(root: string, target: string): CoreResult<ValidateReference> {

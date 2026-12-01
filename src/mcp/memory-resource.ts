@@ -24,8 +24,9 @@
  * excludes it as well.
  *
  * Both handlers are thin adapters over `src/memory/query.ts`'s primitives
- * (`listMemoryDocumentsByType`, `findMemoryDocumentByTypeAndId`, both new in this task) — no scanning
- * logic lives here, only URI-variable extraction, the read-only guard (`./read-only`), and MCP
+ * (`listMemoryDocumentsByType`, `findMemoryDocumentByTypeAndId`, both new in this task; the second reached
+ * since task-372 through `loadMemoryDocument`, `src/core/memory-show.ts`) — no scanning logic lives here,
+ * only URI-variable extraction, the read-only guard (`./read-only`), and MCP
  * envelope shaping. Registered directly via `McpServer.registerResource` rather than through
  * `registerCoreModules`'s `CoreModule[]` registry (`src/core/registry.ts`): when this was written no
  * `memoryShow`/`memoryList` `CoreOperation` existed in `src/core`'s production `CORE_MODULES`. Since task-372
