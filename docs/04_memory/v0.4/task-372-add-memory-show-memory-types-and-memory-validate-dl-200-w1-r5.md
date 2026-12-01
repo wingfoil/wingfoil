@@ -1263,6 +1263,89 @@ and `git log --first-parent --no-merges --format=%h 1fdba34c3..HEAD -- test/core
 test/cli/memory-validate.integration.test.ts test/core/parity.test.ts`, run at `de1332579` before this notes commit,
 printed nothing; this commit changes only the task file, which is none of those paths.
 
+### take-main and review fixes (developer, 2026-12-01)
+
+**The rulings.** The review of `f7d305123` returned APPROVE WITH FIXES (0 blocker, 2 should-fix-in-task, 1 follow-up).
+The approver ruled: F1 (A), example 04 fixed in this task (below); F2 in this task, as the Hand-off addendum below; F3
+filed as `bug-575` by the orchestrator; a light re-review after this resume. `task-369` merged into `main` first
+(`7b01c78ab`), so this task takes `main` before its gates (R4 (b)).
+
+**The merge.** At `f7d305123` with a clean tree, `git rev-parse --short=9 main` → `7b01c78ab`; `git merge --no-ff
+--no-edit main` completed with no conflict (`git diff --name-only --diff-filter=U` printed nothing), then the trailer
+pair was added by one `git commit --amend --no-edit --trailer …`. The merge is `9fde27d57`, parents `f7d305123` and
+`7b01c78ab`, subject `Merge branch 'main' into task/task-372-add-memory-show-memory-types-and-memory-validate-dl-200-w1-r5`;
+`git log -1 --format=%B | grep -c '^# Conflicts'` → `0`. Rebuilt (`waitslot.sh && npm run build`, exit `0`):
+`node dist/cli.js --version` → `0.3.2 (9fde27d579df2be8032550a05f099fad4bc0860d)`.
+
+**The `docs/agents.md` row (R4 (b)).** `git diff main...HEAD -- docs/agents.md` still changes exactly the
+`wingfoil://memory/{type}/{id}` row, now at line 107 (hunk `@@ -107,7 +107,7 @@`, was 105): one line removed, the row's
+`memory search … --full` cell, one added, the `memory show <id>` cell. `git diff main...HEAD --stat -- AGENTS.md
+docs/agents.md` → `AGENTS.md | 4 ++--`, `docs/agents.md | 2 +-`, `2 files changed, 3 insertions(+), 3 deletions(-)`.
+
+**Example 04 (F1).** Cause: line 33's expected static Resource list predates `wingfoil://capabilities`, which `task-362`
+(`be2fc8b62`) added without updating it, and, since `task-369`'s merge, one `wingfoil://session/<role>` Resource per
+role; line 34's failure message named `memory.show`, which green 1 renamed `memory.document`.
+
+- Before, on the merged build (`WINGFOIL="node $(pwd)/dist/cli.js" bash docs/examples/04-mcp-server/run.sh`, exit `1`):
+  `resources: wingfoil://dna wingfoil://workflows wingfoil://workflows/-/next wingfoil://workflows/-/status
+  wingfoil://capabilities wingfoil://session/developer wingfoil://session/reviewer wingfoil://session/qa
+  wingfoil://session/architect wingfoil://session/product-owner wingfoil://session/tech-lead wingfoil://session/approver`,
+  then `FAIL: static resources: expected 'wingfoil://dna wingfoil://workflows wingfoil://workflows/-/next
+  wingfoil://workflows/-/status', got '<that list>'`.
+- The edit: line 33's expected string is that printed list exactly (the four URIs, `wingfoil://capabilities`, the seven
+  session URIs in the server's order); line 34's message is `"wingfoil://memory/{type}/{id} template missing"`. No other
+  line changed (`git diff --stat`: `2 insertions(+), 2 deletions(-)`).
+- After, the same command, exit `0`: the same `resources:` line; `templates: wingfoil://memory/{type}
+  wingfoil://memory/{type}/{id} wingfoil://dna/{section} wingfoil://workflows/{name}
+  wingfoil://session/{role}/{element}/{state} wingfoil://session/{role}/{element}/{state}/{page}
+  wingfoil://session/{role} wingfoil://session/{role}/{page}`; `prompts:   developer-session reviewer-session qa-session
+  architect-session product-owner-session tech-lead-session approver-session`; and the last line `OK: MCP server:
+  resources, templates, role prompts, a Memory read, the workflow status`.
+- Commit `f3018f4b0` — `docs(examples): task-372 — example 04 lists the capabilities and session Resources and names the
+  memory document template (review F1)`.
+
+**The name-resolvability rows.** `npx jest test/docs/name-resolvability.test.ts --maxWorkers=2` before: `name-resolvability
+(warn mode until v0.4): 26 untriaged first-run finding(s), 125 stale allowlist entries, 4 planned entries whose tasks
+are all done.`, and the one stale line naming a command of this task, `stale
+docs/04_memory/design/specs/spec-010-memory-frontmatter-schema.md|command|wingfoil memory show`; `Tests: 11 passed, 11
+total`. No stale line names `memory types` or `memory validate`. The one row (`spec-010`, `wingfoil memory show`,
+`UNTRIAGED`) was deleted; after: `… 124 stale allowlist entries …`, no stale line naming `memory show`, `memory types` or
+`memory validate`, `Tests: 11 passed, 11 total`. The other 124 stale entries name commands and symbols other tasks
+built (for example `wingfoil agent execute` in the SARD and `adr-012`, `wingfoil workflow start` in `spec-003`); they are
+left, as found. Commit `8bf0dd1d8` — `test(docs): task-372 — drop the name-resolvability rows memory show and its
+siblings made stale (review follow-up)`. R4 (a): `git diff main...HEAD -- test/docs/name-resolvability.allowlist.ts
+test/docs/enumeration-parity.allowlist.ts` shows that one deleted row and no added line.
+
+**Gates on the merged tree, at `8bf0dd1d8`, each after `bash <waitslot>`, `--maxWorkers=2`, foreground.**
+
+- `npm run build` → exit `0`; `node dist/cli.js --version` → `0.3.2 (8bf0dd1d81243bcbcae7df08213ab4a5a91f4e80)`.
+- `npm run test:coverage -- --maxWorkers=2 --json --outputFile=<scratch>` (the run of record) → exit `0`, `All files |
+  99.15 | 97.28 | 98.86 | 99.57`, `Test Suites: 806 passed, 806 total`, `Tests: 14848 passed, 14848 total`; the summary
+  script on its JSON → `Tests: 0 failed, 14848 passed, 14848 total`; the e2e-smoke suites: `test/cli/e2e-smoke.test.ts`
+  70/70, `e2e-smoke-candidate` 14/14, `e2e-smoke-workflow-reads` 24/24, `-workflow-reads-edges` 6/6, `-adopt-probe` 6/6,
+  `-fake-read` 3/3, `-agent-markers` 1/1, `-journey-shim` 3/3.
+- `npm run lint` → exit `0`; `npm run docs:api` → exit `0`, no warning; `npm run typecheck` → exit `0`;
+  `npm run -s check:governance -- --base main` → `8 wf() commits in 7b01c78ab..HEAD … and 28 other commits`, `gated: 0
+  findings`, `history: 0 findings`.
+
+**Coverage.** No baseline directory exists for `7b01c78ab` (`ls -d <kit>/coverage-baselines/7b01c78ab*` → `No such file
+or directory`), so the merged tree is compared with `066a81c07`'s uncovered counts: statements 128 → 128
+(14986/15114), branches 266 → 266 (9536/9802), functions 34 → 34 (2973/3007), lines 53 → 53 (12401/12454).
+`src/core/surface-reads.ts`: functions 10/10, 0 uncovered; `src/core/index.ts`: 987/996, 469/480, 240/258, 793/796 (9 / 11
+/ 18 / 3 uncovered, as the baseline); `src/core/memory-show.ts` 55/55, 30/30, 4/4, 43/43; `memory-types.ts` 25/25,
+24/24, 4/4, 22/22; `memory-submit-check.ts` 13/13, 4/4, 1/1, 11/11; `memory-validate.ts` 99/99, 68/68, 10/10, 83/83.
+
+#### Hand-off addendum
+
+- **user-docs (F2):** the 0.4.0 CHANGELOG names the client-visible rename of the Memory document Resource's registered
+  name, `memory.show` → `memory.document`: it is the `name` field `resources/templates/list` reports for
+  `wingfoil://memory/{type}/{id}`; the URIs do not change.
+
+**T4.** `git log --first-parent --no-merges --format=%h 9d588b70d..HEAD -- <the 13 frozen paths red 4 did not change>`
+and `git log --first-parent --no-merges --format=%h 1fdba34c3..HEAD -- test/core/memory-validate.test.ts
+test/cli/memory-validate.integration.test.ts test/core/parity.test.ts`, run at `8bf0dd1d8` before this notes commit,
+printed nothing (`--first-parent` leaves out the merged `main` side); this commit changes only the task file.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
