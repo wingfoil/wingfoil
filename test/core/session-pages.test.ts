@@ -33,4 +33,16 @@ describe('task-369 — pageSessionText edges (spec-004 §2.1)', () => {
     const text = 'é'.repeat(SESSION_PAGE_BYTES);
     expect(() => pageSessionText(text, () => uri)).toThrow('session page: no code-point boundary within 1 bytes at byte 0');
   });
+
+  it('a pageUri that is not a pure function of k (long URIs on the first pass, short after): the count decreases, refused', () => {
+    // A pass starts each time page 2's URI is asked for (page 1's marker names it first). Never an alternating pageUri:
+    // that one loops without the guard, synchronously, beyond any jest timeout.
+    let passes = 0;
+    const pageUri = (k: number): string => {
+      if (k === 2) passes += 1;
+      return passes === 1 ? `wingfoil://session/developer/${'u'.repeat(20000)}/${k}` : `wingfoil://session/developer/${k}`;
+    };
+    const text = `${'x'.repeat(99)}\n`.repeat(1000);
+    expect(() => pageSessionText(text, pageUri)).toThrow(/pages claimed/);
+  });
 });

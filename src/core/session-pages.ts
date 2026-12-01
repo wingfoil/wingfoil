@@ -17,6 +17,8 @@
  * guess, count the pages, cut again with the count, until the count is the guess. Starting from a lower bound (2: a text
  * above the size never fits one page with a marker) the count never decreases from one guess to the next, since a
  * larger `n` only lengthens the markers and so shortens the pieces; the first guess equal to its count is the answer.
+ * That monotonicity assumes `pageUri` is a pure function of `k`; for a `pageUri` that is not, a decrease is possible, and
+ * the cut throws rather than loop.
  *
  * Pure and deterministic (REQ-SYS-07): no clock, no I/O; the pages are a function of the text and the URIs.
  */
@@ -88,7 +90,8 @@ export function pageSessionText(text: string, pageUri: (k: number) => string): r
   for (;;) {
     const pages = cutWith(bytes, n, pageUri);
     if (pages.length === n) return pages;
-    // From the lower bound 2 the count only grows with the guess (module doc), so this reaches the fixed point.
+    // The count never decreases from a lower bound (module doc); a decrease would loop, so it fails loudly instead.
+    if (pages.length < n) throw new Error(`session page: ${n} pages claimed, ${pages.length} cut`);
     n = pages.length;
   }
 }
