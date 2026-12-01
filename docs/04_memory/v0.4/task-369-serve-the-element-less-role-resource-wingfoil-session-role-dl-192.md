@@ -837,6 +837,80 @@ after the sync commits:
   `--reason "Record bug-537's retrospective entry, written at task-369's submit."`
 - `bug-374`'s `### Retrospective` already says "None." (`grep -c '^### Retrospective'` → `1` for each bug file).
 
+### review fixes (developer, 2026-12-01)
+
+**Baseline.** Branch head `539358916` (the refactor record), `git status --short` showing only the pending
+`bug-537` amendment; `git rev-list --count HEAD..main` → `28` (`main` not merged). The review's verdict was approve
+with fixes; the approver ruled F1 (a), kept "; paged when long", and had F3 filed as a follow-up element.
+
+#### F1 — the pager's decreasing-count guard (should-fix, introduced by `677de8722`)
+
+Ruling (a): restore the throw, cover it with a test, state the purity condition in the module doc, no coverage waiver.
+The refactor's proof that the count only grows holds only for a `pageUri` that is a pure function of `k`, which the
+exported signature does not promise.
+
+- Test first, in this task's own `test/core/session-pages.test.ts`: a stateful `pageUri` whose URIs are about 20,000
+  bytes on its first pass and short after (a pass starts each time page 2's URI is asked for), on a 100,000-byte text;
+  it expects `/pages claimed/`. Against `539358916`'s code: `timeout 300 npx jest test/core/session-pages.test.ts --maxWorkers=2`
+  → rc `1`, `Tests: 1 failed, 3 passed, 4 total`, the failing assertion `Expected pattern: /pages claimed/`,
+  `Received function did not throw`.
+- Restored in `src/core/session-pages.ts`, as at `fd00ba550`: the comment "The count never decreases from a lower
+  bound (module doc); a decrease would loop, so it fails loudly instead." and
+  `` if (pages.length < n) throw new Error(`session page: ${n} pages claimed, ${pages.length} cut`); ``, replacing the
+  refactor's comment. `git diff fd00ba550 -- src/core/session-pages.ts` now shows only the doc sentence below.
+- The module doc's "The number of pages" paragraph gains: "That monotonicity assumes `pageUri` is a pure function of
+  `k`; for a `pageUri` that is not, a decrease is possible, and the cut throws rather than loop."
+- Green: the same command → rc `0`, `Test Suites: 1 passed, 1 total`, `Tests: 4 passed, 4 total`.
+  `npx tsc --noEmit -p tsconfig.json` → exit `0`; eslint on the two files → exit `0`.
+- Commit `b58ce2eeb`.
+
+#### Gates (in the worktree, each after `waitslot.sh`, `--maxWorkers=2`, the task's PATH shim and `/usr/local/bin` first)
+
+- `npm run build` → exit `0`; `node dist/cli.js --version` → `0.3.2 (b58ce2eeb55811a5b016493ad74d5733a93365bc)`, no
+  `-dirty`.
+- `npm run test:coverage -- --maxWorkers=2 --json --outputFile=<scratch>` (the full-suite run of record) → exit `0`,
+  `Test Suites: 797 passed, 797 total`, `Tests: 14677 passed, 14677 total`; `jest-red-summary` on that JSON →
+  `Tests: 0 failed, 14677 passed, 14677 total`; `test/cli/e2e-smoke.test.ts` read from the same JSON: passed, 70/70.
+  `test/cli/workflow-unbound-none.integration.test.ts` passed, so the `bug-534` exception did not arise, though the
+  `bug-537` amendment was in the tree. `All files`: statements 99.14 %, branches 97.25 %, functions 98.86 %, lines 99.56 %.
+- `npm run lint` → exit `0`; `npm run docs:api` → exit `0`; `npm run typecheck` → exit `0`.
+- `npm run -s check:governance -- --base main` → `gated: 0 findings`, `history: 0 findings`.
+
+**Coverage against `066a81c07`** (`sha256sum -c coverage-summary.json.sha256` → `coverage-summary.json: OK`),
+covered/total (uncovered), baseline → `b58ce2eeb`:
+
+| File | lines | statements | functions | branches |
+|---|---|---|---|---|
+| `total` | 12155/12208 (53) → 12240/12293 (53) | 14690/14818 (128) → 14791/14919 (128) | 2929/2963 (34) → 2953/2987 (34) | 9382/9648 (266) → 9410/9676 (266) |
+| `src/core/session-pages.ts` | — → 35/35 (0) | — → 43/43 (0) | — → 6/6 (0) | — → 16/16 (0) |
+
+The totals' uncovered equal the baseline's (lines 53, statements 128, functions 34, branches 266); the guard's statement
+and branch are covered, and `src/core/session-pages.ts` is fully covered.
+
+#### Hand-off
+
+- `bug-573` sets both built-in adapters' `mcp.max_read_bytes` by hand at their `verified_with` and checks the
+  32,768-byte page against those limits; until then the read-limit warning fires for no built-in agent (D6).
+- `user-docs` renames `## [Unreleased]` and aligns `docs/user-guide.md` §9, `docs/cli-reference.md` and `README.md`
+  with the paged session Resource and the role Resource (design, Risks).
+- `task-372`: under R4 condition (b), the task that merges second takes `main` before its gates and re-checks its
+  `docs/agents.md` row.
+- `bug-574`: the `spec-014` §3 candidate the design raised is filed as `bug-574` (triaged, v0.4).
+
+#### Other review points
+
+- F3 (the tiny first page under `spec-004` §2.1's cut rule) is a follow-up element: a decision-log the orchestrator files.
+- "; paged when long" on the execution context template's description is kept, and recorded as a design deviation,
+  consistent with D7's approved `docs/agents.md` row ("paged when long (new in 0.4)").
+
+#### T4
+
+After this notes commit, each prints nothing: `git log --first-parent --no-merges --format=%h 9ac5689e5..HEAD -- <the
+red commit's paths but test/mcp/session-resource-pages.test.ts>`; `git log --first-parent --no-merges --format=%h
+be0d205d7..HEAD -- test/mcp/session-resource-pages.test.ts`; `git log --first-parent --no-merges --format=%h
+f4f5a8b68..HEAD -- test/cli/mcp-registration.test.ts test/agent/fake-agent.test.ts`; and
+`git diff main...HEAD -- test/docs/name-resolvability.allowlist.ts test/docs/enumeration-parity.allowlist.ts` (R4 (a)).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
