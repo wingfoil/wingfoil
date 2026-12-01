@@ -140,6 +140,8 @@ import { committedScopeError, requireAbsentTarget, requireUnmodifiedTarget } fro
 import { AGENT_EXECUTE_LOG_OPTION, agentExecuteFn, renderAgentExecuteStderr } from './agent-execute';
 import { agentListFn, renderAgentListConsole } from './agent-list';
 import { agentShowFn, renderAgentShowConsole } from './agent-show';
+import { memoryShowFn } from './memory-show';
+import { memoryTypesFn } from './memory-types';
 import { UsageError } from './usage-error';
 import { buildCapabilitiesDocument, renderCapabilitiesConsole, type CapabilitiesDocument } from './capabilities';
 import {
@@ -360,6 +362,11 @@ export {
   UNASSIGNED_ASSIGNMENT,
 } from './directives-list';
 export type { DirectiveListEntry, DirectiveListing, DirectivePrecedence, DirectiveShowRecord } from './directives-list';
+// task-372 (`dl-200` (a), design D2 (a), D1 (a), D5 (a)): the one Memory document lookup `memory show` and the
+// `wingfoil://memory/{type}/{id}` Resource share, and the records `memory show` and `memory types` print.
+export { loadMemoryDocument } from './memory-show';
+export type { LoadedMemoryDocument, MemoryShowRecord } from './memory-show';
+export type { MemoryTypeRecord, MemoryTypesListing, MemoryTypeStatesSource, MemoryTypeSummary } from './memory-types';
 export type {
   AssembledExecutionContext,
   ContextDirective,
@@ -3239,6 +3246,30 @@ export const CORE_MODULES: readonly CoreModule[] = [
         ],
         example: 'wingfoil memory search --status approved --type task',
         fn: memorySearchFn,
+      },
+      // task-372 (`dl-200` (a), `spec-008` §12, `spec-006` §3; design D2 (a)): read-only, the working tree. What the
+      // `wingfoil://memory/{type}/{id}` Resource serves, through the same `loadMemoryDocument`. One required positional,
+      // so the test-only registrar derives the Resource template `wingfoil://memory/show/{id}` (task-364); console: the
+      // generic renderer (`spec-008` §2), no text of its own.
+      memoryShow: {
+        name: 'memoryShow',
+        mutates: false,
+        description: 'show one document as the wingfoil://memory/{type}/{id} Resource serves it: its metadata, path and whole file',
+        positional: { name: 'id', required: true, description: 'the document id, e.g. task-001-my-first-task, or a short reference (e.g. dl-1, or a unique prefix of the id)' },
+        example: 'wingfoil memory show task-001-my-first-task',
+        fn: memoryShowFn,
+      },
+      // task-372 (`dl-200` (a), `dl-215` (A), `spec-008` §12, `spec-006` §3; design D1 (a), D5 (a)): read-only, the
+      // working tree's `memory.yaml`. The positional is optional, so the test-only registrar derives the static
+      // Resource `wingfoil://memory/types` (task-364); `--full` changes only the listing.
+      memoryTypes: {
+        name: 'memoryTypes',
+        mutates: false,
+        description: "list the types memory.yaml declares, or print one type's resolved definition",
+        positional: { name: 'type', description: 'a type memory.yaml declares (omit it to list every type)' },
+        flags: [LISTING_FULL_FLAG],
+        example: 'wingfoil memory types task',
+        fn: memoryTypesFn,
       },
       // P1.6 (task-045-memory-submit) — `mutates: true`: CLI `wingfoil memory submit <id>` + MCP Tool
       // `memory.submit`. The id rides the bare `positional` seam (spec-008 §7); no flags, no options.
