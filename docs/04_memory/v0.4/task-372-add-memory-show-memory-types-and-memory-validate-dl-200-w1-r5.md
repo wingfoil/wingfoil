@@ -673,6 +673,83 @@ the first console line, so the green may add the refusal's `details` after it, a
 - The core suite calls the operation with `{ root, positional, positionals: [positional] }`, as the submit suites call
   `memorySubmit`.
 
+### green 1 (developer, 2026-12-01)
+
+**Scope.** G1 of the split green (D11): `memory show` and `memory types` (AC 1, AC 2, AC 5), the Resource's switch to
+the shared lookup, the two registrations. No `main` merge in this run (D8 of the orchestration): `git rev-list --count
+HEAD..main` → `0` at the start, `28` before the commit (the `ingest/ua-v0.3.2-review` merge and its plans; `git diff
+--name-only HEAD...main` names none of this task's files).
+
+**Baseline.** Branch at `9d588b70d`. The task's PATH shim checked first: `command -v wingfoil` names the shim,
+`wingfoil --version` and `node dist/cli.js --version` printed `0.3.2 (122c40442241a2b878388c6e56c0cb8cb594aea6)`, so the
+code build was rebuilt at `HEAD` through the slot (`npm run build`, exit `0`), after which `node dist/cli.js --version`
+printed `0.3.2 (9d588b70d7985c00bb6cf8d4bf2c45cd318a0c7a)`, no `-dirty`. `node --version` → `v22.21.0`.
+
+**Green commit:** `8ef4535df` — `feat(core): task-372 — green 1: memory show and memory types (dl-200 (a))`.
+
+- `src/core/memory-show.ts` (new): `loadMemoryDocument(root, memoryYaml, type, id)` — `findMemoryDocumentByTypeAndId`
+  with `includeArchived: true` and the type-scoped warnings, then the file's raw bytes — returning the record `{id, type,
+  status, title, path, text}` and the warnings; `memoryShowFn` resolves the id (a full id, else a short reference, as
+  `memory history` does, an ambiguous one `CONFLICT`), refuses an undeclared `type` and an unknown id as `NOT_FOUND`
+  `document not found: <id>`, then returns `loadMemoryDocument`'s record with its warnings; `loadWorkingTreeMemoryYaml`,
+  the working-tree `memory.yaml` read of the two new reads, refused as `./index.ts`'s `loadConfigOrError` refuses it
+  (that helper is private to `index.ts`, and importing it from there would be a runtime cycle, which
+  `test/lint/import-graph.test.ts` forbids).
+- `src/core/memory-types.ts` (new): `memoryTypeRecord` (D1 (a)'s whole record, keys in `spec-008` §12's order,
+  `states_from` from the type's own `states`, `defaults.states` or `DEFAULT_STATE_MACHINE`) and `memoryTypesFn` (D5
+  (a)'s compact listing, `--full`, the undeclared-type `UsageError` in `spec-008` §6's words).
+- `src/core/index.ts`: the two imports, the re-exports (`loadMemoryDocument` and the record types), and the
+  `memoryShow` / `memoryTypes` entries after `memorySearch` in the `memory` module. No hunk in the `dna` module's region;
+  `memorySubmitFn` untouched.
+- `src/mcp/memory-resource.ts`: the document handler calls `loadMemoryDocument`; the collection handler is unchanged.
+  **One change the design did not name:** the document Resource's registered name moves from `memory.show` to
+  `memory.document`. With `memoryShow` registered, the test-only registrar derives the Resource name `memory.show` for
+  it (`deriveMcpToolName`), and `test/mcp/helpers/resource-reference-repo.ts` puts both registrars on one server: the
+  SDK refused the second registration (`Resource template memory.show is already registered`, the four cases of
+  `test/mcp/resource-reference-repo.test.ts` failing) before the rename, and passes after it. The URI templates are
+  unchanged; `grep -rn "memory\.show\|memory\.list" test docs/04_memory/design/specs` names no pin of the registered name.
+  For the approver below.
+
+**Red → green (targeted, `npx jest <paths> --maxWorkers=2 --noStackTrace`).**
+
+- Part 1's suites: `test/core/memory-show.test.ts test/core/memory-types.test.ts test/cli/memory-show.integration.test.ts
+  test/cli/memory-types.integration.test.ts` → `Test Suites: 4 passed, 4 total`, `Tests: 44 passed, 44 total` (the
+  red: 25 + 19 failed), the P1.5 scenario "Show one Memory document as the Resource serves it" among them.
+- The R1 (a) pins: `test/core/production-registry.test.ts test/core/parity.test.ts test/core/capabilities.test.ts
+  test/cli/console-read-commands.integration.test.ts` → `Tests: 5 failed, 84 passed, 89 total`. The five failures are
+  part 2's `memory validate` entries, each diff naming only it: the registry's `- "memory.memoryValidate"`, parity's
+  `- "wingfoil://memory/validate/{target}"`, the T-10 fixture line (the build's `commands` lacks `"memory validate"`),
+  the five-name capabilities case (`- "memory validate"` / `+ "paths"`), and the console list's `- "memory validate"`.
+  Part 1's entries pass.
+- Part 2's reds stay red: `test/core/memory-validate.test.ts` → `Tests: 20 failed, 20 total`;
+  `test/core/memory-validate-one-check.test.ts` → `Tests: 13 failed, 13 total`; `test/cli/memory-validate.integration.test.ts`
+  → `Tests: 18 failed, 18 total` (it executes the P1.6 scenario).
+- The Memory Resource suites, unedited: `test/mcp/read-only-resources.test.ts resource-warnings.test.ts
+  resource-warnings-type-scope.test.ts resource-reference-repo.test.ts listing-resources-unchanged.test.ts server.test.ts
+  read-only-agent-channel.test.ts error-details.test.ts` → `Tests: 69 passed, 69 total`. `test/mcp/resource-latency.test.ts`
+  is in the default config's `testPathIgnorePatterns` (a run without `-c` printed `No tests found`); with
+  `-c jest.latency.config.js` alone → `Tests: 2 failed, 5 passed, 7 total`, the two being each block's "the run was taken
+  on an otherwise idle machine" guard (load average `8.64 10.50 11.70` read just before the next run): the machine was
+  loaded, no latency assertion failed.
+- Derived sweeps and unchanged-on-purpose suites: `test/cli/help-positional-required.integration.test.ts
+  extra-operand-refusal.integration.test.ts operand-error-shape.integration.test.ts dry-run.integration.test.ts
+  format-bytes.characterization.test.ts test/core/capabilities-baseline.test.ts test/docs/mcp-surface-parity.test.ts
+  test/mcp/registrar.test.ts test/mcp/mcp-memory-tools.test.ts` → `Tests: 225 passed, 225 total`.
+- `npx jest test/lint test/core/latency-budget-placement.test.ts test/validation/secret-scan.test.ts` → `Tests: 1 failed,
+  2885 passed, 2886 total`: `typecheck.clean … tsconfig.json typechecks with zero diagnostics`, part 2's TS2305.
+- `npx tsc --noEmit -p tsconfig.json` → exit `2`, one error:
+  `test/core/memory-validate-one-check.test.ts(27,10): error TS2305: Module '"../../src/core"' has no exported member 'checkMemorySubmit'.`
+- The document gates, expected red until G3 (not edited): `test/docs/cli-reference.test.ts` → `Tests: 4 failed, 4 total`;
+  `test/docs/agents-md.test.ts` → `Tests: 2 failed, 14 passed, 16 total` (§1's list and count); `test/docs/x-cli-cmds.test.ts`
+  → `Tests: 16 passed, 16 total`; `test/docs/vision-index.test.ts` → `Tests: 13 passed, 13 total`;
+  `test/docs/commands-parity.test.ts` → `Tests: 4 passed, 4 total`; `test/docs/name-resolvability.test.ts` →
+  `Tests: 11 passed, 11 total`; `test/docs/enumeration-parity.allowlist.test.ts` → `Tests: 3 passed, 3 total` (the
+  PLANNED rows still hold; G3 deletes them). No warning line in their output (`grep -iE "warn|planned|stale"` → nothing).
+- Invisible-character grep and the clock-read grep (`Date.now`, `performance.now`, `process.hrtime`, `perf_hooks`,
+  `Math.random`) on the four changed source files: no hit.
+
+**Not run, as this run's contract says:** the refactor, the full suite, coverage, `docs:api` and the submit (after G3).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
