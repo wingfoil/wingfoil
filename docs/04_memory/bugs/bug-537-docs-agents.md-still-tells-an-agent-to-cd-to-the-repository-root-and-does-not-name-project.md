@@ -56,3 +56,5 @@ Found by `task-350`'s review (finding 4). For the `user-docs` phase of v0.4. Sev
      An item met while fixing goes in the fix task's own subsection; this one holds what belongs to
      the bug itself (its finding, its triage, why it took more than one task). The retrospective's
      `explore` reads this subsection first. -->
+
+- None.
