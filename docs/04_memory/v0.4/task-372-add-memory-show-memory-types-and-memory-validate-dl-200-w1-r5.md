@@ -906,6 +906,63 @@ at `96662920d` before this notes commit, printed nothing; this commit changes on
   2); the error codes of the path refusals — `NOT_FOUND` for `no such file`, `VALIDATION` for the others, the
   confinement guard's own — where the spec fixes only exit `1` (green 2).
 
+### design amendment: D4 (architect, 2026-12-01)
+
+**The failure.** The full suite failed one test, `test/cli/help-describes-every-command.test.ts` (`task-120`,
+`bug-128`). Its line 25 declares `GENERIC_ARGUMENT_NAMES`, which includes `'target'`, and its case "no argument
+anywhere in the tree has a generic name or an empty description" (lines 119–123) walks the whole production command
+tree. D4 (a), ruled at `9871bc8d7`, named `memory validate`'s operand `<target>`. At `b49f2d4bd`, `npx jest
+test/cli/help-describes-every-command.test.ts --maxWorkers=2 --noStackTrace` printed `Tests: 1 failed, 11 passed, 12
+total`, the assertion `expect(bad).toEqual([])` receiving `"memory validate: generic name 'target'"`. Nobody had checked
+the ban: neither the design (D4 weighed only the URI-template variable and `test/docs/x-cli-cmds.test.ts`) nor the red.
+
+**The ruling (approver, 2026-12-01).**
+
+1. The operand is renamed `<document>`. It is still one required positional with the same meaning: a document id (or a
+   short reference), or the path of a Memory document when it holds a `/` or ends in `.md`.
+2. The stdout report key `target` is unchanged. It is a data field (the operand as given), not an argument name, so the
+   ban does not reach it.
+3. Two alternatives were considered and rejected: `<id-or-path>`, because the positional name is also the Resource
+   template variable (`task-364`) and RFC 6570 allows no `-` in a variable name; and exempting the operand in
+   `task-120`'s test.
+
+**The corrected contract.**
+
+- Operand: `wingfoil memory validate <document>`; the registration's positional is `{name: 'document', required: true}`.
+- The test-only registrar's Resource template: `wingfoil://memory/validate/{document}`.
+- The missing-operand refusal: `missing required argument: <document>`, with the hint
+  `usage: wingfoil memory validate <document>`, exit `2`.
+- Report: unchanged, `{target, id, path, type, from, to, findings}`.
+- Specs (this amendment, uncommitted): `spec-008` §12's `memory validate` row and its `task-372` Revision paragraph;
+  `spec-006` §3's `memoryValidate` row and its `task-372` Revision paragraph, each Revision paragraph gaining one
+  sentence on the rename.
+
+**Superseded lines of this file** (operand mentions only; the earlier sections stay as history). Design: line 97
+(`missingOperandReason('target')`), 133 (`memory validate <target>` → `{target}`), 190 (D4 (a) `<target>`), 239 (the
+positional `{name: 'target', required: true}`), 255 (`wingfoil://memory/validate/{target}`); design addendum: line 367
+(`D4 (a): the operand is <target>`). Red: line 452 and line 562 (the template `{target}`), line 624 (the shape's
+`target` required, and absent/blank `<target>`). Green: line 721 (the template `{target}` in green 1's run) and line 779
+(the missing-operand `UsageError` (`<target>`)). The lines that name the report key `target` (181, 239's "with `target`
+the path", 624's "`target` and `findings` alone", 638) are not superseded.
+
+**The work that follows, in order.**
+
+1. The approver's `memory amend` of the two specs and this file.
+2. A qa "red 4" that corrects only the operand pins in the frozen files: `test/core/memory-validate.test.ts` (the
+   `positional: 'target'` registration pin at line 111 and its case name at line 101, the missing-operand case name
+   and message at lines 188 and 196, the header comment at lines 4, 7 and 16); `test/cli/memory-validate.integration.test.ts`
+   (the stderr pin at line 170, the header comment at line 4); `test/core/parity.test.ts` (the template at line 262
+   and its comment at line 260). The `REPORT_KEYS` and `Object.keys` pins of the report key stay.
+3. The developer's resume: the positional and its comments in `src/core/index.ts` (line 3303, `name: 'target'`) and
+   `src/core/memory-validate.ts` (the doc comments at lines 2, 58 and 80 and `missingOperandReason('target')` at line
+   85); then `docs/cli-reference.md` (the `memory validate` entry, lines 1263, 1266 and 1326–1327) and
+   `docs/01_vision/X_cli-cmds.md` (lines 41, 57 and 421; not line 286, the generic synopsis `[<target>]`; no second
+   version bump); then the gates again.
+
+**R1 (a) correction.** The design's list "Every existing test that pins the contract this task changes" (lines
+250–283) missed `test/cli/help-describes-every-command.test.ts`, which pins the argument names of every command.
+Each line number above was read with `grep -n` or `sed -n` on this file, the tests and the sources at `b49f2d4bd`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
