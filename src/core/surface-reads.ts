@@ -18,4 +18,4 @@ export {
   TEMPLATE_NAMES,
   WINGFOIL_DIR,
 } from '../storage';
-export { findMemoryDocumentByTypeAndId, listMemoryDocumentsByType } from '../memory/query';
+export { listMemoryDocumentsByType } from '../memory/query';
