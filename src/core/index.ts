@@ -3290,17 +3290,17 @@ export const CORE_MODULES: readonly CoreModule[] = [
         example: 'wingfoil memory types task',
         fn: memoryTypesFn,
       },
-      // task-372 (`dl-200` (a), W1-R5, `spec-008` §12, `spec-006` §3; design D3 (a), D4 (a)): a read — no identity,
+      // task-372 (`dl-200` (a), W1-R5, `spec-008` §12, `spec-006` §3; design D3 (a), D4 as amended): a read — no identity,
       // membership or agent-context step, no `--dry-run` — that runs `memory submit`'s checks through
       // `prepareMemoryTransition` and `checkMemorySubmit` and writes nothing. A finding is a completed check's failing
       // verdict (`spec-006` §2's `failed`): the report on stdout, then exit `1`. One required positional, so the
-      // test-only registrar derives the Resource template `wingfoil://memory/validate/{target}` (task-364).
+      // test-only registrar derives the Resource template `wingfoil://memory/validate/{document}` (task-364).
       memoryValidate: {
         name: 'memoryValidate',
         mutates: false,
         description: 'run the checks memory submit runs on a document, and report what it would refuse, writing nothing',
         positional: {
-          name: 'target',
+          name: 'document',
           required: true,
           description: 'a document id (or a short reference), or the path of a Memory document (it holds a / or ends in .md)',
         },

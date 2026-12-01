@@ -1260,10 +1260,10 @@ error: invalid argument: <type> 'story' is not a type memory.yaml declares (decl
 Run the checks `memory submit` runs on a document, and report what it would refuse, writing nothing.
 
 ```
-wingfoil memory validate <target>
+wingfoil memory validate <document>
 ```
 
-New in 0.4. `<target>` is a document id (or a short reference), or the path of a Memory document — a value holding a
+New in 0.4. `<document>` is a document id (or a short reference), or the path of a Memory document — a value holding a
 `/` or ending in `.md`. It runs the checks [`memory submit`](#wingfoil-memory-submit) runs on the document, through the
 same function, so a change to those checks reaches both commands: the committed `memory.yaml`, the document and its
 status at `HEAD`, the legal `submit` transition and its WIP limit, the required fields and the rendering, on the
@@ -1323,8 +1323,8 @@ error: not a Memory document path: README.md (no type memory.yaml declares has a
 ```
 
 - **Commit:** none.
-- **Errors:** a finding → exit `1`, after the report (above); a refused path → exit `1`; no `<target>` → exit `2`,
-  `missing required argument: <target>`.
+- **Errors:** a finding → exit `1`, after the report (above); a refused path → exit `1`; no `<document>` → exit `2`,
+  `missing required argument: <document>`.
 
 ---
 

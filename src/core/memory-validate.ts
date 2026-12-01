@@ -1,5 +1,5 @@
 /**
- * `wingfoil memory validate <target>` (task-372, `dl-200` (a), W1-R5; `spec-008` §6, §11 and §12's `memory validate`
+ * `wingfoil memory validate <document>` (task-372, `dl-200` (a), W1-R5; `spec-008` §6, §11 and §12's `memory validate`
  * row, `spec-006` §2's `failed` and §3's Memory table; design D3 (a), D4 (a)): a dry check that runs the checks
  * `memory submit` runs on a document and writes nothing.
  *
@@ -55,7 +55,7 @@ export interface MemoryValidateReport {
   readonly findings: readonly MemoryValidateFinding[];
 }
 
-/** `wingfoil memory validate <target>` params: the id, short reference or path rides the bare positional. */
+/** `wingfoil memory validate <document>` params: the id, short reference or path rides the bare positional. */
 export interface MemoryValidateParams {
   readonly root: string;
   readonly positional?: string;
@@ -77,12 +77,12 @@ interface ValidateReference {
 }
 
 /**
- * `memory validate` `CoreOperation.fn` (task-372, `mutates: false`). An absent or blank `<target>` is the registrar's
+ * `memory validate` `CoreOperation.fn` (task-372, `mutates: false`). An absent or blank `<document>` is the registrar's
  * missing-operand usage error, for a caller that bypasses the registrar (`task-371`'s `CorePositional` contract).
  */
 export const memoryValidateFn: CoreFn<unknown, MemoryValidateReport> = async (params) => {
   const { root, positional: target } = params as MemoryValidateParams;
-  if (target === undefined || target.trim().length === 0) throw new UsageError(missingOperandReason('target'));
+  if (target === undefined || target.trim().length === 0) throw new UsageError(missingOperandReason('document'));
 
   const resolved = resolveValidateTarget(root, target);
   if (!resolved.ok) return resolved;
