@@ -723,6 +723,120 @@ No red test in this round, so no failing assertion line to record.
 - `npx tsc --noEmit -p tsconfig.json` → exit `0`, no output.
 - The invisible-character grep on the two test files → no hit (exit `1`).
 
+### refactor (developer, 2026-12-01)
+
+**Baseline.** Branch head `0f7f6df3e` (red 3's notes, on its test commit `f4f5a8b68` and the refactor `c38bee2c4`),
+`git status --short` empty; `git rev-list --count HEAD..main` → `28` (`main` moved on by the approver's merge
+`c11189fca`; not merged here). Rebuilt from the clean tree first: `npm run build` → exit `0`,
+`node dist/cli.js --version` → `0.3.2 (0f7f6df3e910ffe49b96ab16f4e95c2df63dd04e)`, no `-dirty`. Red 3 confirmed:
+`npx jest test/cli/mcp-registration.test.ts test/agent/fake-agent.test.ts --maxWorkers=2` →
+`Test Suites: 2 passed, 2 total`, `Tests: 106 passed, 106 total`.
+
+**Refactor commits.**
+- `c38bee2c4` — `src/mcp/session-resource.ts`: the four repeats of `Record<string, string | string[] | undefined>`
+  become one `UriVariables` alias (read of `git diff 9ac5689e5 HEAD -- src`: no other duplication or dead code found).
+- `677de8722` — the coverage gate needed it: the first `npm run test:coverage` at `0f7f6df3e` grew the uncovered
+  totals (statements 128 → 132, functions 34 → 35, branches 266 → 269): `src/core/session-pages.ts` 3 statements and 3
+  branches (its three guards), `src/agent/execute.ts` 1 statement and 1 function (the page-URI arrow of
+  `readLimitWarning`, reached only by a multi-page context). The guard on a decreasing page count is removed: from
+  the lower bound 2 the count only grows with the guess (the module doc's argument), so it was unreachable.
+  `readLimitWarning` is exported for a unit test. Two NEW characterization suites of the committed behaviour:
+  `test/core/session-pages.test.ts` (a text of exactly 32,768 bytes is returned unchanged; an oversized page URI
+  refused with "leaves no room"; a one-byte budget before a two-byte code point refused with "no code-point
+  boundary") and `test/agent/read-limit-warning.test.ts` (a four-page context: the warning names the largest page;
+  a limit equal to it, and no limit, give none). `npx jest test/core/session-pages.test.ts test/agent/read-limit-warning.test.ts test/mcp/session-resource-pages.test.ts test/agent/execute-read-limit.test.ts --maxWorkers=2`
+  → `Test Suites: 4 passed, 4 total`, `Tests: 31 passed, 31 total`. `readLimitWarning` was module-private at
+  `fd00ba550`, so that suite cannot run against it; the pager suite exercises guards present since `6ce0fb154`.
+
+#### Gates (in the worktree, each after `waitslot.sh`, `--maxWorkers=2`, the task's PATH shim and `/usr/local/bin` first; `node --version` → `v22.21.0`)
+
+- `npm run build` → exit `0`; `node dist/cli.js --version` → `0.3.2 (677de872232914bea893ccbb6c50177d595ca896)`.
+- `npm test -- --maxWorkers=2 --json --outputFile=<scratch>` → exit `0`, `Test Suites: 797 passed, 797 total`,
+  `Tests: 14676 passed, 14676 total`; `test/cli/e2e-smoke.test.ts` read from that `--json` output: `passed`, 70/70.
+  (At `0f7f6df3e`, before `677de8722`: `795 passed, 795 total`, `14664 passed, 14664 total`.)
+- `npm run test:coverage -- --maxWorkers=2` → exit `0`, `Test Suites: 797 passed`, `Tests: 14676 passed`;
+  `All files` statements 99.14 %, branches 97.25 %, functions 98.86 %, lines 99.56 %.
+- `npm run lint` → exit `0`; `npm run docs:api` → exit `0`; `npm run typecheck` (both tsc configs) → exit `0`.
+- `npm run -s check:governance -- --base origin/main` → `gated: 0 findings`, `history: 0 findings`.
+
+#### Coverage against the baseline `066a81c07`
+
+`sha256sum -c coverage-summary.json.sha256` in the baseline directory → `coverage-summary.json: OK` (node v22.21.0,
+the baseline's). Covered/total (uncovered), baseline → this head `677de8722`:
+
+| File | lines | statements | functions | branches |
+|---|---|---|---|---|
+| `total` | 12155/12208 (53) → 12239/12292 (53) | 14690/14818 (128) → 14789/14917 (128) | 2929/2963 (34) → 2953/2987 (34) | 9382/9648 (266) → 9408/9674 (266) |
+| `src/agent/execute.ts` | 283/287 (4) → 292/296 (4) | 348/361 (13) → 362/375 (13) | 54/56 (2) → 57/59 (2) | 222/247 (25) → 228/253 (25) |
+| `src/agent/schema.ts` | 14/14 (0) → 14/14 (0) | 14/14 (0) → 14/14 (0) | 1/1 (0) → 1/1 (0) | 0/0 (0) → 0/0 (0) |
+| `src/core/session-pages.ts` | — → 34/34 (0) | — → 41/41 (0) | — → 6/6 (0) | — → 14/14 (0) |
+| `src/mcp/index.ts` | — → — (excluded barrel) | — → — (excluded barrel) | — → — (excluded barrel) | — → — (excluded barrel) |
+| `src/mcp/prompt.ts` | 80/80 (0) → 83/83 (0) | 89/89 (0) → 92/92 (0) | 23/23 (0) → 24/24 (0) | 46/46 (0) → 46/46 (0) |
+| `src/mcp/server.ts` | 24/24 (0) → 24/24 (0) | 24/24 (0) → 24/24 (0) | 3/3 (0) → 3/3 (0) | 6/6 (0) → 6/6 (0) |
+| `src/mcp/session-resource.ts` | 19/19 (0) → 57/57 (0) | 21/21 (0) → 62/62 (0) | 4/4 (0) → 18/18 (0) | 4/4 (0) → 10/10 (0) |
+
+No uncovered count grows: not in the totals, not in a changed file; the new `src/core/session-pages.ts` is fully
+covered. `src/mcp/index.ts` is a re-export barrel that `jest.config`'s `collectCoverageFrom` excludes.
+
+#### T4 and R4
+
+After `677de8722`, each prints nothing:
+- `git log --first-parent --no-merges --format=%h 9ac5689e5..HEAD -- <the red commit's paths but test/mcp/session-resource-pages.test.ts>`;
+- `git log --first-parent --no-merges --format=%h be0d205d7..HEAD -- test/mcp/session-resource-pages.test.ts`;
+- `git log --first-parent --no-merges --format=%h f4f5a8b68..HEAD -- test/cli/mcp-registration.test.ts test/agent/fake-agent.test.ts`;
+- `git diff main...HEAD -- test/docs/name-resolvability.allowlist.ts test/docs/enumeration-parity.allowlist.ts` (R4 condition (a)).
+
+### self-review (developer, 2026-12-01)
+
+Against `code-review`, at `677de8722`; every suite named below passed in the full suite above (797/797).
+
+- **AC 1** (listed, directives embedded): `test/mcp/session-role-resource.test.ts` 12/12 (green 2 seam run): the listing
+  (one `wingfoil://session/<role>` per role, in order), the four templates, the text equal byte for byte to the
+  argument-less Prompt, per request, the D3 warnings, the write refusal, `tools/list` still `ALL_TOOLS`.
+- **AC 2** (unknown role): the same file, `ghost` and `ghost/2` → `MCP error -32602: no session context for undefined role 'ghost'`;
+  `develop%65r` reads as `developer`.
+- **AC 3** (pages, `bug-374`): `test/mcp/session-resource-pages.test.ts` 19/19 after red 2 (`be0d205d7`): pages ≤ 32,768
+  bytes, the markers, the joins, the sha in the context's markers, the refusals, UTF-8, warnings; plus
+  `test/core/session-pages.test.ts` 3/3.
+- **AC 4** (adapter limit): `test/agent/manifest-read-limit.test.ts` 9/9, `test/agent/execute-read-limit.test.ts` 6/6,
+  `test/agent/read-limit-warning.test.ts` 3/3; `test/agent/fake-agent.test.ts` (red 3) lists `mcp.max_read_bytes` as
+  left out. No built-in adapter declares it (D6): `grep -rn max_read_bytes .wingfoil src/storage` prints nothing.
+- **AC 5** (`docs/agents.md`, characterization, D8): `c31ecd515` carries exactly the D7 text the approver confirmed in
+  the design record `390138aa3`: item 3 names `wingfoil://session/<role>` first and the Prompt as the user's slash
+  command; §2 and §6 name `--project`, §6 quotes its refusal `error: E_NOT_AT_GIT_ROOT: --project is not a git root: <dir>`
+  (the design's real run); the line-105 row is untouched (`git diff 9ac5689e5 HEAD -- docs/agents.md | grep -c 'memory/{type}/{id}'` → `0`).
+  `test/docs/hand-driven-cycle.test.ts` 21/21, `test/docs/llms-txt.test.ts` 22/22.
+- **AC 6** (`spec-004` §2.1): the approver's `memory amend` `ea2ee4da3` (and `spec-016` `094da06c7`); with the PLANNED
+  rows removed (`c31ecd515`), `test/docs/mcp-surface-parity.test.ts` 3/3 and `test/docs/name-resolvability.test.ts`
+  11/11 pass.
+- `CHANGELOG.md` (D10): one bullet under `### Upgrading from 0.3.2`; `test/docs/changelog-lines.test.ts` 28/28.
+
+**Departures for the review to judge.**
+- **"; paged when long"** on the execution context template's description (`src/mcp/session-resource.ts`,
+  `session.context`, `6ce0fb154`): outside the design, visible in `resources/templates/list`; no test or document pins
+  the string. The review rules: revert it, or record it as a design deviation. Left as committed.
+- **AC 1 a's per-role `description`**: implemented as the red pins it (`test/mcp/session-role-resource.test.ts` L87–88),
+  set by the `list` callback; it contradicts neither design item 1 (whose template description it is) nor `spec-004`
+  as amended, which pins no description.
+- **AC 3 i** is pinned on the execution context only, not on the role Resource (red's note: the role Resource did not
+  exist at red); the role Resource's one-page case is pinned by AC 1 c (text equal to the Prompt, no marker).
+
+**Candidate element (not filed): the tiny first page.** `spec-004` §2.1 cuts at the last LF within the size, so a short
+head followed by one line longer than a page leaves page 1 at about 50 bytes (on the AC 3 fixture: `# Role: developer`
+and the `accents` heading, before the 40,000-byte line). Correct by the approved rule, unchanged here; a change would
+amend the approved spec. Proposed as a bug or a decision-log against `spec-004` §2.1's cut rule (e.g. fall back to
+the code-point cut when the last LF leaves the page below a fraction of the size), for the approver.
+
+### Pending amendments (approver)
+
+The design's amendments of `spec-004` and `spec-016` are recorded (`ea2ee4da3`, `094da06c7`). Left uncommitted
+after the sync commits:
+
+- `bug-537-docs-agents.md-still-tells-an-agent-to-cd-to-the-repository-root-and-does-not-name-project`: its
+  `### Retrospective` entry under the template comment.
+  `--reason "Record bug-537's retrospective entry, written at task-369's submit."`
+- `bug-374`'s `### Retrospective` already says "None." (`grep -c '^### Retrospective'` → `1` for each bug file).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -730,3 +844,17 @@ No red test in this round, so no failing assertion line to record.
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- Green 1 stopped on a red pin no conforming page could meet: `test/mcp/session-resource-pages.test.ts` L262 matched
+  the anchored single-line `NEXT` against a whole page (`node -e` check: `piece+LF+marker: false`); red 2
+  (`be0d205d7`) made it match the marker line. Proposal: qa runs each red pin's regex against a hand-made conforming
+  example before the red commit.
+- The design's R1 (a) list missed two existing pins of contracts this task changes — the listed-Resource count in
+  `test/cli/mcp-registration.test.ts` (5 → 14 with nine roles) and the §2.2 leaf count in `test/agent/fake-agent.test.ts`
+  (40 → 41); they surfaced only in the full suite at the refactor (`Tests: 3 failed, 14662 passed`), and red 3
+  (`f4f5a8b68`) corrected them under the approver's ruling. Proposal: the design greps for counts of what it adds
+  (`grep -rn "resources: [0-9]" test`, the manifest leaf count) as well as for names.
+- A dist built from a tree with uncommitted changes was handed to the next phase, which had to rebuild before any gate
+  (at green 2's start `node dist/cli.js --version` printed `d06b901ad`, not the head `0d26c2338`).
+- The refactor's first coverage run grew the uncovered totals by the pager's guards and the multi-page arrow; an
+  unreachable guard was removed and two characterization suites added (`677de8722`).
