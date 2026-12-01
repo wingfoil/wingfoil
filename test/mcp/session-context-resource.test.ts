@@ -158,10 +158,13 @@ describe('S1 — the session Resource is a listed template, never a listed resou
     expect(resourceTemplates.map((template) => template.uriTemplate)).toContain(TEMPLATE);
   });
 
-  it('resources/list names no wingfoil://session/ URI', async () => {
+  // task-369 (dl-192 (a)): `resources/list` now lists the element-less `wingfoil://session/<role>`, one per role; it
+  // still lists no instance of the execution context's template (no URI with more than one segment after `session/`).
+  it('resources/list names no wingfoil://session/{role}/{element}/{state} instance', async () => {
     const client = await connect(root);
     const { resources } = await client.listResources();
-    expect(resources.filter((resource) => resource.uri.startsWith('wingfoil://session/'))).toEqual([]);
+    const session = resources.filter((resource) => resource.uri.startsWith('wingfoil://session/'));
+    expect(session.filter((resource) => resource.uri.slice('wingfoil://session/'.length).includes('/'))).toEqual([]);
   });
 
   it('tools/list holds the Tools derived from CORE_MODULES, none for wingfoil://session (REQ-SEC-05: the only Tools are the mutating operations\'; task-368)', async () => {

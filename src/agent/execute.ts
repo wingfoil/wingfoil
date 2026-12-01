@@ -79,6 +79,7 @@ import { requireGitIdentity } from '../core/git-identity';
 import { requireTeamMembership } from '../core/team-membership';
 import { DNA_YAML_PATH, loadDnaYamlAtRev, loadMemoryYamlAtRev, MEMORY_YAML_PATH } from '../core/loaders';
 import { resolveRevision, RevisionError } from '../core/revision';
+import { pageSessionText } from '../core/session-pages';
 import { coreErr, coreOk, type CoreResult } from '../core/types';
 import { UsageError } from '../core/usage-error';
 
@@ -213,6 +214,19 @@ function cliLine(build: string): string {
  */
 function sessionContextUri(role: string, element: string, stateRef: string): string {
   return `wingfoil://session/${role}/${element}/${stateRef}`;
+}
+
+/**
+ * The §3.3 step 8 read-limit warning (task-369, `bug-374`): when `manifest` declares `mcp.max_read_bytes` and the largest
+ * page of `payload`, paged as the session Resource at `uri` serves it (`spec-004` §2.1), is larger, the line to report;
+ * otherwise `undefined`.
+ */
+export function readLimitWarning(name: string, manifest: AdapterManifest, payload: string, uri: string): string | undefined {
+  const limit = manifest.mcp.max_read_bytes;
+  if (limit === undefined) return undefined;
+  const largest = Math.max(...pageSessionText(payload, (k) => `${uri}/${k}`).map((page) => Buffer.byteLength(page, 'utf8')));
+  if (largest <= limit) return undefined;
+  return `adapter '${name}' declares its agent reads at most ${limit} bytes of one MCP read whole (mcp.max_read_bytes), and a page of the session context is ${largest} bytes: the agent may read it cut`;
 }
 
 /**
@@ -836,6 +850,10 @@ async function runPipeline<T>(
   for (const warning of [...assembled.value.context.warnings, ...(assembled.warnings ?? [])]) {
     reportWarning(warning);
   }
+  // Step 8, last — the adapter's read limit against the largest page of the session Resource the bootstrap names
+  // (task-369, `bug-374`, `spec-004` §2.1): a warning, nothing refused, a dry run included.
+  const readLimit = readLimitWarning(adapter.value.name, manifest, assembled.value.payload, sessionContextUri(role, elementRef, sha));
+  if (readLimit !== undefined) reportWarning(readLimit);
 
   // Step 9 — the run id.
   // `n` counts per (element, phase), whatever the workflow (§4.3).
