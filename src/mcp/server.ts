@@ -20,7 +20,9 @@
  *
  * Channel scope (spec-014 §3): `createMcpServer` registers the read-only Resources channel
  * (`registerReadOnlyResources` — spec-004 §2, P5.2.1), the read-only role Prompts channel
- * (`registerRolePrompts` — spec-004 §3, P5.2.2, since task-058-mcp-prompts-role-based), the session Resource, the
+ * (`registerRolePrompts` — spec-004 §3, P5.2.2, since task-058-mcp-prompts-role-based), the session Resources
+ * (`registerSessionContextResource` — spec-004 §2.1: the execution context, task-236, and the listed role Resource
+ * `wingfoil://session/{role}`, task-369, each with its page template), the
  * `wingfoil://capabilities` Resource (`registerCapabilitiesResource` — `spec-019` §6, task-362), and **every
  * Tool derived from `CORE_MODULES`** (`registerCoreTools`, `./tools.ts` — spec-004 §4, P5.2.3, task-367,
  * task-368): one Tool per `mutates: true` operation, with no per-operation registration (W1-R4), so the

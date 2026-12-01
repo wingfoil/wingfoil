@@ -46,7 +46,8 @@ Yes if the repository root contains `.wingfoil/dna.yaml`. Then:
 | where the work stands, what comes next | `wingfoil workflow status`, `wingfoil workflow next` |
 | current work and decisions, your own pending records included | `wingfoil memory search --type <type>` (every state but `deprecated`; §6) |
 
-Run every `wingfoil` command **from the repository root**. Use `--format json` to get parseable output. New in 0.4:
+Run every `wingfoil` command from the repository root, or name the root with `--project <dir>` from anywhere
+else (new in 0.4). Use `--format json` to get parseable output. New in 0.4:
 `directives list`, `memory search`, `workflow list` and `agent list` print one compact record per item, in every
 format; pass `--full` for the whole record.
 
@@ -78,10 +79,14 @@ format; pass `--full` for the whole record.
 2. **Never approve or reject.** `memory approve` and `memory reject` belong to a human holding the
    `approver` role. When work needs approval, stop and ask for it. Do so even if the command would
    succeed under the git identity you are running with.
-3. **Load your role's directives before working**, and obey them: the `<role>-session` MCP Prompt, or
+3. **Load your role's directives before working**, and obey them. Read the MCP resource `wingfoil://session/<role>`
+   (new in 0.4): the server lists it, and it carries every directive your role is bound to; a long one comes in
+   pages, each ending with a line that names the next page to read. Without the MCP server, run
    `wingfoil directives list --role <role>`, then `wingfoil directive show <id>` for each id it lists (new in 0.4).
-   A file in `directives/custom/` with the same `id` as one in `directives/built-in/` overrides it: the listing marks
-   it `precedence: applies` and the other `shadowed`, and `directive show` prints the one that applies.
+   The `<role>-session` MCP Prompt carries the same text, but a client may offer it only to the human, as a slash
+   command they type: do not wait for it. A file in `directives/custom/` with the same `id` as one in
+   `directives/built-in/` overrides it: the listing marks it `precedence: applies` and the other `shadowed`, and
+   `directive show` prints the one that applies.
 4. **Read before you write.** Check `dna show`, `paths` and existing Memory before creating anything;
    do not invent paths, types or roles that the configuration does not declare.
 5. **`--reason` text** (approve, reject, deprecate, park, amend, workflow finalize, adopt, rekey): never blank; no line
@@ -107,9 +112,12 @@ equivalent:
 | `wingfoil://workflows/{name}` | `wingfoil workflow show <name>` (full file: `.wingfoil/workflows/*/<name>.yaml`) |
 | `wingfoil://workflows/-/next` — the active workflow's next step, at `HEAD` | `wingfoil workflow next` |
 | `wingfoil://workflows/-/status` — every open workflow, at `HEAD` | `wingfoil workflow status` |
-| Prompt `<role>-session` — role instructions with its directives embedded; with the optional arguments `element` (`<type>:<id>`) and `state` (a commit), given together, your execution context for that element at that commit | `wingfoil directives list --role <role>` → `wingfoil directive show <id>` for each listed id (new in 0.4) |
-| `wingfoil://session/{role}/{element}/{state}` — your execution context for one element at one commit, the text of `<role>-session` with `element` and `state`; not listed: `wingfoil agent execute`'s first prompt gives the full URI | `wingfoil agent execute --element <type>:<id> --role <role> --dry-run` prints the instruction that names it (with stdin or stdout redirected, a dry run of a built-in adapter's interactive launch adds a `warning:` line and still prints it); no CLI command prints the context itself |
+| Prompt `<role>-session` — role instructions with its directives embedded; with the optional arguments `element` (`<type>:<id>`) and `state` (a commit), given together, your execution context for that element at that commit; a client may offer it only as the user's slash command | `wingfoil directives list --role <role>` → `wingfoil directive show <id>` for each listed id (new in 0.4) |
+| `wingfoil://session/{role}/{element}/{state}` — your execution context for one element at one commit, the text of `<role>-session` with `element` and `state`; not listed: `wingfoil agent execute`'s first prompt gives the full URI; paged when long (new in 0.4) | `wingfoil agent execute --element <type>:<id> --role <role> --dry-run` prints the instruction that names it (with stdin or stdout redirected, a dry run of a built-in adapter's interactive launch adds a `warning:` line and still prints it); no CLI command prints the context itself |
+| `wingfoil://session/{role}` — your role's directives, the text of `<role>-session` without arguments; listed, one per role, paged when long (new in 0.4) | `wingfoil directives list --role <role>` → `wingfoil directive show <id>` for each listed id (new in 0.4) |
 | *(no MCP equivalent)* | `wingfoil paths [<category>]`, `wingfoil memory history <id>`, keyword `wingfoil memory search <keyword>`, `wingfoil agent list`, `wingfoil agent show <run-id>` |
+
+A session Resource longer than one page ends each page with a line naming the next page's URI: read them in order.
 
 `element` and `state` go together: giving only one is refused (`prompt arguments 'element' and 'state'
 go together: '<name>' is missing`). A Resource read, and a Prompt, may carry a top-level `warnings`
@@ -152,7 +160,7 @@ Useful `error:` lines and what they mean:
 | `refusing to submit <id>: the working tree changes frontmatter field 'id' of <path> …` | an element's id never changes: restore the recorded value, then retry |
 | `document not found: <id> — it may be in a Memory document committed at HEAD that could not be read: HEAD:<path> (…)` | the committed file does not parse (its frontmatter is not valid YAML): report it to the human; `memory search` lists it as `W_MEMORY_UNREADABLE` |
 | `unknown memory type '<t>' … not committed …` | configuration was edited but not committed |
-| `E_NOT_AT_GIT_ROOT` | `cd` to the repository root |
+| `E_NOT_AT_GIT_ROOT` | `cd` to the repository root, or pass `--project <root>` (new in 0.4). A `--project` that names a directory which is not a git root is refused: `error: E_NOT_AT_GIT_ROOT: --project is not a git root: <dir>` |
 
 **Your own records wait for the approver.** A document you add and submit stops at the first gate of its type's state
 machine (`pending` in the one `init` scaffolds) and stays there until the approver approves or rejects it: nothing you

@@ -25,6 +25,10 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
   refuses a type `memory.yaml` does not declare, the empty value included, at exit `2`, naming the declared types. A
   left-out Memory document's `W_MEMORY_UNREADABLE` warning reads `left out <file>: <reason>`, unless its frontmatter
   does not parse, which keeps `unreadable frontmatter in <file>: <reason>`. (task-371)
+- The MCP server lists a new Resource, `wingfoil://session/<role>`: the role's directives, the text of the
+  `<role>-session` Prompt without arguments. A session Resource above 32,768 bytes is now read in pages, each ending
+  with a line naming the next page's URI, so a reader of the execution context on a large repository gets page 1 first;
+  an adapter may declare `mcp.max_read_bytes`, and `agent execute` warns when a page is larger. (task-369)
 
 ## [0.3.2] - 2026-11-02
 

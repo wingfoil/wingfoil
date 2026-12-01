@@ -18,8 +18,10 @@ import { ADAPTER_MANIFEST_FORMAT } from '../validation/format';
 import { ID_CHAR_CLASS, isIdPiece } from '../validation/id';
 
 /**
- * The manifest format this build reads (`spec-016` §2.2 `format`). A new manifest field bumps it.
- * Declared in `src/validation/format.ts` beside every other file kind's format (task-251, `dl-149`).
+ * The manifest format this build reads (`spec-016` §2.2 `format`). Only a backward-incompatible change bumps it
+ * (`dl-149`): an optional field a format-1 manifest may omit (`launch.*.trust`, `mcp.conflict_args`,
+ * `mcp.max_read_bytes`) keeps format 1. Declared in `src/validation/format.ts` beside every other file kind's format
+ * (task-251, `dl-149`).
  */
 export { ADAPTER_MANIFEST_FORMAT };
 
@@ -130,6 +132,12 @@ export const AdapterManifest = z.strictObject({
      * the launch, no placeholder; exit `0` refuses it (§3.3 step 4, `MCP_SERVER_DECLARED`). Absent: no check.
      */
     conflict_args: z.array(NonEmpty).nonempty('must not be empty').optional(),
+    /**
+     * The largest result of one MCP read, in bytes, that the agent hands its model whole (§2.2, task-369, `bug-374`):
+     * `agent execute` warns when the largest page of the session context is larger (§3.3 step 8); nothing is refused.
+     * Absent: nothing is compared.
+     */
+    max_read_bytes: z.number().int().positive().optional(),
   }),
   session: z.strictObject({
     id: z.enum(['assign', 'output', 'lookup', 'none']),

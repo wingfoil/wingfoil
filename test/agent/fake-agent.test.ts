@@ -135,7 +135,8 @@ describe('AC 1 — custom/fake.yaml declares every §2.2 field and validates', (
     // task-353 (`bug-500`, `spec-016` §2.2) adds `launch.interactive.trust` and `launch.headless.trust`: 31 leaves.
     // task-337 (`dl-188` part 1 (c), `spec-016` §2.2 as amended at `2d193b318`) adds `usage.transcript` — `path`,
     // `select.field`, `select.equals`, `message_id` and the five `fields` — 40 leaves.
-    expect(paths).toHaveLength(40);
+    // task-369 (`bug-374`, `spec-016` §2.2 as amended at `094da06c7`) adds `mcp.max_read_bytes`: 41 leaves.
+    expect(paths).toHaveLength(41);
     expect(paths).toEqual(expect.arrayContaining(['launch.interactive.trust', 'launch.headless.trust']));
     expect(paths).toEqual(expect.arrayContaining(TRANSCRIPT_LEAVES));
   });
@@ -153,7 +154,10 @@ describe('AC 1 — custom/fake.yaml declares every §2.2 field and validates', (
   // `usage.transcript` is left out on purpose (task-337): the fixture reads its usage from `--lookup`
   // (`usage.from: lookup`), which the suites pin; the `fake-usage` adapter of
   // `test/cli/agent-execute-usage.integration.test.ts` is derived inline and declares it.
-  const LEFT_OUT = ['mcp.conflict_args', 'launch.interactive.permissions', 'launch.headless.permissions', 'launch.interactive.trust', 'launch.headless.trust', ...TRANSCRIPT_LEAVES];
+  // `mcp.max_read_bytes` is left out on purpose (task-369, design D6 (a)): the red suites
+  // `test/agent/manifest-read-limit.test.ts` and `test/agent/execute-read-limit.test.ts` derive their declaring adapter
+  // inline from this fixture, and `manifest-read-limit` pins the fixture's own value as absent.
+  const LEFT_OUT = ['mcp.conflict_args', 'launch.interactive.permissions', 'launch.headless.permissions', 'launch.interactive.trust', 'launch.headless.trust', ...TRANSCRIPT_LEAVES, 'mcp.max_read_bytes'];
   it.each(leafPaths(AdapterManifest).filter((path) => !LEFT_OUT.includes(path)).map((path) => [path]))('declares `%s`', (path) => {
     expect(at(raw, path)).toBeDefined();
   });

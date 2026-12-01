@@ -73,8 +73,16 @@ export type { RegisterRolePromptsOptions } from './prompt';
 
 // task-236: the same execution context as the `{role}-session` Prompt with `element` and `state`, served also
 // as the read-only Resource template `wingfoil://session/{role}/{element}/{state}` (spec-004 §2.1), because an
-// agent CLI may let its model read Resources but not get Prompts. See `./session-resource.ts`.
-export { registerSessionContextResource, SESSION_CONTEXT_URI_TEMPLATE } from './session-resource';
+// agent CLI may let its model read Resources but not get Prompts. task-369 (`dl-192` (a), `bug-374`): the Prompt's
+// text without arguments as the listed `wingfoil://session/{role}`, and the page templates of both. See
+// `./session-resource.ts`.
+export {
+  registerSessionContextResource,
+  SESSION_CONTEXT_URI_TEMPLATE,
+  SESSION_CONTEXT_PAGE_URI_TEMPLATE,
+  SESSION_ROLE_URI_TEMPLATE,
+  SESSION_ROLE_PAGE_URI_TEMPLATE,
+} from './session-resource';
 export type { RegisterSessionContextResourceOptions } from './session-resource';
 
 // task-362 (`spec-019` §6): the capabilities document of the running build, `wingfoil://capabilities`, which reads no

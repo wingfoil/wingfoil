@@ -183,7 +183,9 @@ describe('task-323 AC 2 (characterization, bug-396) — what the shipped server 
   // Copied from `node dist/cli.js mcp` fed `initialize`, `resources/list` and `resources/templates/list` over stdio.
   // task-362 (`spec-019` §6, design D6): the production server also hand-registers `wingfoil://capabilities`, which is
   // the URI the registrar derives for the self-named `capabilities` operation — the one URI the two lists share.
-  it('createMcpServer lists the five Resource URIs and five templates `wingfoil mcp` serves, and of the URIs registerCoreModules derives only wingfoil://capabilities', async () => {
+  // task-369 (dl-192 (a), `spec-004` §2.1): the element-less role Resource is listed once per role (`developer` here) and
+  // declared as a template, with the two page templates.
+  it('createMcpServer lists the six Resource URIs and eight templates `wingfoil mcp` serves, and of the URIs registerCoreModules derives only wingfoil://capabilities', async () => {
     const server = createMcpServer({ resolveRoot: () => '/fixture-root', roles: ['developer'], name: 'wingfoil', version: '0.0.0-test' });
     const [serverTransport, clientTransport] = InMemoryTransport.createLinkedPair();
     const client = new Client({ name: 'wingfoil-test-client', version: '0.0.0' });
@@ -192,6 +194,7 @@ describe('task-323 AC 2 (characterization, bug-396) — what the shipped server 
     expect(listed).toEqual([
       'wingfoil://capabilities',
       'wingfoil://dna',
+      'wingfoil://session/developer',
       'wingfoil://workflows',
       'wingfoil://workflows/-/next',
       'wingfoil://workflows/-/status',
@@ -201,7 +204,10 @@ describe('task-323 AC 2 (characterization, bug-396) — what the shipped server 
       'wingfoil://dna/{section}',
       'wingfoil://memory/{type}',
       'wingfoil://memory/{type}/{id}',
+      'wingfoil://session/{role}',
       'wingfoil://session/{role}/{element}/{state}',
+      'wingfoil://session/{role}/{element}/{state}/{page}',
+      'wingfoil://session/{role}/{page}',
       'wingfoil://workflows/{name}',
     ]);
     const derived = enumerateOperations(CORE_MODULES)
