@@ -79,18 +79,21 @@ function decoded(value: string | string[] | undefined): string {
   }
 }
 
+/** The variables the SDK matched in a session URI, as a read callback receives them (`{page}` absent on a base URI). */
+type UriVariables = Record<string, string | string[] | undefined>;
+
 /** `spec-004` §2.1: a page is a positive decimal integer with no leading zero. */
 const PAGE_NUMBER = /^[1-9][0-9]*$/;
 
 /** The role in `variables`, decoded, refused when it is outside the start-time set (`spec-004` §3.4). */
-function checkedRole(variables: Record<string, string | string[] | undefined>, roles: readonly string[]): string {
+function checkedRole(variables: UriVariables, roles: readonly string[]): string {
   const role = decoded(variables.role);
   if (!roles.includes(role)) throw promptRequestError(`no session context for undefined role '${role}'`);
   return role;
 }
 
 /** The page `variables` names, decoded and checked (`spec-004` §3.4); page 1 when the URI names none. */
-function checkedPage(variables: Record<string, string | string[] | undefined>): string {
+function checkedPage(variables: UriVariables): string {
   if (variables.page === undefined) return '1';
   const page = decoded(variables.page);
   if (!PAGE_NUMBER.test(page)) {
@@ -127,7 +130,7 @@ export function registerSessionContextResource(server: McpServer, options: Regis
 
   const readContext = (
     uri: URL,
-    variables: Record<string, string | string[] | undefined>,
+    variables: UriVariables,
     meta: Record<string, unknown> | undefined,
   ): Promise<ReadResourceResult> =>
     withRefusalDetails(() => {
@@ -143,7 +146,7 @@ export function registerSessionContextResource(server: McpServer, options: Regis
 
   const readRole = (
     uri: URL,
-    variables: Record<string, string | string[] | undefined>,
+    variables: UriVariables,
     meta: Record<string, unknown> | undefined,
   ): Promise<ReadResourceResult> =>
     withRefusalDetails(() => {
