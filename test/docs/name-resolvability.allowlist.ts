@@ -143,7 +143,6 @@ export const NAME_ALLOWLIST: readonly AllowlistEntry[] = [
   { document: 'docs/04_memory/design/specs/spec-009-validation-strategy.md', nameClass: 'symbol', name: 'E_INVALID_GATES_REF', reason: UNTRIAGED },
   { document: 'docs/04_memory/design/specs/spec-009-validation-strategy.md', nameClass: 'symbol', name: 'E_INVALID_MEMORY_YAML_SCHEMA', reason: UNTRIAGED },
   { document: 'docs/04_memory/design/specs/spec-009-validation-strategy.md', nameClass: 'symbol', name: 'E_INVALID_WORKFLOWS_YAML_SCHEMA', reason: UNTRIAGED },
-  { document: 'docs/04_memory/design/specs/spec-010-memory-frontmatter-schema.md', nameClass: 'command', name: 'wingfoil memory show', reason: UNTRIAGED },
   { document: 'docs/04_memory/design/specs/spec-010-memory-frontmatter-schema.md', nameClass: 'config', name: 'states.initial', reason: 'retired on purpose: a key of the values/initial/transitions encoding spec-001 retired, named in a Revision note that records its removal' },
   { document: 'docs/04_memory/design/specs/spec-010-memory-frontmatter-schema.md', nameClass: 'config', name: 'states.values', reason: 'retired on purpose: a key of the values/initial/transitions encoding spec-001 retired, named in a Revision note that records its removal' },
   { document: 'docs/04_memory/design/specs/spec-010-memory-frontmatter-schema.md', nameClass: 'element', name: 'task-042-implement-cli-grammar', reason: 'example id: an illustrative element id, not a real element' },
