@@ -963,6 +963,66 @@ the path", 624's "`target` and `findings` alone", 638) are not superseded.
 250–283) missed `test/cli/help-describes-every-command.test.ts`, which pins the argument names of every command.
 Each line number above was read with `grep -n` or `sed -n` on this file, the tests and the sources at `b49f2d4bd`.
 
+### red 4 (qa, 2026-12-01)
+
+**Scope.** A qa send-back during the green, under the approver's ruling on D4 (2026-12-01, `### design amendment: D4`
+above): `memory validate`'s operand is renamed `<document>`, because `test/cli/help-describes-every-command.test.ts`
+(`task-120`, `bug-128`) bans the generic name `target`. Only the operand pins of three frozen test files change; the
+stdout report key `target` stays everywhere (`REPORT_KEYS`, the `Object.keys` pins and `report['target']` untouched).
+
+**Baseline.** Branch at `65da727d7` (the approver's amend of this file, after `70d82a538` and `d4556bf2b`). The task's
+PATH shim checked first: `command -v wingfoil` names the shim; `wingfoil --version` and `node dist/cli.js --version`
+printed `0.3.2 (b49f2d4bdc5ef23c43aa422241de161095337f4a)`, not HEAD, so the dist was rebuilt through the heavy-gate
+slot (`npm run build`, exit `0`), after which `node dist/cli.js --version` printed `0.3.2
+(65da727d750972c08dc495bb09617dc3052a3c7d)`. `node --version` → `v22.21.0`. `git rev-list --count HEAD..main` → `28`
+(the approver's merge `c11189fca` and its ingest; none of this task's files): not merged, per the ruling of this run. No
+file under the production or tooling directories was opened, and no listing of `dist/` made, before the red commit.
+
+**Red commit:** `1fdba34c3` — `test: task-372 — failing test: memory validate's operand is <document> (approver ruling
+on D4, bug-128's generic-name ban)`. `git show --stat --format= 1fdba34c3` names exactly the three files below.
+
+#### Files and the pins changed (each line read with `sed -n` first; every number matched the D4 amendment's list)
+
+- `test/core/memory-validate.test.ts`: line 111, the registration pin `positional: 'target'` → `positional: 'document'`;
+  line 101, the case name ("one required positional, `document`"); line 188, the missing-operand case name (`no
+  <document> (%p): … missing required argument: <document>`); line 196, its message `missing required argument:
+  <document>`; the header comment, lines 4 (`memory validate <document>`), 7 (the positional `document`) and 16 (blank
+  `<document>`, `missing required argument: <document>`). Lines 8 and 14 name the report key and stay.
+- `test/cli/memory-validate.integration.test.ts`: line 170, the stderr pin `'error: missing required argument:
+  <document>\nhint: usage: wingfoil memory validate <document>\n'`; line 4, the header comment. Lines 7 and 17 (the
+  report key) stay.
+- `test/core/parity.test.ts`: line 262, the template `'wingfoil://memory/validate/{document}'`; line 260, its comment
+  (positional `<document>`).
+- No history comment added: none of the three files keeps one for these pins. `git diff --stat` before the commit:
+  `3 files changed, 11 insertions(+), 11 deletions(-)`.
+
+#### Per AC
+
+| AC | Class | Tests | Red (first failing assertion, from the summary script) |
+|----|-------|-------|--------------------------------------------------------|
+| 3 (operand, D4 as amended) | red-first | `test/core/memory-validate.test.ts`: "derives the CLI command `memory validate` with one required positional, `document`, …" | `-   "positional": "document",` / `+   "positional": "target",` |
+| 3 | red-first | same file: "no <document> (%p): a UsageError, `missing required argument: <document>`, exit 2" (3 cases: `undefined`, `""`, `"   "`) | `Expected: "missing required argument: <document>"` / `Received: "missing required argument: <target>"` |
+| 3 | red-first | `test/cli/memory-validate.integration.test.ts`: "no operand: exit 2, the registrar's missing-operand error" | `-   "stderr": "error: missing required argument: <document>` … `+   "stderr": "error: missing required argument: <target>` / `+ hint: usage: wingfoil memory validate <target>` |
+| R1 (a) parity pin | red-first | `test/core/parity.test.ts`: "the read-only production operations are exactly the Resources listed, …" | `-   "wingfoil://memory/validate/{document}",` / `+   "wingfoil://memory/validate/{target}",` |
+
+Each fails on the operand name alone; every other case of the three files passes.
+
+#### Runs (targeted, `--maxWorkers=2 --noStackTrace --json`, read through the summary script)
+
+- `npx jest test/core/memory-validate.test.ts test/cli/memory-validate.integration.test.ts test/core/parity.test.ts`
+  (dist at `65da727d7`) → `Tests: 6 failed, 39 passed, 45 total`, the six above.
+- `npx jest test/cli/help-describes-every-command.test.ts` → `Tests: 1 failed, 11 passed, 12 total`: "no argument
+  anywhere in the tree has a generic name or an empty description", receiving `"memory validate: generic name
+  'target'"` — unchanged, it passes once the developer renames the positional.
+- `npx jest test/lint test/validation/secret-scan.test.ts` → `Tests: 0 failed, 250 passed, 250 total`.
+- `npx tsc --noEmit -p tsconfig.json` → exit `0` (the rename adds no export).
+- Invisible-character grep on the three files → no hit.
+
+#### Notes for the green
+
+- Rename the registration's positional to `{name: 'document', required: true}` and the missing-operand reason to
+  `<document>`; the report key `target` and `REPORT_KEYS` do not change. The D4 amendment lists the source and doc lines.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
