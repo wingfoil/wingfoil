@@ -208,7 +208,7 @@ function resolveValidateTarget(root: string, target: string): CoreResult<Validat
   try {
     id = loadMemoryDocumentSummary(root, path).frontmatter.id;
   } catch (error) {
-    return coreErr({ code: 'VALIDATION', message: `cannot read the id of ${path}: ${error instanceof Error ? error.message : String(error)}` });
+    return coreErr({ code: 'VALIDATION', message: `cannot read the id of ${path}: ${(error as Error).message}` });
   }
   if (typeof id !== 'string' || id.trim().length === 0) {
     return coreErr({ code: 'VALIDATION', message: `cannot read the id of ${path}: its frontmatter declares no id` });

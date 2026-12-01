@@ -25,10 +25,10 @@ import {
   type MemoryYaml,
 } from '../memory';
 import { readDocument } from '../storage';
-import { DiagnosticsError, formatDiagnostic, ValidationError, type Diagnostic } from '../validation';
+import { formatDiagnostic, ValidationError, type Diagnostic } from '../validation';
 
 import { requireInitializedProject } from './init';
-import { ConfigFileUnreadableError, loadMemoryYaml } from './loaders';
+import { ConfigFileMissingError, ConfigFileUnreadableError, loadMemoryYaml } from './loaders';
 import { missingOperandReason, type CoreFn } from './registry';
 import { coreErr, coreOk, type CoreResult } from './types';
 import { UsageError } from './usage-error';
@@ -88,9 +88,9 @@ export function loadMemoryDocument(root: string, memoryYaml: MemoryYaml, type: s
 
 /**
  * The working tree's `memory.yaml` for a read: a root with no `.wingfoil/` is refused first with the shared
- * not-initialized message (`requireInitializedProject`), then the loader's failures map as `./index.ts`'s
- * `coreErrorOf` maps them — a `spec-003` diagnostics error and a `ValidationError` as `VALIDATION`, an unreadable file
- * as `IO`, a missing one as `NOT_FOUND` —; anything else is a programmer bug and propagates.
+ * not-initialized message (`requireInitializedProject`), then the failures `loadMemoryYaml` throws map as
+ * `./index.ts`'s `coreErrorOf` maps them — a `ValidationError` as `VALIDATION`, an unreadable file as `IO`, a missing
+ * one as `NOT_FOUND` —; anything else is a programmer bug and propagates.
  */
 export function loadWorkingTreeMemoryYaml(root: string): CoreResult<MemoryYaml> {
   const initialized = requireInitializedProject(root);
@@ -98,11 +98,9 @@ export function loadWorkingTreeMemoryYaml(root: string): CoreResult<MemoryYaml> 
   try {
     return coreOk(loadMemoryYaml(root));
   } catch (error) {
-    if (error instanceof DiagnosticsError) return coreErr({ code: 'VALIDATION', message: error.message, details: { diagnostics: error.diagnostics } });
     if (error instanceof ValidationError) return coreErr({ code: 'VALIDATION', message: error.message, details: { issues: error.issues } });
     if (error instanceof ConfigFileUnreadableError) return coreErr({ code: 'IO', message: error.message });
-    const errno = error as NodeJS.ErrnoException | null;
-    if (errno && errno.code === 'ENOENT') return coreErr({ code: 'NOT_FOUND', message: errno.message });
+    if (error instanceof ConfigFileMissingError) return coreErr({ code: 'NOT_FOUND', message: error.message });
     throw error;
   }
 }
