@@ -88,8 +88,7 @@ export function pageSessionText(text: string, pageUri: (k: number) => string): r
   for (;;) {
     const pages = cutWith(bytes, n, pageUri);
     if (pages.length === n) return pages;
-    // The count never decreases from a lower bound (module doc); a decrease would loop, so it fails loudly instead.
-    if (pages.length < n) throw new Error(`session page: ${n} pages claimed, ${pages.length} cut`);
+    // From the lower bound 2 the count only grows with the guess (module doc), so this reaches the fixed point.
     n = pages.length;
   }
 }

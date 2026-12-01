@@ -221,7 +221,7 @@ function sessionContextUri(role: string, element: string, stateRef: string): str
  * page of `payload`, paged as the session Resource at `uri` serves it (`spec-004` §2.1), is larger, the line to report;
  * otherwise `undefined`.
  */
-function readLimitWarning(name: string, manifest: AdapterManifest, payload: string, uri: string): string | undefined {
+export function readLimitWarning(name: string, manifest: AdapterManifest, payload: string, uri: string): string | undefined {
   const limit = manifest.mcp.max_read_bytes;
   if (limit === undefined) return undefined;
   const largest = Math.max(...pageSessionText(payload, (k) => `${uri}/${k}`).map((page) => Buffer.byteLength(page, 'utf8')));
