@@ -1023,6 +1023,197 @@ Each fails on the operand name alone; every other case of the three files passes
 - Rename the registration's positional to `{name: 'document', required: true}` and the missing-operand reason to
   `<document>`; the report key `target` and `REPORT_KEYS` do not change. The D4 amendment lists the source and doc lines.
 
+### green 4 (developer, 2026-12-01)
+
+**Scope.** The rename the D4 amendment rules (`### design amendment: D4` above, red 4 `1fdba34c3`): `memory validate`'s
+operand is `<document>`; the report key `target` is unchanged. No `main` merge: `git rev-list --count HEAD..main` →
+`28` at the start (HEAD `b2f3d6f9d`, `git status --short` empty).
+
+**Green commit:** `b1bb69f17` — `fix(core): task-372 — green 4: memory validate's operand is <document> (D4 as amended,
+bug-128's generic-name ban)`. Each changed line (`git show b1bb69f17 --format= -U0`):
+
+- `src/core/index.ts` 3293 (the entry's comment: `D4 (a)` → `D4 as amended`), 3297 (the template
+  `wingfoil://memory/validate/{target}` → `{document}`), 3303 (`name: 'target'` → `name: 'document'`);
+- `src/core/memory-validate.ts` 2, 58, 80 (the doc comments: `<target>` → `<document>`), 85
+  (`missingOperandReason('target')` → `missingOperandReason('document')`); the local variable stays `target`, the name of
+  the report key it fills;
+- `docs/cli-reference.md` 1263 (the usage), 1266 (the operand), 1326–1327 (the missing-operand error). No example of the
+  entry shows the operand's name or the missing-operand refusal, so none needed a re-run;
+- `docs/01_vision/X_cli-cmds.md` 41, 57, 421; line 286, the generic synopsis `[<target>]`, unchanged; no version bump
+  (3.3 is this branch's); `wc -l` still prints `589`, so `00_index.md` is unchanged and `vision-index` passes (below).
+
+**The operand grep.** `git grep -n "<target>\|{target}\|'target'" -- src docs/cli-reference.md docs/01_vision
+docs/agents.md AGENTS.md`: before, 24 lines — the 13 operand mentions changed above, and 11 that are not this operand
+(the template literals `${target}` of `governance-check.ts`, `memory-supersede.ts`, `workflow-diagnostics.ts`,
+`storage/memory-path.ts` and `memory/schema.ts`, the `target` fields of `workflow-next.ts` and `workflow/deduce.ts`, a
+`<target>` in `memory/schema.ts`'s doc comment, and `X_cli-cmds.md` 286); after, 11 lines, exactly those 11.
+
+**Seam (`npx jest <paths> --maxWorkers=2 --noStackTrace`, on the build of `b1bb69f17`, `waitslot.sh && npm run build`,
+exit `0`, `node dist/cli.js --version` → `0.3.2 (b1bb69f173273a18896c2c73cbdee2ccb98ffe04)`).** The build ran after the
+commit, on the clean tree, so the dist names a commit.
+
+- Red 4's three files: `test/core/memory-validate.test.ts test/cli/memory-validate.integration.test.ts
+  test/core/parity.test.ts` → `Tests: 45 passed, 45 total`. The six that were red: the registration case "derives the
+  CLI command `memory validate` with one required positional, `document`, …"; the three cases of "no <document> (%p): a
+  UsageError, `missing required argument: <document>`, exit 2" (`undefined`, `""`, `"   "`); the CLI case "no operand:
+  exit 2, the registrar's missing-operand error"; and parity's "the read-only production operations are exactly the
+  Resources listed, …".
+- `test/cli/help-describes-every-command.test.ts` → `Tests: 12 passed, 12 total`.
+- `test/docs/cli-reference.test.ts` → `4 passed`; `x-cli-cmds.test.ts` → `16 passed`; `commands-parity.test.ts` →
+  `4 passed`; `command-surface-specs.test.ts` → `5 passed`; `spec-008-section-6.test.ts` → `13 passed`;
+  `name-resolvability.test.ts` → `11 passed`; `vision-index.test.ts` → `13 passed` (each `N passed, N total`).
+- `npx tsc --noEmit -p tsconfig.json` → exit `0`.
+- Invisible-character grep on the four committed files: no hit.
+
+### refactor (developer, 2026-12-01)
+
+**Commits.**
+
+- `b49f2d4bd` — `refactor(core): task-372 — refactor: two stale doc comments, and the refusal order of checkMemorySubmit
+  pinned (characterization)`: `resolveValidateTarget`'s comment said that with no readable committed `memory.yaml` "the
+  path itself is handed on" (the code hands on the id the file declares), and `memory-resource.ts`'s header now says
+  the document handler reaches `findMemoryDocumentByTypeAndId` through `loadMemoryDocument`; `git diff 334d4cb8d
+  b49f2d4bd -- src` changes comment lines only. New `test/core/memory-submit-check-order.test.ts` (characterization, 2
+  cases): a divergent staged copy alone → both `memory submit` and `memory validate` refuse on the stage; a blank
+  required field plus a divergent staged copy → `missing required field on submit: title` wins in both.
+- `eb476b0b5` — `refactor(core): task-372 — refactor: the loader refusals memory.yaml can raise, and the refusals of the
+  new reads pinned (characterization)`: `loadWorkingTreeMemoryYaml` maps the three failures `loadMemoryYaml` throws —
+  `ValidationError`, `ConfigFileUnreadableError`, `ConfigFileMissingError` (`configReadError` in `src/core/loaders.ts`
+  turns every `ENOENT` into the last) — and drops the `DiagnosticsError` arm and the raw-`ENOENT` test, which no reader
+  of `memory.yaml` reaches (`parseMemoryYaml` raises only `ValidationError`); the id-read refusal of `memory validate`
+  takes `(error as Error).message` (`loadMemoryDocumentSummary` throws only `ValidationError`). Same behaviour. New
+  `test/core/memory-read-refusals.test.ts` (characterization, 24 cases): `memory show` / `memory types` on no
+  `.wingfoil/`, no `memory.yaml`, a directory in its place, unparsable or schema-invalid YAML, a loader failure that is
+  not a refusal (propagates); an ambiguous short reference (`CONFLICT`); a type that is not a name; a race between the
+  two lookups (a spy on `findMemoryDocumentByTypeAndId`); `loadMemoryDocument` with no document; `memory validate`
+  through a symbolic-link directory, on a directory, an unparsable frontmatter, no `id`, a short reference to a refused
+  document (located, no `to`), a committed undeclared type and a newer-format document (by id; by path, its id
+  unreadable; by path with a working-tree copy this build reads), no commit / no committed `memory.yaml` / an invalid
+  one; and `memory submit` with a `pre-commit` hook that stages another file (`carries more than the change it
+  declares`).
+- Both test files pass against the green's code: with `src/` restored from `334d4cb8d` in the working tree (`git show
+  334d4cb8d:<file> > <file>` for the four files `git diff --stat 334d4cb8d HEAD -- src` names), `npx jest
+  test/core/memory-read-refusals.test.ts test/core/memory-submit-check-order.test.ts --maxWorkers=2` → `Tests: 26
+  passed, 26 total`; then `git checkout HEAD -- src` and `git status --short` printed nothing.
+
+**The resume-3 STOP and its ruling.** The full suite at `b49f2d4bd` (`npm test -- --maxWorkers=2 --json`) printed
+`Test Suites: 1 failed, 798 passed, 799 total`, `Tests: 1 failed, 14749 passed, 14750 total`: `test/cli/help-describes-
+every-command.test.ts`, "no argument anywhere in the tree has a generic name or an empty description", receiving
+`"memory validate: generic name 'target'"`. The approver ruled the rename to `<document>` (the D4 amendment above, the
+`memory amend`s `70d82a538`, `d4556bf2b`, `65da727d7`), the qa wrote red 4 (`1fdba34c3`), and green 4 (`b1bb69f17`)
+renamed it.
+
+**Gates, at `eb476b0b5`, each after `bash <waitslot>`, `--maxWorkers=2`, foreground.**
+
+- `npm run build` → exit `0`; `node dist/cli.js --version` → `0.3.2 (eb476b0b56389bda2f2484e9d4f518514e61a14b)`.
+- `npm test -- --maxWorkers=2 --json --outputFile=<scratch>` → exit `0`, `Test Suites: 800 passed, 800 total`, `Tests:
+  14777 passed, 14777 total`. The e2e-smoke suites, read from that `--json` output: `test/cli/e2e-smoke.test.ts` 70/70,
+  `e2e-smoke-candidate` 14/14, `e2e-smoke-workflow-reads` 24/24, `-workflow-reads-edges` 6/6, `-adopt-probe` 6/6,
+  `-fake-read` 3/3, `-agent-markers` 1/1, `-journey-shim` 3/3.
+- `npm run test:coverage -- --maxWorkers=2` → exit `0`, `All files | 99.14 | 97.27 | 98.82 | 99.57`, `Test Suites: 800
+  passed, 800 total`, `Tests: 14777 passed, 14777 total`.
+- `npm run lint` → exit `0`; `npm run docs:api` → exit `0`, no warning (`grep -ciE "warning|error"` on its log → `0`);
+  `npm run typecheck` → exit `0` (both tsconfigs); `npm run -s check:governance -- --base origin/main` → `gated: 0
+  findings`, `history: 0 findings`.
+
+**Coverage against the baseline `066a81c07`** (`sha256sum -c coverage-summary.json.sha256` in its directory →
+`coverage-summary.json: OK`); covered/total, uncovered in parentheses:
+
+| | statements | branches | functions | lines |
+|---|---|---|---|---|
+| total, baseline | 14690/14818 (128) | 9382/9648 (266) | 2929/2963 (34) | 12155/12208 (53) |
+| total, `eb476b0b5` | 14886/15014 (128) | 9508/9774 (266) | 2949/2984 (35) | 12316/12369 (53) |
+| `src/core/index.ts`, baseline → head | 978/987 (9) → 987/996 (9) | 469/480 (11) → 469/480 (11) | 237/255 (18) → 240/258 (18) | 786/789 (3) → 793/796 (3) |
+| `src/mcp/memory-resource.ts`, baseline → head | 42/42 → 37/37 | 6/6 → 6/6 | 8/8 → 7/7 | 38/38 → 33/33 |
+| `src/core/memory-show.ts` (new) | 55/55 | 30/30 | 4/4 | 43/43 |
+| `src/core/memory-types.ts` (new) | 25/25 | 24/24 | 4/4 | 22/22 |
+| `src/core/memory-submit-check.ts` (new) | 13/13 | 4/4 | 1/1 | 11/11 |
+| `src/core/memory-validate.ts` (new) | 99/99 | 68/68 | 10/10 | 83/83 |
+
+Uncovered does not grow in any changed file or in three totals. **It grows by one function in the total**, and the one
+file whose uncovered count moved (a per-file comparison of the two summaries) is `src/core/surface-reads.ts`, functions
+0 → 1: its re-export of `findMemoryDocumentByTypeAndId`, which no module calls since green 1 moved the document handler
+to `loadMemoryDocument` (the candidate finding below). That file is outside the design's list, so the re-export is left
+for the review to rule on; no test was written to cover an export nothing uses. Before `eb476b0b5`'s test, a coverage
+run at `b1bb69f17` had shown 25 more uncovered statements, 26 branches and 12 lines in the new files and `index.ts`
+(the commit-scope refusal of `memorySubmitFn`, now reached only after the write): the new test covers them.
+
+**T4** (after the last commit before the notes): `git log --first-parent --no-merges --format=%h 9d588b70d..HEAD --
+<the 13 frozen paths red 4 did not change>` printed nothing; `git log --first-parent --no-merges --format=%h
+1fdba34c3..HEAD -- test/core/memory-validate.test.ts test/cli/memory-validate.integration.test.ts
+test/core/parity.test.ts` printed nothing. `git diff main...HEAD -- test/docs/name-resolvability.allowlist.ts
+test/docs/enumeration-parity.allowlist.ts` printed nothing (R4 condition (a)); `git diff main...HEAD -- docs/agents.md`
+removes one line and adds one, the `wingfoil://memory/{type}/{id}` row.
+
+### self-review (developer, 2026-12-01)
+
+**Per AC.**
+
+1. **`memory show <id>` returns what the Memory Resource serves** — met. `memoryShowFn` and the Resource's document
+   handler both call `loadMemoryDocument` (`grep -n "loadMemoryDocument(" src/core/memory-show.ts
+   src/mcp/memory-resource.ts` → the two calls). The differential suites (`test/core/memory-show.test.ts`,
+   `test/cli/memory-show.integration.test.ts`, P1.5 "Show one Memory document as the Resource serves it") pass in the
+   full suite above.
+2. **`memory types [<type>]` returns the type Resources' types; an undeclared type exits `2`** — met (D1 (a)):
+   `test/core/memory-types.test.ts`, `test/cli/memory-types.integration.test.ts`, in the full suite.
+3. **`memory validate` runs submit's checks, writes no commit, exits `0`/`1`** — met (D3 (a), D4 as amended):
+   `test/core/memory-validate.test.ts` (writes nothing: status, `HEAD`, index, refs), `test/cli/memory-validate.integration.test.ts`
+   (P1.6 "Validate reports what submit would refuse and writes nothing"), in the full suite.
+4. **One check function, no second copy (W1-R5)** — met: `test/core/memory-validate-one-check.test.ts` passes;
+   `memorySubmitFn` and `memoryValidateFn` call `checkMemorySubmit`, neither names `requireRequiredFields`,
+   `checkMemoryTransition` or `renderSubmitDocument`.
+5. **The compact and `--full` rule** — met (D5 (a)): the AC 5 blocks of the `memory types` suites; `memory show --full`
+   and `memory validate --full` exit `2`.
+6. **The documents** — met: `docs/cli-reference.md`'s three entries, `X_cli-cmds.md`'s rows without the *Not built*
+   marks, AGENTS.md §1 (42 commands), `docs/agents.md`'s one row; the spec amendments recorded by the approver
+   (`bce2918c6`, `7dbf0e014`, `70bbf2237`, and for D4 `70d82a538`, `d4556bf2b`); the document gates pass (green 3,
+   green 4).
+
+**Departures for the review to judge.**
+
+- **The production Resource's registered name is `memory.document`** (was `memory.show`, green 1, `8ef4535df`): since
+  `memoryShow` is registered, the test-only registrar derives the Resource name `memory.show` for it
+  (`deriveMcpToolName`), and `test/mcp/helpers/resource-reference-repo.ts` puts both registrars on one server, where
+  the SDK refused the second registration (`Resource template memory.show is already registered`). The URI templates
+  are unchanged; only the `name` `resources/templates/list` reports changes.
+- **`loadWorkingTreeMemoryYaml`** (`src/core/memory-show.ts`) is a local copy of the mapping of `index.ts`'s private
+  `loadConfigOrError` / `coreErrorOf`, kept there because importing it from `index.ts` would be a runtime cycle, which
+  `test/lint/import-graph.test.ts` forbids. Follow-up for the review to turn into an element if the copy stays: move
+  `coreErrorOf` into a leaf module both can import.
+- **`submitCarries` and the order change in `memorySubmitFn`** (green 2, `5ac202521`): the `Carries content:` wording
+  moved into a private helper (AC 4's test forbids `renderSubmitDocument` in `memorySubmit`'s source), and the pre-write
+  checks now run, inside `checkMemorySubmit`, before that wording; they used to run inside `commitMemoryTransition`,
+  after it. The code that moved is only the wording — at `9d588b70d`, `src/core/index.ts` lines 1638–1651
+  (`renderSubmitDocument`, `readPathAtRev`, `describeSubmitContent`, `storesAsBlob`, the `carries` list), which the
+  design (row 7's note) says "refuse nothing" — so no refusal can change winner, and the "before" build was skipped
+  under the shorter path. The two-refusal cases, each run on the current build by
+  `test/core/memory-submit-check-order.test.ts`: a blank required field with a divergent staged copy → the required
+  field wins in both commands, as before (`requireRequiredFields` ran first at `9d588b70d` too, line 1632); the
+  divergent stage alone → the stage refusal in both. The remaining pairs are inside `checkMemoryTransition`, whose
+  internal order did not change.
+- **`locateAtHead`** (green 2): after a refusal of `prepareMemoryTransition` that came after it located the document
+  (an illegal transition, a WIP limit), the report's `id` … `to` come from a read of that document at `HEAD`; it decides
+  nothing, and a read that fails leaves the location out.
+- **The path-refusal codes** (green 2): `NOT_FOUND` for `no such file`, `VALIDATION` for the other path refusals, the
+  confinement guard's own code for a path outside the root; the spec fixes exit `1` only.
+- **The red's choices built to.** Part 1: the missing-operand refusal of `memory show` with the registrar's `hint:
+  usage:` line; `memory types`' undeclared-type refusal as one `error:` line with no hint; the whole record's key order
+  as `spec-008` §12 lists it. Part 2: `to` left out on an illegal transition; the confinement and symbolic-link refusals
+  pinned on their key words (`outside the project root`; the path and `symbolic link`); a finding's stderr pinned on
+  the error document's `error` and the first console line; no `GENERIC_READS` row for `memory validate`.
+- **A newer-format document by path** is refused before any check as `cannot read the id of <path>: …` (its frontmatter
+  cannot be read by this build), while by id it is `memory submit`'s own newer-format refusal; pinned by
+  `test/core/memory-read-refusals.test.ts` as the green has it.
+
+**Candidate finding (not filed).** `src/core/surface-reads.ts` line 21 still re-exports `findMemoryDocumentByTypeAndId`,
+which nothing imports since green 1: `grep -rn "findMemoryDocumentByTypeAndId" src/mcp src/cli src/cli.ts` prints only
+the doc comment of `src/mcp/memory-resource.ts` (line 27). It is the one function the coverage total gains as
+uncovered (above). The file is outside the design's list and is left alone.
+
+### Pending amendments (approver)
+
+None.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -1030,3 +1221,19 @@ Each fails on the operand name alone; every other case of the three files passes
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- The operand name `target` was refused by the generic-name ban of `test/cli/help-describes-every-command.test.ts`
+  (`task-120`, `bug-128`), found only by the full suite at `b49f2d4bd` (`Tests: 1 failed, 14749 passed`): the design's
+  R1 (a) list, the red and the green's targeted runs never ran that suite. The D4 amendment and red 4 corrected it.
+  Proposal: a design lists every suite that walks the whole command tree (`help-describes-every-command`, the derived
+  sweeps) whenever it adds a command.
+- Red part 2 had two T3 events: a failing draft assertion printed `memorySubmit`'s compiled source into the jest output,
+  and a listing was made that the notes did not report; the approver ruled to keep the red.
+- Green 1 used `git stash -u` to build at a clean `HEAD` while its edits waited for the slot; `refs/stash` is shared by
+  every worktree of the repository, so another agent's stash could have been popped or lost, and the practice is now
+  banned (build before the first edit instead).
+- Dists were built with uncommitted changes (`-dirty` stamps, printed by `node dist/cli.js --version` at the start of
+  green 2 and green 3: `cf7002b94…-dirty`, then the jest global setup's rebuilds), so each next step had to rebuild
+  through the slot before its first run.
+- The green prompt's T4 line, from the orchestrator's prompt generator, named the part-1 red commit as the "red record";
+  it was corrected before launch.
