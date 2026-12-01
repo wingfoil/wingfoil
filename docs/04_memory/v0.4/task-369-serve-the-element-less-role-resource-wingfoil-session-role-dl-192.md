@@ -676,6 +676,53 @@ empty, `git rev-list --count HEAD..main` → `0` (`main` not merged in this step
   and `git log --first-parent --no-merges --format=%h be0d205d7..HEAD -- test/mcp/session-resource-pages.test.ts`, run
   after the green 2 commits, print nothing; this notes commit changes only the task file.
 
+### red 3 (qa, 2026-12-01)
+
+**Baseline.** Branch head `c38bee2c4` (the developer's refactor after green 2), `git status --short` empty. The task's
+PATH shim checked first: `command -v wingfoil` names the shim; `wingfoil --version` and `node dist/cli.js --version`
+both print `0.3.2 (c38bee2c4b2caa61d2c066854280eaa5b9ccf65a)`, so the dist matches HEAD and no build ran.
+`node --version` prints `v22.21.0`. `git rev-list --count HEAD..main` → `28` (the approver's merge `c11189fca` is on
+`main`, touching none of this task's files); `main` is not merged. Scope: a qa send-back during the green, ruled by the
+approver on 2026-12-01: two pin corrections in two existing suites that pin contracts this task changes but that the
+design's R1 (a) list did not name; the full suite failed 3 tests in them after the refactor. No file under the source or
+tooling directories was opened, and `dist/` was not read.
+
+**Red 3 commit: `f4f5a8b68`** (`git show --stat --format= f4f5a8b68` → `test/agent/fake-agent.test.ts | 8 ++++++--`,
+`test/cli/mcp-registration.test.ts | 5 +++--`, `2 files changed, 9 insertions(+), 4 deletions(-)`).
+
+#### Files
+
+- `test/cli/mcp-registration.test.ts`, the case "task-239 (bug-292): on this repository it also reads every Resource of
+  the build under development, the two workflow-state Resources included": `resources: 5` becomes `resources: 14`, and
+  the comment above it also names the nine listed role Resources `wingfoil://session/<role>`. Why 9: design item 1 /
+  AC 1 lists one `wingfoil://session/<role>` per role, and `node dist/cli.js dna show team --format json` lists 9 roles
+  (`developer, reviewer, qa, architect, product-owner, tech-lead, facilitator, approver, coordinator`), so 5 + 9 = 14.
+- `test/agent/fake-agent.test.ts`, describe "AC 1 — custom/fake.yaml declares every §2.2 field and validates":
+  `toHaveLength(40)` becomes `toHaveLength(41)` with one history comment line (`mcp.max_read_bytes`, `spec-016` §2.2 as
+  amended at `094da06c7`), and `'mcp.max_read_bytes'` joins `LEFT_OUT` with a comment: left out on purpose (design
+  D6 (a)), since `test/agent/manifest-read-limit.test.ts` and `test/agent/execute-read-limit.test.ts` derive their
+  declaring adapter inline from the fixture, and `manifest-read-limit` pins the fixture's own value as absent.
+  `test/fixtures/agents/custom/fake.yaml` is unchanged.
+
+The intent of each pin is unchanged: a count and a declared-field list, now matching the contract.
+
+#### Per AC
+
+| AC | Class | Test | Result against `c38bee2c4` |
+|---|---|---|---|
+| 1 (the listed role Resources) | characterization (pin correction) | mcp-registration: "task-239 (bug-292): on this repository it also reads every Resource of the build under development, …" | passes on first run |
+| 4 (the adapter's limit, D5) | characterization (pin correction) | fake-agent: "the schema walk finds the §2.2 fields (a guard on the walk itself)" and the `declares \`%s\`` cases | passes on first run |
+
+No red test in this round, so no failing assertion line to record.
+
+#### Runs (targeted, `--maxWorkers=2`, the task's PATH shim and `/usr/local/bin` first, in the worktree; each jest run in the Code frames form, only its summary read)
+
+- `npx jest test/cli/mcp-registration.test.ts test/agent/fake-agent.test.ts --maxWorkers=2`, against the dist of
+  `c38bee2c4` → `Tests: 0 failed, 106 passed, 106 total` (exit `0`; `fake-agent` 59/59, `mcp-registration` 47/47).
+- `npx jest test/lint test/validation/secret-scan.test.ts --maxWorkers=2` → `Tests: 0 failed, 250 passed, 250 total`.
+- `npx tsc --noEmit -p tsconfig.json` → exit `0`, no output.
+- The invisible-character grep on the two test files → no hit (exit `1`).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
