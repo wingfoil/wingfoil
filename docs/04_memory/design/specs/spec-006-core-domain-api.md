@@ -208,7 +208,7 @@ exemption).
 | `memoryHistory`      | `memory`               | false   | `wingfoil memory history`| Resource `wingfoil://memory/history/{id}` |
 | `memoryShow`         | `memory`               | false   | `wingfoil memory show`   | Resource `wingfoil://memory/show/{id}` (the test-only registrar's); the production server serves the same record as `wingfoil://memory/{type}/{id}` (`spec-004` §2.1), both through `loadMemoryDocument` — from `minor-v0.4` |
 | `memoryTypes`        | `memory`               | false   | `wingfoil memory types`  | Resource `wingfoil://memory/types` (the test-only registrar's; the production server serves none) — from `minor-v0.4` |
-| `memoryValidate`     | `memory`               | false   | `wingfoil memory validate` | Resource `wingfoil://memory/validate/{target}` (the test-only registrar's; the production server serves none). Sets `failed` on a finding (§2). It and `memorySubmit` call one check function, `checkMemorySubmit`, and neither holds a second copy of a check it runs (W1-R5) — from `minor-v0.4` |
+| `memoryValidate`     | `memory`               | false   | `wingfoil memory validate` | Resource `wingfoil://memory/validate/{document}` (the test-only registrar's; the production server serves none). Sets `failed` on a finding (§2). It and `memorySubmit` call one check function, `checkMemorySubmit`, and neither holds a second copy of a check it runs (W1-R5) — from `minor-v0.4` |
 
 **DNA pillar** (P2, `src/dna`):
 
@@ -1138,6 +1138,8 @@ what the Resource serves (`spec-008` §12). `memoryTypes` reads the working tree
 the dry check W1-R5 rules: it and `memorySubmit` call one check function, `checkMemorySubmit`, so a change to a check
 reaches both; it reads `memorySubmit`'s baseline and sets §2's `failed` on a finding, the second operation to do so
 after `verify`. The test-only registrar derives `wingfoil://memory/show/{id}`, `wingfoil://memory/types` and
-`wingfoil://memory/validate/{target}` (`task-364`); the production server hand-registers none of them (`spec-014`
-§3). No other row changes. Edited in place without a supersede or a state change (`dl-047`), pending the approver's
+`wingfoil://memory/validate/{document}` (`task-364`); the production server hand-registers none of them (`spec-014`
+§3). No other row changes. `memoryValidate`'s operand, first named `<target>`, is `<document>` (approver, 2026-12-01):
+`target` is one of the generic argument names `bug-128`'s ban refuses on every command, and the report key `target` is
+unchanged. Edited in place without a supersede or a state change (`dl-047`), pending the approver's
 `memory amend` at `task-372`'s design gate.
