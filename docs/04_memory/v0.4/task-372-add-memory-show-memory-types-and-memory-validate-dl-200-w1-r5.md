@@ -1214,6 +1214,55 @@ uncovered (above). The file is outside the design's list and is left alone.
 
 None.
 
+### coverage fix (developer, 2026-12-01)
+
+**The ruling (approver, 2026-12-01, option (a)).** The refactor's coverage comparison found the total of uncovered
+functions growing from 34 to 35, all of it `src/core/surface-reads.ts`'s re-export of `findMemoryDocumentByTypeAndId`,
+which no module imports since green 1 (the self-review's candidate finding). The approver ruled to drop it in this task,
+although the file is outside "#### Files to touch". This resolves that candidate finding.
+
+**The change.** Line 21 of `src/core/surface-reads.ts`, `export { findMemoryDocumentByTypeAndId,
+listMemoryDocumentsByType } from '../memory/query';`, becomes `export { listMemoryDocumentsByType } from
+'../memory/query';` (`src/mcp/memory-resource.ts` still imports `listMemoryDocumentsByType`); nothing else in the file
+changes, and `grep -n findMemoryDocumentByTypeAndId src/core/surface-reads.ts` then printed nothing. Before the commit,
+`grep -rn "findMemoryDocumentByTypeAndId" src test | grep -v "^src/memory/"` listed `src/core/memory-show.ts` (its
+import from `../memory` and its use), the `…AtCommit` / `…AtRev` siblings in `src/core/context.ts` and
+`src/agent/execute.ts`, the doc comments of `src/mcp/memory-resource.ts` and `test/mcp/resource-latency.test.ts`, the
+spy of `test/core/memory-read-refusals.test.ts` on `src/memory/query`, and the `test/memory/` and `test/core/` suites
+that import from `src/memory`: no import from `surface-reads`. Commit `de1332579` — `refactor(core): task-372 — drop
+surface-reads' re-export of findMemoryDocumentByTypeAndId, which memory-show.ts imports directly (coverage, approver's
+ruling)`.
+
+**Targeted run.** `npx jest test/core/capabilities-wiring.test.ts test/lint/import-graph.test.ts
+test/lint/coverage-scope.test.ts test/core/load-order.test.ts test/core/memory-show.test.ts test/mcp/server.test.ts
+test/mcp/resource-latency.test.ts --maxWorkers=2` → `Test Suites: 6 passed, 6 total`, `Tests: 48 passed, 48 total`
+(`test/mcp/resource-latency.test.ts` is in the default config's `testPathIgnorePatterns`); then `npx jest
+test/mcp/resource-latency.test.ts -c jest.latency.config.js --maxWorkers=2` alone, load average `4.86 6.47 9.09` →
+`Tests: 7 passed, 7 total`.
+
+**Gates, at `de1332579`, each after `bash <waitslot>`, `--maxWorkers=2`, foreground.**
+
+- `npm run build` → exit `0`; `node dist/cli.js --version` → `0.3.2 (de1332579431e77293aee877920217bd81e4b208)`.
+- `npm run test:coverage -- --maxWorkers=2 --json --outputFile=<scratch>` (the full-suite run of record) → exit `0`,
+  `All files | 99.14 | 97.27 | 98.86 | 99.57`, `Test Suites: 800 passed, 800 total`, `Tests: 14777 passed, 14777 total`;
+  the summary script on its JSON → `Tests: 0 failed, 14777 passed, 14777 total`; the e2e-smoke suites from the same
+  JSON: `test/cli/e2e-smoke.test.ts` 70/70, `e2e-smoke-candidate` 14/14, `e2e-smoke-workflow-reads` 24/24,
+  `-workflow-reads-edges` 6/6, `-adopt-probe` 6/6, `-fake-read` 3/3, `-agent-markers` 1/1, `-journey-shim` 3/3.
+- `npm run lint` → exit `0`; `npm run docs:api` → exit `0`, no warning (`grep -ciE "warning|error"` on its log → `0`);
+  `npm run typecheck` → exit `0`; `npm run -s check:governance -- --base main` → `8 wf() commits in
+  c11189fca..HEAD … and 24 other commits`, `gated: 0 findings`, `history: 0 findings`.
+
+**Coverage against the baseline `066a81c07`** (`sha256sum -c coverage-summary.json.sha256` → `coverage-summary.json:
+OK`): uncovered totals, baseline → `de1332579`: statements 128 → 128 (14690/14818 → 14885/15013), branches 266 → 266
+(9382/9648 → 9508/9774), functions 34 → 34 (2929/2963 → 2949/2983), lines 53 → 53 (12155/12208 → 12316/12369).
+`src/core/surface-reads.ts`: functions 10/10, 0 uncovered. The changed files are unchanged from the refactor's table:
+`src/core/index.ts` 9 / 11 / 18 / 3 uncovered (as the baseline), `src/mcp/memory-resource.ts` and the four new files 0.
+
+**T4.** `git log --first-parent --no-merges --format=%h 9d588b70d..HEAD -- <the 13 frozen paths red 4 did not change>`
+and `git log --first-parent --no-merges --format=%h 1fdba34c3..HEAD -- test/core/memory-validate.test.ts
+test/cli/memory-validate.integration.test.ts test/core/parity.test.ts`, run at `de1332579` before this notes commit,
+printed nothing; this commit changes only the task file, which is none of those paths.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
