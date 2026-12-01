@@ -78,7 +78,7 @@ Accepted by every command, except `--dry-run`, which only the commands that chan
 
 | Option | Effect |
 |---|---|
-| `--format <console\|json\|yaml>` | Output format. `console` (default) is for people, `json` and `yaml` for scripts. On success, a command that only reads (`paths`, `dna show`, `directives list`, `directive show`, `memory search`, `memory history`, `workflow list`, `workflow show`) prints, new in 0.4, the result `json` prints as text: one `key: value` line per field in the order `json` prints them, nested fields indented two spaces, `(none)` for an empty or `null` value, a list of values on one line (`a, b, c`), a list of records as a table with a header line, a `true` field as `✓ <field>` and a `false` one as `✗ <field>`, and each item of a `diagnostics`, `issues`, `unreadable`, `unverified` or `warnings` list after `⚠ `. Every field `json` prints is shown. The commands whose entry shows their own console text print that text instead — `capabilities`, `verify`, `agent list`, `agent show`, `workflow next`, `workflow status`, `workflow tree`, `workflow start`, `workflow end`, `workflow finalize`, `workflow adopt`, `workflow rekey`, `workflow create`, `workflow remove`. The commands that change the project (their `--dry-run` plans included) and `init` print the result `json` prints, indented by two spaces. Errors and warnings keep their `error:`/`hint:`/`warning:` lines on stderr, with no `✓`/`✗`/`⚠`. The console text may change from one release to the next: a script passes `--format json` rather than parse the default. `json` prints compact single-line JSON; `yaml` prints YAML; both write only the result — nothing else — and print the same bytes as before 0.4, except for the four listings: `directives list`, `memory search`, `workflow list` and `agent list` print, new in 0.4, one compact record per item in every format, and `--full` prints the record they printed before (see their entries). |
+| `--format <console\|json\|yaml>` | Output format. `console` (default) is for people, `json` and `yaml` for scripts. On success, a command that only reads (`paths`, `dna show`, `directives list`, `directive show`, `memory search`, `memory history`, `memory show`, `memory types`, `memory validate`, `workflow list`, `workflow show`) prints, new in 0.4, the result `json` prints as text: one `key: value` line per field in the order `json` prints them, nested fields indented two spaces, `(none)` for an empty or `null` value, a list of values on one line (`a, b, c`), a list of records as a table with a header line, a `true` field as `✓ <field>` and a `false` one as `✗ <field>`, and each item of a `diagnostics`, `issues`, `unreadable`, `unverified` or `warnings` list after `⚠ `. Every field `json` prints is shown. The commands whose entry shows their own console text print that text instead — `capabilities`, `verify`, `agent list`, `agent show`, `workflow next`, `workflow status`, `workflow tree`, `workflow start`, `workflow end`, `workflow finalize`, `workflow adopt`, `workflow rekey`, `workflow create`, `workflow remove`. The commands that change the project (their `--dry-run` plans included) and `init` print the result `json` prints, indented by two spaces. Errors and warnings keep their `error:`/`hint:`/`warning:` lines on stderr, with no `✓`/`✗`/`⚠`. The console text may change from one release to the next: a script passes `--format json` rather than parse the default. `json` prints compact single-line JSON; `yaml` prints YAML; both write only the result — nothing else — and print the same bytes as before 0.4, except for the four listings: `directives list`, `memory search`, `workflow list` and `agent list` print, new in 0.4, one compact record per item in every format, and `--full` prints the record they printed before (see their entries). |
 | `--dry-run` | New in 0.3. Show the commit the command would make, and make nothing. Taken by every command that changes the project — `memory add`, `submit`, `approve`, `reject`, `deprecate`, `park`, `amend`, `dna set`, `add`, `update`, `remove`, `directive create`, `assign`, `remove`, `workflow start`, `end`, `finalize`, `create`, `remove`, `adopt`, `rekey`, `agent execute` — after the verb (`wingfoil memory submit task-001-my-first-task --dry-run`); any other command refuses it as an unknown option (exit `2`). The command runs all its checks, then prints `{"dryRun": true, "subject", "message", "paths", "diff"}`: the commit subject, its full message, the files it would contain, and the unified diff from the last commit — and exits `0`, leaving the working tree, the index and the branch untouched. If the real run would be refused, the dry run is refused the same way, with the same exit code; the warnings the real run would print are printed too, a rewrite warning worded as a plan (`dna.yaml would be rewritten as a whole file (--force): …`). The diff is of what the commit would store — after your `core.autocrlf` or `.gitattributes` line-ending conversion — and is laid out with git's default diff settings, whatever your own git configuration says, so `git show` with a customized `diff.*` configuration can group the same changes into different hunks. It does not run git hooks, for a `memory approve` that also moves a superseded document it shows only the approve commit, and for `workflow start` only the plan's `add` commit. `workflow finalize`'s, `workflow adopt`'s and `workflow rekey`'s commits change no file, so their `paths` is `[]` and their `diff` is empty. `agent execute` prints the launch it would make instead, with no `message` or `diff`: its commit records how the agent's run ended, which cannot be known beforehand (see [`agent execute`](#wingfoil-agent-execute)). |
 | `--co-author <name>` | New in 0.4. Says the command runs in an agent's session, as the `team.agents` entry `<name>`. Taken by every command that takes `--dry-run` except `agent execute`, after the verb; any other command refuses it as an unknown option (exit `2`), and a blank `<name>` is refused at exit `2` (`error: invalid flag value: --co-author must not be blank`). It is one of the agent markers (`spec-018` §1), beside the `WINGFOIL_AGENT`, `CLAUDE_CODE_CHILD_SESSION` and `CODEX_SANDBOX` environment variables, defined with any value, the empty one included (`CLAUDECODE` is not one): with any of them present, the commands that need the approver — `memory approve`, `reject`, `amend`, `workflow finalize` on an approval phase, `workflow adopt --plan --apply`, `workflow rekey` — are refused (exit `1`, `error: E_AGENT_CONTEXT: '<command>' needs the approver and does not run in an agent's session (<markers>): …`, with a `hint:` line), before anything is written. Run them yourself, from a terminal no agent started. On the other commands their commit names the agent: `Co-Authored-By: <name> <<email>>` and `AI-Model:` (see `--ai-model`) after `WingFoil-Version:`, in the same final paragraph, from the `team.agents` entry `<name>` — without `--co-author`, the entry a non-blank `WINGFOIL_AGENT` names, else the one whose `adapter` matches the session (`CLAUDE_CODE_CHILD_SESSION` → `claude-code`, `CODEX_SANDBOX` → `codex-cli`), else the first entry, said in the commit body's first line and by `warning: W_AGENT_ENTRY_GUESSED: …`. A `<name>` naming no `team.agents` entry exits `1` (`error: unknown team.agents entry …`), and so does an entry with no `email`, with nothing written; with no `team.agents` entry at all the commit names no co-author and `warning: W_NO_AGENT_ENTRY: …` is printed. Without any marker every commit is what it was before 0.4. |
 | `--ai-model <id>` | New in 0.4. The model identifier the agent's `AI-Model:` trailer records. Taken by the commands that take `--co-author`, after the verb; without it the `WINGFOIL_AGENT_MODEL` environment variable's value, and without either `not-reported`. It is not an agent marker. Refused at exit `2` before anything is read: a blank value (`error: invalid flag value: --ai-model must not be blank`), a value holding a line break or another control character, tab included (`error: invalid flag value: --ai-model must be one line`), and the option given in a session no agent marker marks (`error: invalid flag combination: --ai-model needs an agent context (--co-author, or a session an agent started)`). `WINGFOIL_AGENT_MODEL` follows the same one-line rule (`error: invalid environment value: WINGFOIL_AGENT_MODEL must be one line`), and a blank one counts as unset. The value is written trimmed. |
@@ -114,8 +114,9 @@ path, `Usage: wingfoil help [command]` (`Usage: wingfoil memory help [command]` 
 When the refusal names a file or explains itself, indented lines follow the `error:` line, one per
 finding (`<file>: <detail>`); under `--format json`/`yaml` they are a `details` array of
 `{"file", "detail"}` entries beside `error`.
-New in 0.4: [`wingfoil verify`](#wingfoil-verify) is the one command that prints its payload on a non-zero exit — a
-completed check whose verdict fails prints its report on stdout, then its `error:` line, and exits `1`.
+New in 0.4: [`wingfoil verify`](#wingfoil-verify) and [`wingfoil memory validate`](#wingfoil-memory-validate) are the
+two commands that print their payload on a non-zero exit — a completed check whose verdict fails prints its report on
+stdout, then its `error:` line, and exits `1` (`memory validate`: a finding, what `memory submit` would refuse).
 
 New in 0.3: when a Memory verb cannot move a document from its current state, the line is
 `error: illegal transition <from> -> (none) for type '<type>'` — the verb reaches nothing from
@@ -1159,6 +1160,171 @@ error: invalid flag value: --type 'story' is not a type memory.yaml declares (de
 ```
 
 - **Commit:** none.
+
+### `wingfoil memory show`
+
+Show one document as the `wingfoil://memory/{type}/{id}` Resource serves it: its metadata, path and whole file.
+
+```
+wingfoil memory show <id>
+```
+
+New in 0.4. Read-only; reads the working tree. `<id>` is a full id or a short reference (see [Short element
+references](#short-element-references)). It prints what the MCP Resource `wingfoil://memory/{type}/{id}` serves for the
+element, archived documents included: `id`, `type`, `status` and `title` — the Resource's `metadata`, the same values in
+the same order — then `path`, the document's root-relative path, then `text`, the whole file, frontmatter and body,
+byte for byte the Resource's text. The command and the Resource read through one function, so they cannot differ. A
+file of the same type that cannot be read is a `W_MEMORY_UNREADABLE` warning on stderr, as the Resource returns it in
+`warnings`. It takes no `--full`: it prints one record.
+
+```console
+$ wingfoil memory show task-001-my-first-task
+id: task-001-my-first-task
+type: task
+status: draft
+title: My first task
+path: docs/memory/task/task-001-my-first-task.md
+text:
+  ---
+  id: task-001-my-first-task
+  type: task
+  title: "My first task"
+  status: draft
+  format: 1
+  ---
+
+  <!-- task body. `wingfoil memory add` copies this scaffold, setting only `id`, `title` and
+  …
+```
+
+```console
+$ wingfoil memory show task-1 --format json
+{"id":"task-001-my-first-task","type":"task","status":"draft","title":"My first task","path":"docs/memory/task/task-001-my-first-task.md","text":"---\nid: task-001-my-first-task\ntype: task\ntitle: \"My first task\"\nstatus: draft\nformat: 1\n---\n\n<!-- task body. … -->\n"}
+```
+
+- **Commit:** none.
+- **Errors:** an id no document carries, or a document whose `type` `memory.yaml` does not declare (where the Resource
+  answers `resource not found`) → exit `1`, `document not found: <id>`; a short reference matching several elements →
+  exit `1`, every candidate listed; no `<id>` → exit `2`, `missing required argument: <id>`.
+
+### `wingfoil memory types`
+
+List the types `memory.yaml` declares, or print one type's resolved definition.
+
+```
+wingfoil memory types [<type>] [--full]
+```
+
+New in 0.4. Read-only; reads the working tree's `memory.yaml`. Without `<type>` it lists every declared type, in
+`memory.yaml`'s order, under `types` — the values the `wingfoil://memory/{type}` Resources accept — one compact
+record per type: `type`, `path` and `id_pattern` (`null` when the type declares none), the same in `--format json` and
+`yaml`. `--full` prints each record whole. With `<type>` it prints that type's whole record alone, and `--full`
+changes nothing.
+
+The whole record is the type's resolved definition: `type`; `path`; `id_pattern`, `name`, `description`, `tags` and
+`template` as `memory.yaml` declares them, each left out when it does not; `amendable`, `false` when absent; `states`,
+the state machine that applies — the type's own, else `defaults.states`, else WingFoil's built-in one — and
+`states_from`, `type`, `defaults` or `built-in`, saying which.
+
+```console
+$ wingfoil memory types
+types:
+  type          path                              id_pattern
+  adr           docs/memory/adr/{id}.md           adr-{n}-{slug}
+  bug           docs/memory/bug/{id}.md           bug-{n}-{slug}
+  decision-log  docs/memory/decision-log/{id}.md  dl-{n}-{slug}
+  plan          docs/memory/plan/{scope}/{id}.md  {workflow}-{phase}-plan
+  release       docs/memory/release/{id}.md       release-{n}
+  release-line  docs/memory/release-line/{id}.md  rl-{n}
+  task          docs/memory/task/{id}.md          task-{n}-{slug}
+  tech-spec     docs/memory/tech-spec/{id}.md     spec-{n}-{slug}
+```
+
+```console
+$ wingfoil memory types task --format json
+{"type":"task","path":"docs/memory/task/{id}.md","id_pattern":"task-{n}-{slug}","template":{"frontmatter":{"required":["id","type","title","status"]},"file":"memory/templates/task.md"},"amendable":true,"states":{"sequence":["draft","pending","approved"],"gates":{"pending":{"reject":"draft"}}},"states_from":"defaults"}
+```
+
+A `<type>` that `memory.yaml` does not declare, the empty value included, is refused before anything else is read,
+exit `2`, naming the declared types in `memory.yaml`'s order:
+
+```console
+$ wingfoil memory types story
+error: invalid argument: <type> 'story' is not a type memory.yaml declares (declared: adr, bug, decision-log, plan, release, release-line, task, tech-spec)
+```
+
+- **Commit:** none.
+
+### `wingfoil memory validate`
+
+Run the checks `memory submit` runs on a document, and report what it would refuse, writing nothing.
+
+```
+wingfoil memory validate <target>
+```
+
+New in 0.4. `<target>` is a document id (or a short reference), or the path of a Memory document — a value holding a
+`/` or ending in `.md`. It runs the checks [`memory submit`](#wingfoil-memory-submit) runs on the document, through the
+same function, so a change to those checks reaches both commands: the committed `memory.yaml`, the document and its
+status at `HEAD`, the legal `submit` transition and its WIP limit, the required fields and the rendering, on the
+working tree's content. It writes nothing — no file, no index entry, no commit — and takes no `--dry-run`. It runs no
+git identity, team membership or agent check: those are `memory submit`'s as a command that writes, so it works in a
+clone with no git identity.
+
+It prints a report on stdout: `target`, the operand as given; then, when the checks located the document, `id`,
+`path`, `type`, `from` and `to` (the transition `memory submit` would make); then `findings`. A clean document has no
+finding and exits `0`. Otherwise `findings` holds one `{code, message}` entry, the refusal `memory submit` would
+print, word for word; after the report the command writes `error: memory submit would refuse <id>: <message>` and exits
+`1` (`<id>` is the element's full id, or the operand when no document was located).
+
+```console
+$ wingfoil memory validate task-001-my-first-task
+target: task-001-my-first-task
+id: task-001-my-first-task
+path: docs/memory/task/task-001-my-first-task.md
+type: task
+from: draft
+to: pending
+findings: (none)
+```
+
+With the document's `title` blanked in the working tree, by path:
+
+```console
+$ wingfoil memory validate docs/memory/task/task-001-my-first-task.md
+target: docs/memory/task/task-001-my-first-task.md
+id: task-001-my-first-task
+path: docs/memory/task/task-001-my-first-task.md
+type: task
+from: draft
+to: pending
+findings:
+  code        message
+  VALIDATION  missing required field on submit: title
+error: memory submit would refuse task-001-my-first-task: missing required field on submit: title
+```
+
+Under `--format json` the report is the stdout line and the error document the stderr line:
+
+```console
+$ wingfoil memory validate docs/memory/task/task-001-my-first-task.md --format json
+{"target":"docs/memory/task/task-001-my-first-task.md","id":"task-001-my-first-task","path":"docs/memory/task/task-001-my-first-task.md","type":"task","from":"draft","to":"pending","findings":[{"code":"VALIDATION","message":"missing required field on submit: title"}]}
+{"error":"memory submit would refuse task-001-my-first-task: missing required field on submit: title"}
+```
+
+A path is refused before any check, with no report, exit `1`: a path outside the project root, or reached through a
+symbolic link; a path no declared type's `path` pattern produces (`not a Memory document path: <path> (no type
+memory.yaml declares has a path pattern that produces it)`); a missing file (`no such file: <path>`); a file whose
+frontmatter has no readable `id`; a file other than the one `HEAD` resolves that `id` to.
+
+```console
+$ wingfoil memory validate README.md
+error: not a Memory document path: README.md (no type memory.yaml declares has a path pattern that produces it)
+```
+
+- **Commit:** none.
+- **Errors:** a finding → exit `1`, after the report (above); a refused path → exit `1`; no `<target>` → exit `2`,
+  `missing required argument: <target>`.
 
 ---
 
