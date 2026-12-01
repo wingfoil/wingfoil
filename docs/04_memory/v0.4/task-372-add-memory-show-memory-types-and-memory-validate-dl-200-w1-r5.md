@@ -750,6 +750,83 @@ printed `0.3.2 (9d588b70d7985c00bb6cf8d4bf2c45cd318a0c7a)`, no `-dirty`. `node -
 
 **Not run, as this run's contract says:** the refactor, the full suite, coverage, `docs:api` and the submit (after G3).
 
+### green 2 (developer, 2026-12-01)
+
+**Scope.** G2 of the split green (D11): `memory validate` and the one check function (AC 3, AC 4, W1-R5, D3 (a), D4
+(a)). No `main` merge in this run: `git rev-list --count HEAD..main` → `28` at the start and before the commit (the
+approver's `c11189fca` and the plans before it; none of this task's files).
+
+**Baseline.** Branch at `cf7002b94` (green 1's notes), `git status --short` empty. `node dist/cli.js --version` printed
+`0.3.2 (9d588b70d7985c00bb6cf8d4bf2c45cd318a0c7a-dirty)` (green 1's jest runs rebuilt it), so the code build was rebuilt
+at `HEAD` before the first edit (`waitslot.sh && npm run build`, exit `0`): `0.3.2 (cf7002b94e2368e293129b33218981570c717251)`,
+no `-dirty`.
+
+**Green commit:** `5ac202521` — `feat(core): task-372 — green 2: memory validate and the check function it shares with
+memory submit (dl-200 (a), W1-R5)`.
+
+- `src/core/memory-submit-check.ts` (new): `checkMemorySubmit(root, prepared)` — `requireRequiredFields`, then
+  `renderSubmitDocument` and `checkMemoryTransition` under `carries-content` — returning `{ rendered }`; re-exported
+  from `src/core/index.ts` with its result type `MemorySubmitCheck`.
+- `src/core/index.ts`: `memorySubmitFn` keeps `beginMemoryTransition`, calls `checkMemorySubmit` in place of its inline
+  rows 6–7, and commits `checked.value.rendered`; the `Carries content:` wording moved verbatim into a private
+  `submitCarries` beside it, since it used `renderSubmitDocument` for its line-ending baseline and AC 4's structural test
+  forbids that name in `memorySubmit`'s source. It refuses nothing, so the order of `memory submit`'s refusals is
+  unchanged, except that the pre-write checks now run before the wording is computed (they ran inside the commit
+  step); the submit suites below are unchanged and green. The now-unused `requireRequiredFields` import is removed and
+  the fn's doc comment names `checkMemorySubmit`. The `memoryValidate` entry follows `memoryTypes` in the `memory`
+  module; the re-exports also name `MemoryValidateReport` and `MemoryValidateFinding`. No hunk in the `dna` module's
+  region (`git show HEAD -- src/core/index.ts | grep "^@@"`: imports, re-exports, `memorySubmitFn`, the `memory` module).
+- `src/core/memory-validate.ts` (new): `memoryValidateFn` — the missing-operand `UsageError` (`<target>`), the target's
+  resolution, `prepareMemoryTransition(root, reference, 'submit', { resolveReference })`, then `checkMemorySubmit`. A
+  clean document is `coreOk(report)`; a refusal from either is one finding `{code, message}` and `coreFailed(report,
+  'memory submit would refuse <id or operand>: <message>')`, exit `1`. The report's `id` … `to` come from the prepared
+  transition, or, when `prepareMemoryTransition` refused after it had located the document (an illegal transition, a
+  WIP limit), from a read of that document at `HEAD` (`locateAtHead`: id, path, type, committed status, and the
+  `submit` target only when an edge leaves it — `to` is left out for `task-003-already-pending`, which the red leaves
+  unpinned). A path operand (`/` or `\`, or `.md`) is refused before any check, no report, exit `1`: the confinement
+  guard (`requireConfinedTarget(…, 'validate')`, `… outside the project root. …`); a symbolic link, the file or a
+  directory on its way (`<path> is a symbolic link: a symbolic link is not read as a Memory document`, or `… is reached
+  through the symbolic link <dir>: …`); `not a Memory document path: …` against the committed `memory.yaml`'s
+  patterns (`pathPatternRegExp`); `no such file: <path>`; `cannot read the id of <path>: <reason>`; `<path> declares id
+  '<id>', which HEAD resolves to <other path>`. A path that passes names the id its frontmatter declares, with no
+  short-reference retry. No git identity, membership or agent-context read.
+
+**Red → green (targeted, `npx jest <paths> --maxWorkers=2 --noStackTrace`).**
+
+- Part 2's suites: `test/core/memory-validate.test.ts test/core/memory-validate-one-check.test.ts
+  test/cli/memory-validate.integration.test.ts` → `Test Suites: 3 passed, 3 total`, `Tests: 51 passed, 51 total` (the
+  red: 20 + 13 + 18 failed), the P1.6 scenario "Validate reports what submit would refuse and writes nothing" and
+  `memory validate --full` among them.
+- The R1 (a) pins: `test/core/production-registry.test.ts test/core/parity.test.ts test/core/capabilities.test.ts
+  test/cli/console-read-commands.integration.test.ts` → `Tests: 89 passed, 89 total` (green 1: 5 failed, each part 2's).
+- `memory submit`'s check suites, unedited (the design's list): `test/core/memory-submit.test.ts memory-submit-content
+  memory-transition-preamble memory-transition-commit-scope memory-transition-confinement memory-transition-head-baseline
+  memory-transition-symlink-target memory-wip-limits memory-wip-unreadable-order memory-short-reference task-kind
+  memory-amend-release-kind-exemption change-proposal-type write-guard-uninspectable-target test/memory/submit
+  submit-commit-body submit-committed-content document-scope test/cli/dirty-document-refusal.integration
+  carries-content-reason-block.integration commit-failure-rollback.integration fresh-init-transitions
+  test/mcp/mcp-memory-tools` → `Test Suites: 23 passed, 23 total`, `Tests: 421 passed, 421 total`.
+- Part 1's suites (`test/core/memory-show.test.ts test/core/memory-types.test.ts test/cli/memory-show.integration.test.ts
+  test/cli/memory-types.integration.test.ts`) → `Tests: 44 passed, 44 total`.
+- The Memory Resource suites (`test/mcp/read-only-resources.test.ts resource-warnings resource-warnings-type-scope
+  resource-reference-repo listing-resources-unchanged server read-only-agent-channel error-details`) → `Tests: 69 passed,
+  69 total`.
+- Derived sweeps (`test/cli/help-positional-required.integration.test.ts extra-operand-refusal.integration
+  operand-error-shape.integration dry-run.integration format-bytes.characterization test/core/capabilities-baseline
+  test/docs/mcp-surface-parity test/mcp/registrar test/cli/test-no-identity`) → `Tests: 219 passed, 219 total`.
+- `npx tsc --noEmit -p tsconfig.json` → exit `0`, no output. `npx jest test/lint test/core/latency-budget-placement.test.ts
+  test/validation/secret-scan.test.ts` → `Tests: 2886 passed, 2886 total` (`typecheck.clean` and the import-graph
+  gate included).
+- The document gates, red until G3 (not edited): `test/docs/cli-reference.test.ts` → `Tests: 4 failed, 4 total`;
+  `test/docs/agents-md.test.ts` → `Tests: 2 failed, 14 passed, 16 total`; `x-cli-cmds.test.ts` → `16 passed`;
+  `vision-index.test.ts` → `13 passed`; `commands-parity.test.ts` → `4 passed`; `name-resolvability.test.ts` →
+  `11 passed`; `enumeration-parity.allowlist.test.ts` → `3 passed`.
+- Invisible-character grep and the clock-read grep on the three committed source files: no hit.
+
+**T4.** `git log --first-parent --no-merges --format=%h 9d588b70d..HEAD -- <the 16 paths of the two red commits>`, run at
+`5ac202521` before this notes commit, printed nothing; this commit changes only the task file, which is not one of the
+16.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
