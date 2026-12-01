@@ -827,6 +827,85 @@ memory submit (dl-200 (a), W1-R5)`.
 `5ac202521` before this notes commit, printed nothing; this commit changes only the task file, which is not one of the
 16.
 
+### green 3 (developer, 2026-12-01)
+
+**Scope.** G3 of the split green (D11): the documents (AC 6), the `docs/agents.md` row (D8 as changed at the design
+gate), and the eleven PLANNED allowlist rows `f270ab738` added. No `main` merge: `git rev-list --count HEAD..main` →
+`28` at the start.
+
+**Baseline.** Branch at `ff72c3a2c` (green 2's notes), `git status --short` empty. `node dist/cli.js --version` printed
+`0.3.2 (cf7002b94e2368e293129b33218981570c717251-dirty)`, so the code build was rebuilt at `HEAD` before the first edit
+(`waitslot.sh && npm run build`, exit `0`; the lock printed `heavy gate build: waiting for the 1-minute load average
+13.17 to fall to the 12 cores (dl-170).`): `0.3.2 (ff72c3a2c155915e91c8827b88287367e83a783b)`, no `-dirty`.
+
+**Documents commit:** `96662920d` — `docs: task-372 — green 3: memory show, memory types and memory validate in the CLI
+reference, the vision and the agent guides, the spent allowlist rows removed (dl-200)`.
+
+- `docs/cli-reference.md`: the entries `memory show`, `memory types` and `memory validate` after `memory search`, each
+  opening with its `--help` description, its usage, what it prints, examples and its errors; the `--format` row's list
+  of generic-rendered reads gains the three (eight → eleven); the exit-code paragraph now names `verify` and `memory
+  validate` as the two commands that print their payload on a non-zero exit. No CHANGELOG line (D10).
+- `docs/01_vision/X_cli-cmds.md`: the five *Not built* marks of the three rows and their two parameter rows removed,
+  nothing else (`git show HEAD -- docs/01_vision/X_cli-cmds.md` changes five lines); the version stays 3.3, bumped by
+  this branch's first edit. `wc -l` still prints `589`, so `docs/01_vision/00_index.md`'s row (3.3, 589 lines) holds and
+  is not changed.
+- `AGENTS.md` §1: `memory` gains `show`, `types`, `validate`; 39 → 42 commands.
+- `docs/agents.md`: only the `wingfoil://memory/{type}/{id}` row, as the design addendum proposed. `git diff --
+  docs/agents.md` before the commit: one line removed, one added — the row's second cell now reads `` `wingfoil memory
+  show <id>`: the Resource's `metadata` (`id`, `type`, `status`, `title`), then `path`, then `text`, the whole file (new
+  in 0.4) ``, the first cell unchanged.
+- The allowlists: the eight rows of `test/docs/name-resolvability.allowlist.ts` and the three of
+  `test/docs/enumeration-parity.allowlist.ts` whose `plannedBy` is `['task-372']` removed, nothing else. After the
+  commit, `git diff main...HEAD -- test/docs/name-resolvability.allowlist.ts test/docs/enumeration-parity.allowlist.ts`
+  printed nothing (R4 condition (a)).
+
+**The example runs.** A scratch project outside the repository (`git init`, identity `Ada Lovelace <ada@example.com>`,
+`node <worktree>/dist/cli.js init --template Scrum`, then `memory add --type task --title "My first task"`), every
+command run with the code build of this head and its output copied into the reference:
+`memory show task-001-my-first-task` (exit `0`; the copied console text is cut after the comment's first line and
+marked `…`), `memory show task-1 --format json` (exit `0`; the copied `text` is shortened inside the comment, marked
+`…`), `memory types` (exit `0`), `memory types task --format json` (exit `0`), `memory types story` (exit `2`), `memory
+validate task-001-my-first-task` (exit `0`); then with the working-tree `title` blanked, `memory validate
+docs/memory/task/task-001-my-first-task.md` in console and `--format json` (exit `1`, the report then the `error:`
+line, or the error document); then, the file restored with `git checkout -- docs`, `memory validate README.md`
+(exit `1`). The scratch project's `git status --short` showed only the blanked file after the validate runs: validate
+wrote nothing.
+
+**Runs (targeted, `npx jest <path> --maxWorkers=2 --noStackTrace`).**
+
+- The document gates, green again: `test/docs/cli-reference.test.ts` → `Tests: 4 passed, 4 total`; `x-cli-cmds.test.ts`
+  → `Tests: 16 passed, 16 total`; `agents-md.test.ts` → `Tests: 16 passed, 16 total`; `vision-index.test.ts` → `Tests:
+  13 passed, 13 total`; `commands-parity.test.ts` → `Tests: 4 passed, 4 total`; `name-resolvability.test.ts` → `Tests:
+  11 passed, 11 total`; `enumeration-parity.allowlist.test.ts` → `Tests: 3 passed, 3 total`; `hand-driven-cycle.test.ts`
+  → `Tests: 21 passed, 21 total`; `llms-txt.test.ts` → `Tests: 22 passed, 22 total`.
+- Every suite that reads `docs/agents.md` or `AGENTS.md`: the 21 `.test.ts` files `grep -rlE "agents\.md|AGENTS" test`
+  names, in one run → `Test Suites: 21 passed, 21 total`, `Tests: 555 passed, 555 total`.
+- `test/validation/secret-scan.test.ts test/docs/x-cli-cmds-citations.test.ts test/docs/vision-revision-history.test.ts
+  test/docs/command-surface-specs.test.ts test/docs/exit-codes-parity.test.ts test/docs/mcp-surface-parity.test.ts` →
+  `Test Suites: 6 passed, 6 total`, `Tests: 114 passed, 114 total`.
+- Invisible-character grep on the six committed files: no hit.
+
+**Not changed, as ruled:** `docs/examples/04-mcp-server/run.sh` (its failure message names `memory.show` while it checks
+the URI template only; the review rules on it), `CHANGELOG.md` (D10).
+
+**T4.** `git log --first-parent --no-merges --format=%h 9d588b70d..HEAD -- <the 16 paths of the two red commits>`, run
+at `96662920d` before this notes commit, printed nothing; this commit changes only the task file, not one of the 16.
+
+#### Hand-off
+
+- **user-docs:** the 0.4.0 CHANGELOG lines for `memory show`, `memory types` and `memory validate` (D10).
+- **R4 merge order:** if `task-369` merges first, this task takes `main` (`git merge --no-edit main`) before its gates
+  and re-checks the `wingfoil://memory/{type}/{id}` row of `docs/agents.md`, whose line number may move with
+  `task-369`'s added row.
+- **For the review:** the production document Resource's registered name `memory.document` (green 1; it was
+  `memory.show`, the name the test-only registrar now derives for `memory show`); the local loader-error mapping
+  `loadWorkingTreeMemoryYaml` in `src/core/memory-show.ts`, a copy of `index.ts`'s private `coreErrorOf` mapping kept
+  there to avoid a runtime import cycle, with moving `coreErrorOf` to a leaf module as a possible follow-up (green 1);
+  `submitCarries`, the private helper in `index.ts` the `Carries content:` wording moved into, and `locateAtHead`, the
+  read of the document at `HEAD` that fills the report's location after a refusal of `prepareMemoryTransition` (green
+  2); the error codes of the path refusals — `NOT_FOUND` for `no such file`, `VALIDATION` for the others, the
+  confinement guard's own — where the spec fixes only exit `1` (green 2).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
