@@ -1,7 +1,7 @@
 /**
  * task-372 AC 3 and AC 5's `memory validate --full` (red-first; `dl-200` (a), W1-R5; `spec-008` §1, §5's fourth case,
  * §6 and §12's `memory validate` row, as amended at the design gate, `bce2918c6`; `spec-005` §1 and §3.2, `70bbf2237`;
- * design D3 (a), D4 (a) and D5 (a), as ruled at `9871bc8d7`) — `wingfoil memory validate <target>` through the REAL
+ * design D3 (a), D4 (a) and D5 (a), as ruled at `9871bc8d7`) — `wingfoil memory validate <document>` through the REAL
  * compiled CLI.
  *
  * - a clean draft task: exit 0, stdout the report `{target, id, path, type, from, to, findings: []}` (one JSON line under
@@ -167,7 +167,7 @@ describe('task-372 AC 3 — memory validate on the Scrum scaffold, against memor
     expect(outcome(wingfoil(repo, ['memory', 'validate']))).toEqual({
       status: 2,
       stdout: '',
-      stderr: 'error: missing required argument: <target>\nhint: usage: wingfoil memory validate <target>\n',
+      stderr: 'error: missing required argument: <document>\nhint: usage: wingfoil memory validate <document>\n',
     });
   });
 

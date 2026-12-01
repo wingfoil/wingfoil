@@ -1,10 +1,10 @@
 /**
  * task-372 AC 3 (red-first; `dl-200` (a), W1-R5; `spec-008` §1, §5's fourth case, §6, §11 and §12's `memory validate`
  * row as amended at the design gate, `bce2918c6`; `spec-006` §2's `failed` and §3's Memory table, `7dbf0e014`;
- * `spec-005` §1, `70bbf2237`; design D3 (a) and D4 (a), as ruled at `9871bc8d7`) — `memory validate <target>`, in
+ * `spec-005` §1, `70bbf2237`; design D3 (a) and D4 (a), as ruled at `9871bc8d7`) — `memory validate <document>`, in
  * process.
  *
- * The REGISTERED `memory.memoryValidate` operation (`mutates: false`, one required positional `target`, no flag and no
+ * The REGISTERED `memory.memoryValidate` operation (`mutates: false`, one required positional `document`, no flag and no
  * option) runs the checks `memory submit` runs on the document and writes nothing. Its value is the report `{target, id,
  * path, type, from, to, findings}` — `id` … `to` only when the checks located the document; on a clean document
  * `findings` is empty and the result carries no `failed` (exit 0); otherwise `findings` holds one `{code, message}`, the
@@ -13,7 +13,7 @@
  * the checks refused before locating a document. A path operand (it holds a `/` or ends in `.md`) gives the id form's
  * report with `target` the path; the path refusals (outside the root, through a symbolic link, no pattern produces it,
  * missing, another file than `HEAD`'s) are `CoreError`s at exit 1, with no report. No git identity is needed. An absent
- * or blank `<target>` is a `UsageError`, `missing required argument: <target>`.
+ * or blank `<document>` is a `UsageError`, `missing required argument: <document>`.
  *
  * The expected `{code, message}` of each finding is the `CoreError` the registered `memory.memorySubmit` returns on an
  * identical copy of the project, made before either operation runs (the differential); the messages are also pinned
@@ -98,7 +98,7 @@ describe('task-372 AC 3 — memory.memoryValidate is registered as a read on the
     expect(lookup()?.mutates).toBe(false);
   });
 
-  it('derives the CLI command `memory validate` with one required positional, `target`, and no flag or option (no --dry-run, no --full)', () => {
+  it('derives the CLI command `memory validate` with one required positional, `document`, and no flag or option (no --dry-run, no --full)', () => {
     const commands = buildCliCommands(CORE_MODULES as CoreModule[], { resolveRoot: () => '/fixture-root', buildParams: () => ({}) });
     const command = commands.find((candidate) => candidate.noun === 'memory' && candidate.verb === 'validate');
     expect({
@@ -108,7 +108,7 @@ describe('task-372 AC 3 — memory.memoryValidate is registered as a read on the
       required: command?.positional?.required,
       flags: command?.flags ?? [],
       options: command?.options ?? [],
-    }).toEqual({ found: true, mutates: false, positional: 'target', required: true, flags: [], options: [] });
+    }).toEqual({ found: true, mutates: false, positional: 'document', required: true, flags: [], options: [] });
   });
 });
 
@@ -185,7 +185,7 @@ describe('task-372 AC 3 — memory validate runs memory submit\'s checks and wri
     expect(byReference.report).toEqual({ ...byId.report, target: 'task-1' });
   });
 
-  it.each([[undefined], [''], ['   ']])('no <target> (%p): a UsageError, `missing required argument: <target>`, exit 2', async (positional) => {
+  it.each([[undefined], [''], ['   ']])('no <document> (%p): a UsageError, `missing required argument: <document>`, exit 2', async (positional) => {
     // The registration first, so today's red is the lookup's assertion, not a call on `undefined`.
     expect(lookup()).toBeDefined();
     let thrown: unknown;
@@ -193,7 +193,7 @@ describe('task-372 AC 3 — memory validate runs memory submit\'s checks and wri
       thrown = error;
     });
     expect(thrown).toBeInstanceOf(UsageError);
-    expect((thrown as Error).message).toBe('missing required argument: <target>');
+    expect((thrown as Error).message).toBe('missing required argument: <document>');
     expect(exitCodeForThrow(thrown).exitCode).toBe(2);
   });
 });

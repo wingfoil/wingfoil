@@ -257,9 +257,9 @@ describe('REQ-SYS-05 parity — production registry (src/core/index.ts CORE_MODU
       // task-372's `memory.memoryShow` (read-only, one required positional `<id>`, `spec-006` §3): the test-only registrar
       // derives the template; the production server serves the same record as `wingfoil://memory/{type}/{id}`.
       'wingfoil://memory/show/{id}',
-      // task-372's `memory.memoryValidate` (read-only, one required positional `<target>`, `spec-006` §3): the test-only
+      // task-372's `memory.memoryValidate` (read-only, one required positional `<document>`, `spec-006` §3): the test-only
       // registrar derives the template; the production server serves none.
-      'wingfoil://memory/validate/{target}',
+      'wingfoil://memory/validate/{document}',
       // task-204's `workflow.workflowShow` (read-only); not served by the production server (spec-017 §9).
       'wingfoil://workflow/show/{ref}',
       'wingfoil://workflow/tree/{ref}',
