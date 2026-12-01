@@ -42,8 +42,8 @@ operations run on the code build of `main` (the `wingfoil-cli` directive); the p
 
 ## Execution Notes
 
-- capture: `dl-247` add `c98e2ba7e`, submit `862b37978`. The reproduction is the reviewer's scratch script, re-run
-  by the orchestrator against `task-369`'s `dist/` (`pages 5 sizes 147,32768,32768,32768,2082`).
+- capture: `dl-247` add `c98e2ba7e`, submit `862b37978`. The reproduction calls `pageSessionText` on the text in
+  `dl-247`'s Context, against `task-369`'s build at `539358916` (`pages 5 sizes 147,32768,32768,32768,2082`).
 - A first `workflow start` without `--set scope=rl-v1/rel-v0.4` placed the plan under
   `docs/05_plans/decision-log-ingest/`. That one-commit branch was deleted before anything else was written, and the
   start was re-run with the scope.
