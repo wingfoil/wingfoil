@@ -30,6 +30,13 @@ The trace follows the directory: `scripts/check-phase-report.cjs` reads one trac
 `gateDir(process.env)` (line 526, or `--trace <file>`), so a task whose runs straddle a change of directory has its
 holds split across two traces.
 
+The machine itself is the limit. On 2026-12-02 the w1-close coverage run of record (`npm run test:coverage --
+--maxWorkers=2` on a clean clone of `main` at `cee1bb05c`) was still running after 90 minutes, with the 1-minute load
+average at 25 on 12 cores while other heavy runs shared the machine. GitHub Actions already runs on every push of every branch (`.github/workflows/ci.yml`, `on: push: branches:
+['**']`): `npm run prepublishOnly`, which is `npm run build && npm test && npm run lint` (`package.json` line 35), then
+the typecheck and the audit. It runs no coverage. The repository already reads a check run's result through `gh api`
+(`scripts/wait-governance-check.cjs` lines 9 and 80).
+
 ## Decision
 
 The options:
@@ -44,6 +51,12 @@ The options:
 - **(c) A lock keyed per task, with the same machine-wide cap.** As (b), but the key is the task id (from the branch
   `task/<id>` or a variable), so two worktrees of one task share a slot. Needs a way to name the task that works for a
   review clone, which has no task branch.
+- **(d) Move the full suite and the coverage run of record to GitHub Actions.** A task's heavy gates of record run in CI
+  on the push of its branch: `ci.yml` gains the coverage run and the uncovered-count comparison against the merge
+  base's. Local runs stay targeted (single suites, the typecheck). A phase report then cites the CI run (its id and the
+  commit it ran on) instead of a local lock hold, and `scripts/check-phase-report.cjs` checks it through `gh api`, as
+  `scripts/wait-governance-check.cjs` already reads a check run. (d) can be combined with (a), (b) or (c) for the runs
+  that stay local.
 
 ## Rationale
 
@@ -54,6 +67,11 @@ The options:
   `dl-170`'s point that what overloads the machine is the number of concurrent heavy gates.
 - (c) matches "one slot per task" literally, but a task's identity is not in the lock record today and is ambiguous in
   a review clone; (b) gives the same result whenever a task has one worktree, which is the rule (`dl-014` G2).
+- (d) takes the heaviest runs off the machine altogether, so the cap stops being the bottleneck of a wave. It costs
+  three changes of rule: a task branch must be pushed before its gates (today only the approver pushes, and the
+  script runner runs with `push` off); work in progress becomes visible on the public repository before its review;
+  and a gate's evidence moves from a local trace to a CI run, which `check-phase-report.cjs` must learn to read. Each
+  gate also waits for the CI queue and the network, and fails if GitHub is unavailable.
 - Under (b) or (c), watch whether the load wait (`load > cores`) becomes the real throttle once N is above one: if it
   does, the cap is decided by the machine rather than by N.
 
@@ -63,4 +81,7 @@ The options:
 - If (b) or (c): a task delivered through `dev-loop` that changes `scripts/heavy-gate.cjs` (slot key, cap variable,
   one trace), its tests (two worktrees under a cap of 2, a third waiting, stale takeover per slot), and
   `scripts/check-phase-report.cjs` if the trace's shape changes; `dl-170`'s Q1 is amended to name the cap.
+- If (d): a decision on who pushes a task branch and when (amending `git-conventions` and `dl-248` D3's `push` setting),
+  a task that adds the coverage run and comparison to `ci.yml` and teaches `check-phase-report.cjs` to verify a CI run,
+  and the phase-report and review templates updated to cite it.
 - Related: `bug-507` (triaged, the lock directory used without checking its owner) touches the same directory logic.
