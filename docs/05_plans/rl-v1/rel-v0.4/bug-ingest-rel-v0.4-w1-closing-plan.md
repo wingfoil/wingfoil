@@ -71,6 +71,12 @@ with a duplicate check named in its own Triage & Execution Notes. `release-origi
 | `bug-596` (no local Node version pin) | low | `090948c89` | `6993e8016` |
 | `bug-597` (a fixture's false Carries content line) | low | `a61c04364` | `3673928c3` |
 | `bug-598` (a lone `-` line in the console rendering) | low | `3f6e0be0a` | `c32cdedf9` |
+| `bug-599` (the query-latency suite broken by compact search matches; the wave checks' stop-the-line) | medium | `3775f3e97` | `1999c49f9` |
+
+**Triage and releases.** The approver triaged `bug-576`…`bug-598` in one approval script (`c7ceb4bda` is its last
+commit, after the amend of `bug-337`) and `bug-599` alone (`8ac424de6`). The wave's re-sweep then stamped the
+releases, one `assign` commit each (`d943ee7dc..bda390a57`, and `1b8a25b9c` for `bug-599`): `v0.4` for 17 of `bug-576`…`bug-598` and
+for `bug-599`, `v0.4.1` for `bug-577`, `bug-578`, `bug-579`, `bug-581`, `bug-585` and `bug-590`.
 
 **Not filed, with the evidence (re-checked on `main` at `cee1bb05c`):**
 - `cli-harness.cjs` hand-copying `buildCoreParams`: gone, `test/cli/fixtures/cli-harness.cjs:37` imports it (task-367,
@@ -96,6 +102,6 @@ with a duplicate check named in its own Triage & Execution Notes. `release-origi
 
 ### Retrospective
 
-- One `bug-ingest` instance captures one element, so a closing ingest of 23 bugs links one and lists the rest here (the
+- One `bug-ingest` instance captures one element, so a closing ingest of 24 bugs links one and lists the rest here (the
   second `memory add --workflow … --step bug-ingest.capture` refused: "step 'bug-ingest.capture' is not on the
   frontier").
