@@ -107,7 +107,7 @@ equivalent:
 | Resource `wingfoil://dna` | `wingfoil dna show` |
 | `wingfoil://dna/{section}` | `wingfoil dna show <section>` |
 | `wingfoil://memory/{type}` — frontmatter of a type's documents, deprecated excluded | `wingfoil memory search --type <type>` |
-| `wingfoil://memory/{type}/{id}` — one full document | `wingfoil memory search <id> --type <type> --full` → read the file at `matches[].path` (`--full` new in 0.4) |
+| `wingfoil://memory/{type}/{id}` — one full document | `wingfoil memory show <id>`: the Resource's `metadata` (`id`, `type`, `status`, `title`), then `path`, then `text`, the whole file (new in 0.4) |
 | `wingfoil://workflows` | `wingfoil workflow list` |
 | `wingfoil://workflows/{name}` | `wingfoil workflow show <name>` (full file: `.wingfoil/workflows/*/<name>.yaml`) |
 | `wingfoil://workflows/-/next` — the active workflow's next step, at `HEAD` | `wingfoil workflow next` |

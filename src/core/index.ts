@@ -125,13 +125,14 @@ import type { MemoryYaml } from '../memory/schema';
 import { requireGitIdentity } from './git-identity';
 import { requireTeamMembership } from './team-membership';
 import { resolveOperationAgentContext } from './agent-context';
-import { requireRequiredFields } from './required-fields';
 import { requireInitializedProject } from './init';
 import { requireCustomAsset } from './builtin-asset';
 import { requireConfinedTarget, requireConfinedWriteTarget } from './confinement';
 import { APPROVER_ROLE, requireApprovalAuthority } from './approval-authority';
 import { optionalReason, requireReason } from './require-reason';
-import { beginMemoryTransition, checkMemoryTransition, commitMemoryTransition, requireWipSlot } from './memory-transition';
+import { beginMemoryTransition, checkMemoryTransition, commitMemoryTransition, requireWipSlot, type PreparedMemoryTransition } from './memory-transition';
+import { checkMemorySubmit } from './memory-submit-check';
+import { memoryValidateFn } from './memory-validate';
 import { prepareSupersede, supersedeReason } from './memory-supersede';
 import { amendReservedFields, requireAmendableEdit, requireAmendableType, requireReadableScaffold, requireRequiredFieldsKept } from './memory-amend';
 import { resolveAddType } from './memory-add-type';
@@ -140,6 +141,8 @@ import { committedScopeError, requireAbsentTarget, requireUnmodifiedTarget } fro
 import { AGENT_EXECUTE_LOG_OPTION, agentExecuteFn, renderAgentExecuteStderr } from './agent-execute';
 import { agentListFn, renderAgentListConsole } from './agent-list';
 import { agentShowFn, renderAgentShowConsole } from './agent-show';
+import { memoryShowFn } from './memory-show';
+import { memoryTypesFn } from './memory-types';
 import { UsageError } from './usage-error';
 import { buildCapabilitiesDocument, renderCapabilitiesConsole, type CapabilitiesDocument } from './capabilities';
 import {
@@ -360,6 +363,16 @@ export {
   UNASSIGNED_ASSIGNMENT,
 } from './directives-list';
 export type { DirectiveListEntry, DirectiveListing, DirectivePrecedence, DirectiveShowRecord } from './directives-list';
+// task-372 (`dl-200` (a), design D2 (a), D1 (a), D5 (a)): the one Memory document lookup `memory show` and the
+// `wingfoil://memory/{type}/{id}` Resource share, and the records `memory show` and `memory types` print.
+export { loadMemoryDocument } from './memory-show';
+export type { LoadedMemoryDocument, MemoryShowRecord } from './memory-show';
+export type { MemoryTypeRecord, MemoryTypesListing, MemoryTypeStatesSource, MemoryTypeSummary } from './memory-types';
+// task-372 (W1-R5, design AC 3's rows 6–7): the checks `memory submit` and `memory validate` both call, and the report
+// `memory validate` prints.
+export { checkMemorySubmit } from './memory-submit-check';
+export type { MemorySubmitCheck } from './memory-submit-check';
+export type { MemoryValidateFinding, MemoryValidateReport } from './memory-validate';
 export type {
   AssembledExecutionContext,
   ContextDirective,
@@ -1603,11 +1616,12 @@ export interface MemorySubmitResult {
  *    `HEAD` itself (task-091, `dl-080` (B); task-247, `bug-187`); no committed machine, an unreadable one, not found, unknown type,
  *    invalid state, or an illegal transition, each a `CoreResult.error` (exit 1); an illegal one
  *    carries the pinned `illegal transition <from> -> <to> for type '<type>'` (`dl-032`, P1.6 sc.2).
- * 5. **Required fields** (spec-010 validation rules) — `title` and every `template.frontmatter.required`
- *    field must be non-empty, else `VALIDATION` `missing required field on submit: <fields>` (exit 1).
- *    A field the type lists in `template.frontmatter.not_applicable_allowed` may hold
- *    `"n/a — <reason>"`; a not-applicable value anywhere else, or one with no reason, is `VALIDATION`
- *    `not-applicable value on submit: …` naming the field (`dl-124`, task-168, {@link requireRequiredFields}).
+ * 5. **{@link checkMemorySubmit}** — the one function `memory validate` calls too (task-372, W1-R5): the required
+ *    fields (spec-010 validation rules) — `title` and every `template.frontmatter.required` field must be non-empty,
+ *    else `VALIDATION` `missing required field on submit: <fields>` (exit 1); a field the type lists in
+ *    `template.frontmatter.not_applicable_allowed` may hold `"n/a — <reason>"`, a not-applicable value anywhere else,
+ *    or one with no reason, is `VALIDATION` `not-applicable value on submit: …` naming the field (`dl-124`,
+ *    task-168) — then the rendering and its pre-write checks, `commitMemoryTransition`'s checks 1 to 3.
  * 6. **Edit + commit** — `status` set to the target and `rejection_reason` removed (spec-010 field-write
  *    ownership; every other byte kept), then one commit scoped to that file, subject
  *    `wf(<type>): submit <id>` with no bracket (spec-004 §4.3, `dl-054`) and, when the author's edits
@@ -1627,28 +1641,17 @@ const memorySubmitFn: CoreFn<unknown, MemorySubmitResult> = async (params) => {
   const prepared = beginMemoryTransition(root, reference, 'submit', { resolveReference: true });
   if (!prepared.ok) return prepared;
   const { id } = prepared.value; // the element's full id, whatever reference the verb was given (task-332)
-  const { type, path, frontmatter, content, from, to } = prepared.value;
+  const { type, path, from, to } = prepared.value;
 
-  const fieldsFilled = requireRequiredFields(prepared.value.memoryYaml, type, frontmatter, 'submit');
-  if (!fieldsFilled.ok) return fieldsFilled;
+  // Rows 6–7 of `memory submit`'s checks — the required fields, the rendering and its pre-write checks — are the one
+  // function `memory validate` calls too (task-372, W1-R5): a change to them reaches both commands.
+  const checked = checkMemorySubmit(root, prepared.value);
+  if (!checked.ok) return checked;
+  const { rendered } = checked.value;
 
-  // The subject stays plain (`dl-054`, ruling R20); the body declares the content the commit carries
-  // beyond the state move, measured against the document committed at the sha the transition was
-  // decided at (task-209, `dl-106` W1 (a)). A pure transition gets no body line.
-  const rendered = renderSubmitDocument(content, to);
-  const committedContent = readPathAtRev(root, prepared.value.sha, path);
-  const described = describeSubmitContent(committedContent, content, to);
-  // `describeSubmitContent` compares line-ending-normalized text; whether the line endings change the
-  // blob is git's answer, after its own filters (`core.autocrlf`, `.gitattributes`; review F1). It is
-  // asked whatever else changed (re-review 1): against the rendered committed copy when nothing else
-  // did, otherwise against this rendering written in the committed document's line endings.
-  let lineEndingsChanged = false;
-  if (committedContent !== null) {
-    const baseline =
-      described.length === 0 ? renderSubmitDocument(committedContent, to) : withLineEndingsOf(rendered, committedContent);
-    lineEndingsChanged = !storesAsBlob(root, path, rendered, baseline);
-  }
-  const carries = lineEndingsChanged ? [...described, LINE_ENDINGS_ITEM] : described;
+  // The subject stays plain (`dl-054`, ruling R20); the body declares the content the commit carries beyond the state
+  // move ({@link submitCarries}). A pure transition gets no body line.
+  const carries = submitCarries(root, prepared.value, rendered);
   const message = formatMemoryCommitMessage({ type, op: 'submit', ids: [id], carries });
   // `carries-content`: submit is the ONE verb entitled to bring the author's body and required fields
   // into its commit (spec-010's field-write ownership row), so it is not guarded against a modified
@@ -1657,6 +1660,29 @@ const memorySubmitFn: CoreFn<unknown, MemorySubmitResult> = async (params) => {
   if (!committed.ok) return committed;
   return coreOk({ id, path, from, to }, { sha: committed.value, message }, prepared.value.warnings);
 };
+
+/**
+ * The `Carries content:` items of a submit commit (task-209, `dl-106` W1 (a), `spec-008` §2): the author's edits the
+ * rendering carries beyond the state move, measured against the document committed at the sha the transition was
+ * decided at (`describeSubmitContent`). It words the commit body and refuses nothing.
+ *
+ * `describeSubmitContent` compares line-ending-normalized text; whether the line endings change the blob is git's
+ * answer, after its own filters (`core.autocrlf`, `.gitattributes`; review F1). It is asked whatever else changed
+ * (re-review 1): against the rendered committed copy when nothing else did, otherwise against this rendering written
+ * in the committed document's line endings.
+ */
+function submitCarries(root: string, prepared: PreparedMemoryTransition, rendered: string): string[] {
+  const { path, content, to } = prepared;
+  const committedContent = readPathAtRev(root, prepared.sha, path);
+  const described = describeSubmitContent(committedContent, content, to);
+  let lineEndingsChanged = false;
+  if (committedContent !== null) {
+    const baseline =
+      described.length === 0 ? renderSubmitDocument(committedContent, to) : withLineEndingsOf(rendered, committedContent);
+    lineEndingsChanged = !storesAsBlob(root, path, rendered, baseline);
+  }
+  return lineEndingsChanged ? [...described, LINE_ENDINGS_ITEM] : described;
+}
 
 /**
  * `wingfoil memory approve <id> --reason <text>` params (P1.7, task-046-memory-approve). The document
@@ -3239,6 +3265,47 @@ export const CORE_MODULES: readonly CoreModule[] = [
         ],
         example: 'wingfoil memory search --status approved --type task',
         fn: memorySearchFn,
+      },
+      // task-372 (`dl-200` (a), `spec-008` §12, `spec-006` §3; design D2 (a)): read-only, the working tree. What the
+      // `wingfoil://memory/{type}/{id}` Resource serves, through the same `loadMemoryDocument`. One required positional,
+      // so the test-only registrar derives the Resource template `wingfoil://memory/show/{id}` (task-364); console: the
+      // generic renderer (`spec-008` §2), no text of its own.
+      memoryShow: {
+        name: 'memoryShow',
+        mutates: false,
+        description: 'show one document as the wingfoil://memory/{type}/{id} Resource serves it: its metadata, path and whole file',
+        positional: { name: 'id', required: true, description: 'the document id, e.g. task-001-my-first-task, or a short reference (e.g. dl-1, or a unique prefix of the id)' },
+        example: 'wingfoil memory show task-001-my-first-task',
+        fn: memoryShowFn,
+      },
+      // task-372 (`dl-200` (a), `dl-215` (A), `spec-008` §12, `spec-006` §3; design D1 (a), D5 (a)): read-only, the
+      // working tree's `memory.yaml`. The positional is optional, so the test-only registrar derives the static
+      // Resource `wingfoil://memory/types` (task-364); `--full` changes only the listing.
+      memoryTypes: {
+        name: 'memoryTypes',
+        mutates: false,
+        description: "list the types memory.yaml declares, or print one type's resolved definition",
+        positional: { name: 'type', description: 'a type memory.yaml declares (omit it to list every type)' },
+        flags: [LISTING_FULL_FLAG],
+        example: 'wingfoil memory types task',
+        fn: memoryTypesFn,
+      },
+      // task-372 (`dl-200` (a), W1-R5, `spec-008` §12, `spec-006` §3; design D3 (a), D4 as amended): a read — no identity,
+      // membership or agent-context step, no `--dry-run` — that runs `memory submit`'s checks through
+      // `prepareMemoryTransition` and `checkMemorySubmit` and writes nothing. A finding is a completed check's failing
+      // verdict (`spec-006` §2's `failed`): the report on stdout, then exit `1`. One required positional, so the
+      // test-only registrar derives the Resource template `wingfoil://memory/validate/{document}` (task-364).
+      memoryValidate: {
+        name: 'memoryValidate',
+        mutates: false,
+        description: 'run the checks memory submit runs on a document, and report what it would refuse, writing nothing',
+        positional: {
+          name: 'document',
+          required: true,
+          description: 'a document id (or a short reference), or the path of a Memory document (it holds a / or ends in .md)',
+        },
+        example: 'wingfoil memory validate task-001-my-first-task',
+        fn: memoryValidateFn,
       },
       // P1.6 (task-045-memory-submit) — `mutates: true`: CLI `wingfoil memory submit <id>` + MCP Tool
       // `memory.submit`. The id rides the bare `positional` seam (spec-008 §7); no flags, no options.

@@ -24,25 +24,26 @@
  * excludes it as well.
  *
  * Both handlers are thin adapters over `src/memory/query.ts`'s primitives
- * (`listMemoryDocumentsByType`, `findMemoryDocumentByTypeAndId`, both new in this task) — no scanning
- * logic lives here, only URI-variable extraction, the read-only guard (`./read-only`), and MCP
+ * (`listMemoryDocumentsByType`, `findMemoryDocumentByTypeAndId`, both new in this task; the second reached
+ * since task-372 through `loadMemoryDocument`, `src/core/memory-show.ts`) — no scanning logic lives here,
+ * only URI-variable extraction, the read-only guard (`./read-only`), and MCP
  * envelope shaping. Registered directly via `McpServer.registerResource` rather than through
- * `registerCoreModules`'s `CoreModule[]` registry (`src/core/registry.ts`): no `memoryShow`/`memoryList`
- * `CoreOperation` exists in `src/core`'s production `CORE_MODULES` yet (see `src/core/index.ts`'s SCOPE
- * note). This is the same spec-006-core-domain-api §4 (Parity rule) deviation task-009 already
+ * `registerCoreModules`'s `CoreModule[]` registry (`src/core/registry.ts`): when this was written no
+ * `memoryShow`/`memoryList` `CoreOperation` existed in `src/core`'s production `CORE_MODULES`. Since task-372
+ * (`dl-200` (a)) the CLI's `memory show` mirrors the single-document Resource, and the two read through one
+ * function, `loadMemoryDocument` (`src/core/memory-show.ts`); the production server still serves no derived
+ * Resource (`spec-014` §3), so this registrar stays. This is the same spec-006-core-domain-api §4 (Parity rule) deviation task-009 already
  * documented for this surface — acceptable because it is read-only and has no CLI/Tool counterpart to
  * keep in parity with, to be reconciled (or re-confirmed as permanent) by
  * task-030-implement-mcp-resources, which also wires a real `StdioServerTransport`/`wingfoil mcp`
  * entry point around this registrar (out of this task's scope — see this task's Execution Notes for
  * the task-011-vs-task-030 boundary).
  */
-import { join } from 'path';
-
 import { ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 
-import { loadMemoryYaml } from '../core';
-import { findMemoryDocumentByTypeAndId, listMemoryDocumentsByType, readDocument } from '../core/surface-reads';
+import { loadMemoryDocument, loadMemoryYaml } from '../core';
+import { listMemoryDocumentsByType } from '../core/surface-reads';
 import { formatDiagnostic, type Diagnostic } from '../validation';
 
 import {
@@ -111,8 +112,11 @@ export function registerMemoryResources(server: McpServer, options: RegisterMemo
   );
 
   const documentTemplate = new ResourceTemplate(MEMORY_DOCUMENT_URI_TEMPLATE, { list: undefined });
+  // Registered as `memory.document`, not `memory.show` (task-372): since `memory show` exists, `memory.show` is the
+  // name the test-only registrar derives for that operation's Resource (`deriveMcpToolName`), and a server that holds
+  // both registrars — the REQ-PERF-04 reference-repository suites — would refuse the second registration.
   server.registerResource(
-    'memory.show',
+    'memory.document',
     documentTemplate,
     { description: 'one Memory document, full content + metadata (read-only)' },
     (uri, variables, extra) =>
@@ -124,27 +128,15 @@ export function registerMemoryResources(server: McpServer, options: RegisterMemo
         const id = variables.id as string;
         if (!(type in memoryYaml.types)) throw resourceNotFoundError(`memory/${type}/${id}`);
 
-        // `includeArchived: true`, said here on purpose (task-171, `dl-038` option 1): REQ-STATE-06 keeps
-        // an archived document "present on disk and in git history", and this Resource is how an agent
-        // retrieves one explicitly.
-        // The lookup reports the files it could not read on its way (task-195, `bug-231`): beside the
-        // document on success, and as the refusal's details when it found nothing, since the document
-        // may be one of them. As for the collection, only the files this type can hold (task-314,
-        // `bug-283`).
-        const diagnostics: Diagnostic[] = [];
-        const doc = findMemoryDocumentByTypeAndId(root, memoryYaml, type, id, {
-          includeArchived: true,
-          onDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
-        });
-        const warnings = diagnostics.map(formatDiagnostic);
-        if (!doc) throw readRefusalError(resourceNotFoundError(`memory/${type}/${id}`).message, warningDetails(warnings));
-
-        // spec-004 §2.2 wants the *full file content* (frontmatter + body), not the re-serialized
-        // parsed frontmatter `loadMemoryDocumentSummary` already split apart for the scan — so this
-        // re-reads the resolved path's raw bytes via `storage.readDocument` (still a read primitive
-        // reuse, not a reimplemented scan: the scan itself already happened inside
-        // `findMemoryDocumentByTypeAndId`).
-        const fullText = readDocument(join(root, doc.path));
+        // The lookup is `loadMemoryDocument`, the one `memory show` reads through (task-372, `dl-200` (a), design
+        // D2 (a)), so the CLI prints what this Resource serves. It asks for archived content (`includeArchived: true`,
+        // task-171, `dl-038` option 1): REQ-STATE-06 keeps an archived document "present on disk and in git history",
+        // and this Resource is how an agent retrieves one explicitly. It reports the files it could not read on its way
+        // (task-195, `bug-231`): beside the document on success, and as the refusal's details when it found nothing,
+        // since the document may be one of them. As for the collection, only the files this type can hold (task-314,
+        // `bug-283`). The text is the resolved path's raw bytes, the *full file content* spec-004 §2.2 wants.
+        const { document, warnings } = loadMemoryDocument(root, memoryYaml, type, id);
+        if (!document) throw readRefusalError(resourceNotFoundError(`memory/${type}/${id}`).message, warningDetails(warnings));
 
         // spec-004 §2.2 depicts `metadata` as a sibling of `uri`/`mimeType`/`text`, i.e. flat on the
         // result — not nested inside a `contents[]` entry (whose shape the real MCP wire schema fixes
@@ -160,14 +152,14 @@ export function registerMemoryResources(server: McpServer, options: RegisterMemo
             {
               uri: uri.toString(),
               mimeType: 'text/markdown',
-              text: fullText,
+              text: document.text,
             },
           ],
           metadata: {
-            id: doc.frontmatter.id,
-            type: doc.frontmatter.type,
-            status: doc.frontmatter.status,
-            title: doc.frontmatter.title,
+            id: document.id,
+            type: document.type,
+            status: document.status,
+            title: document.title,
           },
         };
         return withWarnings(result, warnings);

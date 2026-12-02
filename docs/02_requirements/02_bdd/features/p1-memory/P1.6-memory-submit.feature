@@ -55,3 +55,13 @@ Feature: P1.6 (US-3-09) - wingfoil memory submit
     When I run "wingfoil memory submit task-101 --ai-model m-1"
     Then the state is unchanged
     And the command exits with code 2 and message "invalid flag combination: --ai-model needs an agent context (--co-author, or a session an agent started)"
+
+  Scenario: Validate reports what submit would refuse and writes nothing
+    # spec-008 §12 (dl-200 (a), W1-R5): memory validate runs memory submit's checks, through the one function memory
+    # submit calls, and writes nothing.
+    Given the document "task-101" has a blank "title" in the working tree
+    When I run "wingfoil memory validate task-101 --format json"
+    Then it prints the report of "task-101", from "draft" to "pending", with the one finding "missing required field on submit: title"
+    And the command exits with code 1 and message "memory submit would refuse task-101: missing required field on submit: title"
+    And no file, index entry or commit is written
+    And "wingfoil memory submit task-101" on an identical copy of the project refuses with "missing required field on submit: title"

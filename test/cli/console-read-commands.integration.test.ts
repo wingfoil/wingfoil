@@ -70,6 +70,10 @@ const GENERIC_READS: readonly (readonly string[])[] = [
   ['memory', 'history', 't-1'],
   // task-371 (`dl-200` (a), design D4): `directive show`, a read with no console text, is the eighth.
   ['directive', 'show', 'sample'],
+  // task-372 (`dl-200` (a), design D2 (a), D5 (a)): `memory show` and `memory types`, reads with no console text, are the
+  // ninth and tenth.
+  ['memory', 'show', 't-1'],
+  ['memory', 'types'],
 ];
 
 describe('task-370 AC 1 / AC 3 — each generic-rendered read command prints renderGenericConsole of its json payload', () => {
@@ -247,10 +251,12 @@ describe('task-370 AC 5 (characterization) — the commands whose spec defines t
     for (const { path, operation } of own) expect({ path, generic: (operation.renderConsole as unknown) === (renderGenericConsole as unknown) }).toEqual({ path, generic: false });
   });
 
-  // task-371 (`dl-200` (a), design D4): `directive show` joins them, the eighth.
-  it('the read operations with no renderConsole are the eight the generic renderer prints', () => {
+  // task-371 (`dl-200` (a), design D4): `directive show` joins them, the eighth; task-372 (`dl-200` (a)): `memory show`
+  // and `memory types`, the ninth and tenth, and `memory validate`, the eleventh (its finding's `error:` line follows the
+  // generic rendering, `spec-008` §12).
+  it('the read operations with no renderConsole are the eleven the generic renderer prints', () => {
     const generic = entries.filter(({ operation }) => operation.mutates === false && operation.renderConsole === undefined && operation.renderToStderr === undefined);
-    expect(generic.map(({ path }) => path).sort()).toEqual(['directive show', 'directives list', 'dna show', 'memory history', 'memory search', 'paths', 'workflow list', 'workflow show']);
+    expect(generic.map(({ path }) => path).sort()).toEqual(['directive show', 'directives list', 'dna show', 'memory history', 'memory search', 'memory show', 'memory types', 'memory validate', 'paths', 'workflow list', 'workflow show']);
   });
 });
 

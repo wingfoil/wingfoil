@@ -1,6 +1,6 @@
 # CLI Commands Reference — WingFoil
 
-**Version:** 3.2
+**Version:** 3.3
 **Date:** 2026-11-30  
 **Status:** Approved
 
@@ -36,13 +36,16 @@ level.
 | `wingfoil memory park <id> --reason <text>` | Return a started document to an earlier state along its type's declared `returns` edge | Morgan, Alex, Jordan | 2, 4 | For a task, in-progress → backlog (`dl-110`). The reason is recorded in the commit (`task-180`) |
 | `wingfoil memory amend <id> --reason <text>` | Record an uncommitted correction to a document as an amendment, leaving its state unchanged | Morgan | 2, 4 | For types `memory.yaml` declares `amendable`. Needs the approver role; the reason is recorded in the commit (`task-127`) |
 | `wingfoil memory history <id>` | View audit trail of Memory document (commits, approvals, state changes) | Morgan, Casey | 2, 3, 5 | Shows full git history + state transitions from frontmatter; each entry carries the content its submit declared, and an entry the checks of `wingfoil verify` flag is marked `unverified` (`spec-020` §4.13) |
+| `wingfoil memory show <id>` | Show one Memory document whole: its id, type, status, title, path and text | Morgan, Casey, Jordan, Agents | 1, 3, 5 | Read-only, the working tree: what the MCP Resource `wingfoil://memory/{type}/{id}` serves, archived documents included; an unknown id is refused, exit `1` (`dl-200`, `spec-008` §12) |
+| `wingfoil memory types [<type>] [--full]` | List the Memory types `memory.yaml` declares, or show one type's resolved definition | Alex, Morgan, Agents | 0a, 0b, 5 | Read-only, the working tree's `memory.yaml`: each type a compact record (`type`, `path`, `id_pattern`), `--full` the whole definition with the state machine that applies; a type `memory.yaml` does not declare is refused, exit `2` (`dl-200`, `dl-215`, `spec-008` §12) |
+| `wingfoil memory validate <document>` | Check a Memory document against the checks `memory submit` runs, writing nothing | Morgan, Alex, Jordan, Agents | 2, 4, 5 | `<document>` is an id or the path of a Memory document. Runs `memory submit`'s checks through the same function, without its identity pre-flight, and prints a report: exit `0` on a clean document, exit `1` with the refusal `memory submit` would print (`dl-200`, W1-R5, `spec-008` §12) |
 | `wingfoil verify [--base <rev>] [--introduced-at <rev>]` | Check a commit range against the Memory and approval contracts | Morgan, Casey | 4, 5 | P1.14, from v0.4 (`spec-020`). A flat command that only reads committed history, never the working tree: every commit of `<rev>..HEAD` (without `--base`, every commit reachable from `HEAD`) is judged against the `dna.yaml` and `memory.yaml` committed before it — the subject and bracket grammar, the `Approver:` / `Reason:` body, approver authority, the state machine, a status changed outside a Memory operation, an approval carrying an agent trailer. Exits `1` on a gated finding, with the report still printed; `--introduced-at <rev>` reports `<rev>` and its older history without failing. CLI only: no MCP Tool or Resource |
 
 ### Parameters for Pillar 1 Commands
 
 | Parameter | Type | Description | Where Found | How Managed | Where Saved |
 |-----------|------|-------------|-------------|-------------|-------------|
-| `<id>` | string (slug) | Unique identifier of a Memory document; required by `submit`, `approve`, `reject`, `deprecate`, `park`, `amend` and `history` | Generated on `memory add` from the type's `id_pattern` (e.g. `adr-001-async-design`) | Ids are globally unique, so the type is not repeated (`spec-008` §7) | Filename and frontmatter `id:` field |
+| `<id>` | string (slug) | Unique identifier of a Memory document; required by `submit`, `approve`, `reject`, `deprecate`, `park`, `amend`, `history` and `show` | Generated on `memory add` from the type's `id_pattern` (e.g. `adr-001-async-design`) | Ids are globally unique, so the type is not repeated (`spec-008` §7) | Filename and frontmatter `id:` field |
 | `--type` | enum | Document type, as `.wingfoil/memory.yaml` declares them (adr, task, release, bug, …) | User input (flag) | Required on `memory add`; a filter on `memory search` | The type's `path` in `.wingfoil/memory.yaml` and frontmatter `type:` |
 | `--title` | string | Document title for new Memory document (on `memory add`) | User input (flag) | Captured at creation; also the source of the `{slug}` token | Frontmatter `title:` field |
 | `--tags` | string (csv) | Comma-separated tags for new Memory document (on `memory add`) | User input (flag) | Parsed into list of tags | Frontmatter `tags:` field |
@@ -50,6 +53,8 @@ level.
 | `--workflow`, `--step` | string | On `memory add`: the open workflow instance (a name or an instance id) and the frontier step the document is linked to | `workflow next` / `workflow status` output | `--step` needs `--workflow` (`spec-008` §12) | The add commit's `WingFoil-Instance:` / `WingFoil-Step:` trailers |
 | `[<keyword>]` | string | Positional search term on `memory search` | Provided in command | Case-insensitive substring of title, id, tags and body | N/A (query parameter only) |
 | `--status`, `--tag` | string | Filters on `memory search` | User input (flag) | Query parameters | N/A (query parameter only) |
+| `[<type>]` | enum | Positional on `memory types`: one type `memory.yaml` declares | Provided in command | Without it, every declared type is listed | The type's entry in `.wingfoil/memory.yaml` |
+| `<document>` | string | Positional on `memory validate`: a document id (or a short reference), or the root-relative path of a Memory document (a value holding a `/` or ending in `.md`) | Provided in command | A path no type's `path` pattern produces, or outside the project, is refused, exit `1` | N/A (the document checked) |
 | `[<path>]` | string (path) | Positional source path on `memory import` (*Not built*) | Provided in command | Path to existing doc(s) to scan/import | N/A (input to import; imported doc saved at its type's `path` in `.wingfoil/memory.yaml`) |
 | `--action` | enum | Import action on `memory import` (*Not built*): copy, move, link | User input (flag or interactive prompt) | copy (new file), move (original deleted), link (symlink) | N/A (affects how imported file is placed) |
 | `--reason` | string | Reason on `memory approve`/`reject`/`deprecate`/`park`/`amend` (required except on `deprecate`) | User input (flag) | Recorded with the transition as the commit's `Reason:` block (`dl-067`) | Git commit message (and `rejection_reason` on reject) |
@@ -347,6 +352,7 @@ Every command accepts these, except `--dry-run`, which only the commands that ch
 
 - Pillar 1: `memory import`, `verify`
 - Pillar 2: `dna infer`
+- Pillar 1: `memory show`, `memory types`, `memory validate` (`dl-200`, W1-R5)
 - Pillar 3: `directive show` (`dl-200`)
 - Pillar 4: `workflow tree` (P4.5, `bug-485`)
 - Listings: one compact record per item by default, `--full` on `directives list`, `memory search`, `workflow list` and
@@ -409,6 +415,11 @@ Every command accepts these, except `--dry-run`, which only the commands that ch
 ---
 
 ## Revision history
+
+**Version 3.3 (2026-11-30) — `memory show`, `memory types` and `memory validate`, per `task-372` (`dl-200`, W1-R5;
+`spec-008` §12).** Pillar 1 gains the three read rows, marked *Not built* until the task ships them; the parameters table
+names `memory show`'s `<id>`, `memory types`' `[<type>]` and `memory validate`'s `<document>`; the v0.4 timeline lists the
+three commands.
 
 **Version 3.2 (2026-11-30) — compact listings, `--full` and `directive show`, per `task-371` (`dl-215`, `dl-200`,
 `bug-412`, `bug-451`; `spec-008` §12).** The `directives list`, `memory search`, `workflow list` and `agent list` rows

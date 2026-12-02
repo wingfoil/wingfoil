@@ -30,8 +30,8 @@ TASKS=$(reply 5 'JSON.parse(r.result.contents[0].text).map(t=>t.id).join(" ")')
 STATUS=$(reply 6 'JSON.parse(r.result.contents[0].text).message')
 printf 'resources: %s\ntemplates: %s\nprompts:   %s\ntasks:     %s\nstatus:    %s\n' "$RESOURCES" "$TEMPLATES" "$PROMPTS" "$TASKS" "$STATUS"
 
-assert_eq "$RESOURCES" "wingfoil://dna wingfoil://workflows wingfoil://workflows/-/next wingfoil://workflows/-/status" "static resources"
-case " $TEMPLATES " in *" wingfoil://memory/{type}/{id} "*) ;; *) fail "memory.show template missing" ;; esac
+assert_eq "$RESOURCES" "wingfoil://dna wingfoil://workflows wingfoil://workflows/-/next wingfoil://workflows/-/status wingfoil://capabilities wingfoil://session/developer wingfoil://session/reviewer wingfoil://session/qa wingfoil://session/architect wingfoil://session/product-owner wingfoil://session/tech-lead wingfoil://session/approver" "static resources"
+case " $TEMPLATES " in *" wingfoil://memory/{type}/{id} "*) ;; *) fail "wingfoil://memory/{type}/{id} template missing" ;; esac
 case " $PROMPTS " in *" developer-session "*) ;; *) fail "developer-session prompt missing" ;; esac
 assert_eq "$TASKS" "task-001-wire-the-mcp-server" "memory resource"
 assert_eq "$STATUS" "$(wf workflow status --format json | node -e 'console.log(JSON.parse(require("fs").readFileSync(0, "utf8")).message)')" "workflow status resource"
