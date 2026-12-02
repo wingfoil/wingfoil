@@ -42,6 +42,8 @@ Memory operations run on the code build of `main`; the pinned build is `npm run 
 
 - capture: `bug-601` filed on this branch; its duplicate check and the facts it cites (`TIMEOUT_MS = 20000` at
   `scripts/check-mcp-registration.cjs:82`, the test title at line 94 of the test file) were checked on `ed64a9b08`.
+- triage (approver, 2026-12-02): `bug-601` `open → triaged` (`00096a1aa`), `low`, for `v0.4`; release assigned on this
+  branch. Its fix goes with the heavy-gate work when the re-plan takes it.
 
 ### Retrospective
 
