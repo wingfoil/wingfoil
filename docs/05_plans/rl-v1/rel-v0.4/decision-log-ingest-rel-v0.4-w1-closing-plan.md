@@ -53,6 +53,25 @@ Captured on 2026-12-02 on `main` at `cee1bb05c`, each with its evidence and a du
 | `dl-250` (whether the heavy-gate lock is keyed per worktree or per task, under a machine-wide cap) | `77ce4130b` | `32d4bc467` |
 | `dl-251` (the rule the v0.4 `e2e-smoke` phase follows for `scripts/e2e-smoke.cjs` removing the agent markers) | `4b1d179e7` | `52c2fe9f8` |
 
+**Judgements (2026-12-02).** The approver's approvals, each in its own commit on this branch:
+
+| Decision-log | Outcome | Commit |
+|--------------|---------|--------|
+| `dl-248` | `ready`, its phase table and D1–D14 as filed | `f0e63840f` |
+| `dl-250` | amended with option (d) (`d943ee7dc`), then `ready` with option (b): a lock keyed per worktree under a machine-wide cap in `scripts/heavy-gate.cjs`, the default keeping today's single slot; (d) recorded as a later evolution | `dec9b766c` |
+| `dl-251` | `ready` with option (b): the approver runs the smoke's direct runs, an agent runs it only through the jest suite | `42eb1d6d8` |
+
+The re-sweep stamped `release: v0.4` on `dl-247`..`dl-251` (one `assign` commit each, between `d943ee7dc` and
+`bda390a57`).
+
+**Carried, not judged here.** This plan ends with `dl-249` still `in-discussion`, so that a closing plan does not stay
+open across waves; `dl-247`, captured in its own plan and stamped by the same re-sweep, is carried too:
+
+- `dl-249` (a correction of `docs/01_vision/` and change-proposals) goes to its `w4` home and is ruled before
+  `bug-592`'s fix, since `bug-592` may need a change-proposal;
+- `dl-247` (session page fill) is judged at the design gate of its `w2` task; its own capture plan,
+  `decision-log-ingest-rel-v0.4-w1-session-page-fill-plan`, stays `active` until then.
+
 **Folded, not filed:** the author and body of a reject's bug syncs, which `dl-248` D12 decides (both forms seen in
 `w1`, quoted there with their commits).
 
