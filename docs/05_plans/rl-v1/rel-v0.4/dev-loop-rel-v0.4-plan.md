@@ -313,8 +313,9 @@ approver ruled the points below; they take effect at the `w1` re-plan checkpoint
   during `w1`), G-1 to G-3 and the `w2` tasks; `waves` becomes `[w0, w1, w2]`; `task-361`'s `wave` moves from `w1` to
   `w2`. These are the approver's `memory amend`s at the checkpoint.
 
-**The governance tasks and the `w2` tasks** (filed by the orchestrator, in series, after the checkpoint; ids from the
-CLI; `M` marks a medium bug):
+**The governance tasks and the `w2` tasks** (filed by the orchestrator, in series, before the checkpoint's
+`memory amend` of `minor-v0.4`, which records them by id; ids from the CLI; `M` marks a medium bug; a task's `bug:`
+list holds its bugs, and the decision-logs it implements are named in its title and body):
 
 | # | Task | Kind | Closes |
 |---|------|------|--------|
