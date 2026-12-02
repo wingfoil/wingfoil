@@ -42,6 +42,8 @@ Memory operations run on the code build of `main`; the pinned build is `npm run 
 - capture: `bug-600` filed on this branch; its three steps were checked on `1b04ad3dd`. The branch was cut a second
   time from `1b04ad3dd` (approver's ruling, 2026-12-02), because the first start placed this plan outside the
   release's plan folder; nothing of the first attempt was merged or pushed.
+- triage (approver, 2026-12-02): `bug-600` `open → triaged` (`21f3a50e3`), `low`, for `v0.4`; release assigned on this
+  branch. Its fix task is filed when a wave takes it.
 
 ### Retrospective
 
