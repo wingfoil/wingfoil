@@ -411,6 +411,14 @@ Main moved during the phase: `git rev-list --count HEAD..main` → `0` at the st
 merged at `ed64a9b08`; `git diff --stat HEAD...main` → two new files, none this task touches). By this phase's rule the
 phase stops here, before the submit, and `main` is not merged.
 
+Refactor closed by the integration-branch merge (orchestrator, 2026-12-02; `git-conventions` §2, ruled for this task):
+`c5369ff63` merges `main` at `ed64a9b08` into the task branch (`git merge --no-ff`, no conflict, `git rev-list --count
+HEAD..main` → `0`; it adds only the two `bug-600` files). The coverage gate re-run on the merged tree replaces the
+failed run above: `npm run build` → exit 0, then `npm run test:coverage -- --maxWorkers=2` → exit 0,
+`Test Suites: 809 passed, 809 total`, `Tests: 14902 passed, 14902 total` (`Time: 2071.145 s`, Node `v22.21.0`, load
+1.09 at its start); statements 14986/15114, branches 9536/9802, functions 2973/3007, lines 12401/12454, each equal to
+the baseline of `cee1bb05c`. The load-bound failure of the first run is filed as `bug-601` (`triaged`, `v0.4`).
+
 ### self-review (developer, 2026-12-02)
 
 - AC 1 — every P1–P7 phrase, the D3 clause, item 1, the bullet, §2's sentences, the preamble and heading citations and
