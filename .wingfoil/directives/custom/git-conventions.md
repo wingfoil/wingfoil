@@ -6,13 +6,13 @@ kind: custom
 title: "Git conventions: branches, sync, tags, subjects, identity, id allocation, attribution"
 tags: [custom, git, process, security]
 scope: global
-version: "3.1"   # 3.1 §9: a deletion of a Memory document outside a `wf()` operation is judged; the supersede pair is judged by what followed the approve; a `sync` citation must be a reject of the synced element or of one that lists it; a `wf()` subject carries full ids (`subject-id`); an `Approver:` line on any other commit is held to the approval grammar and authority (`approver-line`); a finalize record of an `approval:` phase and a rekey record carry one; the pre-push hook checks every pushed ref and names one it cannot check; the claim lint reads the Execution Notes; `co-author-identity` reads a merge without git's comment lines; §1 rule 6: the merge forward's push runs its worktree's own hook (task-377, bug-319, bug-458, bug-467, bug-540) (prev 3.0 §9: the pre-push hook is required, installed once per clone by `npm run setup:hooks`, and refuses a push without a build; its base comes from the tracking refs of the remote pushed to (`bug-417`); the script runs `wingfoil verify` for the shipped checks and adds this repository's three; the tag waits for the required check (`dl-190` (a), (c)); §1 rule 6: a gated finding the approver accepted before is named in the go-ahead's `--reason`, any other aborts the merge forward (`bug-448`; task-366) (prev 2.9 §7: `dna.yaml` also refuses an agent email on `example.com`, `example.net`, `example.org` or a subdomain of one (RFC 2606 §3); §9: the rule `co-author-identity`, a non-approval commit's `Co-Authored-By:` names a `team.agents` or `team.members` entry of the `dna.yaml` committed before it, merges included, and its final paragraph carries the attribution pair once (task-352, bug-475, bug-193, bug-535) (prev 2.8 §7, §8: the mutating verbs write the agent's `Co-Authored-By:` and `AI-Model:` themselves in an agent's session, after `WingFoil-Version:`, the signing entry by `spec-018` §2.3's precedence and the model from `--ai-model` or `WINGFOIL_AGENT_MODEL`, else `not-reported`; an agent never adds them again to such a commit (task-334, spec-018 §2) (prev 2.7 §9: the agent-trailer rule `approval-agent-trailer` replaces `approval-ai-trailer`, on every commit with an `Approver:` line, not only `approve` and `reject`; §7, §8 and the preamble: agents never run an approval, the verbs refuse an agent's session (task-333, spec-018 §3, §4) (prev 2.6 §9: two checks on pushed commits, an `Approver:` line on a `workflow:` record and a `WingFoil-*` trailer outside the final paragraph (task-328, bug-444, bug-391; release-planning v0.3.2 R8) (prev 2.5 §1 rule 6: the merge forward is `release-publishing`'s `merge-forward` phase, its sequence in a detached worktree at origin/main, the push, the fast-forward of the shared working tree, and a minor recording the phase with `workflow finalize` (task-306, bug-428; release-planning v0.3.2 R8) (prev 2.4 §1: a triage's line is keyed on the release it gives, the eligibility test `git log --no-merges release/X.Y..main`, the re-capture on the line of an element that exists only on main; rule 5: the dl-095 pin keeps main's value in a merge forward with no conflict too (task-305, dl-206 Q1 (i), Q2 (i); release-planning v0.3.2 R8) (prev 2.3 §4, §8: the `workflow: rekey <instance-id> <from> <to>` record subject and its `WingFoil-Rekey-From:` / `WingFoil-Rekey-To:` trailers (task-295, dl-187 C5) (prev 2.2 §4, §8: the non-Memory record subjects `workflow: finalize`, `workflow: adopt`, `agent: record`, and the `WingFoil-Adopted:` trailer of an adoption (task-294, dl-187) (prev 2.1 §9: the pre-push hook takes a new remote ref's base from the line the branch was cut from, the nearest merge-base among `origin/main` and each `origin/release/X.Y`, and CI stays the enforcing check (task-291, dl-185 C3 (i)) (prev 2.0 §1: the merge forward of a release line — rule 5's two kinds of colliding file and the bump in the merge commit, who runs it, when and where, the release/X.Y counterpart of the direct-commit list (task-290, dl-185 C1 (a)–(d); approver design-gate rulings 2026-10-22) (prev 1.9 §8: the trailer paragraph also carries the workflow `WingFoil-*` trailers (`-Instance`, `-Step`, `-Phase`, `-Element`, `-Item`), which a separate paragraph would unlink from their step (task-252, bug-236 amendment of 2026-10-11) (prev 1.8 §1: the quotation of `dev-loop.yaml`'s `done` merges into the task's integration branch, `git.merge(to: integration_branch, ff: false)`, which carries the on-branch commits into it (task-288, dl-159 A1.8, approver ruling D6) (prev 1.7 §1–§3, §6, §9: the release/X.Y maintenance line, the integration branch, the merge forward, a tag per line, push the add on both lines, the release worktree (task-286, dl-159 A1.6, dl-092 Action 3) (prev 1.6 §1: `dev-loop.yaml`'s `done` declares the on-branch order, approve, finalize and the bugs' sync before the merge (task-281, bug-313, approver ruling 2026-10-12 D6) (prev 1.5 §1: one worktree per task, no task commit in the shared working tree, a dev-loop task's approve/reject/finalize on its branch, `ingest/` for a `vision-change` run; §4: code-commit subjects (task-276, approver rulings 2026-10-10) (prev 1.4 §9: the governance check in CI, the opt-in pre-push hook, and which §§ the check enforces (task-208, dl-103 §1); 1.3 §2: who runs each main-sync in dev-loop and who resolves its conflicts (task-205 review F3, approver ruling 2026-10-09, option 2); 1.2 §7, task-260)))))))))))))))))
+version: "3.2"   # 3.2 §1: a `dev-loop` task's Memory and workflow records are committed on its integration branch, never on `task/<task-id>`, the task branch never changes the task file's frontmatter (a design's frontmatter change is the approver's `memory amend` at the design gate), the approve names the reviewed head's full sha, that head is merged `--no-ff` and `finalize` follows the merge; item 1 of the direct-commit list, its `release/X.Y` counterpart and the shared-working-tree bullet follow; §2: the line is levelled with its remote by `--ff-only`, never by `git pull --rebase` (task-384, dl-242 Q1 (a), Q2 (b), Q3 (i), Q4 (iii)) (prev 3.1 §9: a deletion of a Memory document outside a `wf()` operation is judged; the supersede pair is judged by what followed the approve; a `sync` citation must be a reject of the synced element or of one that lists it; a `wf()` subject carries full ids (`subject-id`); an `Approver:` line on any other commit is held to the approval grammar and authority (`approver-line`); a finalize record of an `approval:` phase and a rekey record carry one; the pre-push hook checks every pushed ref and names one it cannot check; the claim lint reads the Execution Notes; `co-author-identity` reads a merge without git's comment lines; §1 rule 6: the merge forward's push runs its worktree's own hook (task-377, bug-319, bug-458, bug-467, bug-540) (prev 3.0 §9: the pre-push hook is required, installed once per clone by `npm run setup:hooks`, and refuses a push without a build; its base comes from the tracking refs of the remote pushed to (`bug-417`); the script runs `wingfoil verify` for the shipped checks and adds this repository's three; the tag waits for the required check (`dl-190` (a), (c)); §1 rule 6: a gated finding the approver accepted before is named in the go-ahead's `--reason`, any other aborts the merge forward (`bug-448`; task-366) (prev 2.9 §7: `dna.yaml` also refuses an agent email on `example.com`, `example.net`, `example.org` or a subdomain of one (RFC 2606 §3); §9: the rule `co-author-identity`, a non-approval commit's `Co-Authored-By:` names a `team.agents` or `team.members` entry of the `dna.yaml` committed before it, merges included, and its final paragraph carries the attribution pair once (task-352, bug-475, bug-193, bug-535) (prev 2.8 §7, §8: the mutating verbs write the agent's `Co-Authored-By:` and `AI-Model:` themselves in an agent's session, after `WingFoil-Version:`, the signing entry by `spec-018` §2.3's precedence and the model from `--ai-model` or `WINGFOIL_AGENT_MODEL`, else `not-reported`; an agent never adds them again to such a commit (task-334, spec-018 §2) (prev 2.7 §9: the agent-trailer rule `approval-agent-trailer` replaces `approval-ai-trailer`, on every commit with an `Approver:` line, not only `approve` and `reject`; §7, §8 and the preamble: agents never run an approval, the verbs refuse an agent's session (task-333, spec-018 §3, §4) (prev 2.6 §9: two checks on pushed commits, an `Approver:` line on a `workflow:` record and a `WingFoil-*` trailer outside the final paragraph (task-328, bug-444, bug-391; release-planning v0.3.2 R8) (prev 2.5 §1 rule 6: the merge forward is `release-publishing`'s `merge-forward` phase, its sequence in a detached worktree at origin/main, the push, the fast-forward of the shared working tree, and a minor recording the phase with `workflow finalize` (task-306, bug-428; release-planning v0.3.2 R8) (prev 2.4 §1: a triage's line is keyed on the release it gives, the eligibility test `git log --no-merges release/X.Y..main`, the re-capture on the line of an element that exists only on main; rule 5: the dl-095 pin keeps main's value in a merge forward with no conflict too (task-305, dl-206 Q1 (i), Q2 (i); release-planning v0.3.2 R8) (prev 2.3 §4, §8: the `workflow: rekey <instance-id> <from> <to>` record subject and its `WingFoil-Rekey-From:` / `WingFoil-Rekey-To:` trailers (task-295, dl-187 C5) (prev 2.2 §4, §8: the non-Memory record subjects `workflow: finalize`, `workflow: adopt`, `agent: record`, and the `WingFoil-Adopted:` trailer of an adoption (task-294, dl-187) (prev 2.1 §9: the pre-push hook takes a new remote ref's base from the line the branch was cut from, the nearest merge-base among `origin/main` and each `origin/release/X.Y`, and CI stays the enforcing check (task-291, dl-185 C3 (i)) (prev 2.0 §1: the merge forward of a release line — rule 5's two kinds of colliding file and the bump in the merge commit, who runs it, when and where, the release/X.Y counterpart of the direct-commit list (task-290, dl-185 C1 (a)–(d); approver design-gate rulings 2026-10-22) (prev 1.9 §8: the trailer paragraph also carries the workflow `WingFoil-*` trailers (`-Instance`, `-Step`, `-Phase`, `-Element`, `-Item`), which a separate paragraph would unlink from their step (task-252, bug-236 amendment of 2026-10-11) (prev 1.8 §1: the quotation of `dev-loop.yaml`'s `done` merges into the task's integration branch, `git.merge(to: integration_branch, ff: false)`, which carries the on-branch commits into it (task-288, dl-159 A1.8, approver ruling D6) (prev 1.7 §1–§3, §6, §9: the release/X.Y maintenance line, the integration branch, the merge forward, a tag per line, push the add on both lines, the release worktree (task-286, dl-159 A1.6, dl-092 Action 3) (prev 1.6 §1: `dev-loop.yaml`'s `done` declares the on-branch order, approve, finalize and the bugs' sync before the merge (task-281, bug-313, approver ruling 2026-10-12 D6) (prev 1.5 §1: one worktree per task, no task commit in the shared working tree, a dev-loop task's approve/reject/finalize on its branch, `ingest/` for a `vision-change` run; §4: code-commit subjects (task-276, approver rulings 2026-10-10) (prev 1.4 §9: the governance check in CI, the opt-in pre-push hook, and which §§ the check enforces (task-208, dl-103 §1); 1.3 §2: who runs each main-sync in dev-loop and who resolves its conflicts (task-205 review F3, approver ruling 2026-10-09, option 2); 1.2 §7, task-260))))))))))))))))))
 ref: [P3.5, P3.7, REQ-SEC-01, REQ-SYS-08]
 ---
 
 # Directive — Git conventions
 
-**Date:** 2026-11-26
+**Date:** 2026-12-02
 
 Custom WingFoil rule. Applies to **every role**: whoever writes a commit or names a branch in this
 repository — a `developer` on a task branch, the `approver` running an `approve` from their own terminal, a
@@ -34,6 +34,9 @@ directive is where they are met; each decision-log is where its rule is argued, 
 - `dl-206-where-an-element-filed-or-triaged-on-main-is-captured-and-triaged-when-a-patch-on-release-x.y-takes-its-fix`
   — which line a triage is committed on, the eligibility test of a patch, and the re-capture on the line of an
   element that exists only on `main` (§1);
+- `dl-242-a-dev-loop-task-s-memory-verbs-are-committed-on-its-integration-branch-not-on-its-task-branch`
+  — a `dev-loop` task's Memory and workflow records on its integration branch, the approved head merged, and
+  the line levelled with its remote without a rebase (§1, §2);
 - `dl-035-task-branch-sync-with-main` — staying current with `main` (§2);
 - `dl-054-submit-commit-subject-bracket` — the `wf()` subject bracket (§4);
 - `dl-094-one-author-identity-per-act` — whose identity an act carries (§5);
@@ -49,7 +52,7 @@ Do not re-open a choice here — if you believe a rule is wrong for your case, f
 do not deviate. The general commit bullet of `code-quality` (conventional messages, one state change
 per commit, REQ-SEC-02) stays there; this directive adds the git-specific rules on top of it.
 
-## 1. Branches (`dl-024` rule 1, as amended by `dl-119` Q1 (b), `dl-152`, `dl-159`, `dl-185` and `dl-206`; `dl-014` G2–G3)
+## 1. Branches (`dl-024` rule 1, as amended by `dl-119` Q1 (b), `dl-152`, `dl-159`, `dl-185`, `dl-206` and `dl-242`; `dl-014` G2–G3)
 
 - **The integration branch** (`dl-159` Decision 1). `main` and `release/X.Y` are the two lines: each is
   the integration branch of the work done for it, and a line is never brought up to date from the other
@@ -65,8 +68,10 @@ per commit, REQ-SEC-02) stays there; this directive adds the git-specific rules 
   `task/<task-id>`, created at `start` and removed after the merge, before the branch is deleted.
 - **No task commit in the shared working tree** (`dev-loop-rel-v0.2.2-plan` §1 *Per-task contract*).
   The main working tree is shared with other sessions, and its checked-out branch can change under a
-  session that works there: no task commit is made in it, and `git branch --show-current` is checked
-  before every commit — it must name the task branch, or the commit is not made.
+  session that works there: no task's code, tests or notes are committed in it — a `dev-loop` task's records
+  on `main` are made there, by the runner or the approver (`dl-242`) — and `git branch --show-current` is
+  checked before every commit: it must name the task branch for code, tests and notes, and the integration
+  branch for a task's record, or the commit is not made.
 - A branch name starts with one prefix from this **closed list**; an unlisted prefix is a deviation
   to fix, not a new convention:
 
@@ -89,9 +94,10 @@ per commit, REQ-SEC-02) stays there; this directive adds the git-specific rules 
   committed on `main` itself, with no branch and no merge commit, because each is one `wf()` commit
   whose subject, `Approver:` and `Reason:` already are the record (P1.7, P1.10); each may equally be
   committed on the branch of the run that makes it (an `ingest/` or `backlog/` triage):
-  1. the approver's `approve` and `reject` commits that are not part of a `dev-loop` task's run — triage
-     (`[open → triaged]`) whose `release` is a `main` release (a minor, or none yet) (`dl-206` Q2 (i)), a
-     task's `[pending → backlog]`, a decision-log's ratification;
+  1. the approver's `approve` and `reject` commits — triage (`[open → triaged]`) whose `release` is a
+     `main` release (a minor, or none yet) (`dl-206` Q2 (i)), a task's `[pending → backlog]`, a
+     decision-log's ratification — and every record of a `dev-loop` task's run (the paragraph below,
+     `dl-242`);
   2. the triage mechanics that follow them: `assign`, `sync`, and the `amend` of the tasks that
      absorb an approved change;
   3. the `dev-loop` coordinator's `docs(plans)` bookkeeping of a plan already merged.
@@ -111,18 +117,26 @@ per commit, REQ-SEC-02) stays there; this directive adds the git-specific rules 
   new element is added on an `ingest/` branch cut from `release/X.Y`, restating the original and citing its
   id, and the copy on `main` is deprecated, on a branch of `main`, with a `Reason:` that names the new id;
   the new element reaches `main` by the merge forward. An element that line will own is captured on a branch
-  cut from it too, since `main` is never merged into `release/X.Y` (`task-290` D4 (a)).
+  cut from it too, since `main` is never merged into `release/X.Y` (`task-290` D4 (a)). A patch's `dev-loop`
+  task commits its records on `release/X.Y`, in the release worktree, and they reach `main` by the merge
+  forward (`dl-242`).
 
-  A `dev-loop` task's `approve`, `reject` and `finalize` are committed on `task/<task-id>`, before
-  the merge, so the merge carries them into its integration branch with the rest of the task
-  (`dev-loop-rel-v0.2-plan` §2 *Branch, worktree & merge*; the merge itself is `--no-ff`, `dl-014`
-  G3): they are ancestors of that branch, not on its first-parent line. `finalize` is a declared verb
+  A `dev-loop` task's Memory and workflow records — `start`, `submit`, `approve`, `reject`, `park`,
+  `finalize`, the `sync` of each bug its `bug:` list names, and the `workflow:` records and
+  `memory add --workflow` commits of its phases — are committed on its integration branch, in that line's
+  checkout, never on `task/<task-id>` (`dl-242` Q1 (a), Q3 (i)); the task branch carries the code, the tests
+  and the task's body (Execution Notes, Retrospective) and never changes the task file's frontmatter: a
+  change to the task file's frontmatter that a design needs (`depends_on`, `bug:`) is the approver's
+  `memory amend` on the integration branch at the design gate. The approver's `approve` names the full sha
+  of the reviewed `task/<task-id>` head; that sha is merged with `git merge --no-ff`, and `finalize` follows
+  the merge (`dl-242`). The merge is never a fast-forward (`dl-014` G3, `dev-loop-rel-v0.2-plan` §2
+  *Branch, worktree & merge*). `finalize` is a declared verb
   (`dl-079-wf-commit-verbs-outside-the-declared-grammar` option (A), `spec-008-cli-grammar` §2).
-  `dev-loop.yaml`'s `done` declares the same order
-  (`bug-313-dev-loop.yaml-done-orders-approve-merge-then-set-state-done-while-practice-finalizes-the-task-on-its-branch-before-the-merge`):
-  `memory.approve`, `element.set_state(done)` and `bug.sync_state(for_each: task.bug)` on the task branch, then
-  `git.merge(to: integration_branch, ff: false)`, then `git.remove_worktree`; the linked bugs' `sync` commits of `done` are
-  therefore on `task/<task-id>` too.
+  `dev-loop.yaml`'s `done` declares the same order: `git.merge(to: integration_branch, ff: false)` of the
+  approved head, then `element.set_state(done)` and `bug.sync_state(for_each: task.bug)` on the integration
+  branch, then `git.remove_worktree`. The line's first-parent log therefore carries the task records, and
+  `git log --first-parent --merges` lists its units of work (`dl-242` Q2 (b)). A task started before this
+  rule finishes under the old one, its records on its branch (`dl-242` *The switch*).
 
 - **Two release lines: merge forward, never back** (`dl-159` Decision 2–3). This is the parallel-release
   rule `dl-092` Action 3 asked for; `dl-159` supersedes `dl-092`'s option (a), the partial freeze, and
@@ -178,12 +192,15 @@ per commit, REQ-SEC-02) stays there; this directive adds the git-specific rules 
   `memory add`'s allocator sees the other line's `add` commits at once; a second clone sees them only
   after a push and a fetch.
 
-## 2. Staying current (`dl-035`, `dl-159`)
+## 2. Staying current (`dl-035`, `dl-159`, `dl-242`)
 
 - Bring a branch up to date with `git merge --no-edit <integration branch>` (§1: `main`, or
   `release/X.Y` on the maintenance line), run from inside its own worktree — never from the other line: a
   fix reaches `main` only by the merge forward (§1). **Never rebase a branch that carries `wf()`
   commits**: a rebase rewrites the approve/reject records the audit trail is made of (P1.2, P1.7, P1.10).
+  The line itself is brought level with its remote only by `git merge --ff-only`, and a refused push of the
+  line is integrated by a merge, never by `git pull --rebase`, since the line carries every task's records
+  (`dl-242` Q4 (iii)).
 - A task branch merges its integration branch at two points: when the task **resumes** — after a reject
   or a park, and after `dev-loop`'s `done` fallback — before any `red` work; and again **before
   re-submitting**, if it has moved since. In `dev-loop` the first is

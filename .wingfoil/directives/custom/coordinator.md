@@ -5,13 +5,13 @@ type: directive
 kind: custom
 title: "Coordinator"
 tags: [custom, coordinator, process, governance]
-version: "1.0"   # 1.0 the first rules: the judgement points of dl-203 D2, the never-list, the run record, the interim period (dl-203 Q3 (a), task-341; approver rulings D1 (a)-D5 at the design gate, 2026-11-16)
+version: "1.1"   # 1.1 §4: the mechanical records of a `dev-loop` task are made on its integration branch, the `wf(task): submit` commit among them, and `done` merges the approved head before the finalize (task-384, dl-242) (prev 1.0 the first rules: the judgement points of dl-203 D2, the never-list, the run record, the interim period (dl-203 Q3 (a), task-341; approver rulings D1 (a)-D5 at the design gate, 2026-11-16))
 ref: [P3.2, P3.7, REQ-SYS-08]
 ---
 
 # Directive — Coordinator
 
-**Date:** 2026-11-16
+**Date:** 2026-12-02
 
 Custom WingFoil rule. Applies to the **`coordinator`** role only (`roles.yaml`). `dl-203` D2 makes a coordinator
 optional, thin and declared: a project may declare a `coordinator` role, which an agent may execute, that decides only
@@ -73,10 +73,12 @@ each is recorded exactly as the step declares it, with the subject or command `w
 - opening the instance: `workflow start`, or a phase plan by `memory add --type plan`;
 - adding an element linked to its step: `memory add --workflow <instance> --step <step-key>`;
 - launching the agent of the step's role;
-- the Memory transitions of the mechanical phases that `workflow next` prints, such as `dev-loop`'s `start` and `done`:
-  the `wf(task): start` commit, the `wf(task): finalize` commit `[approved → done]` and the merge of the task branch
-  (a merge that conflicts is aborted and routed by the phase's fallback, `dev-loop` `done`'s `fallback`, `dl-014` G4:
-  resolving the conflict is a step's work, not the coordinator's), and the `wf(bug): sync` subjects of the task's bugs;
+- the Memory transitions of the mechanical phases that `workflow next` prints, such as `dev-loop`'s `start`, `review`
+  and `done`: the `wf(task): start` commit, the `wf(task): submit` commit, the merge of the approved head, then the
+  `wf(task): finalize` commit `[approved → done]` (a merge that conflicts is aborted and routed by the phase's
+  fallback, `dev-loop` `done`'s `fallback`, `dl-014` G4: resolving the conflict is a step's work, not the
+  coordinator's), and the `wf(bug): sync` subjects of the task's bugs. Each is made on the integration branch, in
+  that line's checkout, never on `task/<task-id>` (`git-conventions` §1, `dl-242`);
 - recording a step that no evidence completes and that declares no `approval:`, with `workflow finalize`;
 - ending the instance: `workflow end`.
 
