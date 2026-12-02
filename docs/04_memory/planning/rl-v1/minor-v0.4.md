@@ -8,8 +8,8 @@ pillar: "P5"
 features: [P1.14, P4.18, P4.19, P4.20, P4.21, P5.1.1, P5.1.4, P5.1.5, P5.2.3]
 requirements: "docs/03_backlog/04_backlog/by-release/v0.4.json"
 release-line: "v1"
-backlog_committed: 50   # optional — set at release-planning's commit-backlog: the count of the release's tasks then (dl-100 §2); the growth threshold's baseline (memory.yaml `release.growth_threshold`)
-waves: [w0, w1]              # optional — the release's wave keys, e.g. [w0] (dl-100 §1 (a)); a non-empty list fixed at commit-backlog; each later wave is appended at the previous wave's re-plan (every listed wave runs at once)
+backlog_committed: 89   # optional — set at release-planning's commit-backlog: the count of the release's tasks then (dl-100 §2); the growth threshold's baseline (memory.yaml `release.growth_threshold`)
+waves: [w0, w1, w2]          # optional — the release's wave keys, e.g. [w0] (dl-100 §1 (a)); a non-empty list fixed at commit-backlog; each later wave is appended at the previous wave's re-plan (every listed wave runs at once)
 tmpl_version: 260703
 ---
 
@@ -82,6 +82,17 @@ Commit-backlog listed only `w0` on purpose: each wave's re-plan appends the next
 | `task-360` … `task-381` (22 tasks, `wave: w1`: 16 feature, 6 fix) | the `w1` survey of this release's decision-logs and bugs; each task's Implementation Notes name its sources | `wave.re-plan` of `w0` | 50 task files carry `release: "v0.4"` (`grep -lE '^release: "v0\.4"' docs/04_memory/v0.4/task-*.md \| wc -l`), against the new baseline 50 |
 | `task-382` (1 task, `fix`, `wave: w2`) | W1-21, moved to `w2` by W1-R9 and filed with the `w1` tasks | `wave.re-plan` of `w0` | counted in the same 50 |
 
+Recorded at `w1`'s re-plan checkpoint (rulings W2-R1 … W2-R8 and the W1.3 re-sweep of `dev-loop-rel-v0.4-plan`).
+`waves` gains `w2`, and `backlog_committed` moves from 50 to 89, the task files of `[w0, w1, w2]`: 27 + 22 + 40, with
+the three governance tasks counted and `task-361` moved from `w1` to `w2` (W2-R8).
+
+| Task | From | Admitted at | Count vs backlog_committed |
+|---|---|---|---|
+| `task-383` (1 task, `feature`, `wave: w1`, `done`) | part B of `task-374`'s design, with `bug-485`, split off by the approver's ruling at that design gate | during `w1`, recorded at `wave.re-plan` of `w1` | 89 task files carry `release: "v0.4"` (`grep -lE '^release: "v0\.4"' docs/04_memory/v0.4/task-*.md \| wc -l`), against the new baseline 89 |
+| `task-384` … `task-386` (3 tasks, `feature`, `wave: w2`, exempt from the fix share) | the governance tasks G-1 to G-3: `dl-242`, `dl-248` and `dl-250` (b) (W2-R1, W2-R4) | `wave.re-plan` of `w1` | counted in the same 89 |
+| `task-387` … `task-421` (35 tasks, `wave: w2`: 20 fix, 15 feature) | the `w2` survey of this release's bugs and decision-logs, rows W2-02 … W2-37 of `## Rulings W2`; each task's Implementation Notes name its sources | `wave.re-plan` of `w1` | counted in the same 89 |
+| `task-361` (1 task, `feature`, moved from `w1` to `w2`) | row W2-39, its `wave` moved by W2-R8 | `wave.re-plan` of `w1` | already counted in 50; counted in `w2` |
+
 ## Execution Notes
 
 ### Planning (release-planning)
@@ -108,6 +119,14 @@ Also moved here from v0.3 (2026-09-30, plan R13): the git-hook half of the notif
 `cff227eb4`: the e2e smoke 85/85 (`docs/07_gates/rl-v1/rel-v0.4-w0-e2e-smoke.md`), the examples 6/6, coverage 98.84 %
 statements and 96.45 % branches, latency 34/34. The re-sweep stamped 47 elements (`5690a4b5c` … `a778b7d3e`): 29 for
 `v0.4`, 13 for `v0.4.1` and 5 for `v1.0`.
+
+**`w1` closed (2026-12-02).** Its 22 tasks are `done` (the 21 filed at `w0`'s re-plan and `task-383`), the last merge
+being `cee1bb05c`; `task-361` moved to `w2`. The wave-checks ran on `cee1bb05c`: the e2e smoke 85/85
+(`docs/07_gates/rl-v1/rel-v0.4-w1-e2e-smoke.md`), the examples 6/6, the full suite 14848/14848 tests with the uncovered
+counts equal to the previous baseline, lint, `docs:api` and typecheck clean. The latency pass was blocked by `bug-599`
+(the suite asserts on a search match that is now compact); `task-387` fixes it with `bug-510` in `w2`'s first
+round. The closing ingest filed `bug-576` … `bug-599` and `dl-248` … `dl-251`; the re-sweep stamped 37 elements
+(`7e04d79c8` … `1b8a25b9c`): 31 for `v0.4` and 6 for `v0.4.1`.
 
 ### Submit & Publishing
 
