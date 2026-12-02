@@ -80,6 +80,183 @@ This task runs under the old rule: its own records stay on its branch, and its m
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-02)
+
+**Inputs read.** Base: `main` `1b04ad3dd` plus the start commit `4ecc4c171` (`git log --oneline main..HEAD` → one
+commit, `wf(task): start … [backlog → in-progress]`); `bug: []`, so no bug sync exists or is owed; `depends_on: []`, so
+no `dl-015` task gate. The `ref:` decision-log `dl-242` was read at this head in full, Decision and Actions included: it
+is `ready` (approve `576416582`), and its Q3 (i) was amended at `e5762da7b` (the approver's reject is the reject alone,
+its bug syncs `red`'s first action, following `dl-248` D12, approved at `f0e63840f`; `git show e5762da7b --stat` → the
+DL file, 1 line). Rulings in force: the plan's W0-R1…W0-R12, `## Rulings W1`, `## Rulings W2` (W2-R1: G-1, under the old
+rule, exempt from the fix share). Read too: `git-conventions` 3.1 §1–§2, `coordinator` 1.0 §4, `dev-loop.yaml` 2.6,
+AGENTS.md §5.1 and §6, `.wingfoil/README.md` (the `dev-loop` tree lines), `.wingfoil/WORKFLOW.md` (the `dev-loop`
+paragraph and diagram), `spec-017` §4.3–§4.4, §5.1–§5.2 and §12, `spec-003` (Layer 2's review-gate example, the verb
+rule), `spec-018` §3, `standing-approvals` SA-02, and the bodies of `task-385` and `task-386` on `main`.
+
+**This task's own records.** Under the old rule (`dl-242` *The switch*, W2-R1): its `start` (`4ecc4c171`), `submit`, the
+approver's approve and its `finalize` stay on `task/task-384-…`, and its merge into `main` is the switch commit.
+
+**AC classification and what `qa` pins.** Every red test reads the repository's own files (live-configuration suites,
+as `test/core/dev-loop-v2-6.test.ts` and `test/directives/dev-loop-done-order.test.ts` do), folds whitespace before a
+phrase match, pins quoted phrases rather than whole paragraphs, pins versions as "≥" plus the newest clause naming the
+task and the `(prev …)` it keeps (`bug-314`), and puts each absence check in the same `it` as its positive. The phrases
+below are the contract green writes verbatim.
+
+| AC | Class | Why |
+|----|-------|-----|
+| 1 | red-first | the §1 paragraph, item 1, the `release/X.Y` counterpart, the shared-working-tree bullet and §2's sentence say the opposite today |
+| 2 | red-first | `done`, `review` and `start` declare other action lists today; the version is 2.6 |
+| 3 | red-first | `coordinator` §4, AGENTS.md §5.1/§6, `.wingfoil/README.md` and WORKFLOW.md say nothing of the line today |
+| 4 | characterization, then updated | the five suites below pass as they are (run below); `qa` changes them in the red commit with the text they pin, so they fail until green |
+| 5 | verification | a reading of `refs/heads/task/*` at the merge, no test (D1) |
+
+- **AC 1** — new file `test/directives/git-conventions-records-on-the-line.test.ts`, reading
+  `.wingfoil/directives/custom/git-conventions.md`; `section()` as in `dev-loop-done-order.test.ts`.
+  - `## 1. Branches`, folded, contains:
+    (P1) "A `dev-loop` task's Memory and workflow records — `start`, `submit`, `approve`, `reject`, `park`, `finalize`, the `sync` of each bug its `bug:` list names, and the `workflow:` records and `memory add --workflow` commits of its phases — are committed on its integration branch, in that line's checkout, never on `task/<task-id>`";
+    (P2) "the task branch carries the code, the tests and the task's body (Execution Notes, Retrospective) and never changes the task file's frontmatter";
+    (P3) "The approver's `approve` names the full sha of the reviewed `task/<task-id>` head; that sha is merged with `git merge --no-ff`, and `finalize` follows the merge (`dl-242`)";
+    (P4) "`dev-loop.yaml`'s `done` declares the same order: `git.merge(to: integration_branch, ff: false)` of the approved head, then `element.set_state(done)` and `bug.sync_state(for_each: task.bug)` on the integration branch, then `git.remove_worktree`";
+    (P5) "The line's first-parent log therefore carries the task records, and `git log --first-parent --merges` lists its units of work (`dl-242` Q2 (b))";
+    (P6) "A task started before this rule finishes under the old one, its records on its branch (`dl-242` *The switch*)";
+    (P7, the `release/X.Y` counterpart paragraph) "A patch's `dev-loop` task commits its records on `release/X.Y`, in the release worktree, and they reach `main` by the merge forward (`dl-242`)".
+    It keeps "`finalize` is a declared verb (`dl-079-wf-commit-verbs-outside-the-declared-grammar` option (A), `spec-008-cli-grammar` §2)".
+    It no longer contains "are committed on `task/<task-id>`, before the merge", "the merge carries them into its integration branch",
+    "they are ancestors of that branch, not on its first-parent line", "are therefore on `task/<task-id>` too".
+  - Item 1 of the closed list (the regex of `dev-loop-practice.test.ts`) contains "and every record of a `dev-loop` task's run (the paragraph below, `dl-242`)",
+    still `[open → triaged]`, `[pending → backlog]` and "a decision-log's ratification", and no longer "that are not part of a `dev-loop` task's run".
+  - The bullet `**No task commit in the shared working tree**` (the `bullet()` helper of `dev-loop-practice.test.ts`) contains
+    "no task's code, tests or notes are committed in it", "a `dev-loop` task's records on `main` are made there, by the runner or the approver (`dl-242`)"
+    and "it must name the task branch for code, tests and notes, and the integration branch for a task's record"; it keeps `git branch --show-current`,
+    "before every commit" and the `dev-loop-rel-v0.2.2-plan` §1 citation.
+  - `## 2. Staying current`, folded, contains "The line itself is brought level with its remote only by `git merge --ff-only`",
+    "a refused push of the line is integrated by a merge, never by `git pull --rebase`" and "(`dl-242` Q4 (iii))", and keeps
+    "**Never rebase a branch that carries `wf()` commits**".
+  - The preamble's decision-log list has a bullet starting "- `dl-242-a-dev-loop-task-s-memory-verbs-are-committed-on-its-integration-branch-not-on-its-task-branch`";
+    the `## 1.` heading line names `` `dl-242` ``.
+  - `version:` ≥ "3.2", its newest clause (before the first `(prev `) names `task-384` and `dl-242`, the comment keeps `prev 3.1`;
+    `**Date:**` is 2026-12-02 or later (parsed, not a fixed string).
+- **AC 2** — new file `test/core/dev-loop-v2-7.test.ts`, read **at `HEAD`** (`loadWorkflowRegistryAtHead`, `workflowShowAtHead`,
+  `git show HEAD:`), helpers as `test/core/dev-loop-v2-6.test.ts`:
+  - `start.actions` equal `['element.set_state(in-progress)', 'bug.sync_state(for_each: task.bug)', 'git.create_branch(task: "{task.id}")', 'git.create_worktree(task: "{task.id}")']`;
+  - `review.actions` equal `['tests.bdd.run', 'memory.submit', 'bug.sync_state(for_each: task.bug)', 'memory.approve']`; `review.approval` `{ by_role: approver }` and `review.fallback` `{ step: red, set_state: in-progress }` unchanged;
+  - `done.actions` equal `['git.merge(to: integration_branch, ff: false)', 'element.set_state(done)', 'bug.sync_state(for_each: task.bug)', 'git.remove_worktree']`; `done.fallback` `{ step: red, set_state: in-progress }`;
+  - `red.actions` unchanged (`bug.sync_state(for_each: task.bug)`, `git.merge(from: integration_branch)`, `agent.execute`);
+  - raw lines at `HEAD`: the declaring line of each record action — `start`'s `set_state` and sync, `red`'s sync, `review`'s `memory.submit` and sync, `done`'s `set_state` and sync — contains "on the integration branch" and "dl-242"; `review`'s `memory.approve` line contains "full sha" and "dl-242"; `done`'s `git.merge` line contains "dl-242 Q1 (a)"; `done`'s `retrospective.present` line contains "after the merge"; `done`'s `fallback` line contains "starts from `approved`" and not "starts from `done`";
+  - descriptions: `start` contains "on its integration branch (dl-242)", `done` contains "merge exactly the approved head";
+  - the header comment, folded, contains "Where the records are committed (dl-242", "never on `task/{task.id}`", "never changes the task file's frontmatter", "Both are committed on the integration branch (dl-242)" and "`approved → in-progress` since 2.7", and no longer "`done → in-progress` since 2.0";
+  - `version:` ≥ 2.7, newest clause names `task-384` and `dl-242`, comment keeps `prev 2.6`;
+  - characterization in the same file: the seven phase names in order, no error diagnostic from `workflowShowAtHead`, and the pinned build's `workflow show dev-loop --format json` lists the seven phases with no error diagnostic (the `dev-loop-v2-6.test.ts` pattern).
+- **AC 3** — new file `test/docs/dl-242-records-on-the-line-docs.test.ts`, working tree:
+  - `coordinator.md` `## 4. Until the driver exists`, folded, contains "Each is made on the integration branch, in that line's checkout, never on `task/<task-id>` (`git-conventions` §1, `dl-242`)", "the `wf(task): submit` commit" and "the merge of the approved head, then the `wf(task): finalize` commit `[approved → done]`"; `version:` ≥ "1.1", newest clause names `task-384`, keeps `prev 1.0` (so `task-341` stays on the line, which `test/directives/coordinator.test.ts` pins);
+  - AGENTS.md, folded: the bullet "**A task reject with linked bugs.**" contains "both on the task's integration branch (`dl-242`)"; the `dev-loop` bullet of §6 contains "its Memory and workflow records are committed on that integration branch, never on the task branch, and `done` merges the approved head before the finalize (`dl-242`)";
+  - `.wingfoil/README.md` contains "records on the integration branch — dl-242" within the `dev-loop` tree entry;
+  - `.wingfoil/WORKFLOW.md`, folded, contains "Every Memory and workflow record of the task's run is committed on the integration branch, never on `task/{task.id}` (`dl-242`)"; the `DONE[` node contains "git merge of the approved head into the integration branch" and "then task: approved → done", and no longer "on task/{task.id}: task: in-review → approved → done"; the `REV[` node contains "memory approve on the integration branch".
+- **AC 4** — `qa` changes in the red commit, with the text they pin:
+  `test/directives/dev-loop-practice.test.ts` (the item-1 `it`, the "committed on task/<id> before the merge" `it` → P1/P3 with
+  its absences, the `bug-313` expectation of the next `it` dropped while its `finalize` sentence stays);
+  `test/directives/dev-loop-done-order.test.ts` (the merge `it` → P4, the "carries them" `it` → its absence plus P3);
+  `test/core/dev-loop-v2-0.test.ts` (`done`'s order → the AC 2 list); and two suites the AC does not name but which pin the
+  same lists (Rule R1 (a)): `test/core/workflow-integration-branch.test.ts` ("`done` keeps task-281's order", line 127) and
+  `test/core/dev-loop-v1-5.test.ts` ("`review` does not merge", line 212, → the AC 2 `review` list; the `C.1` test at line 141
+  stays as it is, D2).
+- `qa` runs `npx tsc --noEmit -p tsconfig.json` and `npx jest test/lint --maxWorkers=2` before the red commit.
+
+**Files green touches, and every version bump against `main`.**
+- `.wingfoil/directives/custom/git-conventions.md` — `version:` "3.1" → "3.2", `**Date:**` 2026-11-26 → the green date;
+- `.wingfoil/directives/custom/coordinator.md` — "1.0" → "1.1", `**Date:**` 2026-11-16 → the green date;
+- `.wingfoil/workflows/custom/dev-loop.yaml` — 2.6 → 2.7 (a hand edit, so `test/lint/version-bump.test.ts`'s once-per-branch rule applies; no tool write);
+- `AGENTS.md`, `.wingfoil/README.md`, `.wingfoil/WORKFLOW.md` — no `version:` field (`head -12` of each);
+- D5, if ruled (a): `.wingfoil/workflows/bindings.yaml` — 3.3 → 3.4, one comment line.
+- Not touched: `workflows.yaml`, `roles.yaml`, `dna.yaml`, `memory.yaml`; **no `src/` file** (`git diff --name-only cee1bb05c 1b04ad3dd -- src` → empty; the change is text and configuration only).
+- Coverage baseline: the baseline measured at `cee1bb05c8ab95ff6489537ea461aae9b834517c` (its `sha256sum -c coverage-summary.json.sha256` → `coverage-summary.json: OK`); merge base `git merge-base HEAD main` → `1b04ad3dd`, with no `src/` change since `cee1bb05c`.
+
+**`dev-loop.yaml` 2.7, proved on the pinned build.** The change (no new token, field or phase; a reorder and one moved
+action; comments and descriptions): `start` writes `element.set_state(in-progress)` and the sync, then cuts the branch
+(`dl-242` Actions: the records first, so the branch base already holds `in-progress`); `red`'s sync is on the line;
+`review` adds `memory.approve` last, its comment saying it is the approver's record of the gate, run from their own
+terminal on the line, its `Reason:` naming the reviewed head's full sha; `done` becomes the merge of the approved head,
+`set_state(done)`, the sync and `git.remove_worktree`; `retrospective.present` is read on the line after the merge; the
+fallback's comment says the edge now starts from `approved` (`approved → in-progress` is no task edge either, so
+`dl-053`'s question stands, as `dl-242` Actions says); the header gains the paragraph "Where the records are committed"
+and one sentence in the reject paragraph. A prototype of exactly this, committed in a scratch clone outside the
+repository (`git clone --local` of this branch, `node_modules` and `dist/` linked to the worktree's, read-only):
+- `npm run -s wingfoil -- workflow show dev-loop --format json` → exit 0, `diagnostics: []`, the actions as above;
+- `npm run -s wingfoil -- workflow list` → exit 0, output identical to the same command on the unchanged clone except the
+  commit sha in the pinned build's `unknown field(s) ignored: team.roles[…].human_only` warning (the pin 0.3.2 predates
+  that field; expected);
+- `npm run -s wingfoil -- workflow status` → exit 0, identical but for that sha;
+- `npm run -s wingfoil -- workflow next sw-life-cycle-1-plan --format json` → exit 0; the frontier step keys are identical
+  before and after (`dev-loop.start@task:task-361-…`, `…task-382-…`, `dev-loop.design@task:task-384-…`, `…task-385-…`,
+  `…task-386-…`, …); only `start`'s offered actions change order;
+- `npm run -s check:mcp` → exit 0 ("the build under development (dist/cli.js) serves [prompts, resources, tools]";
+  "dist/ was built from 4ecc4c171…, not HEAD …, and no build input changed since");
+- the code build of this worktree, `node <worktree>/dist/cli.js workflow show dev-loop --format json`, in the clone → exit 0, `diagnostics: []`.
+- Deduction: by `spec-017` §4.4 `review`'s exit state becomes `approved` (submit `in-progress → in-review`, approve
+  `in-review → approved`) and `done`'s stays `done`; §5.1's carried element is unchanged (`in-review`, the gate both
+  actions pass through); §12's count of `dev-loop.review` among the Memory-carried approvals is unchanged; a reject still
+  re-enters `red` (§5.2). No `pinned-build` break to declare (`dl-205`): no `KNOWN_READ_FAILURES` entry, no `wingfoil-cli`
+  §1 exception.
+
+**Tests that pin a phase, step, action list or count of `dev-loop`** (`grep -rln "dev-loop" test/`, then the ones that
+read the real file): `dev-loop-v1-5` (red's and review's actions), `dev-loop-v1-6` (checks), `dev-loop-v2-0` (done's
+actions), `dev-loop-v2-3`, `dev-loop-v2-4`, `dev-loop-v2-6` (the seven phase names), `workflow-integration-branch` (done's
+actions, phase names), `workflow-bindings-complete` (done's `retrospective.present` binding), `release-waves-config` and
+`stop-the-line-open` (start's checks), `workflow-repository-conformance` (set_state verbs, evidence measure),
+`reconcile-governance-role-directives`. The others that name `dev-loop` build fixtures of their own. Only the three in
+AC 4 plus `workflow-integration-branch` and `dev-loop-v1-5` line 212 change; the rest hold (no phase, check or binding
+changes).
+
+**Tests that read the files this task changes** (`grep -rln` over `test/` for each file name), all run at this head:
+- `npx jest test/directives/dev-loop-practice.test.ts test/directives/dev-loop-done-order.test.ts test/core/dev-loop-v2-0.test.ts test/core/workflow-integration-branch.test.ts test/core/dev-loop-v1-5.test.ts --maxWorkers=2`
+  → `Test Suites: 5 passed, 5 total`, `Tests: 83 passed, 83 total` (AC 4's characterization run).
+- `npx jest test/directives/git-conventions.test.ts test/directives/coordinator.test.ts test/docs/hand-driven-cycle.test.ts test/docs/workflow-md.test.ts test/docs/agents-md.test.ts test/core/dev-loop-v2-6.test.ts test/core/dev-loop-v2-3.test.ts test/core/dev-loop-v2-4.test.ts test/core/dev-loop-v1-6.test.ts --maxWorkers=2`
+  → `Test Suites: 9 passed, 9 total`, `Tests: 145 passed, 145 total`.
+- `npx jest test/core/workflow-repository-conformance.test.ts test/core/workflow-bindings-complete.test.ts test/lint/version-bump.test.ts test/docs/l0-attribution-text.test.ts test/directives/git-conventions-pin-merge-forward.test.ts test/directives/workflow-adopt-directives.test.ts test/docs/workflow-rekey-docs.test.ts test/core/directives-list.test.ts test/cli/workflow-unbound-none.integration.test.ts --maxWorkers=2`
+  → `Test Suites: 9 passed, 9 total`, `Tests: 226 passed, 226 total`.
+- With the pending amendment below in the tree: `npx jest test/docs/name-resolvability.test.ts test/docs/l0-traceability.test.ts --maxWorkers=2`
+  → `Test Suites: 2 passed`, `Tests: 26 passed`; `npx jest test/cli/workflow-unbound-none.integration.test.ts --maxWorkers=2` → `Tests: 4 passed` (no `bug-534` failure here).
+- Not run: `test/cli/git-hooks.test.ts` reads `git-conventions` §9 only (its pinned strings, `grep -n "toContain"`, are the
+  hook's base text), which this task does not touch. No full suite at design.
+- Collisions the new text must avoid (checked by reading each pin): `coordinator.test.ts` pins the version line naming
+  `task-341` and §1–§3's sentences; `hand-driven-cycle.test.ts` pins `coordinator.md`'s never-sentence; `l0-traceability.test.ts`
+  pins AGENTS.md's "A task with linked bugs: see the two-commit exception above."; `git-conventions.test.ts` pins §1's
+  heading line naming `dl-159`, the prefix table and the integration-branch sentences; `workflow-md.test.ts` needs every
+  phase marked in its region (the names do not change).
+
+**Files shared with the next two governance tasks** (Rule R1 (b); their bodies on `main`):
+- `task-385` (G-2, `dl-248`): `.wingfoil/workflows/custom/dev-loop.yaml` (it raises 2.7 → 2.8 and rewrites the header's
+  separation-of-duties and reject-path paragraphs and `review`'s fallback comment for D6/D12), `AGENTS.md` (§5.1's task
+  reject bullet, §6), `.wingfoil/README.md`, `.wingfoil/WORKFLOW.md`, and the suite `test/core/dev-loop-v1-5.test.ts`
+  (its AC 5). Its design starts from this task's merge.
+- `task-386` (G-3, `dl-250` (b)): no shared file (its list: `scripts/heavy-gate.cjs`, `scripts/run-tests.cjs`,
+  `scripts/check-phase-report.cjs`, five `test/cli/` suites, `testing.md`).
+
+**AC 5 — the sweep at the merge.** What it reads: each `refs/heads/task/*` tip, enumerated at the merge, never a list
+fixed now; for each, the task file found by id in the branch's tree, against the same id's file in the line's tree
+(`main` for this minor), the first `status:` line of each, as `dl-242` *Context* did. The command (from the merge
+worktree, on `main`, just before the merge):
+
+    git for-each-ref --format='%(refname:short)' 'refs/heads/task/*' | while read -r b; do id=${b#task/}; bf=$(git ls-tree -r --name-only "$b" | grep "/$id\.md\$" | head -n 1); lf=$(git ls-tree -r --name-only main | grep "/$id\.md\$" | head -n 1); bs=$([ -n "$bf" ] && git show "$b:$bf" | grep -m1 '^status:' | awk '{print $2}'); ls=$([ -n "$lf" ] && git show "main:$lf" | grep -m1 '^status:' | awk '{print $2}'); echo "$b branch=${bs:-none} line=${ls:-none}"; done | grep -E 'branch=(in-progress|in-review|approved) '
+
+Pass: it prints only this task's branch (`branch=approved line=backlog`, by construction: its approve is on its branch,
+D1 (a)) and the lines the approver exempts at the design gate (D1 (b)). Run at design, at this head, without the final
+filter, it printed eight branches: `task-007`, `-011`, `-013`, `-032`, `-033`, `-054` `branch=done line=done`;
+`task/task-223-declare-per-type-which-branches-may-receive-transitions branch=in-progress line=deprecated`;
+`task/task-384-… branch=in-progress line=backlog`. The record at the merge goes in these notes (D1).
+
+**Decisions for the approver** — numbered with recommendations in the design report; in short: D1 the sweep's two
+exemptions; D2 the boundary with G-2 on the reject path; D3 frontmatter edits a design makes on a task branch; D4 the
+`spec-003` example; D5 the `bindings.yaml` comment; D6 the plan's W0-R3; D7 SA-02's reason. One green step suffices
+(Rule R5: about 200 changed lines of text and configuration, from a written prototype; no split).
+
+### Pending amendments (approver)
+
+- `spec-003-workflows-yaml-schema` (Layer 2's review-gate example gains `memory.approve`; a Revision note at the end),
+  `--reason "Record task-384's alignment of Layer 2's review-gate example with dev-loop.yaml 2.7, where memory.approve moves from done to review as the record of its approver gate (dl-242 Q3 (i)); no field, token, diagnostic or verb rule changes."`
+  The amendment names no code not written yet (`memory.approve`, `dev-loop.yaml` exist), so no name-resolvability
+  allowlist entry (the suite passes with it, above).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
