@@ -172,7 +172,7 @@ An agent never approves (`dl-212` D1, `spec-018` §3); a standing rule changes n
 the task review approve, is `proposed`, not adopted (`standing-approvals` §4).
 
 - **(i) The approver approves and rejects; the script runs every other record.** The approver runs `memory approve`
-  or `memory reject` (with the reject's bug syncs, `dl-061` C.1) from their own terminal, in the line's checkout. The
+  or `memory reject` (the reject alone; the reject's bug syncs are `red`'s first action, `dl-061` A.1) from their own terminal, in the line's checkout. The
   script runs `start`'s `set_state(in-progress)` and bug sync, `review`'s `memory.submit` and bug sync, `red`'s sync
   after a reject, and `done`'s merge, `set_state(done)`, bug syncs and worktree removal. `memory.approve` leaves
   `done`'s actions and is stated as the record of `review`'s `approval: { by_role: approver }` gate. These script

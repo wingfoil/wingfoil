@@ -61,6 +61,16 @@ release, a first run of the six examples during the v0.3.1 wave checks reported 
 `WINGFOIL="node dist/cli.js"` was set. The script or `npm run` entry this bug asks for, and the binding of
 `docs.examples.passing`, set `WINGFOIL` to the build under test.
 
+**Note (2026-12-02, w1's closing ingest, `bug-ingest-rel-v0.4-w1-closing-plan`).** The gap let a broken example stay
+on `main` for most of a wave. `docs/examples/04-mcp-server/run.sh` compares a static Resource list (line 33): task-362
+(`be2fc8b62`) added the `wingfoil://capabilities` Resource without updating it, task-369 then added the
+`wingfoil://session/<role>` URIs, and the example failed at its `static resources` assert until task-372 fixed both
+lines in `f3018f4b0`, found by that task's review, not by a gate. The w1 wave checks then ran all six examples green on
+`cee1bb05c` from the approver's shell. The constraint from `bug-529` stands for the command this bug asks for: in a
+shell carrying an agent marker, examples `01`, `02`, `05` and `06` refuse at their approval step or print
+`W_NO_AGENT_ENTRY`, so the command scrubs the markers as the full suite does (`test/agent-markers.cjs`) or runs as the
+approver's.
+
 ### Retrospective
 
 None.
