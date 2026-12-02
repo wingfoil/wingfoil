@@ -600,6 +600,7 @@ And the review gate with state-resetting fallback (grounded in `dev-loop.yaml`):
       - tests.bdd.run
       - memory.submit                        # task: in-progress -> in-review
       - 'bug.sync_state(for_each: task.bug)'
+      - memory.approve                       # task: in-review -> approved, the record of the approver gate below (dev-loop.yaml 2.7)
     checks:
       pre: ["tests.bdd.passing"]
     approval: { by_role: approver }
@@ -1200,3 +1201,12 @@ of the row and `approver`, `product-owner`, `tech-lead` marked human-only: two w
 both `agent.execute` under `tech-lead`, ruled at that design gate. No `format` bump: the row reads no new field.
 Edited in place without a supersede or a state change (`dl-047`), pending the approver's `memory amend` at `task-340`'s
 design gate.
+
+**Revision (2026-12-02, `task-384-commit-a-dev-loop-task-s-memory-and-workflow-records-on-its-integration-branch-dl-242`)
+— Layer 2's review-gate example, per `dl-242` Q3 (i).** `dev-loop.yaml` 2.7 moves `memory.approve` from `done` to
+`review`, as the record of `review`'s `approval: { by_role: approver }` gate, and `done` merges the approved head before
+`element.set_state(done)`. The example "grounded in `dev-loop.yaml`" gains that action, so it still says what is on disk.
+No field, token, diagnostic or verb rule changes: § "Which verb a `set_state` emits" still gives `done`'s `set_state` the
+verb `finalize`, and `review`'s exit state for the task becomes `approved` by §4.4 of `spec-017`, an approve target
+already in the task machine. No `format` bump. Edited in place without a supersede or a state change (`dl-047`), pending
+the approver's `memory amend` at `task-384`'s design gate.
