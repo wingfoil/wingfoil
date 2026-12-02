@@ -280,6 +280,99 @@ Start set: the fixes W1-17 and W1-20 first; W1-05 and W1-01 (waits at `impact-an
 `user-docs`: AGENTS.md §1–§3 and §6, `.wingfoil/README.md`, `WORKFLOW.md`, `COLLABORATION.md`, `docs/agents.md`
 (`bug-537`), the user-guide sections for the two new commands, CHANGELOG 0.4.0.
 
+## Rulings W2 (approver, 2026-12-02)
+
+Proposed by supervision from a read-only survey of every `release: v0.4` element that no task's `bug:` list holds, on
+`ingest/w1-closing` at `1999c49f9` (`main` `cee1bb05c` plus `w1`'s closing ingest and re-sweep): 212 elements (131 bugs
+and 80 decision-logs, plus `bug-599`). Homes: 104 to `w2`, 2 before `w2` (`dl-242`, `dl-248`), 16 to `w3`, 57 to `w4`,
+33 decision-logs with no task needed (30 implemented by merged `w0`/`w1` tasks; `dl-010`, `dl-147`, `dl-201`). The
+approver ruled the points below; they take effect at the `w1` re-plan checkpoint (W1.4).
+
+- **W2-R1 — the script runner drives `w2`** (`dl-248`, ready). Before `w2`'s first start, three governance tasks run in
+  series: G-1 (`dl-242`'s implementation, under the old rule), G-2 (the script runner's adoption, `red` by `qa`), G-3
+  (`dl-250` (b)). They are `kind: feature`, `wave: "w2"`, and **outside the fix-share count** (the approver's
+  exemption: governance work between waves). After G-2 merges: the approver's provisional `weekly_token_budget`,
+  `--doctor` until `ok`, `--dry-run`, then the pilot `task-382`. `w2` runs as one line in series (`dl-248` D3); a second
+  line is decided after phase 1.
+- **W2-R2 — `w2` keeps every surveyed row.** No row moves to `w3` or `v1.0`.
+- **W2-R3 — fix share.** At filing the `w2` tasks hold 21 fixes of 37 (56.8 %): the first fifteen starts are fixes, the
+  medium bugs first, and the small fixes are not merged into larger tasks (R3/R5 sizes kept). From the sixteenth start
+  the order below keeps the share at or below 30 % at every feature start (replayed start by start: no start blocked).
+- **W2-R4 — `dl-250` is ruled (b):** the heavy-gate lock is keyed per worktree inside `scripts/heavy-gate.cjs`, under a
+  machine-wide cap defaulting to 1. Option (d), the coverage run of record in CI, is recorded for later: it is taken up
+  when the runner's parallelism or the pushing of task branches is decided. Its task is G-3.
+- **W2-R5 — `dl-251` is ruled (b):** the approver runs the e2e smoke script's direct runs, as in `w0` and `w1`; an agent
+  runs it only through the jest suite. The four smoke phases stay out of the script runner (`dl-248` D4). No task.
+- **W2-R6 — `dl-247` is ruled at W2-20's design gate.** `dl-241` needs no task (ruled (b), already in `spec-020` §0
+  through `task-366`). `dl-162`'s remaining point goes with W2-14.
+- **W2-R7 — the latency pass.** `w1`'s wave-checks record the latency pass as blocked by `bug-599` (functional, not
+  load); W2-02 fixes it in the first round with `bug-510`, and the pass reruns alone on an idle machine after that merge,
+  recorded below as a `w2` gate line.
+- **W2-R8 — growth.** `backlog_committed` is re-baselined to the tasks of `[w0, w1, w2]`: 27 + 22 + 40 = **89** (G-1 to
+  G-3 counted; `task-361` counted in `w2`). `minor-v0.4`'s `## Scope changes` gains the rows for `task-383` (admitted
+  during `w1`), G-1 to G-3 and the `w2` tasks; `waves` becomes `[w0, w1, w2]`; `task-361`'s `wave` moves from `w1` to
+  `w2`. These are the approver's `memory amend`s at the checkpoint.
+
+**The governance tasks and the `w2` tasks** (filed by the orchestrator, in series, after the checkpoint; ids from the
+CLI; `M` marks a medium bug):
+
+| # | Task | Kind | Closes |
+|---|------|------|--------|
+| G-1 | Commit a `dev-loop` task's Memory and workflow records on its integration branch (`dl-242`) | feature (exempt) | `dl-242` |
+| G-2 | Adopt the script runner: its files, the `tester` role, `red` by `tester`, the reject syncs as `red`'s first action (`dl-248`) | feature (exempt) | `dl-248` |
+| G-3 | Key the heavy-gate lock per worktree under a machine-wide cap, and let the phase report tell a filtered run from a full one (`dl-250` (b)) | feature (exempt) | `dl-250`, `bug-594`, `bug-507`, `bug-508` |
+| W2-01 | `task-382` (exists): make `dna show` read a dotted path, and digit-only entries addressable; the script runner's pilot | fix | `bug-101`, `bug-102`, `bug-111` M, `bug-543`, `bug-544` |
+| W2-02 | Align the query-latency suite with compact search matches, and make a workflow gate run the latency pass under the heavy-gate lock | fix | `bug-599` M, `bug-510` |
+| W2-03 | Make the unbound-token integration test independent of the working tree | fix | `bug-534` M |
+| W2-04 | Let a type require a non-empty list with a `lists` entry's `min`, and read a filled list field as filled (`dl-214`) | feature | `dl-214`, `bug-504` M |
+| W2-05 | Refuse an id declared by two files, read a transition's document by id alone, and undo a transition its post-commit scope check refuses | fix | `bug-503` M, `bug-494` M, `bug-512`, `bug-211` |
+| W2-06 | Enforce declared frontmatter value sets and emit the declared `E_INVALID_*` codes | fix | `bug-195`, `bug-205` M |
+| W2-07 | Allocate ids and file names safely: the 8-digit date counter, a known release-line, a bounded slug, subject-only `wf()` commits | fix | `bug-215` M, `bug-229` M, `bug-277`, `dl-189` |
+| W2-08 | Fill declared frontmatter fields at creation with `memory add --field` (`dl-197`) | feature | `dl-197` |
+| W2-09 | Freeze a gated element's body after submit: `memory approve` and `wingfoil verify` refuse an edit (`dl-184`) | feature | `dl-184` |
+| W2-10 | Scan the committed document for secrets in `memory submit` and `memory amend`, after the scanner stops flagging ordinary code (`dl-194`) | feature | `dl-194`, `bug-402`, `bug-363` |
+| W2-11 | Add the `retrospective` Memory type `retro-{version}` and the capture format the health compare reads (`dl-196`) | feature | `dl-196`, `bug-362` M, `bug-419` |
+| W2-12 | Let a state machine declare a waiting side state, entered with `memory park` and left with `memory resume`; gate a release's `planning → in-development` (`dl-224`) | feature | `dl-224`, `bug-334`, `bug-506` M |
+| W2-13 | Record an approver's decision that moves no element with `memory decide`, and read it in `memory history` (`dl-219`) | feature | `dl-219` |
+| W2-14 | Add an opt-in approver authority on `memory deprecate`, and update `wingfoil verify`'s authority check with it (`dl-220` Q1) | feature | `dl-220`, `bug-587`, `dl-162`'s remaining point |
+| W2-15 | Let a gate routed to another role reject or decide, and refuse a routing that cannot decide (`dl-221`) | feature | `dl-221` |
+| W2-16 | Make the self-approval rule and the authority check agree (the design names which: correct the text, or a rule with its own decision-log) | fix | `bug-576` M |
+| W2-17 | Keep storage inside its bounds: confinement below `.git/` and built-in dirs, the snapshot without the run registry, a deterministic batched `cat-file` failure | fix | `bug-279`, `bug-545`, `bug-509` |
+| W2-18 | Read configuration once and through the loaders, and raise every `version:` spelling | fix | `bug-454`, `bug-425`, `bug-297` |
+| W2-19 | Escape control characters in the three console renderers outside the generic one, and render a block-list item that starts with a line break | fix | `bug-569` M, `bug-598`, `bug-588` |
+| W2-20 | Check the session page size against each built-in adapter's declared read limit (`dl-247` ruled at its design gate) | fix | `bug-573` M, `dl-247` |
+| W2-21 | Align the MCP specs, Tool descriptions and comments with the served channels, and share the loader-error mapping | fix | `bug-574`, `bug-557`, `bug-558`, `bug-561`, `bug-556`, `bug-575` |
+| W2-22 | Close the governance check's remaining gaps: an approval-shaped merge, the sync citation's id shapes, one bracket parser, suffixed headings, rule 6's build step, `git log` without `log.follow` | fix | `bug-564`, `bug-565`, `bug-566`, `bug-553`, `bug-563`, `bug-554`, `bug-562`, `bug-560` |
+| W2-23 | Complete an approval phase only from a record with an `Approver:` line, and read an instance's evidence only from its own run | fix | `bug-559` M, `bug-488` M, `bug-347`, `bug-555` |
+| W2-24 | Deduce an open instance against the configuration it started under, and write US-6-E2's scenario | fix | `bug-388` M |
+| W2-25 | Declare a selection's scope-only key, and keep a selection from retargeting an untyped verb (`dl-160`) | feature | `dl-160`, `bug-349` M, `bug-335` |
+| W2-26 | Keep an `iterate_over` phase open for later candidates and never return a completed iteration (`dl-218`) | feature | `dl-218`, `bug-483`, `bug-437` M |
+| W2-27 | Link every element created in a phase to its step, in a started instance or a hand-opened phase plan (`dl-216`) | feature | `dl-216`, `bug-442` M, `bug-474` |
+| W2-28 | Merge agreeing sibling adoptions, and close a step whose created element was withdrawn as a duplicate (`dl-204`) | feature | `dl-204`, `bug-570` |
+| W2-29 | Let `workflow rekey` follow a renamed workflow, and `workflow adopt --plan` show every candidate | fix | `bug-424` M, `bug-426` |
+| W2-30 | Select a phase's role from an element field (`dl-229`) | feature | `dl-229` |
+| W2-31 | Report the workflow loader's and bindings' misuse as diagnostics: `where.type`, unknown fallback keys, unknown-key text, `args` with `manual`, a dead binding key, one bad file | fix | `bug-293`, `bug-305`, `bug-441`, `bug-421`, `bug-436`, `bug-482` |
+| W2-32 | Word `workflow start` and `workflow next`'s offers exactly: the plan's state, an empty `tags: []`, quoted tabs and newlines, a `run` binding's first argument | fix | `bug-580`, `bug-582`, `bug-583`, `bug-584` |
+| W2-33 | Make `spec-017` match the engine: two-type actions, typed `set_state` evidence, §12's figures under a parity test, line-number citations, ADR/DL retirement at end-of-life, the readers' list | fix | `bug-294`, `bug-295`, `bug-315`, `bug-517`, `bug-542`, `bug-589`, `dl-161` |
+| W2-34 | Bind the 17 `frontmatter.required` checks to `memory validate`, and refuse `workflow end` on a plan with no Retrospective entry | fix | `bug-296`, `bug-532` |
+| W2-36 | Regenerate the format-bytes fixture by a command, declare the local Node version, and triage the name-resolvability report | fix | `bug-595`, `bug-596`, `bug-286` |
+| W2-37 | Write the template section guidance, the Memory-volume metric and the comment rule (`dl-126`) | feature | `dl-126` |
+| W2-39 | `task-361` (exists, `wave` moved to `w2`): count a test file as BDD only when it declares a checked BDD tag (`dl-179`); optional, last | feature | `dl-179` |
+
+W2-35 became G-3 (W2-R4); W2-38 is dropped (W2-R5). Each task's design lists the tests pinning its contract and the
+files it shares with open tasks (R1 of the 2026-11-24 inputs); a task above about 800 lines of `src/` and `test/`, or
+with several spec amendments, is split (R3); a green that does not fit a 45-minute step is planned in two (R5).
+
+**Order in the one line:** G-1 → G-2 → G-3 → (doctor, dry run) → 1 W2-01 · 2 W2-02 · 3 W2-03 (first round) · 4 W2-19 ·
+5 W2-23 · 6 W2-16 · 7 W2-20 · 8 W2-05 · 9 W2-06 · 10 W2-07 · 11 W2-24 · 12 W2-29 · 13 W2-22 · 14 W2-17 · 15 W2-18 ·
+16 W2-04 · 17 W2-12 · 18 W2-09 · 19 W2-21 · 20 W2-10 · 21 W2-11 · 22 W2-31 · 23 W2-13 · 24 W2-14 · 25 W2-32 · 26 W2-15 ·
+27 W2-25 · 28 W2-33 · 29 W2-26 · 30 W2-27 · 31 W2-34 · 32 W2-28 · 33 W2-30 · 34 W2-36 · 35 W2-08 · 36 W2-37 · 37 W2-39.
+Dependencies kept: W2-05/06 before W2-04; W2-16 before W2-14/15; W2-22 before W2-09/13; W2-23/24 before the engine
+features; W2-29 before W2-28; W2-31 before W2-30; W2-33 after the `spec-017` features it reconciles. Shared files that
+a second line would have to keep apart: `src/core/index.ts` (W2-01, 08, 12, 13, 21), `src/core/governance-check.ts`
+(W2-09, 12, 13, 14, 15, 16, 19, 22), `.wingfoil/memory.yaml` (W2-04, 06, 11, 12, 14), the bindings (W2-02, 31, 32, 34),
+`spec-017` (W2-15, 23–30, 33).
+
 ## Phases / Steps
 
 ### W0 — wave `w0`
@@ -389,6 +482,42 @@ The sweep now counts 41 bugs and 6 decision-logs, 47 stamps (`dl-207` not swept)
 `## Scope changes` rows for any task admitted since commit-backlog, the count against `backlog_committed`, the `w1`
 tasks filed, `w1` appended to `waves:` — an edit of `minor-v0.4` the approver commits with `memory amend`; `bug-506`'s
 release stamp. The `w1` rulings are appended to this plan as `## Rulings W1`.
+
+### W1 — wave `w1` (close)
+
+#### W1.2 — `wave-checks` · qa (supervision)
+
+On `main` at `cee1bb05c`, after `task-372`'s merge, node v22.21.0:
+
+- **e2e smoke and examples (the approver's shell, W2-R5):** smoke PASS 85/85 against the candidate (report
+  `docs/07_gates/rl-v1/rel-v0.4-w1-e2e-smoke.md`, committed `87449b87f` on `qa/w1-wave-checks`); `docs/examples/01`–`06`
+  all exit `0`. Example 04 had failed on `main` from `be2fc8b62` (`task-362`) to `f3018f4b0` (`task-372`) with no gate
+  seeing it: recorded on `bug-337`.
+- **Gates on a clean clone:** build `0.3.2 (cee1bb05c…)`, not dirty; the full suite with coverage 806/806 suites,
+  14848/14848 tests; uncovered statements/branches/functions/lines 128/266/34/53, identical to the `066a81c07` baseline
+  (`w1` closes at +0), stored as the `cee1bb05c` baseline; lint, `docs:api`, typecheck `0`; governance against
+  `origin/main` `ffad37db8`: 0 findings.
+- **Latency pass: BLOCKED by `bug-599`** (functional: the suite asserts `tags` on a search match `task-371` made compact;
+  no gate ran the suite, `bug-510`). The timing cases were not measured: the 1-minute load read 7.65 to 14.05 before
+  the cases. Stop-the-line filed first in the closing ingest; fixed by W2-02, rerun per W2-R7.
+- **Closing ingest** (`ingest/w1-closing`): 24 bugs (`bug-576`…`bug-599`) and 4 decision-logs (`dl-248`…`dl-251`), each
+  re-checked on `cee1bb05c` before filing; dropped with evidence in the ingest plans: four items already fixed, one
+  specified by `spec-017` §6.1, two duplicates (`bug-337` amended with the new evidence, `bug-556`), two by design. One
+  ingest instance captures one element (`spec-017`), so all but one element per plan were filed without `--workflow`, as
+  in `w0`.
+
+#### W1.3 — `re-sweep` · tech-lead · approver gate
+
+**Ruling (approver, 2026-12-02, as proposed).** 36 elements with an empty `release` (26 bugs, 10 decision-logs), plus
+`bug-599`: `v0.4` 31 (`dl-248` between `w1` and `w2`; 16 to `w2`, with `bug-599`; 1 to `w3`; 12 to `w4`), `v0.4.1` 6
+(`bug-577`, `bug-578`, `bug-579`, `bug-581`, `bug-585`, `bug-590`: the agent-execute group). No exit. The stamps are
+one `assign` commit per element on `ingest/w1-closing`, governance 0 findings. `dl-250` and `dl-251` were ruled at the
+checkpoint (W2-R4, W2-R5); `dl-247` and `dl-249` stay `in-discussion` until their `w2` and `w4` homes.
+
+#### W1.4 — `re-plan` · tech-lead · approver checkpoint
+
+`## Rulings W2` above; the `minor-v0.4` amend of W2-R8 and `task-361`'s wave, both the approver's; the governance
+tasks and the `w2` tasks filed after them.
 
 ### Close-out (per wave)
 
@@ -514,10 +643,23 @@ Secret sweep from a checkout with `dist/` (the known false positives of `bug-402
     `9871bc8d7`. Each task then committed its allowlist rows (`bb2942154`; `f270ab738`) and `task-372` its
     `docs/01_vision/` rows (`dbcc59e09`). Both branches are one ingest merge behind `main`; it touches none of their
     files, and no `main` is merged into a `red`.
+- 2026-12-02: `w1` closed on `main` `cee1bb05c` (local, not pushed): 22 of 23 tasks `done` and merged, `task-361`
+  moved to `w2`; W1.2 to W1.4 recorded above. Rulings W2-R1 … W2-R8 proposed from the `w2` survey and ruled by the
+  approver: the survey's rows kept, the first fifteen starts fixes, `dl-250` (b) with (d) for later, `dl-251` (b),
+  `dl-248` and the `dl-242` amend approved on `ingest/w1-closing`.
 
 #### W0 measures
 
 <!-- Filled at the wave's close from the measures script and the event log (W0-R8). -->
+
+#### W1 measures
+
+- Span: 2026-11-18 (first start) to 2026-12-02 (`task-372`'s merge `cee1bb05c`); 23 tasks filed, 22 merged, at most
+  three in progress (W0-R4), `task-361` carried to `w2`.
+- Coverage: +0 on every total over the wave (`066a81c07` → `cee1bb05c`, 128/266/34/53).
+- Gates at the close: e2e smoke 85/85, six examples, full suite 14848 tests; latency blocked by `bug-599`.
+- Found during the wave and filed at its close: 24 bugs (5 medium, `bug-599` among them) and 4 decision-logs.
+- Black-box slips at `red` (testing T3): recorded per task in the Execution Notes; the approver ruled them record-only.
 
 ### Retrospective
 
@@ -530,4 +672,10 @@ Secret sweep from a checkout with `dist/` (the known false positives of `bug-402
   rewritten by new `qa` agents (2026-11-18). A look back over the `w0` `qa` agents whose launches were logged with an
   id found 11 of 14 reading a file under `src/` before their first test file. The instructions forbade changing
   `src/`, not reading it. The `w0` tasks are not reopened: each passed its review, its approval and the wave-checks. The
-  `qa` instructions now forbid the read; what checks it is a question for the retrospective.
+  `qa` instructions now forbid the read; what checks it is a question for the retrospective. From `w2` the `tester`
+  role's read ban (`dl-248` D6, D9) is that check, best effort (D13).
+- No gate runs the latency suite or the examples `01`–`05`: `bug-599` (a suite broken since `task-371`) and example 04
+  (broken from `task-362` to `task-372`) were found only by the wave-checks and a review. Both are fixed in `w2`
+  (W2-02, and `bug-337` with the examples).
+- One ingest instance captures one element (`spec-017`), so a closing ingest of many elements files all but one without
+  `--workflow`: a candidate decision-log for `v0.4`'s retrospective.
