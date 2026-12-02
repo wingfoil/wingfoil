@@ -325,6 +325,116 @@ plus the comment keeping `2.6 task-367` and `prev 2.3` — the history the desig
 - the invisible-character grep on the eight test files → no hit (exit 1).
 No red outside the task's files.
 
+### green (developer, 2026-12-02)
+
+**Base.** `6b44c0624` (the red record); `git rev-list --count HEAD..main` → `0` at the start. The task's PATH shim was
+first on PATH in every shell command, with `/usr/local/bin` after it (`node --version` → `v22.21.0`); the pinned build
+(`npm run -s wingfoil -- --version`) and the code build (`node dist/cli.js --version`) both printed `0.3.2 (unknown)`.
+
+**One green step** (`bbb9d27ca`, `feat(workflow): task-384 — a dev-loop task's records on its integration branch
+(dl-242)`), 7 files, `git diff --stat 6b44c0624 bbb9d27ca` → `94 insertions(+), 55 deletions(-)`; no `src/` file
+(`git diff --name-only 6b44c0624 HEAD -- src` → empty):
+- `.wingfoil/directives/custom/git-conventions.md` 3.1 → 3.2, `**Date:**` 2026-12-02: §1's old on-branch paragraph is
+  replaced by P1, P2, the D3 clause, P3, the kept `finalize` sentence, P4, P5 and P6, verbatim; the `release/X.Y`
+  counterpart paragraph ends with P7; item 1 of the closed list and the shared-working-tree bullet carry the design's
+  phrases; §2 gains the Q4 (iii) sentence; the preamble lists `dl-242`, and the §1 and §2 heading lines name it. The
+  version comment prepends a `3.2 … (task-384, dl-242 …)` clause before `(prev 3.1`, one closing parenthesis added
+  (`(` and `)` counts on the line: 59 and 59).
+- `.wingfoil/workflows/custom/dev-loop.yaml` 2.6 → 2.7: the design's prototype applied (`git apply --check` → OK), then
+  its version comment changed as the red pins require: the new clause `2.7 task-384 (dl-242 Q1 (a), Q3 (i) as
+  amended): …` is prepended with `;` before `2.6 task-367: …`, keeping the one `(prev 2.3`, and the prototype's
+  `(prev 2.6` and its extra closing parenthesis are not written (parentheses on the line: 63 and 63).
+- `.wingfoil/workflows/bindings.yaml` 3.3 → 3.4 (D5): the `git.merge(to: integration_branch, ff: false)` comment says
+  `git merge --no-ff <sha>` of the head the approve names (`dev-loop.done`, `dl-242` Q1 (a)); the cumulative version
+  comment gains `3.4 task-384 (dl-242 Q1 (a)), comment only: …` after `3.3 task-366 …`.
+- `.wingfoil/directives/custom/coordinator.md` 1.0 → 1.1, `**Date:**` 2026-12-02: §4's mechanical-transitions bullet
+  names `review`, the `wf(task): submit` commit, "the merge of the approved head, then the `wf(task): finalize` commit
+  `[approved → done]`" and the sentence "Each is made on the integration branch, …"; the version comment prepends a
+  1.1 clause naming `task-384` before `(prev 1.0`, so `task-341` stays on the line.
+- `AGENTS.md`: §5.1's reject bullet ends "both on the task's integration branch (`dl-242`)", leaving its who/when
+  wording as it is (D2); §6's `dev-loop` bullet gains the design's sentence.
+- `.wingfoil/README.md`: the `dev-loop` tree entry ends "the task's records on the integration branch — dl-242)".
+- `.wingfoil/WORKFLOW.md`: a paragraph in the `dev-loop` section opening with the design's sentence; the `ST[` node
+  writes the record before it cuts the branch, the `REV[` node gains "memory approve on the integration branch, naming
+  the reviewed head's full sha", the `DONE[` node is the merge of the approved head, then `task: approved → done`.
+
+**red → green.** Before (the red notes): AC 1 14 failed, AC 2 19 failed, AC 3 8 failed, AC 4 7 failed. After, in this
+worktree:
+- `npx jest test/directives/git-conventions-records-on-the-line.test.ts test/docs/dl-242-records-on-the-line-docs.test.ts test/directives/dev-loop-practice.test.ts test/directives/dev-loop-done-order.test.ts test/directives/git-conventions.test.ts test/directives/coordinator.test.ts test/docs/hand-driven-cycle.test.ts test/docs/workflow-md.test.ts test/docs/agents-md.test.ts test/docs/l0-traceability.test.ts --maxWorkers=2`
+  → `Test Suites: 10 passed, 10 total`, `Tests: 159 passed, 159 total` (a first run before the commit failed 4: P3 and
+  WORKFLOW.md's sentence, where my text put a `;` or a `,` inside the pinned closing `(`dl-242`)`; both rewritten so the
+  pinned phrase stands whole);
+- after the commit (the AC 2 suite reads `HEAD`): `npx jest test/core/dev-loop-v2-7.test.ts test/core/dev-loop-v2-0.test.ts test/core/workflow-integration-branch.test.ts test/core/dev-loop-v1-5.test.ts test/core/dev-loop-v2-6.test.ts test/core/dev-loop-v2-3.test.ts test/core/dev-loop-v2-4.test.ts test/core/dev-loop-v1-6.test.ts --maxWorkers=2`
+  → `Test Suites: 8 passed, 8 total`, `Tests: 129 passed, 129 total` (`dev-loop-v1-5`'s C.1 test unchanged and passing,
+  D2);
+- `npx jest test/core/workflow-repository-conformance.test.ts test/core/workflow-bindings-complete.test.ts test/lint/version-bump.test.ts test/docs/l0-attribution-text.test.ts test/directives/git-conventions-pin-merge-forward.test.ts test/directives/workflow-adopt-directives.test.ts test/docs/workflow-rekey-docs.test.ts test/core/directives-list.test.ts test/cli/workflow-unbound-none.integration.test.ts test/docs/name-resolvability.test.ts test/core/release-waves-config.test.ts test/core/stop-the-line-open.test.ts --maxWorkers=2`
+  → `Test Suites: 12 passed, 12 total`, `Tests: 265 passed, 265 total`.
+
+**Pinned build proof** (`dl-205`), at `bbb9d27ca`:
+- `npm run -s wingfoil -- workflow show dev-loop --format json` → exit 0, `diagnostics: []`; `start` lists
+  `element.set_state(in-progress)`, the sync, `git.create_branch`, `git.create_worktree`; `review` lists
+  `tests.bdd.run`, `memory.submit`, the sync, `memory.approve`; `done` lists the merge, `element.set_state(done)`, the
+  sync, `git.remove_worktree`. Its stderr holds one line, the pin's `unknown field(s) ignored: team.roles[…].human_only`
+  warning on `dna.yaml` (the pin 0.3.2 predates that field, as at design).
+- `npm run -s wingfoil -- workflow list` → exit 0, 86 lines, stderr only that same warning.
+- `npm run check:mcp` (after the slot script) → exit 0: ".mcp.json "wingfoil" runs the pinned wingfoil 0.3.2, advertising
+  [prompts, resources, tools]" and "the build under development (dist/cli.js) serves [prompts, resources, tools] …;
+  every listed Resource read and Prompt get answered".
+
+### refactor (developer, 2026-12-02)
+
+No code to refactor (no `src/` change); a same-class sweep of the files the task touched:
+`grep -n "on task/\|on the task branch\|carries the approve\|in-review → approved → done\|done → in-progress"` over the
+seven files → two hits, `dev-loop.yaml` line 18 (`red`'s commit precedes `green`'s on the task branch: code commits,
+correct under the new rule) and AGENTS.md's new sentence itself. No stale "records on the task branch" sentence left.
+
+Gates, on `bbb9d27ca`, each heavy one after the slot script, Node `v22.21.0`:
+- `npm run build` → exit 0;
+- `npm test -- --maxWorkers=2` → exit 0, `Test Suites: 809 passed, 809 total`, `Tests: 14902 passed, 14902 total`
+  (`Time: 4611.38 s`, the machine at load ≈ 18 from other sessions, `uptime`); the document-parity suites
+  (`docs.parity`) and `test/docs/cli-reference.test.ts` run inside it; no CLI or help text changed;
+- `npm run test:coverage -- --maxWorkers=2` → exit 1: `Test Suites: 1 failed, 808 passed, 809 total`,
+  `Tests: 1 failed, 14901 passed, 14902 total`; the one failure is `test/cli/mcp-registration-wiring.test.ts`
+  ("fails when dist/ was built from another commit …"), whose received message adds "the build under development
+  (dist/cli.js) did not answer: no answer within 20000 ms", a wall-clock limit under load (the same file passed in the
+  `npm test` run above). Re-run alone: `npx jest test/cli/mcp-registration-wiring.test.ts --maxWorkers=2` →
+  `Tests: 5 passed, 5 total` (`uptime` load 4.28). Coverage totals: statements 99.15 % (14986/15114), branches
+  97.28 % (9536/9802), functions 98.86 % (2973/3007), lines 99.57 % (12401/12454), each `covered`/`total` equal to the
+  baseline of `cee1bb05c` (its `sha256sum -c coverage-summary.json.sha256` → `coverage-summary.json: OK`), as
+  expected with no `src/` change;
+- `npm run lint` → exit 0; `npm run docs:api` → exit 0; `npm run typecheck` → exit 0 (both tsc configs).
+
+T4: `git log --first-parent --no-merges --format=%h 6b44c0624..HEAD -- <the 8 files of 61f8d9536>` → empty.
+
+Main moved during the phase: `git rev-list --count HEAD..main` → `0` at the start, `9` at the end of refactor
+(`git log --oneline HEAD..main`: the `bug-ingest-rel-v0.4-w2-384-design-followup` run filing and triaging `bug-600`,
+merged at `ed64a9b08`; `git diff --stat HEAD...main` → two new files, none this task touches). By this phase's rule the
+phase stops here, before the submit, and `main` is not merged.
+
+### self-review (developer, 2026-12-02)
+
+- AC 1 — every P1–P7 phrase, the D3 clause, item 1, the bullet, §2's sentences, the preamble and heading citations and
+  the version/date are in `git-conventions.md`: `test/directives/git-conventions-records-on-the-line.test.ts` →
+  15 passed (in the 159-test run above). Absences in the same `it`s: the old on-branch sentences are gone
+  (`grep -c "the merge carries them" .wingfoil/directives/custom/git-conventions.md` → `0`, while
+  `grep -c 'the merge (`dl-242`). The merge is never a fast-forward' …` → `1`).
+- AC 2 — `test/core/dev-loop-v2-7.test.ts` → passing at `HEAD` (in the 129-test run); the pinned build shows the same
+  lists (the proof above).
+- AC 3 — `test/docs/dl-242-records-on-the-line-docs.test.ts` → 8 passed; `workflow-md`, `agents-md`,
+  `hand-driven-cycle`, `l0-traceability` and `coordinator` suites pass beside it.
+- AC 4 — the five changed suites pass (`dev-loop-practice`, `dev-loop-done-order` in the 159-test run; `dev-loop-v2-0`,
+  `workflow-integration-branch`, `dev-loop-v1-5` in the 129-test run); the C.1 test of `dev-loop-v1-5` unchanged (D2).
+- AC 5 — not run in this phase: the sweep runs at the merge, by design (D1).
+- D2 boundary kept: `git diff 6b44c0624 HEAD -- AGENTS.md` changes §5.1's reject bullet only by appending its
+  location clause; the `dev-loop.yaml` header's C.1 paragraph gains only "Both are committed on the integration branch
+  (dl-242)." (the prototype's text).
+- Scope: the seven files the design lists (`git diff --name-only 6b44c0624 HEAD`), no `src/`, no test file of mine.
+- Invisible characters: the grep of the prompt over the changed files → no hit (exit 1), before each commit.
+
+### Pending amendments (approver)
+
+None from this phase (the design's `spec-003` amendment is recorded at `5a15d2ecb`).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -332,3 +442,6 @@ No red outside the task's files.
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- green/refactor: the full suite took `Time: 4611.38 s` and the coverage run about an hour (jest under `ps -eo pid,etime,args`: 54:55 elapsed when checked), with the machine at load ≈ 18 (`uptime`) from parallel sessions; under that load `test/cli/mcp-registration-wiring.test.ts` hit its 20000 ms answer limit in the coverage run and passed alone (5 passed). Proposal: none beyond the heavy-gate cap G-3 brings.
+- green: `main` moved by 9 commits (the `bug-600` ingest, `ed64a9b08`) while this phase ran, so the phase stopped before its submit, as its rule says; the submit waits for the orchestrator's merge order.
