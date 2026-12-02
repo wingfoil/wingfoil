@@ -25,17 +25,17 @@ function atHead(path: string): string {
 }
 
 describe('task-281 AC 5 (bug-313) — dev-loop.yaml `done` declares the practice order (ruling D6)', () => {
-  it('red-first: `done`\'s actions are approve, set_state(done), the bugs\' sync, then the merge, then the worktree removal', () => {
+  // task-384 (dl-242 Q1 (a), Q3 (i)): `memory.approve` moves to `review`; `done` merges the approved head first.
+  it('red-first: `done`\'s actions are the merge of the approved head, set_state(done), the bugs\' sync, then the worktree removal', () => {
     const workflow = loadWorkflowRegistryAtHead(ROOT).workflows.find((w) => w.name === 'dev-loop');
     expect(workflow).toBeDefined();
     const done = workflow!.phases.find((phase) => phase.name === 'done');
     expect(done).toBeDefined();
     expect(done!.actions).toEqual([
-      'memory.approve',
-      'element.set_state(done)',
-      'bug.sync_state(for_each: task.bug)',
       // task-288 (dl-159 A1.8): the merge goes into the task's integration branch (`main`, or `release/X.Y` for a patch).
       'git.merge(to: integration_branch, ff: false)',
+      'element.set_state(done)',
+      'bug.sync_state(for_each: task.bug)',
       'git.remove_worktree',
     ]);
   });

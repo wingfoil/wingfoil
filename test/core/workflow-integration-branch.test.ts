@@ -122,13 +122,13 @@ describe('task-288 AC 2 — dev-loop.yaml merges from / into the integration bra
     expect(refactor[refactor.length - 1]).toBe('git.merge(from: integration_branch)');
   });
 
-  it("`done` keeps task-281's order and merges into the integration branch; the phase order is unchanged", () => {
+  // task-384 (dl-242 Q1 (a)): `done` merges the approved head into the integration branch first; `memory.approve` is `review`'s.
+  it("`done` merges the approved head into the integration branch, then finalizes and syncs (task-384); the phase order is unchanged", () => {
     const wf = workflow('dev-loop');
     expect(phaseOf(wf, 'done').actions).toEqual([
-      'memory.approve',
+      'git.merge(to: integration_branch, ff: false)',
       'element.set_state(done)',
       'bug.sync_state(for_each: task.bug)',
-      'git.merge(to: integration_branch, ff: false)',
       'git.remove_worktree',
     ]);
     expect(wf.phases.map((p) => p.name)).toEqual(['start', 'design', 'red', 'green', 'refactor', 'review', 'done']);

@@ -3,6 +3,10 @@
  * `done` now declares: the approve, the finalize and the linked bugs' syncs on `task/<task-id>`, then the merge,
  * then the worktree removal — and no longer that `done` "still declares the merge before" the finalize.
  *
+ * task-384 (`dl-242` Q1 (a)) changes the order: the merge of the approved head into the integration branch comes
+ * first, then `element.set_state(done)` and the bugs' sync on the integration branch, then the worktree removal; the
+ * merge no longer "carries" the records, which are already on the line.
+ *
  * Live-directive suite (documentation AC, `testing` directive T1, red-first): pinned by quoted phrase over the
  * whitespace-normalized section, never by line, so a rewrap does not break it (`task-276` retrospective). Reads
  * this repository's working tree, as `test/directives/dev-loop-practice.test.ts` does; the workflow half is
@@ -36,14 +40,21 @@ describe('task-281 AC 5 (bug-313) — git-conventions §1 states the done order 
     expect(flat).toContain("`dev-loop.yaml`'s `done` declares the same order");
   });
 
-  it('§1 names the merge into the integration branch, then the worktree removal, after the on-branch steps (task-288)', () => {
-    expect(flat).toContain('then `git.merge(to: integration_branch, ff: false)`, then `git.remove_worktree`');
+  // task-384 (dl-242 Q1 (a)): the merge of the approved head comes first, the finalize and the sync follow on the line.
+  it('§1 names the merge of the approved head into the integration branch, then set_state(done) and the sync on it, then the worktree removal', () => {
+    expect(flat).toContain(
+      "`dev-loop.yaml`'s `done` declares the same order: `git.merge(to: integration_branch, ff: false)` of the approved head, then `element.set_state(done)` and `bug.sync_state(for_each: task.bug)` on the integration branch, then `git.remove_worktree`",
+    );
     expect(flat).not.toContain('git.merge(to: main');
   });
 
-  it('§1 says the merge carries the on-branch commits into the integration branch, not `main` (task-288 D6)', () => {
-    expect(flat).toContain('the merge carries them into its integration branch');
+  // task-384 (dl-242): the records are on the line already, so the merge no longer carries them; the approved head is merged.
+  it('§1 no longer says the merge carries the on-branch commits; the approve names the head that is merged, then finalize', () => {
+    expect(flat).not.toContain('the merge carries them into its integration branch');
     expect(flat).not.toContain('the merge carries them into `main`');
+    expect(flat).toContain(
+      "The approver's `approve` names the full sha of the reviewed `task/<task-id>` head; that sha is merged with `git merge --no-ff`, and `finalize` follows the merge (`dl-242`)",
+    );
   });
 
   it('§1 no longer says `done` "still declares the merge before" the finalize', () => {

@@ -5,7 +5,9 @@
  * Live-directive suite (documentation ACs, `testing` directive T1): each rule is pinned by its heading or by a quoted
  * phrase, not by its whole wording. It checks that:
  * - `git-conventions` §1's on-`main` item 1 excludes a `dev-loop` task's own `approve`/`reject`, and a new sentence
- *   puts those and the `finalize` on `task/<id>` before the merge;
+ *   puts those and the `finalize` on `task/<id>` before the merge — task-384 (`dl-242`) turns both round: item 1 now
+ *   includes every record of a `dev-loop` task's run, and the sentence puts the records on the integration branch,
+ *   the approved head merged `--no-ff`, then `finalize`;
  * - §1 states one worktree per task and no task commit in the shared working tree (`git branch --show-current`),
  *   §4 the code-commit subjects, each citing the plan heading `task-197`'s inventory names — and that heading exists in
  *   that plan, so a renamed heading fails here rather than leaving a dangling citation;
@@ -74,20 +76,30 @@ describe('git-conventions §1 — commits made directly on main (task-197 row 6)
   /** `list` with every run of whitespace as one space, so a pinned sentence survives a rewrap (review fix). */
   const flat = list.replace(/\s+/g, ' ');
 
-  it("item 1 is the approver's approve/reject outside a dev-loop task's run, with the three examples", () => {
+  // task-384 (dl-242): item 1 now includes every record of a dev-loop task's run, instead of excluding the run.
+  it("item 1 is the approver's approve/reject and every record of a dev-loop task's run, with the three examples", () => {
     const item1 = /\n {2}1\. ([\s\S]*?)\n {2}2\. /.exec(list);
     expect(item1).not.toBeNull();
-    const text = item1![1];
-    expect(text).toContain("that are not part of a `dev-loop` task's run");
+    const text = (item1![1] ?? '').replace(/\s+/g, ' ');
+    expect(text).toContain("and every record of a `dev-loop` task's run (the paragraph below, `dl-242`)");
+    expect(text).not.toContain("that are not part of a `dev-loop` task's run");
     expect(text).toContain('`[open → triaged]`');
     expect(text).toContain('`[pending → backlog]`');
     expect(text).toContain("a decision-log's ratification");
   });
 
-  it("states that a dev-loop task's approve, reject and finalize are committed on task/<id> before the merge", () => {
+  // task-384 (dl-242 Q1 (a), Q3 (i)): the records are committed on the integration branch, no longer on task/<id>.
+  it("states that a dev-loop task's records are committed on its integration branch, the approved head merged, then finalize", () => {
     expect(flat).toContain(
+      "A `dev-loop` task's Memory and workflow records — `start`, `submit`, `approve`, `reject`, `park`, `finalize`, the `sync` of each bug its `bug:` list names, and the `workflow:` records and `memory add --workflow` commits of its phases — are committed on its integration branch, in that line's checkout, never on `task/<task-id>`",
+    );
+    expect(flat).toContain(
+      "The approver's `approve` names the full sha of the reviewed `task/<task-id>` head; that sha is merged with `git merge --no-ff`, and `finalize` follows the merge (`dl-242`)",
+    );
+    expect(flat).not.toContain(
       "A `dev-loop` task's `approve`, `reject` and `finalize` are committed on `task/<task-id>`, before the merge, so the merge carries them",
     );
+    expect(flat).not.toContain('are committed on `task/<task-id>`, before the merge');
   });
 
   it('says the list may be committed on main, not that it must (review fix, dl-152 Q1 (A))', () => {
@@ -96,8 +108,8 @@ describe('git-conventions §1 — commits made directly on main (task-197 row 6)
 
   // Review correction (2026-10-11): the red-era test pinned that §1 did not rule on `finalize`, citing dl-079 as
   // undecided. dl-079 is `ready` (approve 3262ad92, option (A)): `finalize` is a declared verb (spec-008 §2).
-  it('points at bug-313 for the workflow half and states finalize is a declared verb (dl-079 (A), spec-008 §2)', () => {
-    expect(list).toContain('`bug-313');
+  // task-384 (dl-242): the bug-313 citation of the old done order is no longer required; the finalize sentence stays.
+  it('states finalize is a declared verb (dl-079 (A), spec-008 §2)', () => {
     expect(flat).toContain('`finalize` is a declared verb (`dl-079-wf-commit-verbs-outside-the-declared-grammar` option (A), `spec-008-cli-grammar` §2)');
     expect(flat).not.toContain('is not decided here: that is `dl-079');
     expect(GIT.replace(/\s+/g, ' ')).not.toContain('Which verbs beyond the declared five are legal is not decided here');
