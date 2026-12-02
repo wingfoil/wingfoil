@@ -517,8 +517,9 @@ checkpoint (W2-R4, W2-R5); `dl-247` and `dl-249` stay `in-discussion` until thei
 
 #### W1.4 — `re-plan` · tech-lead · approver checkpoint
 
-`## Rulings W2` above; the `minor-v0.4` amend of W2-R8 and `task-361`'s wave, both the approver's; the governance
-tasks and the `w2` tasks filed after them.
+`## Rulings W2` above; the governance tasks and the `w2` tasks filed first (`task-384` … `task-421`), approved into
+the backlog with their bugs moved to `planned`; then the `minor-v0.4` amend of W2-R8 and `task-361`'s wave, both the
+approver's; then the approver's re-plan record, written on `main` after this plan's merge and the backlog's.
 
 ### Close-out (per wave)
 
