@@ -257,6 +257,74 @@ exemptions; D2 the boundary with G-2 on the reject path; D3 frontmatter edits a 
   The amendment names no code not written yet (`memory.approve`, `dev-loop.yaml` exist), so no name-resolvability
   allowlist entry (the suite passes with it, above).
 
+### red (qa, 2026-12-02)
+
+**Red commit:** `61f8d953624e5c17fc1025ee7de9e60e408537d4` (T4 is measured from it). Base `2acd50fce` (the design
+record); `git rev-list --count HEAD..main` → `0`. Contract: the design's AC block (P1–P7 and its quoted phrases), the
+approver's amend `5a15d2ecb` (spec-003, already recorded, nothing to pin) and the gate `2acd50fce` (D1–D7 as
+recommended; D3 and D5 pinned below). Black box: no file under the source, script or build trees was opened; the
+task's PATH shim was on PATH for every shell command, and no command was refused by it.
+
+**Files.** New: `test/directives/git-conventions-records-on-the-line.test.ts` (AC 1, D3),
+`test/core/dev-loop-v2-7.test.ts` (AC 2, D5), `test/docs/dl-242-records-on-the-line-docs.test.ts` (AC 3). Changed
+(AC 4): `test/directives/dev-loop-practice.test.ts`, `test/directives/dev-loop-done-order.test.ts`,
+`test/core/dev-loop-v2-0.test.ts`, `test/core/workflow-integration-branch.test.ts`, `test/core/dev-loop-v1-5.test.ts`.
+
+**Per AC.**
+- AC 1 (red-first) — `git-conventions-records-on-the-line`: P1–P7, the D3 clause, the kept `finalize` sentence, item 1
+  of the closed list, the shared-working-tree bullet, §2's Q4 (iii) sentences, the preamble bullet and §1 heading
+  naming `dl-242`, `version:` ≥ "3.2" (newest clause names `task-384` and `dl-242`, keeps `prev 3.1`), `**Date:**`
+  ≥ 2026-12-02 (parsed). 15 tests: 14 fail, 1 passes (the kept `finalize` sentence, a characterization pin).
+- AC 2 (red-first) — `dev-loop-v2-7`, read at `HEAD`: `start`, `review`, `done` action lists (with `review`'s approval
+  and both fallbacks), the comment line of each record action, `memory.approve`'s "full sha", the merge's
+  "dl-242 Q1 (a)", `retrospective.present`'s "after the merge", the fallback's "starts from `approved`", the two
+  descriptions, the header phrases, `version:` ≥ 2.7; D5: `bindings.yaml`'s `git.merge(to: integration_branch,
+  ff: false)` comment line and `version:` ≥ 3.4. Characterization in the same file: `red`'s actions, the seven phase
+  names, no error from `workflowShowAtHead`, and the pinned build's `workflow show dev-loop --format json`. 22 tests:
+  19 fail, 3 pass (the characterization ones).
+- AC 3 (red-first) — `dl-242-records-on-the-line-docs`: `coordinator` §4 and `version:` ≥ "1.1" (keeps `prev 1.0`),
+  AGENTS.md §5.1's reject bullet and §6's `dev-loop` bullet, the `.wingfoil/README.md` `dev-loop` tree entry,
+  WORKFLOW.md's sentence and its `DONE[`/`REV[` nodes. 8 tests: 8 fail.
+- AC 4 (characterization, then updated) — before any change,
+  `npx jest test/directives/dev-loop-practice.test.ts test/directives/dev-loop-done-order.test.ts test/core/dev-loop-v2-0.test.ts test/core/workflow-integration-branch.test.ts test/core/dev-loop-v1-5.test.ts --maxWorkers=2`
+  → `Tests: 0 failed, 83 passed, 83 total`. Changed `it`s only: practice (item 1 → the new item-1 phrase and its
+  absence; the on-branch sentence → P1 and P3 with the old sentence's absence; the `bug-313` expectation dropped, the
+  `finalize` sentence kept), done-order (the merge `it` → P4; the "carries them" `it` → its absence plus P3), v2-0 and
+  workflow-integration-branch (`done`'s list → the AC 2 list), v1-5 (the "`review` does not merge" list → AC 2's
+  `review` list; the `C.1` test unchanged, D2). After: practice 2 failed / 14 passed; done-order 2 failed / 4 passed;
+  v2-0 + workflow-integration-branch + v1-5 together 3 failed / 58 passed.
+- AC 5 (verification) — no test (D1); the sweep runs at the merge.
+
+**First failing assertion of each red file** (from the jest summary):
+- `git-conventions-records-on-the-line`: `Expected substring: "A `dev-loop` task's Memory and workflow records — …"` (P1), and
+  `Expected: >= 3002` / `Received: 3001` (version);
+- `dev-loop-v2-7`: `start`'s `toEqual` diff (`element.set_state(in-progress)` and the sync last, not first);
+  `review` missing `"memory.approve"`; `done` starting with `"memory.approve"`; `Expected: >= 2007` / `Received: 2006`;
+  bindings `Expected: >= 3004` / `Received: 3003`;
+- `dl-242-records-on-the-line-docs`: `Expected substring: "Each is made on the integration branch, in that line's checkout, …"`;
+- practice: `Expected substring: "and every record of a `dev-loop` task's run (the paragraph below, `dl-242`)"`;
+- done-order: the P4 substring, and `Expected substring: not "the merge carries them into its integration branch"`;
+- v2-0 and workflow-integration-branch: `done`'s diff (`- "git.merge(to: integration_branch, ff: false)"` first,
+  `+ "memory.approve"`); v1-5: `review`'s diff `- "memory.approve"`.
+Every red is an assertion on a missing phrase, a different action list or a version below the floor; no TypeScript
+error (no new export, no `.d.cts`).
+
+**Choice the design left open (stated, not silent).** The design asks `dev-loop.yaml`'s comment to "keep `prev 2.6`".
+That file adds each clause in front, `;`-separated, before its one `(prev 2.3 …` (2.5 and 2.6 did so), and
+`test/core/dev-loop-v2-4.test.ts` and `-v2-6.test.ts` require the text before the first `(prev ` to name `task-348`
+and `task-367`: a `(prev 2.6` would break them. The pin is therefore the newest clause naming `task-384` and `dl-242`,
+plus the comment keeping `2.6 task-367` and `prev 2.3` — the history the design means to keep, as D5 rules for
+`bindings.yaml`'s cumulative list.
+
+**Runs before the red commit** (each in the jest-summary form):
+- `npx tsc --noEmit -p tsconfig.json` → exit 0;
+- `npx jest test/lint --maxWorkers=2` → `Tests: 0 failed, 165 passed, 165 total`;
+- `npx jest test/validation/secret-scan.test.ts --maxWorkers=2` → `Tests: 0 failed, 85 passed, 85 total`;
+- the design's docs suites: its second list (9 files) → `0 failed, 145 passed`; its third list (9 files) →
+  `0 failed, 226 passed`; `test/docs/name-resolvability.test.ts test/docs/l0-traceability.test.ts` → `0 failed, 26 passed`;
+- the invisible-character grep on the eight test files → no hit (exit 1).
+No red outside the task's files.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
