@@ -57,14 +57,14 @@ waits for the approver. The approver rules a gate with `gate.mjs` from `<runner 
 
 ## Decision
 
-**D1 — The version.** The script runner enters at `runner-1.2.12` (tag commit `97c5559`, patches commit `7b33e94`),
-manifest digest `sha256:386c9eb97cffd2221f22251171c4df084bcc601ac7b6d6395f4d9b1a42353079`.
-`node scripts/runner/manifest.mjs --check --digest sha256:386c9eb97cffd2221f22251171c4df084bcc601ac7b6d6395f4d9b1a42353079`
+**D1 — The version.** The script runner enters at `runner-1.2.13` (tag commit `d171597`, patches commit `57a4c1d`),
+manifest digest `sha256:b0b14038b148f9649201f1c5226bd6bfbfaa2e54375a5cb3136dbc72c42a90ec`.
+`node scripts/runner/manifest.mjs --check --digest sha256:b0b14038b148f9649201f1c5226bd6bfbfaa2e54375a5cb3136dbc72c42a90ec`
 answers `ok` in the repository and in `<runner home>`.
 
 **D2 — The files that enter the repository.**
 
-- **The common files** of `runner-1.2.12`, as its `MANIFEST.sha256` lists them, in `scripts/runner/`,
+- **The common files** of `runner-1.2.13`, as its `MANIFEST.sha256` lists them, in `scripts/runner/`,
   `scripts/checks/` and `scripts/lib/`. The four machine files (the schedule installer, its two systemd units and a
   sandbox setup script, under `scripts/runner/systemd/` and `scripts/setup/`) are left out. `manifest.mjs --check`
   accepts their absence, and the digest does not change. The common files are never edited, reformatted or linted into
@@ -321,7 +321,7 @@ session, citing the reject's full sha, with no `Approver:`.
 
 ### Open: the line's first weekly token budget
 
-The script runner 1.2.12 refuses to launch any step until `lines.trunk.weekly_token_budget` is a positive integer.
+The script runner 1.2.13 refuses to launch any step until `lines.trunk.weekly_token_budget` is a positive integer.
 `--doctor` reports "line 'trunk' has no weekly_token_budget: set it from a pilot task", and every launch is held with a
 budget notice. The open point is a provisional positive weekly token budget, set by the approver in
 `config/runner.yaml` before the pilot, replaced by the measured value after it, then `--doctor` until it answers `ok`.
@@ -330,10 +330,14 @@ budget notice. The open point is a provisional positive weekly token budget, set
 
 - **The files go into the repository**, as with every other adopter: the copy is versioned, and the manifest and digest
   make any drift visible. A project's settings stay outside the common files, so an update never touches them.
-- **1.2.12** is the newest tag. It keeps 1.2.11's fixes, which close ways an agent could hide a notice or text from
+- **1.2.13** is the newest tag. It keeps 1.2.11's fixes, which close ways an agent could hide a notice or text from
   the approver: notices are counted from the signed ledger, the journal prints plain text, and the waiting state is
-  kept outside the checkout. Over 1.2.11 it warns when `--watch` meets `--stop-on-notice`, orders the journal by time,
-  and stops launching in a run once the notice the loop stops on is open. It needs no configuration change.
+  kept outside the checkout. It keeps 1.2.12's: a warning when `--watch` meets `--stop-on-notice`, the journal ordered
+  by time, and no further launch in a run once the notice the loop stops on is open. Over 1.2.12 it counts the
+  journal's tool totals from the event streams only, moves the stop-on-notice warning into the shared library, and,
+  in `--doctor` and the checkout check, describes a refused remote URL as one the script runner does not take rather
+  than one that runs a program, refusing the same URLs as before. It needs no configuration change and no adapter
+  change.
 - **One agent, fresh sessions.** The review's independence that `dl-135` asks for is a fresh session, which the
   script runner checks by session id. No rule of this repository asks for a different agent.
 - **The whole of `release-cycle`, with few exclusions.** A gate is where the approver already decides; holding the
@@ -358,8 +362,8 @@ budget notice. The open point is a provisional positive weekly token budget, set
 **The adoption task**, filed after this decision-log is `ready`, assigned to `v0.4` by the re-sweep. Its acceptance
 criteria:
 
-1. The common files of `runner-1.2.12` are present as D2 lists them, without the four machine files.
-   `node scripts/runner/manifest.mjs --check --digest sha256:386c9eb97cffd2221f22251171c4df084bcc601ac7b6d6395f4d9b1a42353079`
+1. The common files of `runner-1.2.13` are present as D2 lists them, without the four machine files.
+   `node scripts/runner/manifest.mjs --check --digest sha256:b0b14038b148f9649201f1c5226bd6bfbfaa2e54375a5cb3136dbc72c42a90ec`
    answers `ok`, and `sha256sum scripts/runner/MANIFEST.sha256` prints the same digest.
 2. `config/runner.yaml` says what D3 and D4 state. `config/runner.local.example.yaml` holds only placeholders.
    `git check-ignore config/runner.local.yaml` exits 0.
@@ -399,3 +403,9 @@ criteria:
 `sha256:386c9eb97cffd2221f22251171c4df084bcc601ac7b6d6395f4d9b1a42353079`), replacing `runner-1.2.11`, which this
 decision named at its approval. No configuration key is added over 1.2.11, and the provisional weekly token budget of
 the order of the run (step 6) is unchanged.
+
+**Revision (2026-12-03, approver ruling at the adoption task's red).** The adopted version is `runner-1.2.13` (tag
+commit `d171597`, patches commit `57a4c1d`, digest
+`sha256:b0b14038b148f9649201f1c5226bd6bfbfaa2e54375a5cb3136dbc72c42a90ec`), replacing `runner-1.2.12`, which the revision
+above named. 1.2.13 adds no configuration key and changes no adapter over 1.2.12, and the provisional weekly token
+budget of the order of the run (step 6) is unchanged. The revision above is kept as the record of the first change.
