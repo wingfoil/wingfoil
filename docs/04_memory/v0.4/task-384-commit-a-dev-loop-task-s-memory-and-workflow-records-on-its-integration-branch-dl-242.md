@@ -439,6 +439,39 @@ the baseline of `cee1bb05c`. The load-bound failure of the first run is filed as
 - Scope: the seven files the design lists (`git diff --name-only 6b44c0624 HEAD`), no `src/`, no test file of mine.
 - Invisible characters: the grep of the prompt over the changed files → no hit (exit 1), before each commit.
 
+### review (reviewer, 2026-12-02)
+
+**Verdict: APPROVE**, on the head `f6f2d4e987cd76c4bf8d155141e5103196ce5967` (the refactor record); blocker 0,
+should-fix 0, follow-up 1. The review made no commit and left the tree clean (`git status --short` → nothing, at its
+start and end); `git rev-list --count HEAD..main` → `0` at both.
+
+- **Gates** (each heavy one after the slot script, Node `v22.21.0`): `npm run build` → exit 0; `npm test --
+  --maxWorkers=2` in the worktree → exit 0, `Test Suites: 809 passed, 809 total`, `Tests: 14902 passed, 14902 total`
+  (`test/cli/mcp-registration-wiring.test.ts` passed); `npm run test:coverage -- --maxWorkers=2` in a clean local
+  clone at the head (`git clone --local`, `node_modules` linked) → exit 0, 809/809 suites, 14902/14902 tests;
+  statements 14986/15114, branches 9536/9802, functions 2973/3007, lines 12401/12454, each equal to the baseline of
+  `cee1bb05c` (`coverage-summary.json: OK`); `npm run lint`, `npx tsc --noEmit -p tsconfig.json` and
+  `npm run docs:api` → exit 0; `npm run -s check:governance -- --base origin/main` → `gated: 0 findings`,
+  `history: 0 findings`.
+- **Gate of record:** the heavy-gate trace holds the coverage run under the clone's path, not the worktree's, so the
+  phase-report check (`check-phase-report.cjs report`) reported `gate-missing` for coverage (rc 1); the run's hold
+  (status 0, started after the head's commit) and its log were checked by hand and the mismatch accepted. The check
+  matches holds by worktree path only; accepting a clean local clone at the report's head is a tooling follow-up.
+- **Contract:** P1–P7 and the D3 clause verbatim in `git-conventions` §1; item 1, the `release/X.Y` counterpart,
+  the shared-working-tree bullet, §2's Q4 (iii) sentence and the `dl-242` citations present; versions git-conventions
+  3.2, coordinator 1.1, `dev-loop.yaml` 2.7, `bindings.yaml` 3.4; D2 (C.1 wording unchanged, `dev-loop-v1-5`'s C.1
+  test unchanged) and D5 hold; the `spec-003` amend `5a15d2ecb` matches `review`'s action list.
+- **T4 and scope:** `git log --first-parent --no-merges --format=%h 6b44c0624..HEAD -- <the 8 files of 61f8d9536>` →
+  empty; `git diff --name-only main...HEAD -- src` → empty; the merge `c5369ff63` adds only the two `bug-600` files.
+- **Records:** the green (`6a6b9aba3`) and refactor (`f6f2d4e98`) records and the submit (`6833a108d`) each carry one
+  `Co-Authored-By:` and one `AI-Model:`; `npm run -s wingfoil -- workflow next sw-life-cycle-1-plan --format json` →
+  `diagnostics: []`, `dev-loop.review@task:task-384-…` ready, awaiting the approver.
+- **Follow-up (filed):** `git-conventions` §1's closed list (lines 93-105) says new elements go through a branch,
+  while the `dl-242` paragraph (lines 124-127) puts a task's `memory add --workflow` commits on the line; neither says
+  where such an element's later `submit` and `approve` go. Filed as `dl-252` (`in-discussion`, `v0.4`), judged at
+  G-2's design (`dl-248`) or the wave's re-plan.
+- **AC 5:** its sweep runs at the merge (D1), not in this phase.
+
 ### Pending amendments (approver)
 
 None from this phase (the design's `spec-003` amendment is recorded at `5a15d2ecb`).
