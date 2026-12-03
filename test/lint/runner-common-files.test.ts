@@ -2,7 +2,7 @@
  * task-385 AC 1–3 (`dl-248` D1–D4, D6; approver ruling D6 at the design gate, 2026-12-03) — the script runner's common
  * files, its configuration and its notices are in this repository, and stay as copied.
  *
- * - AC 1 (red-first, D6): the manifest check of the common files, `runner-1.2.12`, answers `ok` for the approved digest,
+ * - AC 1 (red-first, D6): the manifest check of the common files, `runner-1.2.13`, answers `ok` for the approved digest,
  *   the manifest file itself hashes to that digest, and none of the machine files (`systemd/`, `setup/`) is tracked.
  *   The digest pin is the standing guard of AC 11's "the common files are unchanged": a later version changes it in its
  *   own task (`dl-248` D2).
@@ -25,7 +25,7 @@ import { join } from 'node:path';
 import { spawnCapture } from '../cli/helpers/spawn-cli';
 
 const ROOT = join(__dirname, '..', '..');
-const DIGEST = 'sha256:386c9eb97cffd2221f22251171c4df084bcc601ac7b6d6395f4d9b1a42353079';
+const DIGEST = 'sha256:b0b14038b148f9649201f1c5226bd6bfbfaa2e54375a5cb3136dbc72c42a90ec';
 const MANIFEST = join('scripts', 'runner', 'manifest.mjs');
 const MANIFEST_FILE = join('scripts', 'runner', 'MANIFEST.sha256');
 const EXAMPLE = 'config/runner.local.example.yaml';
@@ -37,7 +37,7 @@ function tracked(...paths: readonly string[]): string[] {
   return run.stdout.split('\n').filter((line) => line.length > 0);
 }
 
-describe('task-385 AC 1 — the common files of runner-1.2.12 are present and unchanged (dl-248 D1, D2, D6)', () => {
+describe('task-385 AC 1 — the common files of runner-1.2.13 are present and unchanged (dl-248 D1, D2, D6)', () => {
   it('red-first: the manifest check answers ok for the approved digest (exit 0)', () => {
     const run = spawnCapture(process.execPath, [MANIFEST, '--check', '--digest', DIGEST], { cwd: ROOT });
     expect(run.status).toBe(0);
