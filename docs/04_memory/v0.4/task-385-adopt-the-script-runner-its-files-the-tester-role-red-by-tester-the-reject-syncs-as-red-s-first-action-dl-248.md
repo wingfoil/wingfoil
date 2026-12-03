@@ -383,6 +383,79 @@ item 1's phrase, D3's clause), `test/directives/dev-loop-practice.test.ts` (item
 (flattened, as the file's `flat()` reads them), `dl-252` named in §1, and `git-conventions` `version:` ≥ 3.3 with a
 clause naming `task-385`. They fail until green.
 
+### red (qa, 2026-12-03)
+
+Red commit `2bea1263128f8d14cfdbd3f1917a571fa9be24cd` (test files only; T4 is measured from it). Run by `qa` (`dl-248`
+D14), black-box: no file under the implementation or script trees was opened. PATH guard through the task's PATH shim:
+`wingfoil --version` and `node dist/cli.js --version` both print `0.3.2 (8917300731151631ec46ceba6452605f6b8c49bc)`;
+`node --version` → `v22.21.0`; `git rev-list --count HEAD..main` → `0` before the commit.
+
+**Files.** New: `test/lint/runner-common-files.test.ts` (AC 1–3), `test/core/dev-loop-v2-8.test.ts` (AC 5, 7),
+`test/directives/wingfoil-cli-runner.test.ts` (AC 8), `test/cli/check-governance-reject-sync-form.test.ts` (AC 10),
+`test/docs/dl-248-runner-adoption-docs.test.ts` (AC 12). Changed: `test/directives/wingfoil-cli.test.ts`,
+`test/agent/repository-agent-roles.test.ts`, `test/cli/check-role-directives.test.ts` (AC 4),
+`test/core/dev-loop-v1-5.test.ts` (AC 5, 7, the C.1 test), `test/core/workflow-executor-cadence.test.ts` (AC 6),
+`test/cli/npm-distribution.test.ts` (AC 9), `test/directives/git-conventions-records-on-the-line.test.ts` (the design
+addendum's `dl-252` (a) sentences and D4, in a new describe; every existing pin unchanged).
+
+**Per AC** (first failing assertion of each red test, from the runs below):
+- AC 1 (red-first, D6): manifest check `Expected: 0 / Received: 1`; manifest hash `Expected: true / Received: false`
+  (the file does not exist). The third `it` (no `systemd/`, no `setup/` tracked) holds today on substance, but in this
+  shell the task's PATH shim refuses its `git ls-files` (the arguments name the script tree): `Expected: 0 /
+  Received: 126`. Outside the shim it is expected to pass.
+- AC 2 (red-first, D6): `git check-ignore` `Expected: 0 / Received: 1`; tracked list `Received: Array []`; the example's
+  existence `Received: false`.
+- AC 3 (red-first, D6): `docs/notices.md` existence `Received: false`; adapters tracked `Received: Array []`.
+- AC 4 (red-first): "dna.yaml declares the ten roles" deep-equality diff (no `tester`); Claude's `executes_as` diff;
+  `Expected: "role-directives: 10 roles checked, 0 with warnings"` / received `… 9 roles checked …`; new describe: one
+  `tester` entry `Expected length: 1 / Received length: 0`, both `selectAgent` pins fail `toMatchObject` (a refusal),
+  `dna.yaml` version `Expected: >= 2008 / Received: 2006`, `roles.yaml` `assignments.tester` `Received: undefined`.
+- AC 5 (red-first): `phase('red').role` `Expected: "tester" / Received: "qa"` (both files); the header's D12 phrases
+  (`/dl-248 D12/`, the opening sentence, "is the reject alone", "`tester`'s first action", the body line) not found and
+  `not /emits both commits/` fails; the separation paragraph, review's fallback line (`Expected substring: "tester"`),
+  red's sync line (`"dl-248 D12"`); version `Expected: >= 2008 / Received: 2007`; the dl-035 pin
+  `/the developer runs it before \`tester\` starts/` not matched. The characterization in `-v2-8` (phase names, no error
+  from `workflow show` at `HEAD`) passes.
+- AC 6 (red-first): the two `tester` rows of `E_PHASE_MODE_NOT_INDEPENDENT` fail with the file's helper error
+  `expected loadWorkflowsYaml to throw`; `INDEPENDENT_ROLES` deep-equality diff (one element missing). The `tester` phase
+  with `mode: fresh` loads today (passes). `npx tsc --noEmit -p tsconfig.json` → exit 0: no TS2305.
+- AC 7 (red-first, documentation): the T3 pattern `\*\*T3 — \`red\` is \`tester\`'s, and it is black-box\.\*\*` not
+  matched; T4 `Expected substring: "where \`tester\` fixes it"`; version `Expected: >= 1005 / Received: 1004`.
+- AC 8 (red-first, documentation): `Expected pattern: /\n## 6\. The script runner/`; each of the 18 ⟨pin⟩ phrases fails
+  with `wingfoil-cli has no section "## 6."`; version `Expected: >= 1009 / Received: 1008`.
+- AC 9 (characterization): passes on first run (`npm pack --dry-run --json --ignore-scripts` lists no path outside
+  `dist/`, `README.md`, `package.json`, `LICENSE`).
+- AC 10 (characterization): **not verified in this shell.** The governance check's own `git log --no-show-signature
+  --first-parent --diff-filter=A --format=%H HEAD -- <its script>` inside the fixture is refused by the task's PATH shim
+  (`Error: Command failed: git -C /tmp/wf-storage-… log …`, exit 126). The existing
+  `test/cli/check-governance-co-author-identity.test.ts` fails the same way here (`SUITE FAILED TO RUN`), so the refusal
+  is the shim's, not the fixture's. The fixture follows the design's scratch probe (findings `[]` for the D12 form, the
+  one `verb-edge` finding without the sha); its first run outside the shim is owed before green relies on it.
+- AC 11 (verification): no red test (refactor's gates; "the common files unchanged" is AC 1's digest pin).
+- AC 12 (red-first, documentation): AGENTS.md §2 ``Expected substring: "`scripts/runner/`"``, §3
+  `"custom/claude-opus.yaml"`, §4 `"tester"`, §5.1 `"is the reject alone"`, §6 ``"`red` (**`tester`**"``; README
+  `"red is tester's"`; WORKFLOW.md ``"`red` is `tester`'s"``, `"**red** *(tester)*"`, the `tester` row
+  `Expected: not ""`, ``"`tester` writes it there"``.
+- Addendum (`dl-252` (a), D4): item 1's phrase and the new §1 sentence not found; ``"`dl-252`"`` not in §1;
+  ``"before `tester` writes a test"`` not in §2; version `Expected: >= 3003 / Received: 3002`.
+
+**Runs** (targeted, `npx jest <paths> --maxWorkers=2 --noStackTrace --json`, read through a summary only):
+- the seven changed suites before the change → `Tests: 0 failed, 129 passed, 129 total`; after → `Tests: 21 failed,
+  123 passed, 144 total` (the 21 are the reds above; the new `npm-distribution` test passes);
+- the five new files → `Tests: 50 failed, 1 passed, 51 total` (the pass: `-v2-8`'s phase-names characterization; AC 10
+  and AC 1's third `it` fail on the shim's exit 126, as above);
+- `npx jest test/lint --maxWorkers=2` with the files in place → `Tests: 8 failed, 165 passed, 173 total`, the 8 all in
+  `runner-common-files.test.ts` (the reds above), every repository gate green;
+- `test/validation/secret-scan.test.ts` with the docs and configuration suites the design ran (`dev-loop-v2-4`, `-v2-6`,
+  `-v2-7`, `wingfoil-cli-dl-205`, `testing-heavy-gates`, `agents-md`, `dl-242-records-on-the-line-docs`, `workflow-md`,
+  `git-conventions`, `dev-loop-practice`) → `Tests: 0 failed, 231 passed, 231 total`;
+- `npx tsc --noEmit -p tsconfig.json` → exit 0; the invisible-character grep on the twelve test files → no hit.
+
+**A constraint green meets (not a reinterpretation):** the existing pin of `git-conventions-records-on-the-line.test.ts`
+reads `task-384` and `dl-242` in the text before the first `(prev ` of the version comment, and the new pin reads
+`task-385` there: the 3.3 clause goes in front of the 3.2 clause, `;`-separated, before `(prev 3.1` (as `dev-loop.yaml`
+and `wingfoil-cli.md` already write theirs).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
