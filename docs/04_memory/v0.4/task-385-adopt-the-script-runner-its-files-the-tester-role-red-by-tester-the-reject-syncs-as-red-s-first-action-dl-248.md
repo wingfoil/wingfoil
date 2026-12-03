@@ -88,6 +88,273 @@ classification after each is this task's.
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-03)
+
+Contract: `dl-248` at this head (ready, approved `f0e63840f`, amended `db9174f7e`: D1 names `runner-1.2.12`), the twelve
+ACs as amended at `64e1292ce`, plan `## Rulings W2` W2-R1. Worktree cut from `main` `a0fc9cfac` (the start record on
+`main`, `dl-242`); `bug: []`, so no sync. PATH guard through the task's PATH shim: `wingfoil --version` and
+`node dist/cli.js --version` both print `0.3.2 (a0fc9cfac21f3b9bfb7a0d1b00069b39afb2e9da)`; `node --version` → `v22.21.0`.
+
+**dl-015 reads (hard gate).** `depends_on` is `task-384`: its notes and its merged text are the base — `dev-loop.yaml`
+2.7, `git-conventions` 3.2, `coordinator` 1.1, `bindings.yaml` 3.4 (unchanged by this task). `ref: dl-248`: Decision
+D1–D14, Actions 1–12, order of the run and the Revision read in full. `dl-242` Q3 (i) already reads "(the reject alone;
+the reject's bug syncs are `red`'s first action, `dl-061` A.1)" (amend `e5762da7b`), so D12's `dl-242` amend is done.
+`dl-252` (in-discussion) read for D2 below.
+
+#### Per-AC classification and what red pins
+
+`red` is `qa`'s for this task (`dl-248` D14): `tester` does not exist until this task merges. Every pin that reads
+`tester` below turns green only with green's change. Tests that read committed configuration read `HEAD`
+(`git show HEAD:…`, `loadWorkflowRegistryAtHead`), so they stay red until green commits.
+
+| AC | Class | What red pins (observable · interface · file) |
+|----|-------|------------------------------------------------|
+| 1 | red-first (D6) | New `test/lint/runner-common-files.test.ts`: `node scripts/runner/manifest.mjs --check --digest sha256:386c9eb97cffd2221f22251171c4df084bcc601ac7b6d6395f4d9b1a42353079` (spawned with `process.execPath`, cwd the repository) exits 0 and stdout matches `/\bok\b/`; the sha256 of `scripts/runner/MANIFEST.sha256` (node `crypto`) is `386c9eb9…3079`; neither `scripts/runner/systemd/` nor `scripts/setup/` is tracked (`git ls-files`). Fails today: no `scripts/runner/`. |
+| 2 | red-first (D6) | Same file: `git check-ignore config/runner.local.yaml` exits 0; `config/runner.yaml` and `config/runner.local.example.yaml` are tracked; the example holds no absolute path (no line matching `/(^|[\s:'"])\/(home|Users|tmp|root)\//` and no `~/`) and contains the placeholders `<runner home>`, `<line checkout>` and `<worktree>`; `config/runner.local.yaml` is not tracked. The content of `config/runner.yaml` against D3/D4 is verification (key by key in green's notes, D1 below): red pins no key of the script runner's own schema. |
+| 3 | red-first (D6) | Same file: `docs/notices.md` holds `<!-- runner:open -->` and `<!-- runner:closed -->`; `.wingfoil/agents/custom/claude-opus.yaml` and `claude-sonnet.yaml` are tracked. The pinned build's `workflow list` with no error diagnostic is verification (green's notes). |
+| 4 | red-first | Changed pins: `test/directives/wingfoil-cli.test.ts` "dna.yaml declares the nine roles" → ten, `[…, 'coordinator', 'tester']`; `test/agent/repository-agent-roles.test.ts` T1 `executes_as` → `['developer', 'reviewer', 'qa', 'architect', 'facilitator', 'coordinator', 'tester']`; `test/cli/check-role-directives.test.ts` AC 1 → `role-directives: 10 roles checked, 0 with warnings`. New describe in `repository-agent-roles.test.ts` (task-341's pattern, committed `dna.yaml`): exactly one `tester` entry, non-empty description, not human-only; `selectAgent(dna, 'tester', undefined)` and `(…, 'Claude')` pick `{ name: 'Claude', adapter: 'claude-code' }`; `version:` ≥ 2.8 with its comment naming `task-385`; `roles.yaml` `assignments.tester` equals `['testing', 'determinism']`, version ≥ 2.2, comment head naming `task-385`. |
+| 5 | red-first | `test/core/dev-loop-v1-5.test.ts` changes (below, "The C.1 wording"). New `test/core/dev-loop-v2-8.test.ts` (helpers as `-v2-7`): `phase('red').role` is `tester`, `mode` undefined; the header contains the D12 phrases of the C.1 block below and no longer `emits both commits`; the separation paragraph contains "`red` is `tester`'s"; `review`'s fallback stays `{ step: 'red', set_state: 'in-progress' }` and its raw line contains `tester`; red's `bug.sync_state` raw line still contains `on the integration branch` and `dl-242`, and contains `dl-248 D12`; phase names unchanged; `workflowShowAtHead(ROOT, 'dev-loop')` has no error diagnostic; `version:` ≥ 2.8, head (text before the first `(prev `) contains `task-385` and `dl-248`, the comment keeps `2.7 task-384`, `2.6 task-367` and `prev 2.3`. |
+| 6 | red-first | `test/core/workflow-executor-cadence.test.ts`: the `E_PHASE_MODE_NOT_INDEPENDENT` table gains `['tester', 'resume']`, `['tester', 'reference']` (same path and message pattern); a `tester` phase with `mode: fresh` loads; `INDEPENDENT_ROLES` (import from `src/workflow/schema`, already exported: no TS2305) `toEqual(['reviewer', 'qa', 'tester'])`. Red today: assertion failures only. |
+| 7 | red-first (documentation) | `dev-loop-v1-5.test.ts` AC 4: `/\*\*T3 — `red` is `tester`'s, and it is black-box\.\*\*/`; new in `-v2-8`: T4 contains "where `tester` fixes it", testing.md has no "`red` is `qa`'s" and no "where `qa` fixes it"; `version:` ≥ "1.5", head contains `task-385` and `dl-248 D6`, the line keeps `task-349` and `task-286` (`test/directives/testing-heavy-gates.test.ts` pins ≥ 1.4 already). |
+| 8 | red-first (documentation) | New `test/directives/wingfoil-cli-runner.test.ts` (the `section(n)` and `prose()` helpers of `wingfoil-cli.test.ts`): `section(6)` exists and contains each phrase marked ⟨pin⟩ in the §6 text below; the directive still matches no `\bbug-\d+` (existing pin); `version:` ≥ "1.9", head contains `task-385` and `dl-248 D5`, comment keeps `task-348`, `task-367` and `prev 1.5` (the `-dl-205` and `dev-loop-v2-6` suites read the head before `(prev `). |
+| 9 | characterization | New `it` in `test/cli/npm-distribution.test.ts`: `npm pack --dry-run --json --ignore-scripts` (the flag is mandatory, `test/lint/pack-ignore-scripts.test.ts`), every listed path starts with `dist/` or is `README.md`, `package.json` or `LICENSE`. Measured here: the same command lists 644 paths, those outside `dist/` are exactly `LICENSE`, `README.md`, `package.json`, so it passes today and after the copy (`files` is `["dist", "README.md"]`). |
+| 10 | characterization | New `test/cli/check-governance-reject-sync-form.test.ts`, fixture style of `test/cli/check-governance-co-author-identity.test.ts` (`checkGovernance` from `scripts/check-governance.cjs`, a throwaway repository, no `scripts/check-governance.cjs` in it): `memory.yaml` with the task and bug machines (`in-review: { reject: in-progress }` on both), `dna.yaml` with an approver member and `team.agents` `Claude <noreply@anthropic.com>`; a seed (task `task-1-alpha` `in-review` with `bug: [bug-1-one]`, bug `in-review`), the approver's `wf(task): reject task-1-alpha [in-review → in-progress]` with `Approver:` and `Reason:`, then the D12 sync written by the member identity: subject `wf(bug): sync bug-1-one [in-review → in-progress]`, body `Follows the reject <full sha> of task-1-alpha; red's first action (dl-061 A.1, B.1).`, final paragraph `Co-Authored-By: Claude <noreply@anthropic.com>` / `AI-Model: claude-opus-5-5`. Expected: no finding on the sync's sha. Positive case in the same `it`: the body without the sha → one `state` finding of check `verb-edge`, message `in-review → in-progress is a reject edge of the 'bug' machine: the body must cite the approver's reject commit by sha (dl-061 B.1)`. Measured here with a scratch probe of exactly that history against this worktree's `scripts/check-governance.cjs`: findings `[]` for the D12 form; that one finding without the sha. |
+| 11 | verification | Gates in refactor; the common files unchanged is AC 1's test. |
+| 12 | red-first (documentation) | New `test/docs/dl-248-runner-adoption-docs.test.ts` (flat-text helpers of `dl-242-records-on-the-line-docs.test.ts`): AGENTS.md §2 table names `scripts/runner/`, `config/runner.yaml`, `docs/notices.md`; §3's `.wingfoil/agents/` row names `custom/claude-opus.yaml` and `custom/claude-sonnet.yaml`; §4's roles line names `tester`; the §5.1 item `**A task reject with linked bugs.**` contains "is the reject alone", "`tester`'s first action", "the full sha of the reject" and "`dl-248` D12", and still "both on the task's integration branch (`dl-242`)" (pinned by `dl-242-records-on-the-line-docs.test.ts`); §6's dev-loop item contains "`red` (**`tester`**"; `.wingfoil/README.md` contains "red is tester's" and no "red is qa's"; WORKFLOW.md: the separation paragraph has "`red` is `tester`'s", the `RED[` node "**red** *(tester)*", the Roles Summary has a `` `tester` `` row and its `` `qa` `` row no longer contains "the dev-loop `red` phase", and the reject sentence no longer contains "whoever performs the reject emits it". AGENTS.md §7's row is pinned by `test/docs/agents-md.test.ts` from `roles.yaml` (order: `tester` after `coordinator`). |
+
+#### The C.1 wording (task-384's D2 left it here; `dl-248` D12 owns it)
+
+`dev-loop.yaml`'s reject-path paragraph keeps its first sentences up to "recorded once, on the approver's commit." and
+replaces the rest up to "`done`'s fallback" with:
+
+```
+# The approver's commit is the reject alone: the approver runs `memory.reject` from their own terminal; an agent
+# never runs it, and the verb refuses an agent's session (spec-018 §3). Back in `red`, `tester`'s first action
+# writes one sync per bug in the task's `bug:` list, in one fixed form (dl-248 D12, replacing dl-061 C.1): the
+# subject `wf(bug): sync <bug-id> [in-review → in-progress]`, the body `Follows the reject <full 40-character sha
+# of the reject> of <task-id>; red's first action (dl-061 A.1, B.1).`, no `Approver:` line, and the agent's
+# trailer pair `Co-Authored-By:` / `AI-Model:` (git-conventions §7), which the agent writes, as no command
+# writes a `sync`. Both are committed on the integration branch (dl-242).
+```
+
+The paragraph's opening becomes "The reject path (dl-061, ratified A.1, B.1; C.1 replaced by dl-248 D12)." The phrases
+"their own terminal", "an agent never" (`dev-loop-v2-6`) and "Both are committed on the integration branch (dl-242)"
+(`dev-loop-v2-7`) stay. **The test that pins the old text** is `test/core/dev-loop-v1-5.test.ts`'s "the reject
+procedure emits both commits, reject then sync (C.1)" (found with `grep -rn "emits both" test/`, the only hit). After
+red it pins: the header matches `/dl-248 D12/`, contains "is the reject alone", "`tester`'s first action" and the body
+line `Follows the reject <full 40-character sha of the reject> of <task-id>; red's first action (dl-061 A.1, B.1).`,
+and does not match `/emits both commits/`. The same file's other pins that change: `phase('red').role` → `tester`
+(its `it` title too); T3's pattern (AC 7); the WORKFLOW.md `RED[` node `**red** *(tester)*`; the dl-035 header pins →
+"the developer runs it before `tester` starts" and "`tester` never resolves a conflict". The B.1 pins stay.
+
+`AGENTS.md` §5.1's item becomes: "**A task reject with linked bugs.** The approver's `wf(task): reject … [in-review →
+in-progress]` is the reject alone; back in `red`, `tester`'s first action writes one `wf(bug): sync <bug> [in-review →
+in-progress]` per bug in the task's `bug:` list, its body citing the full sha of the reject (`Follows the reject <sha>
+of <task-id>; red's first action (dl-061 A.1, B.1).`), with no `Approver:` line and the agent's trailer pair
+(`dev-loop`, `dl-248` D12), both on the task's integration branch (`dl-242`)." The heading "two declared exceptions"
+stays (D9 below).
+
+#### Other text green writes
+
+- **`dev-loop.yaml` 2.7 → 2.8** (one raise; the version comment gains a head clause `2.8 task-385 (dl-248 D6, D12): red
+  is run by tester; the reject-path paragraph states D12's sync form, the reject alone, replacing dl-061 C.1; the
+  separation and dl-035 paragraphs, red's role comment, review's description and fallback comment name tester; no
+  phase, step or action changes; ` before `2.7 task-384`, keeping everything up to `(prev 2.3`). Replace `qa` by
+  `tester` where it is red's actor: the separation paragraph ("`red` is `tester`'s", "mandatory for
+  `tester`/`reviewer`", "the developer's and `tester`'s directives"), the dl-035 paragraph (three places), the
+  `description` ("`red` is tester's"), red's `role:` and its comment (`dl-248` D6; fresh mandatory for tester),
+  `review`'s description ("under the developer's and tester's directives") and fallback comment ("tester confirms or
+  corrects the tests"). red's `bug.sync_state` comment adds "written by tester in dl-248 D12's form (the reject's full
+  sha)". The 1.5 history clause stays as written.
+- **`testing.md` 1.4 → 1.5:** T3 "`red` is `tester`'s, and it is black-box." with "run by the `tester` role (`dl-134` §1,
+  Q1 (a); `dl-248` D6). `tester` writes every acceptance test …", body otherwise unchanged; T4 "where `tester` fixes
+  it"; the sources line naming T3 and T4 adds `dl-248` D6.
+- **`git-conventions.md` 3.2 → 3.3** (D4 below): §2's three `qa` → `tester`.
+- **`wingfoil-cli.md` 1.8 → 1.9:** a new `## 6. The script runner`, before the closing rationale blockquote; the
+  version head `1.9 §6: the script runner's section, the runner directive its common files cite, with D7's exception to
+  §1 (dl-248 D5, D7, task-385); `. Text (⟨pin⟩ marks the phrases AC 8's test pins; prose may re-wrap):
+  > This section is the `runner` directive⟨pin⟩ the script runner's common files cite (`dl-248` D5). It holds the rules
+  > this repository sets for the script runner, which drives `release-cycle` on one line, `trunk` (`main`, `rl-v1`),
+  > in series. Its settings are `config/runner.yaml`; this machine's paths are `config/runner.local.yaml`, never
+  > committed⟨pin⟩, whose shape `config/runner.local.example.yaml` holds with placeholders. Committed text names a
+  > local folder only by a placeholder (`<runner home>`, `<line checkout>`, `<worktree>`), and the runner only as
+  > "the script runner".
+  > - **What the line runs** (`dl-248` D4). Each phase of `release-cycle`'s sub-workflows is launched, gated or
+  >   excluded⟨pin⟩. … The excluded phases are `wave.wave-checks`, `e2e-smoke`'s `fresh-init`, `drive-cli` and `gate`,
+  >   and `release-publishing`'s `staging-rehearsal` and `publish`; `config/runner.yaml` lists them under
+  >   `launch.manual`⟨pin⟩, every launched or gated phase under `launch.allow`⟨pin⟩.
+  > - **What a launched agent may do.** It works in its step's worktree under its role's directives. It never approves,
+  >   rejects, amends or rules a gate⟨pin⟩ (the verbs refuse its session, `spec-018` §3), never pushes (`push` is
+  >   off⟨pin⟩), never edits the common files, and never edits `docs/notices.md`, which the script runner alone
+  >   writes between its markers.
+  > - **The bans and their limits** (`dl-248` D3, D13). `permissions.sources_read_only` …; `role_scope` …;
+  >   `permissions.read_deny.tester` denies `tester` reading `src/`, `scripts/` and `dist/`. A read ban is best effort,
+  >   not a boundary⟨pin⟩ … so `testing` T3 stays a rule the reviewer checks⟨pin⟩. The script runner's own red
+  >   amendment step runs as `qa`, without `tester`'s read ban. The agents run as the approver's own system user: these
+  >   rules limit mistakes, not a deliberate or injected action⟨pin⟩. Heavy gates keep the lock of
+  >   `scripts/heavy-gate.cjs`.
+  > - **How the approver rules.** Gates, decisions and notices are ruled from `<runner home>` with its `gate.mjs`⟨pin⟩,
+  >   which runs the CLI of `<runner home>`, never the CLI of the line's checkout, which agents can modify⟨pin⟩.
+  > - **How a new version arrives** (`dl-248` D1, D2). The common files (`scripts/runner/`, `scripts/checks/`,
+  >   `scripts/lib/`, pinned by `scripts/runner/MANIFEST.sha256` and its digest) are never edited, reformatted or
+  >   linted into shape here⟨pin⟩; a defect in them goes to the runner's maintainers⟨pin⟩. A new version arrives only
+  >   as the runner's maintainers' patch, applied by the approver⟨pin⟩ (`run.mjs --update … --digest …`, or by hand),
+  >   and goes through this repository's workflow like any other change.
+  > - **The build the script runner runs: the exception to §1**⟨pin⟩ (`dl-248` D7). `config/runner.yaml` `cli:` names
+  >   the pinned build, `node_modules/wingfoil-released/dist/cli.js`⟨pin⟩, for every command a step runs, Memory
+  >   operations included. A fix merged into `main` reaches the script runner's steps only when the pin advances⟨pin⟩
+  >   (`release-planning.advance-pinned-build`). Outside the script runner, §1 holds.
+  No bug id may appear (the existing `\bbug-\d+` pin): `wave-checks`' reason is cited as `dl-248` D4, never by its bug.
+- **`.gitignore`:** `config/runner.local.yaml` under a comment `# dl-248 D2: this machine's paths for the script runner,
+  never committed (wingfoil-cli §6)`.
+- **Agent docs** (`align-agent-docs`, AC 12): AGENTS.md §2 (rows for `scripts/runner/`, `scripts/checks/`,
+  `scripts/lib/` as the script runner's common files, `config/`, `docs/notices.md`), §3 (`.wingfoil/agents/` row:
+  `custom/claude-opus.yaml`, `custom/claude-sonnet.yaml`; the table's `directives/custom/` and `dna.yaml` rows if they
+  enumerate roles), §4 (roles and the executes-as list gain `tester`), §5.1 (above), §6 (`red` (**`tester`**: …,
+  `dl-248` D6)), §7 (a `tester | testing, determinism` row after `coordinator`; the paragraph naming `wingfoil-cli`
+  mentions §6); `.wingfoil/README.md` (line 107 "red is tester's"; the `agents/` row; the directives row needs no
+  change); `.wingfoil/WORKFLOW.md` (the reject sentence at lines 261–263 → "the first action of `red`: `tester` writes
+  it there, citing the reject commit's full sha (`dl-061` A.1, `dl-248` D12)"; the separation paragraph; the dl-035
+  sentence "before `tester` writes a test"; the `RED[` node; the Roles Summary: a `tester` row "the dev-loop `red`
+  phase (black-box tests, `dl-134`, `dl-248` D6)", the `qa` and `reviewer` rows adjusted).
+
+#### Files to touch and `version:` bumps (against `main`)
+
+Copied (never edited): `scripts/runner/**`, `scripts/checks/**`, `scripts/lib/**` (without `scripts/runner/systemd/`,
+`scripts/setup/`), `.wingfoil/agents/custom/claude-opus.yaml`, `.wingfoil/agents/custom/claude-sonnet.yaml`. New:
+`config/runner.yaml`, `config/runner.local.example.yaml`, `docs/notices.md`. Changed: `.gitignore`;
+`.wingfoil/dna.yaml` 2.6 → 2.8 (two verb writes); `.wingfoil/roles.yaml` 2.0 → 2.2 (two verb writes);
+`.wingfoil/workflows/custom/dev-loop.yaml` 2.7 → 2.8; `.wingfoil/directives/custom/testing.md` 1.4 → 1.5;
+`.wingfoil/directives/custom/wingfoil-cli.md` 1.8 → 1.9; `.wingfoil/directives/custom/git-conventions.md` 3.2 → 3.3
+(D4); `src/workflow/schema.ts` (`INDEPENDENT_ROLES`, its TSDoc citing `dl-248` D6); `AGENTS.md`, `.wingfoil/README.md`,
+`.wingfoil/WORKFLOW.md` (no `version:`); `eslint.config.js` and textual gates only if reached (risk 2). Unchanged:
+`bindings.yaml` 3.4, `coordinator` 1.1, `workflows.yaml`. Tests: red's files above.
+
+**The verb writes, measured on a scratch clone** (code build `node <worktree>/dist/cli.js`, exported model):
+1. `dna add team.roles --value tester --entry-description "Writes a task's acceptance tests black-box in dev-loop's red,
+   from the criteria and the approved tech-specs; reads no implementation (dl-248 D6)."` → exit 0, `wf(dna): add
+   team.roles tester`, `version:` 2.6 → 2.7, the entry after `coordinator`. Run first, before it,
+   `dna update team.agents.Claude …,tester` is refused: exit 1, `error: E_VALIDATION team.agents.0.executes_as.6
+   (.wingfoil/dna.yaml): team.agents[0].executes_as references undefined role "tester" (not in team.roles)`.
+2. `dna update team.agents.Claude --entry-executes_as developer,reviewer,qa,architect,facilitator,coordinator,tester` →
+   exit 0, 2.7 → 2.8, `executes_as: [developer, reviewer, qa, architect, facilitator, coordinator, tester]`.
+3. `directive assign --directive testing --role tester` → exit 0, `roles.yaml` 2.0 → 2.1; 4. `directive assign
+   --directive determinism --role tester` → exit 0, 2.1 → 2.2, `tester: [testing, determinism]` after `coordinator`.
+   Each of the four commits carries one `Co-Authored-By:` (`git log -1 --skip=<n> --format=%B | grep -c
+   '^Co-Authored-By:'` → 1 for each), so nothing is amended. The verbs leave the history comments as they were: green
+   rewrites them by hand with no further raise (task-341's precedent). Between 1 and 3 `node
+   scripts/check-role-directives.cjs --root .` printed `tester: 1 warning(s)` / `role-directives: 10 roles checked, 1
+   with warnings`; after 4, `tester: ok` / `role-directives: 10 roles checked, 0 with warnings`.
+
+**The pinned build on the proposed `.wingfoil/`** (`dl-205`, `pinned-build.reads`): on the clone, after the four writes
+and a commit changing `red`'s role to `tester`, `node_modules/wingfoil-released/dist/cli.js` (0.3.2 `6de2e13c0`):
+`workflow list --format json` exit 0, `diagnostics: []`; `workflow show dev-loop --format json` exit 0, red's role
+`tester`, `diagnostics: []`; `dna show team --format json` lists the ten roles and the seven `executes_as`;
+`directives list --role tester` `warnings: []`. Its one stderr line,
+`…dna.yaml: unknown field(s) ignored: team.roles[4].human_only, team.roles[5].human_only, team.roles[7].human_only`,
+is printed identically on this worktree's unchanged HEAD. The code build's `workflow list --format json` reports the
+same two `W_ACTION_ARGUMENT_NOT_PASSED` warnings (`phases[8].actions[2]`, `[4]`) on both. No break to declare: no
+`pinned-build` bug, no `KNOWN_READ_FAILURES` entry. `npm run check:mcp` on that clone (node_modules linked to the worktree's, dist copied from it): exit 0, `.mcp.json "wingfoil" runs the pinned wingfoil 0.3.2, advertising [prompts, resources, tools] (prompts: 10, resources: 4, tools: 0)` and `the build under development (dist/cli.js) serves [prompts, resources, tools] (prompts: 10, resources: 15, tools: 22); every listed Resource read and Prompt get answered`, with the note that `dist/` was built from `a0fc9cfac` and no build input changed since. The
+two adapters cannot be loaded before the approver hands them (D1); green proves them with the pinned `workflow list`
+(AC 3) and `npm run check:mcp`.
+
+#### Existing tests of the files this task changes, run here
+
+Targeted, `npx jest <paths> --maxWorkers=2`, four runs, with the two pending amendments in the working tree:
+`dev-loop-v1-5`, `-v2-4`, `-v2-6`, `-v2-7`, `repository-agent-roles`, `wingfoil-cli` → 6 suites, 91 tests passed;
+`wingfoil-cli-dl-205`, `testing-heavy-gates`, `check-role-directives`, `workflow-executor-cadence`, `agents-md`,
+`dl-242-records-on-the-line-docs` → 6, 94 passed; `workflow-md`, `npm-distribution`, `version-bump`,
+`test/workflow/schema`, `git-conventions`, `name-resolvability` → 6, 119 passed; `dev-loop-v1-6`, `-v2-0`, `-v2-3`,
+`git-conventions-records-on-the-line`, `workflow-bindings-complete`, `git-log-readers` → 6, 134 passed.
+
+Tests that pin a list, count or text this task changes (`grep -rln` over `test/` for `'coordinator'`, `nine`,
+`roles checked`, `emits both`, `qa\`'s`, `before \`qa\``, `INDEPENDENT`): the five named in AC 4, 5 and 7 above; the
+phase lists of `dev-loop` (`-v2-3`, `-v2-4`, `-v2-6`, `-v2-7`) do not change; `test/docs/agents-md.test.ts` §7 follows
+`roles.yaml`. The fixtures naming `qa` (`agent-list`, `workflow-next`, `workflow-executor-cadence`'s own rows) build
+their own registries and are unaffected.
+
+**Coverage.** The coverage baseline measured at `cee1bb05c` (its `coverage-summary.json` checksum verified; `git diff --name-only cee1bb05c d69d4a4b9 -- src` is empty): `src/workflow/schema.ts`
+lines 53/53, statements 62/62, functions 14/14, branches 31/32. One more element in an array literal adds no
+statement or branch: expected unchanged. No other `src/` file changes.
+
+#### Decisions for the approver
+
+- **D1 — the copied files' source.** Green needs from the approver, outside the repository: the common files of
+  `runner-1.2.12` (the manifest's `scripts/runner/`, `scripts/checks/`, `scripts/lib/`, without the four machine
+  files), the two adapters `claude-opus.yaml` and `claude-sonnet.yaml` in the 0.3.x form, and the shape of
+  `config/runner.yaml` and of the local example as the script runner reads them. Green's copy is one step, one commit
+  (`chore(runner): task-385 — copy the script runner's common files (runner-1.2.12, dl-248 D1, D2)`), whose only checks
+  are `node scripts/runner/manifest.mjs --check --digest sha256:386c9eb97cffd2221f22251171c4df084bcc601ac7b6d6395f4d9b1a42353079`
+  → `ok` and `sha256sum scripts/runner/MANIFEST.sha256` → `386c9eb9…3079`. *Recommendation:* the location is given in
+  green's prompt only (no repository file names it); and the approver names any offline configuration check the
+  common files offer, otherwise `config/runner.yaml` is checked key by key against D3/D4 in green's notes and by the
+  approver's `--doctor` after the merge (order step 6).
+- **D2 — `dl-252`.** *Recommendation: (a).* It keeps every approver record of a run on the line, as `dl-242` Q1 (a)
+  and Q3 (i) already do for the task's own records; (b) splits an element across branches and puts an `approve` on a
+  task branch, against Q1 (a); (c) costs a branch and a merge per element and drops the `memory add --workflow` item.
+  For an amendment of an existing element (this design's two specs) the `memory amend` commit is itself content and
+  approval in one, so (a) adds no second exception for it. Where this design's amendments would be committed:
+  under (a), the approver applies the worktree's uncommitted diff (`git diff -- docs/04_memory/design/specs/`) in the
+  line's checkout and runs `memory amend` there; the worktree then drops its copy and the developer merges `main`
+  before `red` starts (`dl-035` (a)), never `qa`; under (b), the approver runs `memory amend` in this worktree, on
+  `task/task-385-…`, reaching `main` with the task's merge (w0/w1 practice); under (c), on a `design/` branch cut from
+  `main`, merged `--no-ff` before `red`. Until the approver rules, the two amendments are prepared as before:
+  uncommitted in this worktree, each with its exact `--reason` below.
+- **D3 — `INDEPENDENT_ROLES` contradicts `spec-003` as written** (§ "Execution independence" and the diagnostics row
+  say "`reviewer` or `qa`"), and `spec-002`'s Role binding enumerates this repository's roles and counts "all nine".
+  *Recommendation:* amend both at this gate (prepared, below).
+- **D4 — `git-conventions` §2 names `qa` as red's actor** three times ("before `qa` writes a test", "`qa` never resolves
+  a conflict", "before `qa` starts"); `dl-248` D2 does not list the file, but after D6 the text contradicts
+  `dev-loop.yaml` 2.8. *Recommendation:* change the three words in this task, `version:` 3.2 → 3.3 with its history
+  clause; no test pins those words (`grep -rn "before \`qa\`" test/` → only `dev-loop-v1-5`, which reads `dev-loop.yaml`).
+- **D5 — the `dev-loop` dl-035 paragraph** says `qa` three times as red's actor; D6 implies it. *Recommendation:*
+  `tester`, with `dev-loop-v1-5`'s two pins changed in red.
+- **D6 — AC 1–3 pinned by tests.** The task classes them "verification"; the files are new behaviour, so T1 makes them
+  red-first, and AC 11's "common files unchanged" needs a standing guard. *Recommendation:* red writes
+  `test/lint/runner-common-files.test.ts` as specified; it pins the digest, so a later version changes that pin in its
+  own task, which is what D2 asks.
+- **D7 — order of `tester` in the lists:** appended last everywhere (where `dna add` and `directive assign` put it).
+  *Recommendation:* accept; AGENTS.md §7 follows.
+- **D8 — green split (R5).** Size M does not fit one 45-minute step. *Recommendation:* three steps with these seams:
+  (G1) the common files, configuration, adapters, `docs/notices.md`, `.gitignore`, and any lint or textual-gate
+  exclusion they force — checks: the manifest command and `sha256sum`, `npm run lint`, the pinned `workflow list`,
+  AC 1–3's tests; (G2) the role and its configuration (the four verb writes and their history comments), `dev-loop.yaml`
+  2.8, `INDEPENDENT_ROLES`, `testing` 1.5, `git-conventions` 3.3 — AC 4–7's tests, `npm run check:role-directives`,
+  `workflow show dev-loop` on the pinned build; (G3) `wingfoil-cli` 1.9 §6 and the agent docs — AC 8 and 12's tests and
+  the parity suites. Refactor then runs the full gates once.
+- **D9 — AGENTS.md §5.1's heading** "two declared exceptions" stays and the item is rewritten in place (D12 says
+  "rewritten"), so `dl-242-records-on-the-line-docs.test.ts`'s phrase holds; the item no longer describes one actor
+  emitting two commits. *Recommendation:* accept.
+- **D10 — the `tester` description** in `dna.yaml` is the one measured above. *Recommendation:* accept or reword before
+  green (a `: ` in it makes the writer quote the value).
+
+#### Risks
+
+1. Common files reached by this repository's gates: `eslint .` lints `*.mjs` by default (no config object matches
+   them, so a parse error or an unknown rule in an `eslint-disable` comment is an error); `test/lint/git-log-readers.test.ts`
+   scans every `scripts/**/*.cjs` for `'log'` without `'--no-show-signature'`. If the copy holds `.cjs` files or
+   fails lint, green adds an `ignores` entry (D2 allows it) or a scanned-tree exclusion in that gate, listed in the
+   notes; never an edit of a common file. `tsconfig.json` includes only `src` and `test`; jest's `roots` are `test`
+   and `src`: not reached.
+2. `bug-534`: with the two amendments uncommitted, a worktree full suite fails `test/cli/workflow-unbound-none.integration.test.ts`
+   alone (`W_UNCOMMITTED_INPUTS`); the clean clone is the gate of record.
+3. Anonymity: red's and green's test names, notes and commit messages never name the runner's product, upstream or
+   maintainers' location; the approver's check of the copied files runs before the review approve (order step 5).
+4. `task-386` (G-3) shares `.wingfoil/directives/custom/testing.md` (this task 1.5; G-3 raises it again after merging
+   `main`, keeping this clause) and depends on these notes; its `red` is `tester`'s, whose read ban covers `scripts/`,
+   the very tree G-3 changes: its tests go through the scripts' CLI and exports, black-box. Also shared: nothing else in
+   its file list.
+5. The pilot `task-382` exercises D12 for the first time (five linked bugs); `tester`'s first action after a reject
+   must use the full sha, and the AC 10 test pins that the governance check accepts that form. Until the pin reaches
+   0.4, `agent execute --role tester` on the code build gets the built-in adapter's read-only `default` fragment
+   (`dl-248` D9): not used by the script runner, which launches with its own adapters.
+
+### Pending amendments (approver)
+
+Prepared in this worktree, uncommitted (D2 above: where they are committed is `dl-252`'s ruling; as before until then):
+- `spec-002-dna-yaml-schema` — `--reason "Record the tester role in Role binding (dl-248 D6, D10): an ordinary team.roles entry, agent-executable, with no field or load rule of its own and no approval authority, named only by spec-003's E_PHASE_MODE_NOT_INDEPENDENT; the role enumeration names tester and the roles.yaml sentence counts ten bound roles, with no schema change and no format bump."`
+- `spec-003-workflows-yaml-schema` — `--reason "Name tester among the roles whose phases must run fresh (dl-248 D6): Execution independence and the E_PHASE_MODE_NOT_INDEPENDENT row read reviewer, qa or tester, and the worked example follows dev-loop.yaml 2.8, whose red is run by tester, with no field, token, verb rule or format change."`
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
