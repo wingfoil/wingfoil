@@ -355,6 +355,34 @@ Prepared in this worktree, uncommitted (D2 above: where they are committed is `d
 - `spec-002-dna-yaml-schema` — `--reason "Record the tester role in Role binding (dl-248 D6, D10): an ordinary team.roles entry, agent-executable, with no field or load rule of its own and no approval authority, named only by spec-003's E_PHASE_MODE_NOT_INDEPENDENT; the role enumeration names tester and the roles.yaml sentence counts ten bound roles, with no schema change and no format bump."`
 - `spec-003-workflows-yaml-schema` — `--reason "Name tester among the roles whose phases must run fresh (dl-248 D6): Execution independence and the E_PHASE_MODE_NOT_INDEPENDENT row read reviewer, qa or tester, and the worked example follows dev-loop.yaml 2.8, whose red is run by tester, with no field, token, verb rule or format change."`
 
+### design addendum (orchestrator, 2026-12-03)
+
+The approver ruled at this task's design gate (2026-12-03) that green step G2 also brings `git-conventions` §1 in line
+with `dl-252` (a), ratified at the same gate. It goes in the same file and the same `version:` raise as D4
+(3.2 → 3.3), in one version-comment clause naming `task-385`, D4's `qa` → `tester` in
+§2 and `dl-252` (a) in §1. No new gate.
+
+**The §1 text** (green writes it verbatim; both additions keep every phrase `task-384`'s suites pin):
+
+1. In the closed list of commits made directly on `main`, item 1's phrase "and every record of a `dev-loop` task's
+   run (the paragraph below, `dl-242`)" is followed, before its closing `;`, by:
+   ", the approver's `memory amend` of an existing element at the task's design gate and the `submit` and `approve`
+   of an element a phase adds included (`dl-252` (a))".
+2. In the paragraph "A `dev-loop` task's Memory and workflow records — …", after the sentence ending "is the
+   approver's `memory amend` on the integration branch at the design gate.", a new sentence:
+   "By `dl-252` (a), the run's records also include the approver's `memory amend` of an existing element at the
+   task's design gate, its prepared edit copied into the line's checkout and the task branch's copy dropped, and the
+   `submit` and the approver's `approve` of an element a phase adds with `memory add --workflow`; the task branch then
+   takes the line before `red`."
+
+**Tests that pin §1 wording** (`grep -rln` over `test/` for the paragraph's and item 1's phrases), all of which must
+keep passing unchanged: `test/directives/git-conventions-records-on-the-line.test.ts` (the records sentence verbatim,
+item 1's phrase, D3's clause), `test/directives/dev-loop-practice.test.ts` (item 1's phrase, the records sentence) and
+`test/directives/git-conventions.test.ts` (the "Commits made directly on `main`" heading). What `qa` pins in red, in
+`test/directives/git-conventions-records-on-the-line.test.ts` or a new describe beside it: both sentences above
+(flattened, as the file's `flat()` reads them), `dl-252` named in §1, and `git-conventions` `version:` ≥ 3.3 with a
+clause naming `task-385`. They fail until green.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
