@@ -22,7 +22,7 @@ tmpl_version: 261012   # Original template version
 
 Governance task G-2 of wave `w2` (W2-R1), the second of three that run in series before `w2`'s first start, outside
 the fix share. It implements `dl-248` (ready, approved at `f0e63840f`): the script runner enters this repository at
-`runner-1.2.12` (D1), with its common files, its configuration, the `tester` role and the reject syncs as `red`'s first
+`runner-1.2.13` (D1), with its common files, its configuration, the `tester` role and the reject syncs as `red`'s first
 action (D2–D14). It starts after G-1 (`task-384`, `dl-242`) is merged, as `dl-248`'s order of the run says (step 3,
 then step 4).
 
@@ -34,8 +34,8 @@ from the next task on.
 The acceptance criteria are `dl-248`'s *Actions* criteria 1–12 as approved, quoted from its text on `main`; the
 classification after each is this task's.
 
-1. The common files of `runner-1.2.12` are present as D2 lists them, without the four machine files.
-   `node scripts/runner/manifest.mjs --check --digest sha256:386c9eb97cffd2221f22251171c4df084bcc601ac7b6d6395f4d9b1a42353079`
+1. The common files of `runner-1.2.13` are present as D2 lists them, without the four machine files.
+   `node scripts/runner/manifest.mjs --check --digest sha256:b0b14038b148f9649201f1c5226bd6bfbfaa2e54375a5cb3136dbc72c42a90ec`
    answers `ok`, and `sha256sum scripts/runner/MANIFEST.sha256` prints the same digest. (verification)
 2. `config/runner.yaml` says what D3 and D4 state. `config/runner.local.example.yaml` holds only placeholders.
    `git check-ignore config/runner.local.yaml` exits 0. (verification)
