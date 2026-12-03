@@ -12,7 +12,7 @@ ref: [P3.5, P3.7, REQ-SEC-01, REQ-SYS-08]
 
 # Directive — Git conventions
 
-**Date:** 2026-12-02
+**Date:** 2026-12-03
 
 Custom WingFoil rule. Applies to **every role**: whoever writes a commit or names a branch in this
 repository — a `developer` on a task branch, the `approver` running an `approve` from their own terminal, a

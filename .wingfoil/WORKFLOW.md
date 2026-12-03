@@ -259,20 +259,20 @@ Every phase that changes the task's state also calls `bug.sync_state`: a no-op u
 carries a `bug:` field, in which case it recomputes the source bug's own state from the aggregate
 progress of *all* its derived fix tasks (task and bug share the `in-progress`/`in-review` state
 names by design, so no separate bug-fix workflow is needed). The reject path has its own sync, the
-first action of `red` (`dl-061`): whoever performs the reject emits it right after, citing the
-reject commit.
+first action of `red`: `tester` writes it there, citing the reject commit's full sha (`dl-061` A.1,
+`dl-248` D12); the approver's commit is the reject alone.
 
-Separation of duties (`dl-134`, v1.5): `red` is `qa`'s, black-box, and `green` and `refactor` leave
+Separation of duties (`dl-134`, v1.5; `dl-248` D6): `red` is `tester`'s, black-box, and `green` and `refactor` leave
 the files `red`'s commit touched unchanged (`tests.unchanged(since: red)`, evaluated from v1.0).
 `green` never shares an agent session with `red`, `refactor` may resume `green`'s, and `review`
-shares none with the three; the reviewer loads the developer's and `qa`'s directives too.
+shares none with the three; the reviewer loads the developer's and `tester`'s directives too.
 
 A task works against the integration branch (`main`, or `release/X.Y` for a patch) of its release
 (`dl-159`, `task-288`; `git-conventions` §1): `start` cuts `task/{task.id}` from it, `done` merges into
 it with `--no-ff`, and the actions name it `integration_branch`, which `node
 scripts/integration-branch.cjs --kind <kind> --version <version>` prints from the release's frontmatter.
 A task resumed after a reject or a park merges its integration branch at the start of `red`, run by the
-developer before `qa` writes a test, and again as `refactor`'s last action if it moved, so the checks
+developer before `tester` writes a test, and again as `refactor`'s last action if it moved, so the checks
 and the review measure the merged tree (`dl-035`; approver ruling 2026-10-09). `memory park` returns a started
 task to the backlog: its branch is kept, its worktree removed, its bugs synced back to `planned`
 (`dl-110`).
@@ -299,7 +299,7 @@ decision-logs the task's `ref:` names, as it reads the `depends_on` tasks (`bug-
 flowchart TD
     ST["**start** *(developer)*\n✔ pre: stop-the-line clear (feature tasks only, dl-133)\n✔ pre: growth clear (release.growth_threshold, dl-100 §3; from v0.4)\non the integration branch: task: backlog → in-progress\n↳ bug.sync_state: source bug planned → in-progress\nthen git.create_branch(task: {task.id}) → branch task/{task.id}, cut from the integration branch"]
     DES["📐 **design** *(architect)* · safety net\nverify a tech-spec exists + is approved for every\nfile format/schema/constant/API the task implements\n✔ P4.12: [title, scope] (if scaffolded) + tech-spec: approved\n✔ each AC consistent with the directives and specs (dl-102)"]
-    RED["🔴 **red** *(qa)* · fresh\n↳ bug.sync_state: source bug in-review → in-progress (after a reject)\ndeveloper merges the integration branch first (on a resume)\nwrite the tests black-box from the ACs\n✔ tests.exist + tests.failing"]
+    RED["🔴 **red** *(tester)* · fresh\n↳ bug.sync_state: source bug in-review → in-progress (after a reject)\ndeveloper merges the integration branch first (on a resume)\nwrite the tests black-box from the ACs\n✔ tests.exist + tests.failing"]
     GREEN["🟢 **green** *(developer)* · distinct from red\nmin code to pass\n✔ tests.passing + tests.unchanged(since: red)"]
     REF["🔵 **refactor** *(developer)* · may resume green\nclean code, keep tests green\nlast: merge the integration branch (if it moved)\n✔ tests.passing + coverage ≥ 80% + lint + typecheck + tests.unchanged(since: red)"]
     REV["📋 **review** *(reviewer)* · distinct from red, green, refactor\n✔ pre: BDD + claims re-run + previous reject re-verified + docs.parity\ntask: in-progress → in-review\n↳ bug.sync_state: source bug → in-review (once ALL its fix tasks are)\n🔑 Approval gate — *approver*: memory approve on the integration branch, naming the reviewed head's full sha\ntask: in-review → approved"]
@@ -825,8 +825,9 @@ stateDiagram-v2
 | `tech-lead` | Config init, release-line approval, pinned-build advance, bug triage, backlog approval, wave re-sweep and re-plan (`wave`), implementation-complete check, release submission and publishing, deprecation |
 | `architect` | Vision-change impact analysis, features session, Volere requirements, ADR authoring, tech-spec identification/authoring (`identify-specs`, `dev-loop/design`), agent-facing docs (`align-agent-docs`) |
 | `developer` | TDD dev-loop (green/refactor), branch management, user-facing docs (`align-user-docs`), bug capture, service capture |
-| `reviewer` | Code review in dev-loop (tests and code, under the developer's and qa's directives too, `dl-134`) |
-| `qa` | BDD specification, the dev-loop `red` phase (black-box tests, `dl-134`), end-to-end smoke (`e2e-smoke`, and per wave in `wave-checks`), pre-release checks, release-health measurement (`measure`) |
+| `reviewer` | Code review in dev-loop (tests and code, under the developer's and tester's directives too, `dl-134`) |
+| `qa` | BDD specification, end-to-end smoke (`e2e-smoke`, and per wave in `wave-checks`), pre-release checks, release-health measurement (`measure`) |
 | `facilitator` | Lean inception sessions, release-health comparison and proposals (`compare`, `propose`), retrospective exploration, consumer feedback collection and capture |
 | `approver` | All approval gates (bug triage, vision-change acceptance, governance reconcile, wave re-sweep and re-plan, backlog commit, task review, documentation, e2e smoke, release, retrospective, end-of-life, service verification) |
 | `coordinator` | No phase: the judgement points between steps (`dl-203` D2); never a gate |
+| `tester` | The dev-loop `red` phase (black-box tests, `dl-134`, `dl-248` D6) |

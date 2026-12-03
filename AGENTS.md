@@ -68,6 +68,9 @@ Layer (CLI + MCP)**.
 | `src/`                                    | **The implementation.** One directory per `dna.yaml` module (§4) — `core, validation, storage, memory, dna, directives, workflow, cli, mcp, agent` — plus `cli.ts`, the `bin` entry point                                                                                                                       |
 | `test/`                                   | Jest suites, mirroring `src/` one directory per module, plus `release-health/`, `docs/` (the documentation-parity gates: API docs, `cli-reference`, `workflow-md`, `llms-txt`, `community-health`, the enumeration parities, …) and `lint/` (the `lint.clean` and version-bump gates)                          |
 | `scripts/`                                | Repository tooling run by npm scripts and CI: `integration-branch.cjs` (a branch's integration branch, `dl-159`), `npm-dist-tag.cjs` (the dist-tag a publish takes), `check-governance.cjs` (`npm run check:governance`), `lint-claims.cjs`, `e2e-smoke.cjs`, `build-site.cjs`, `changelog-section.cjs`, `release-health/`, … |
+| `scripts/runner/`, `scripts/checks/`, `scripts/lib/` | **The script runner's common files** (`runner-1.2.13`, `dl-248` D1, D2), pinned by `scripts/runner/MANIFEST.sha256` and its digest: copied, never edited, reformatted or linted into shape here (`eslint.config.js` ignores them); a new version arrives only as the runner's maintainers' patch. The rules are `wingfoil-cli` §6 |
+| `config/`                                 | The script runner's settings: `config/runner.yaml` (the line, its tiers, what it launches, gates and excludes, the bans, `dl-248` D3, D4), `config/runner.local.example.yaml` (the shape of this machine's paths, placeholders only) and `config/runner.local.yaml` (this machine's paths, ignored by git, never committed) |
+| `docs/notices.md`                         | What the script runner holds for the approver and what was ruled, written by the script runner alone between its `runner:open` and `runner:closed` markers; nobody edits it by hand (`dl-248` D2) |
 | `.githooks/`, `.github/`                  | The opt-in `pre-push` hook (the governance check, `git-conventions` §9); CI, publishing and Pages workflows (`.github/workflows/`, incl. `pages.yml`) and the issue/PR templates                                                                                                                                |
 | `docs/design.md`                          | Index of the **documentary chain** Lean Inception → USM → BDD → SARD → backlog: where each phase lives, what it produces, and its stop-check                                                                                                                                                                     |
 | `README.md`                               | The **user-facing** entry point (problem, pillars, personas, quick start) — the human counterpart to this file. Owned by the `user-docs` release gate's `align-user-docs` phase (dl-013); this file is owned by the `agent-docs` workflow's `align-agent-docs` phase (dl-025), which `user-docs` and `release-line-cycle` both include |
@@ -111,6 +114,9 @@ the move. Start from `.wingfoil/README.md`.
   pin (`git-conventions` §1 rule 5). Read the pin of the branch you are on.
 - Do **not** use `npx wingfoil`: once `dist/` is built it runs this repository's own CLI, whichever build
   you meant.
+- **The script runner is the one exception** (`wingfoil-cli` §6, `dl-248` D7): `config/runner.yaml` `cli:` names
+  the pinned build for every command its steps run, Memory operations included, so a fix merged into `main` reaches
+  those steps only when the pin advances. Outside the script runner, the table above holds.
 - The workflow reads (`workflow list`, `show`, `next`, `status`, the MCP resource `wingfoil://workflows`) run on
   the pinned build since the pin reached a build that reads the `{ type, path }` form of a `produces` entry
   (`dl-104` D3); the workflow commands that write a commit stay on the code build with the Memory operations.
@@ -129,7 +135,7 @@ the move. Start from `.wingfoil/README.md`.
 | `.wingfoil/roles.yaml`                                     | Directives (P3.2/P3.7) | Role → directive bindings                                                                                                                                                                            |
 | `.wingfoil/workflows.yaml` + `workflows/custom/`           | Workflow (P4.1)        | `sw-life-cycle` (main) + its sub-workflows + five more startable mains: four ingest mains and `vision-change`                                                                                        |
 | `.wingfoil/workflows/bindings.yaml`                        | Workflow (P4.10/P4.12) | The command each project-bound `actions:` / `checks:` token runs — binding kind `run` (an argument vector), or `manual: true` (`spec-003` Layer 3, `dl-090`), "on purpose" or "until a command" decides the check (`task-358`); no token here is unbound, so no `W_WORKFLOW_UNBOUND_TOKEN` |
-| `.wingfoil/agents/`                                        | Interaction (P5.3)     | Agent adapters for `wingfoil agent execute` (`spec-016`): `built-in/claude-code.yaml`, and `custom/` (empty)                                                                                           |
+| `.wingfoil/agents/`                                        | Interaction (P5.3)     | Agent adapters for `wingfoil agent execute` (`spec-016`): `built-in/claude-code.yaml`, and `custom/claude-opus.yaml` and `custom/claude-sonnet.yaml`, the two tiers the script runner launches (`dl-248` D2, copied, never edited)                                                                                           |
 
 > The tool ships the official P3.8 **built-in** directive templates (`task-057`: `wingfoil init`
 > installs them under `.wingfoil/directives/built-in/`), but this hand-authored config predates them and
@@ -153,8 +159,8 @@ the move. Start from `.wingfoil/README.md`.
   `chalk`, and `test/cli/runtime-dependencies.test.ts` keeps it that way.
   **Methodologies** (`stacks.methodologies`): Lean Inception · User Story Mapping · Specification by
   Example (BDD) · SARD · TDD.
-- **Roles:** `developer, reviewer, qa, architect, product-owner, tech-lead, facilitator, approver, coordinator`.
-  AI agents execute as `developer/reviewer/qa/architect/facilitator/coordinator` and **never hold approval authority** — all
+- **Roles:** `developer, reviewer, qa, architect, product-owner, tech-lead, facilitator, approver, coordinator, tester`.
+  AI agents execute as `developer/reviewer/qa/architect/facilitator/coordinator/tester` and **never hold approval authority** — all
   approvals route to the `approver` role (the human, Roberto).
 - **Paths:** query categories `sources, tests, docs, config, governance, runs, health` (`dna.yaml`
   `paths:`; `wingfoil paths <category>`).
@@ -241,9 +247,11 @@ the same kind (`workflow: adopt <instance-id> <step-key> <type>:<id>`, `workflow
   `spec-008` §2). `superseded` is reached **only** through that trigger — never by hand, never by
   `deprecate`. If git fails between the two commits, the approve stays and the command prints the exact
   `git commit --only --cleanup=whitespace …` that completes the pair; run it as printed.
-- **A task reject with linked bugs.** The approver's `wf(task): reject … [in-review → in-progress]`, then
-  one `wf(bug): sync <bug> [in-review → in-progress]` per bug in the task's `bug:` list, each citing the
-  reject's sha, with no `Approver:` line (`dev-loop`, `task-205`), both on the task's integration branch (`dl-242`).
+- **A task reject with linked bugs.** The approver's `wf(task): reject … [in-review → in-progress]` is the
+  reject alone; back in `red`, `tester`'s first action writes one `wf(bug): sync <bug> [in-review → in-progress]`
+  per bug in the task's `bug:` list, its body citing the full sha of the reject (`Follows the reject <sha> of
+  <task-id>; red's first action (dl-061 A.1, B.1).`), with no `Approver:` line and the agent's trailer pair
+  (`dev-loop`, `dl-248` D12), both on the task's integration branch (`dl-242`).
 
 **Every commit `wingfoil` writes ends with a trailer paragraph** carrying `WingFoil-Version: <semver> (<sha>)`
 (`dl-111`), plus the other `WingFoil-*` trailers a workflow step adds: `WingFoil-Instance:` / `WingFoil-Step:`
@@ -461,8 +469,8 @@ non-blank (`--reason` itself stays optional, `dl-027`).
               `tasks` → `dev-loop` *(iterate_over: task, where `release` and `wave` match)* → `wave-checks`
               (e2e smoke, examples, `docs.parity`; a failure opens a bug) → `re-sweep` → `re-plan`
               (checkpoint; appends the next wave, dl-100);
-            - `dev-loop`: `start` → `design` (architect, gate) → `red` (**`qa`**: the failing or
-              characterization tests, dl-134) → `green` → `refactor` (coverage + API docs + `lint.clean` +
+            - `dev-loop`: `start` → `design` (architect, gate) → `red` (**`tester`**: the failing or
+              characterization tests, black-box, dl-134, `dl-248` D6) → `green` → `refactor` (coverage + API docs + `lint.clean` +
               typecheck) → `review` (reviewer: unit + **BDD** tests, `docs.parity`) → `done`. A task branch
               is cut from, and merged back into, the release's **integration branch** — `main` for a minor,
               `release/X.Y` for a patch — derived by `scripts/integration-branch.cjs` (`dl-159`); its Memory and
@@ -525,6 +533,7 @@ Bindings are by **role**, never by person (REQ-SYS-08).
 | facilitator            | traceability                                                                                     |
 | approver               | code-review, standing-approvals                                                                  |
 | coordinator            | coordinator                                                                                      |
+| tester                 | testing, determinism                                                                             |
 | **global (all roles)** | doc-versioning, documentation, security, security-secrets, claim-evidence, git-conventions, wingfoil-cli |
 
 `command-baseline` states which state a command may read and write (`dl-080`); `claim-evidence` states that
@@ -532,7 +541,8 @@ a sentence asserting a fact about the code names the command that establishes it
 (`dl-119`) covers branch prefixes, staying current with the integration branch, tags, `wf()` subjects,
 identity, id allocation, AI attribution, amending a tool commit, the two release lines and their merge forward (§1)
 and the governance check on pushed commits (§9); `wingfoil-cli` (`task-270`) says which
-build runs which command (§3); `standing-approvals` (`task-343`, R1 L7) holds the rules under which a gate's
+build runs which command (§3), and its §6 is the script runner's rules, the `runner` directive its common files cite,
+with the pinned build for every command a step runs as its exception to the directive's §1 (`dl-248` D5, D7); `standing-approvals` (`task-343`, R1 L7) holds the rules under which a gate's
 command-checked evidence suffices and the exact command the approver runs — no rule lets an agent run an approver
 verb (`dl-212` D1); `coordinator` (`task-341`, `dl-203` D2) states the judgement points the coordinator role decides,
 that it never approves, rejects, amends or decides a gate, and how its session is recorded as a run. `roles.yaml` declares its own `version:`; read it there.

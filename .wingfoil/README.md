@@ -56,7 +56,7 @@ Memory verbs above.
 | `workflows.yaml`               | Workflow (P4.1)        | Main config; `include()`s the workflow files                   |
 | `workflows/custom/`            | Workflow (P4.1)        | 6 `main` (`sw-life-cycle` + 4 ingest + `vision-change`) + the `sub` workflows they compose |
 | `workflows/bindings.yaml`      | Workflow (P4.10/P4.12) | The command each project-bound `actions:` / `checks:` token runs — a `run` argument vector, never a shell, or `manual: true` (spec-003 Layer 3, dl-090; `format: 1`, dl-153) |
-| `agents/`                      | Interaction (P5.3)     | Agent adapters for `wingfoil agent execute` (spec-016): `built-in/claude-code.yaml`; `custom/` empty |
+| `agents/`                      | Interaction (P5.3)     | Agent adapters for `wingfoil agent execute` (spec-016): `built-in/claude-code.yaml`; `custom/claude-opus.yaml` and `custom/claude-sonnet.yaml`, the script runner's two tiers (dl-248 D2, copied, never edited) |
 | `WORKFLOW.md`                  | Workflow (P4.1)        | Human-readable reference of the workflows above (diagrams, phase by phase); produced by `align-agent-docs`, and `test/docs/workflow-md.test.ts` requires it to name every workflow and phase |
 
 > **Directives — built-in vs custom (interim decision):** when this config was written, WingFoil's
@@ -104,7 +104,7 @@ sw-life-cycle (main)
 │                              │     │                      → commit-backlog)
 │                              │     ├── wave  (iterate_over: element:waves — one per entry of the release's waves:, all
 │                              │     │     │      listed waves at once; re-plan appends the next — dl-100)
-│                              │     │     ├── dev-loop  (design gate + TDD — red is qa's — iterate_over: task where release =
+│                              │     │     ├── dev-loop  (design gate + TDD — red is tester's — iterate_over: task where release =
 │                              │     │     │              this one and wave = this one; gate runs BDD; fix tasks keep their
 │                              │     │     │              source bug in sync; the task branch is cut from and merged into the
 │                              │     │     │              release's integration branch, main or release/X.Y — dl-159; the
