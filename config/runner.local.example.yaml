@@ -1,0 +1,11 @@
+# The shape of config/runner.local.yaml: this machine's paths for the script runner (dl-248 D2,
+# wingfoil-cli §6). Copy it to config/runner.local.yaml, which git ignores and nobody commits, and
+# replace each placeholder with a folder of this machine. The script runner reads it over
+# config/runner.yaml.
+lines:
+  trunk:
+    checkout: <line checkout>
+    worktrees: <worktree>
+paths:
+  runner: <runner home>
+  setup: <runner home>/scripts/setup
