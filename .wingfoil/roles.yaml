@@ -42,7 +42,7 @@
 # `coordinator` loads `coordinator` (dl-203 D2 and Q3 (a), task-341): the judgement points the coordinator role decides,
 # that it never approves, rejects, amends or decides a gate, and how its session is recorded as a run. Bound to
 # `coordinator` only.
-version: 2.1                      # 2.0 coordinator: [coordinator] (task-341) (prev 1.9 approver: [code-review, standing-approvals] (task-343) (prev 1.8 approver: [code-review], facilitator: [traceability] (task-215)))
+version: 2.2                      # 2.0 coordinator: [coordinator] (task-341) (prev 1.9 approver: [code-review, standing-approvals] (task-343) (prev 1.8 approver: [code-review], facilitator: [traceability] (task-215)))
 
 assignments:
   developer:
@@ -79,6 +79,7 @@ assignments:
     - coordinator
   tester:
     - testing
+    - determinism
 
 # Global directives apply to every role.
 global:
