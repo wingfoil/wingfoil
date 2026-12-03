@@ -57,9 +57,10 @@ describe('AC 2 — wingfoil-cli is bound globally (task-270, dl-163 S3e)', () =>
     expect(roles.global).toContain(ID);
   });
 
-  // task-341 (dl-203 Q3 (a)) appends `coordinator`: the pin changes in task-341's red.
-  it('dna.yaml declares the nine roles this suite walks', () => {
-    expect(dnaRoles()).toEqual(['developer', 'reviewer', 'qa', 'architect', 'product-owner', 'tech-lead', 'facilitator', 'approver', 'coordinator']);
+  // task-341 (dl-203 Q3 (a)) appended `coordinator`; task-385 (dl-248 D6, approver ruling D7) appends `tester`: the pin
+  // changes in task-385's red.
+  it('dna.yaml declares the ten roles this suite walks', () => {
+    expect(dnaRoles()).toEqual(['developer', 'reviewer', 'qa', 'architect', 'product-owner', 'tech-lead', 'facilitator', 'approver', 'coordinator', 'tester']);
   });
 
   it.each(dnaRoles())('directives list --role %s lists wingfoil-cli as a global binding', async (role) => {

@@ -128,4 +128,20 @@ describe('npm distribution (task-007) — bin entrypoint + package contents', ()
     const [result] = JSON.parse(raw) as PackResult[];
     expect((result?.files ?? []).map((f) => f.path)).toContain('dist/build-info.json');
   });
+
+  // task-385 AC 9 (characterization; `dl-248` D2): the script runner's common files, configuration and notices never
+  // reach the published package. `files` (`["dist", "README.md"]`) already keeps them out, so this passes before and after
+  // the copy; it fails the day a path outside `dist/`, `README.md`, `package.json` and `LICENSE` is packed.
+  it('`npm pack --dry-run --ignore-scripts` lists no file outside dist/, README.md, package.json and LICENSE (task-385, dl-248 D2)', () => {
+    const raw = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
+      cwd: REPO_ROOT,
+      encoding: 'utf-8',
+      env: withoutCallerNpmConfig(process.env),
+    });
+    const [result] = JSON.parse(raw) as PackResult[];
+    const paths = (result?.files ?? []).map((f) => f.path);
+    expect(paths.length).toBeGreaterThan(0);
+    const outside = paths.filter((p) => !p.startsWith('dist/') && !['README.md', 'package.json', 'LICENSE'].includes(p)).sort();
+    expect(outside).toEqual([]);
+  });
 });

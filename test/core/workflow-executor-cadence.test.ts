@@ -15,7 +15,7 @@ import { join, relative } from 'path';
 
 import { loadWorkflowsYaml } from '../../src/core/loaders';
 import { ValidationError } from '../../src/validation';
-import { Workflow } from '../../src/workflow/schema';
+import { INDEPENDENT_ROLES, Workflow } from '../../src/workflow/schema';
 import { makeTempGitRepo, removeTempDir, writeFixtureFile } from '../storage/helpers/git-fixture';
 
 interface Diag {
@@ -72,6 +72,9 @@ describe('spec-003 § Diagnostics — the executor rows (dl-134 §4, dl-135 poin
     ['reviewer', 'reference'],
     ['qa', 'resume'],
     ['qa', 'reference'],
+    // task-385 (dl-248 D6): `tester` joins the roles whose phases must run fresh.
+    ['tester', 'resume'],
+    ['tester', 'reference'],
   ])('E_PHASE_MODE_NOT_INDEPENDENT — role %s declaring mode %s', (role, mode) => {
     writeMain(repo, `  - name: review\n    role: ${role}\n    mode: ${mode}\n`);
     expect(diagnosticsOf(repo)).toEqual([
@@ -92,6 +95,15 @@ describe('spec-003 § Diagnostics — the executor rows (dl-134 §4, dl-135 poin
         '  - name: review\n    role: reviewer\n    mode: fresh\n    distinct_from: [red, green, refactor]\n',
     );
     expect(() => loadWorkflowsYaml(repo)).not.toThrow();
+  });
+
+  it('task-385 (dl-248 D6): a tester phase may declare mode: fresh', () => {
+    writeMain(repo, '  - name: red\n    role: tester\n    mode: fresh\n');
+    expect(() => loadWorkflowsYaml(repo)).not.toThrow();
+  });
+
+  it('task-385 (dl-248 D6): INDEPENDENT_ROLES is reviewer, qa and tester', () => {
+    expect(INDEPENDENT_ROLES).toEqual(['reviewer', 'qa', 'tester']);
   });
 
   it('E_PHASE_EXECUTOR_WITHOUT_ROLE — mode or distinct_from on a phase without role (OQ4), one per field', () => {

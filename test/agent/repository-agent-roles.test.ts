@@ -30,12 +30,13 @@ function committedDna(): DnaYaml {
 }
 
 describe('task-292 AC 2 — the Claude agent executes as facilitator (committed dna.yaml)', () => {
-  // task-341 (approver ruling D1 (a), 2026-11-16) appends `coordinator` to the list: the pin changes in task-341's red.
-  it('AC 2 (T1): team.agents Claude executes_as is developer, reviewer, qa, architect, facilitator, coordinator — and holds no approval authority', () => {
+  // task-341 (approver ruling D1 (a), 2026-11-16) appended `coordinator`; task-385 (dl-248 D6, approver ruling D7) appends
+  // `tester`: the pin changes in task-385's red.
+  it('AC 2 (T1): team.agents Claude executes_as is developer, reviewer, qa, architect, facilitator, coordinator, tester — and holds no approval authority', () => {
     const claude = (committedDna().team.agents ?? []).find((agent) => agent.name === 'Claude');
 
     expect(claude).toBeDefined();
-    expect(claude!.executes_as).toEqual(['developer', 'reviewer', 'qa', 'architect', 'facilitator', 'coordinator']);
+    expect(claude!.executes_as).toEqual(['developer', 'reviewer', 'qa', 'architect', 'facilitator', 'coordinator', 'tester']);
     expect(claude!.approval_authority).toBe(false);
   });
 
@@ -133,5 +134,62 @@ describe('task-341 AC 1 — the committed dna.yaml declares the coordinator role
     expect(match).not.toBeNull();
     expect(versionNumber(match![1] ?? '')).toBeGreaterThanOrEqual(2005);
     expect(match![2]).toContain('task-341');
+  });
+});
+
+/**
+ * task-385 AC 4 (red-first; `dl-248` D6, D10, approver rulings D7 and D10 at the design gate, 2026-12-03) — this
+ * repository's committed `dna.yaml` declares `tester` as an ordinary role: one `team.roles` entry with a description and
+ * no `human_only: true`, executed by the `Claude` agent (its `executes_as` is pinned by task-292's T1 above), and raises
+ * its `version:` (two `dna` verb writes, `dl-174`); `roles.yaml` binds `tester` to `testing` and `determinism` (two
+ * `directive assign` writes). Both pins are "≥" plus the history comment naming task-385 (`bug-314`): `dna.yaml`'s
+ * comment is a cumulative list, `roles.yaml`'s newest clause comes before its first `(prev `. Committed files, as above
+ * (`git show HEAD:`).
+ */
+describe('task-385 AC 4 — the committed dna.yaml declares the tester role, roles.yaml binds it (dl-248 D6)', () => {
+  it('team.roles holds exactly one tester entry, with a non-empty description and not human-only', () => {
+    const dna = committedDna();
+    const entries = dna.team.roles.filter((role) => role.name === 'tester');
+    expect(entries).toHaveLength(1);
+    expect(typeof entries[0]!.description).toBe('string');
+    expect((entries[0]!.description ?? '').trim().length).toBeGreaterThan(0);
+    expect((entries[0] as { human_only?: unknown }).human_only).not.toBe(true);
+    expect(isHumanOnlyRole(dna, 'tester')).toBe(false);
+  });
+
+  it('without --agent, the selection for role tester picks Claude with the claude-code adapter', () => {
+    const picked = selectAgent(committedDna(), 'tester', undefined);
+
+    // The refusal (when there is one) is the received value, so a failure prints its message.
+    expect(picked.ok ? picked.value : picked.error).toMatchObject({ name: 'Claude', adapter: 'claude-code' });
+    expect(picked.ok).toBe(true);
+  });
+
+  it('with --agent Claude, the selection for role tester is accepted', () => {
+    const picked = selectAgent(committedDna(), 'tester', 'Claude');
+
+    // The refusal (when there is one) is the received value, so a failure prints its message.
+    expect(picked.ok ? picked.value : picked.error).toMatchObject({ name: 'Claude', adapter: 'claude-code' });
+    expect(picked.ok).toBe(true);
+  });
+
+  it('dna.yaml `version:` is 2.8 or later, and its history comment names task-385', () => {
+    const raw = git(REPO_ROOT, ['show', 'HEAD:.wingfoil/dna.yaml']);
+    const match = /^version: ("?\d+\.\d+"?)(.*)$/m.exec(raw);
+    expect(match).not.toBeNull();
+    expect(versionNumber(match![1] ?? '')).toBeGreaterThanOrEqual(2008);
+    expect(match![2]).toContain('task-385');
+  });
+
+  it('roles.yaml binds tester to testing and determinism, at 2.2 or later, its newest clause naming task-385', () => {
+    const raw = git(REPO_ROOT, ['show', 'HEAD:.wingfoil/roles.yaml']);
+    const roles = loadYaml(raw) as { assignments: Record<string, readonly string[]> };
+    expect(roles.assignments['tester']).toEqual(['testing', 'determinism']);
+    const match = /^version: ("?\d+\.\d+"?)(.*)$/m.exec(raw);
+    expect(match).not.toBeNull();
+    expect(versionNumber(match![1] ?? '')).toBeGreaterThanOrEqual(2002);
+    const comment = match![2] ?? '';
+    const cut = comment.indexOf('(prev ');
+    expect(cut < 0 ? comment : comment.slice(0, cut)).toContain('task-385');
   });
 });
