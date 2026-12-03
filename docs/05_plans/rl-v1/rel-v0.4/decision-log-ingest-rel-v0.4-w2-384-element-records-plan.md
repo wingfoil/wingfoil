@@ -37,12 +37,13 @@ The capture runs through `decision-log-ingest` on branch `ingest/w2-384-element-
 - **Approver:** the ratification, later; the merge of this branch.
 - **Agent:** the capture and the plan's end.
 - **Merge:** `--no-ff` onto `main` before `task-384`'s approval.
-- **Completion criteria:** the decision-log is `in-discussion` and this plan has moved `active → done`.
+- **Completion criteria:** `dl-252` is `in-discussion` at the merge; this plan moves `active → done` after `dl-252`'s ratification.
 
 ## Execution Notes
 
 - capture: `dl-252` is filed on this branch (`in-discussion`, `release: "v0.4"`, context `dev-loop-review`); the passages it cites were read with
   `git show f6f2d4e98:.wingfoil/directives/custom/git-conventions.md | sed -n 93,127p`.
+- end (2026-12-03): `workflow end decision-log-ingest-rel-v0.4-w2-384-element-records-plan --dry-run` refused: "workflow 'decision-log-ingest' is not complete: current step decision-log-ingest.approve@decision-log:dl-252-…", hint "wingfoil memory deprecate decision-log-ingest-rel-v0.4-w2-384-element-records-plan abandons it". The run is not abandoned: its approve step is pending on `dl-252`'s ratification. The branch is merged with this plan `active`; the plan ends with `workflow end` after the approver's `memory approve dl-252` (`in-discussion → ready`).
 
 ### Retrospective
 
