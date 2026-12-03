@@ -219,7 +219,7 @@ Beyond navigation, `stacks` is what lets an engine select which directive conten
 
 `team.roles` is the **canonical role catalogue**: each entry is `{ name, description? }`, and it
 enumerates every role the project recognises (`developer, reviewer, qa, architect, product-owner,
-tech-lead, facilitator, approver, coordinator` in this repository). Role names referenced elsewhere — `team.members[].roles`,
+tech-lead, facilitator, approver, coordinator, tester` in this repository). Role names referenced elsewhere — `team.members[].roles`,
 `team.agents[].executes_as`, and the bindings in `.wingfoil/roles.yaml` and workflow/directive
 definitions — are **referenced by name** and semantically validated against this list. This keeps a
 single source of truth for "what roles exist" (BDD `P4.20` — role not defined in `dna.yaml`). Agents
@@ -254,9 +254,18 @@ verbs refuse an agent's session (`spec-018` §3, `dl-212` D1). Its limits are a 
 the role is recorded as a run when `wingfoil agent execute --element <type>:<id> --role coordinator` launches it
 (`dl-135`; a run with no step, phase `adhoc`, `spec-016` §4.3).
 
+**The tester role** (`dl-248` D6, D10). A project may declare a `tester` role: the party that writes a task's acceptance
+tests black-box in `dev-loop`'s `red`, from the acceptance criteria and the approved tech-specs, without reading the
+implementation they constrain. It is an ordinary `team.roles` entry with no field and no load rule of its own,
+agent-executable unless its entry declares `human_only: true`, and it holds no approval authority. The one rule that
+names it is a workflow rule, not a schema rule: `fresh` is mandatory on a `tester` phase, as on a `reviewer` or `qa`
+phase (`spec-003` § "Execution independence", `E_PHASE_MODE_NOT_INDEPENDENT`). Its directives are bound in
+`.wingfoil/roles.yaml`; this repository binds `testing` and `determinism`. `tester` is the common role name across the
+projects that adopt it (`dl-248` D10).
+
 `team.roles` is **not** delegated to `.wingfoil/roles.yaml`: that file *binds directives to roles*
 (P3.2/P3.7) — it is keyed by role name but does not define the role set. It need not bind every role
-(it bound neither `facilitator` nor `approver` until `task-215`; today its `assignments` bind all nine
+(it bound neither `facilitator` nor `approver` until `task-215`; today its `assignments` bind all ten
 `team.roles` names), and it carries no per-role `description`, so it
 cannot serve as the catalogue. `dna.yaml` therefore remains the authoritative role registry.
 
@@ -591,3 +600,13 @@ coordinator` launches it (`dl-135`). The Zod listing gains a comment under `Role
 `coordinator` entry carries only `name` and `description`, which the pinned build 0.3.2 reads with no new warning
 (checked at `task-341`'s design, `dl-205` Q1 (a)). Edited in place without a supersede or a state change (`dl-047`),
 pending the approver's `memory amend` at `task-341`'s design gate.
+
+**Revision (2026-12-03, `task-385-adopt-the-script-runner-its-files-the-tester-role-red-by-tester-the-reject-syncs-as-red-s-first-action-dl-248`)
+— Role binding: the tester role, per `dl-248` D6 and D10.** Role binding gains The tester role paragraph: a project may
+declare a `tester` role, an ordinary `team.roles` entry with no field and no load rule of its own, agent-executable
+unless its entry declares `human_only: true`, holding no approval authority; the one rule that names it is `spec-003`'s
+`E_PHASE_MODE_NOT_INDEPENDENT` (the same revision there). The role enumeration names `tester`, and the `roles.yaml`
+sentence counts ten bound roles. No schema change and no `format` bump: a `tester` entry carries only `name` and
+`description`, which the pinned build 0.3.2 reads with no new warning (checked at `task-385`'s design on a scratch
+clone, `dl-205` Q1 (a)). Edited in place without a supersede or a state change (`dl-047`), pending the approver's
+`memory amend` at `task-385`'s design gate.
