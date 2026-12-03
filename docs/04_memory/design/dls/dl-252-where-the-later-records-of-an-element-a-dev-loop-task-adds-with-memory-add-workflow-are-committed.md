@@ -34,7 +34,7 @@ approver ruled to file it as a decision-log, judged at G-2's design (`dl-248`) o
 
 ## Decision
 
-Open. The question: where the later records of an element a `dev-loop` task adds with `memory add --workflow` (for
+The question: where the later records of an element a `dev-loop` task adds with `memory add --workflow` (for
 example a design tech-spec's `submit` and its `approve` at the design gate) are committed — on the integration branch,
 as the task's records, or on the task branch, or on an element branch.
 
@@ -51,6 +51,14 @@ as the task's records, or on the task branch, or on an element branch.
   (`design/` by `dl-152` Q3 (i)), merged `--no-ff` before the design gate; the approver's `approve` is then a direct
   commit on the line under item 1. The `add` is then not a `memory add --workflow` commit of the task's phase on the
   line, so the `dl-242` list would drop that item or name the branch.
+
+**Chosen: (a)**, by the approver's ruling at `task-385`'s design gate (2026-12-03). Every record of a `dev-loop`
+task's run is committed on its integration branch, in the line's checkout, the approver's records included. An element
+a phase adds with `memory add --workflow` (for example a design tech-spec) has its `submit` and the approver's
+`approve` committed on the line too. An approver's `memory amend` of an existing element at a design gate is committed
+on the line as well: its prepared edit is copied into the line's checkout, the task branch drops its copy, and the
+task branch takes the line before `red`. An amend commit is content and approval in one, so the only content commit
+this adds to the line is the `submit` of an element a phase adds.
 
 ## Rationale
 
