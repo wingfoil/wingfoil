@@ -456,6 +456,38 @@ reads `task-384` and `dl-242` in the text before the first `(prev ` of the versi
 `task-385` there: the 3.3 clause goes in front of the 3.2 clause, `;`-separated, before `(prev 3.1` (as `dev-loop.yaml`
 and `wingfoil-cli.md` already write theirs).
 
+### red addendum (qa, 2026-12-03)
+
+**Why.** At this task's red, the approver ruled that the script runner is adopted at `runner-1.2.13` instead of
+`runner-1.2.12`, and that the red's digest pin follows in a re-red by `qa`. The approver's amends on `main`:
+`d79df99dd` (`dl-248`: D1, D2, the open budget point, the rationale, criterion 1, a second Revision paragraph) and
+`0484e8d5e` (this task: the description and AC 1, digest
+`sha256:b0b14038b148f9649201f1c5226bd6bfbfaa2e54375a5cb3136dbc72c42a90ec`).
+
+**Re-red commit** `8904982364b27fc9585c8c10763c8084c48f2f07`, one file, `test/lint/runner-common-files.test.ts`
+(3 insertions, 3 deletions), black-box as at red:
+- line 5, the header comment: `runner-1.2.12` → `runner-1.2.13`;
+- line 28: `const DIGEST = 'sha256:b0b14038b148f9649201f1c5226bd6bfbfaa2e54375a5cb3136dbc72c42a90ec';`, equal to the
+  string of AC 1 as amended;
+- line 40, the AC 1 describe title: `runner-1.2.12` → `runner-1.2.13`.
+
+No other test file changed: the other eleven files of the red commit `2bea12631` are untouched. The `runner-1.2.12`
+and `386c9eb9…` mentions in the design and red notes above are superseded by those amends; they stay as written, as
+the record of the first red.
+
+**Runs** (same form and shell as at red, through the task's PATH shim; Node `v22.21.0`; `git rev-list --count
+HEAD..main` → `0`):
+- `test/lint/runner-common-files.test.ts` before the edit → `Tests: 8 failed, 0 passed, 8 total`;
+- the same file after the edit → `Tests: 8 failed, 0 passed, 8 total`, the same eight reds as at red (AC 1 manifest
+  check `Expected: 0 / Received: 1`, manifest hash `Expected: true / Received: false`; AC 2 and AC 3 as above). AC 1's
+  third `it` (no `systemd/`, no `setup/` tracked) fails only on the shim's refusal of its `git ls-files`
+  (`Expected: 0 / Received: 126`), as at red; outside the shim it is expected to pass;
+- `test/lint` → `Tests: 8 failed, 165 passed, 173 total`, the 8 all in `runner-common-files.test.ts`;
+- `test/validation/secret-scan.test.ts` → `Tests: 0 failed, 85 passed, 85 total`;
+- `npx tsc --noEmit -p tsconfig.json` → exit 0.
+
+The red record on `main` stands; no second record is written.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
