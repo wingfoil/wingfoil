@@ -335,7 +335,7 @@ phase from checking its own work is therefore a constraint on the **executor**, 
     transcript; the summary is the run record's pointer to the task's Execution Notes (`dl-135` Q2 (c)).
 
   `fresh` is **mandatory** for a phase whose purpose is independent judgement — every phase whose
-  `role` is `reviewer` or `qa` (`dl-135` point 3): declaring `resume` or `reference` there is
+  `role` is `reviewer`, `qa` or `tester` (`dl-135` point 3; `tester` by `dl-248` D6): declaring `resume` or `reference` there is
   `E_PHASE_MODE_NOT_INDEPENDENT`. The check runs on the raw declaration, before any default is
   applied.
 - **`distinct_from`** — the phases (of this workflow) whose runs must not share an agent session
@@ -347,11 +347,11 @@ Validation (all releases): each `distinct_from` entry names a phase of the **sam
 (`E_PHASE_DISTINCT_FROM_UNKNOWN`), and a phase never names itself (`E_PHASE_DISTINCT_FROM_SELF`).
 
 Worked example, the separation `dl-134` ratified (Q1 (a), Q2 (a), §4 (c)), as `dev-loop.yaml` v1.5
-declares it since `task-205` (actions and checks left out):
+declares it since `task-205`, with `red`'s role `tester` since 2.8 (`dl-248` D6; actions and checks left out):
 
 ```yaml
   - name: red
-    role: qa                                   # dl-134 §1; fresh is mandatory for qa (dl-135 point 3)
+    role: tester                               # dl-134 §1, dl-248 D6; fresh is mandatory for tester (dl-135 point 3)
   - name: green
     role: developer
     distinct_from: [red]
@@ -767,7 +767,7 @@ error at `phases[<i>].launch` (`dl-183` Q1 (a)).
 | `E_PHASE_FALLBACK_STEP_UNKNOWN` | error | loader | `fallback.step` names no phase of the same workflow; message `fallback step '<step>' not found in workflow` | P4.15 sc. 3 |
 | `E_PHASE_DISTINCT_FROM_UNKNOWN` | error | loader | a `distinct_from` entry names no phase of the same workflow; path `phases[<i>].distinct_from[<k>]`, message `distinct_from phase '<entry>' not found in workflow` | `dl-134` §4 |
 | `E_PHASE_DISTINCT_FROM_SELF` | error | loader | a phase names itself in `distinct_from`; path `phases[<i>].distinct_from[<k>]`, message `phase '<name>' names itself in distinct_from` | `dl-134` §4 |
-| `E_PHASE_MODE_NOT_INDEPENDENT` | error | loader | a phase whose `role` is `reviewer` or `qa` declares `mode` other than `fresh`; path `phases[<i>].mode`, message `phase '<name>' has role '<role>' and must run fresh (mode '<mode>' is not allowed)` | `dl-135` point 3 |
+| `E_PHASE_MODE_NOT_INDEPENDENT` | error | loader | a phase whose `role` is `reviewer`, `qa` or `tester` declares `mode` other than `fresh`; path `phases[<i>].mode`, message `phase '<name>' has role '<role>' and must run fresh (mode '<mode>' is not allowed)` | `dl-135` point 3 |
 | `E_PHASE_EXECUTOR_WITHOUT_ROLE` | error | loader | a phase without `role` declares `mode`, `distinct_from` or `launch`, on the raw declaration (an absent `mode` or `launch` is not declared); one per field, in that order, path `phases[<i>].mode` / `phases[<i>].distinct_from` / `phases[<i>].launch`, message `phase '<name>' declares <field> but has no role (it has no executor)` | open question 4, settled; `launch` from v0.4 (`dl-183`) |
 | `E_PHASE_PRODUCES_NOT_A_PATH` | error | loader | a `produces` path is not a path pattern | `dl-104` D3 |
 | `E_PHASE_PRODUCES_OWNER_NOT_CREATED` | error | loader | a `{ type: T, path }` entry in a phase that does not `memory.add(type: T)` | `dl-104` D3 |
@@ -1210,3 +1210,13 @@ No field, token, diagnostic or verb rule changes: § "Which verb a `set_state` e
 verb `finalize`, and `review`'s exit state for the task becomes `approved` by §4.4 of `spec-017`, an approve target
 already in the task machine. No `format` bump. Edited in place without a supersede or a state change (`dl-047`), pending
 the approver's `memory amend` at `task-384`'s design gate.
+
+**Revision (2026-12-03, `task-385-adopt-the-script-runner-its-files-the-tester-role-red-by-tester-the-reject-syncs-as-red-s-first-action-dl-248`)
+— § "Execution independence" and § "Diagnostics": `tester` is an independent role, per `dl-248` D6.** `fresh` is
+mandatory on a phase whose `role` is `tester`, as on a `reviewer` or `qa` phase: `INDEPENDENT_ROLES`
+(`src/workflow/schema.ts`) gains `tester`, so `mode: resume` or `mode: reference` on a `tester` phase is
+`E_PHASE_MODE_NOT_INDEPENDENT`, with the row's unchanged path and message. The worked example follows `dev-loop.yaml`
+2.8, whose `red` is run by `tester`. The open-question note on `reviewer`/`qa` phases and the Consequences bullet keep
+the wording they were settled with. No field, token or verb rule changes, and no `format` bump: the role name is a
+value the loader already reads. Edited in place without a supersede or a state change (`dl-047`), pending the
+approver's `memory amend` at `task-385`'s design gate.
