@@ -277,6 +277,13 @@ and the review measure the merged tree (`dl-035`; approver ruling 2026-10-09). `
 task to the backlog: its branch is kept, its worktree removed, its bugs synced back to `planned`
 (`dl-110`).
 
+Every Memory and workflow record of the task's run is committed on the integration branch, never on
+`task/{task.id}` (`dl-242`). Since `dev-loop` v2.7 (`task-384`, `git-conventions` §1), `start` moves the task to
+`in-progress` and syncs its bugs there before it cuts the branch, `review` ends with the approver's
+`memory approve`, whose reason names the full sha of the reviewed head, and `done` merges exactly that head,
+then moves the task `approved → done` and syncs its bugs. The task branch carries the code, the tests and the
+task's body, and never changes the task file's frontmatter.
+
 The v0.3 gates (v1.6, `task-221`): `start` refuses a feature task while open fix tasks are more than
 the share `memory.yaml` `task.stop_the_line` declares (`dl-133`); `design` reads each acceptance
 criterion against the bound directives and the ratified specs (`dl-102` §4); `refactor` also runs
@@ -290,13 +297,13 @@ decision-logs the task's `ref:` names, as it reads the `depends_on` tasks (`bug-
 
 ```mermaid
 flowchart TD
-    ST["**start** *(developer)*\n✔ pre: stop-the-line clear (feature tasks only, dl-133)\n✔ pre: growth clear (release.growth_threshold, dl-100 §3; from v0.4)\ngit.create_branch(task: {task.id}) → branch task/{task.id}, cut from the integration branch\ntask: backlog → in-progress\n↳ bug.sync_state: source bug planned → in-progress"]
+    ST["**start** *(developer)*\n✔ pre: stop-the-line clear (feature tasks only, dl-133)\n✔ pre: growth clear (release.growth_threshold, dl-100 §3; from v0.4)\non the integration branch: task: backlog → in-progress\n↳ bug.sync_state: source bug planned → in-progress\nthen git.create_branch(task: {task.id}) → branch task/{task.id}, cut from the integration branch"]
     DES["📐 **design** *(architect)* · safety net\nverify a tech-spec exists + is approved for every\nfile format/schema/constant/API the task implements\n✔ P4.12: [title, scope] (if scaffolded) + tech-spec: approved\n✔ each AC consistent with the directives and specs (dl-102)"]
     RED["🔴 **red** *(qa)* · fresh\n↳ bug.sync_state: source bug in-review → in-progress (after a reject)\ndeveloper merges the integration branch first (on a resume)\nwrite the tests black-box from the ACs\n✔ tests.exist + tests.failing"]
     GREEN["🟢 **green** *(developer)* · distinct from red\nmin code to pass\n✔ tests.passing + tests.unchanged(since: red)"]
     REF["🔵 **refactor** *(developer)* · may resume green\nclean code, keep tests green\nlast: merge the integration branch (if it moved)\n✔ tests.passing + coverage ≥ 80% + lint + typecheck + tests.unchanged(since: red)"]
-    REV["📋 **review** *(reviewer)* · distinct from red, green, refactor\n✔ pre: BDD + claims re-run + previous reject re-verified + docs.parity\ntask: in-progress → in-review\n↳ bug.sync_state: source bug → in-review (once ALL its fix tasks are)\n🔑 Approval gate — *approver*"]
-    DONE["✅ **done** *(developer)*\non task/{task.id}: task: in-review → approved → done\n↳ bug.sync_state: source bug → resolved → closed (once ALL its fix tasks are done)\nthen git merge into the integration branch (main, or release/X.Y for a patch; --no-ff), then remove the worktree\n✔ ### Retrospective present (task, closed bugs)"]
+    REV["📋 **review** *(reviewer)* · distinct from red, green, refactor\n✔ pre: BDD + claims re-run + previous reject re-verified + docs.parity\ntask: in-progress → in-review\n↳ bug.sync_state: source bug → in-review (once ALL its fix tasks are)\n🔑 Approval gate — *approver*: memory approve on the integration branch, naming the reviewed head's full sha\ntask: in-review → approved"]
+    DONE["✅ **done** *(developer)*\ngit merge of the approved head into the integration branch (main, or release/X.Y for a patch; --no-ff)\nthen task: approved → done, on the integration branch\n↳ bug.sync_state: source bug → resolved → closed (once ALL its fix tasks are done)\nthen remove the worktree\n✔ ### Retrospective present (task, closed bugs), read after the merge"]
 
     ST --> DES --> RED --> GREEN --> REF --> REV
     REV -->|APPROVE| DONE

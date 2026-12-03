@@ -208,8 +208,9 @@ describe('AC 6 — dl-035: the resume path merges the integration branch (task-2
     expect(actionLine('refactor', 'git.merge(from: integration_branch)')).toMatch(/dl-035 \(b\)/);
   });
 
-  it('`review` does not merge: it stays read-only toward the branch except submit and the bug sync', () => {
-    expect((phase('review').actions ?? []).map(tokenName)).toEqual(['tests.bdd.run', 'memory.submit', 'bug.sync_state']);
+  // task-384 (dl-242 Q3 (i)): `memory.approve` moves from `done` to `review`, the record of its approver gate.
+  it('`review` does not merge: its actions are the BDD run, submit, the bug sync and the approve', () => {
+    expect((phase('review').actions ?? []).map(tokenName)).toEqual(['tests.bdd.run', 'memory.submit', 'bug.sync_state', 'memory.approve']);
   });
 
   it('the header gives conflicts to the developer, never to qa, with no "returns to red" from red itself', () => {

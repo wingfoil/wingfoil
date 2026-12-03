@@ -243,7 +243,7 @@ the same kind (`workflow: adopt <instance-id> <step-key> <type>:<id>`, `workflow
   `git commit --only --cleanup=whitespace …` that completes the pair; run it as printed.
 - **A task reject with linked bugs.** The approver's `wf(task): reject … [in-review → in-progress]`, then
   one `wf(bug): sync <bug> [in-review → in-progress]` per bug in the task's `bug:` list, each citing the
-  reject's sha, with no `Approver:` line (`dev-loop`, `task-205`).
+  reject's sha, with no `Approver:` line (`dev-loop`, `task-205`), both on the task's integration branch (`dl-242`).
 
 **Every commit `wingfoil` writes ends with a trailer paragraph** carrying `WingFoil-Version: <semver> (<sha>)`
 (`dl-111`), plus the other `WingFoil-*` trailers a workflow step adds: `WingFoil-Instance:` / `WingFoil-Step:`
@@ -465,8 +465,10 @@ non-blank (`--reason` itself stays optional, `dl-027`).
               characterization tests, dl-134) → `green` → `refactor` (coverage + API docs + `lint.clean` +
               typecheck) → `review` (reviewer: unit + **BDD** tests, `docs.parity`) → `done`. A task branch
               is cut from, and merged back into, the release's **integration branch** — `main` for a minor,
-              `release/X.Y` for a patch — derived by `scripts/integration-branch.cjs` (`dl-159`); a fix task
-              keeps its source bugs in sync via `bug.sync_state`;
+              `release/X.Y` for a patch — derived by `scripts/integration-branch.cjs` (`dl-159`); its Memory and
+              workflow records are committed on that integration branch, never on the task branch, and `done`
+              merges the approved head before the finalize (`dl-242`); a fix task keeps its source bugs in sync
+              via `bug.sync_state`;
             - `user-docs` *(dl-013)*: `check-implementation-complete` (tech-lead) → `align-user-docs` →
               `align-agent-docs` (dl-025: this file, `CLAUDE.md` as its pointer, `.wingfoil/README.md`,
               `.wingfoil/WORKFLOW.md`);
