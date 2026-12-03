@@ -472,6 +472,21 @@ start and end); `git rev-list --count HEAD..main` → `0` at both.
   G-2's design (`dl-248`) or the wave's re-plan.
 - **AC 5:** its sweep runs at the merge (D1), not in this phase.
 
+### done (orchestrator, 2026-12-03)
+
+- **Approve:** `d509f2e13` (`in-review → approved`), on the reviewed head `f6f2d4e987cd76c4bf8d155141e5103196ce5967`
+  plus the review's notes (`08976b9ae`).
+- **AC 5 — the sweep at the merge** (D1), run from the shared tree on `main` at `4d3b8632f`, after the approve and
+  before the merge, with the command of AC 5. Without the final filter it printed two branches:
+  `task/task-223-declare-per-type-which-branches-may-receive-transitions branch=in-progress line=deprecated` and
+  `task/task-384-… branch=approved line=backlog`. With the filter it prints the same two lines: this task's branch
+  (`branch=approved line=backlog`, by construction, D1 (a)) and `task-223`, the line the approver exempted at the
+  design gate (D1 (b)). Pass. The six `branch=done line=done` branches the design listed were removed at `w1`'s close.
+- **Merge:** `task/task-384-…` into `main` with `git merge --no-ff`, after this task's `finalize`
+  (`approved → done`) on its branch (the old rule, `dl-242` *The switch*); its merge is the switch. `git merge-tree
+  --write-tree 4d3b8632f d509f2e13` → no conflict; the merge brings the 17 files of `git diff --name-only
+  4d3b8632f...<head>`.
+
 ### Pending amendments (approver)
 
 None from this phase (the design's `spec-003` amendment is recorded at `5a15d2ecb`).
