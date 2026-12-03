@@ -6,7 +6,7 @@ kind: custom
 title: "Testing"
 tags: [custom, testing, tdd, jest]
 ref: [P3.8]
-version: "1.4"   # 1.4: T5, heavy gates attached and under the machine-wide lock (task-349, dl-170 Decision 4) (prev 1.3: coverage non-regression against the integration branch's figures, release/X.Y or main (task-286, dl-159 A1.6) (prev 1.2))
+version: "1.5"   # 1.5: T3 and T4 name `tester`, which runs `red` (task-385, dl-248 D6); 1.4: T5, heavy gates attached and under the machine-wide lock (task-349, dl-170 Decision 4) (prev 1.3: coverage non-regression against the integration branch's figures, release/X.Y or main (task-286, dl-159 A1.6) (prev 1.2))
 ---
 
 # Directive — Testing
@@ -45,7 +45,7 @@ Custom stand-in directive. Applies to developers, QA and reviewers (`roles.yaml`
 The rules in this section are WingFoil's own. They are not part of the generic P3.8 template that
 this stand-in mirrors. T1 and T2 were ratified in `dl-121-testing-directive-extensions` (`ready`,
 Q1 (a), Q2 following `dl-120` Q1 (a)); T3 and T4 in `dl-134-dev-loop-separation-of-duties`
-(`ready`, Q1 (a), Q2 (a)), placed here under `dl-121` Q2; T5 in `dl-170-cap-the-number-of-worktrees-whose-test-and-coverage-gates-run-at-the-same-time` (`ready`,
+(`ready`, Q1 (a), Q2 (a)), placed here under `dl-121` Q2, their actor `tester` by `dl-248` D6; T5 in `dl-170-cap-the-number-of-worktrees-whose-test-and-coverage-gates-run-at-the-same-time` (`ready`,
 Decision 4, Q2 (C)). When this stand-in is reconciled with the
 shipped built-in template, this section is kept as a `custom` rule and is not dropped with the
 generic rules above.
@@ -64,8 +64,8 @@ generic rules above.
   check that the normal suite runs (`dl-121` Q1 (a)), as `scripts/check-lockfile-pins.cjs` is run
   by `test/cli/check-lockfile-pins.test.ts` (`task-104`). A CI matrix across environments may be
   added later; it does not replace the invariant check.
-- **T3 — `red` is `qa`'s, and it is black-box.** In `dev-loop`, the `red` phase is run by the `qa`
-  role (`dl-134` §1, Q1 (a)). `qa` writes every acceptance test of the task, characterization tests
+- **T3 — `red` is `tester`'s, and it is black-box.** In `dev-loop`, the `red` phase is run by the `tester`
+  role (`dl-134` §1, Q1 (a); `dl-248` D6). `tester` writes every acceptance test of the task, characterization tests
   included, from the Acceptance Criteria and the approved tech-specs, through the public interface
   (the CLI, the exported API), and does not read the implementation the tests constrain. A
   characterization test that fails on first run means the AC was red-first after all: it goes back
@@ -73,7 +73,7 @@ generic rules above.
   goes back to `design` too.
 - **T4 — `red`'s tests are frozen in `green` and `refactor`.** The files `red`'s commit touched are
   not modified in `green` or `refactor` (`dl-134` §2, Q2 (a)). If `green` finds one of those tests
-  wrong, the task goes back to `red`, where `qa` fixes it. Other test files may still change, as a
+  wrong, the task goes back to `red`, where `tester` fixes it. Other test files may still change, as a
   contract change legitimately updates older tests, and each such change is listed in the task's
   Execution Notes for the reviewer; `refactor`'s coverage additions are new files or files `red` did
   not touch. The reviewer checks it with `git log --first-parent --no-merges --format=%h
