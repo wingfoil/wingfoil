@@ -48,6 +48,8 @@ Memory operations run on the code build of `main` at `d69d4a4b9`; the pinned bui
   `release-origin: "v0.4"`; the facts it cites were read on `task-385`'s branch at `b4ad96774`
   (`node --test scripts/runner/runner.test.mjs` → 145 tests, 143 pass, 2 fail; `scripts/runner/run.mjs` lines 334,
   349, 982 and 1501; `scripts/runner/lib.mjs` lines 205–239, 2902 and 3146). The triage step stays open.
+- triage (approver, 2026-12-04): `bug-602` `open → triaged` (`e45e25ecb`), `medium`, for `v0.4`; release assigned on this
+  branch (`e11980520`). Its fix goes with the step that rules the deferred keys before the pilot `task-382`.
 
 ### Retrospective
 
