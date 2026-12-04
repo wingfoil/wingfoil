@@ -671,6 +671,75 @@ Against `code-review`, `testing`, `determinism` and `claim-evidence`:
 None: the two spec amendments the design prepared are on the branch (`grep -c tester` on `spec-002` and `spec-003` →
 9 each); the tree is clean.
 
+### review (reviewer, 2026-12-04)
+
+Committed by the orchestrator from the reviewer's report, verbatim, leaving out the claim block and the PATH-guard lines and naming the slot script and the `cee1bb05c` coverage baseline without their paths, and giving finding 2 as file:line references only, without the identifiers it quoted; finding 1 is filed as `bug-602`, and finding 2 is accepted as adopted by the approver's ruling of 2026-12-04.
+
+This review made no commits and left nothing uncommitted. `git status --short` is empty, at the start and the end. The worktree has no pending amendments: spec-002 and spec-003 are already amended on `main`. Gate lines in order: worktree `npm run build`, worktree `npm test`, clean-clone `npm run build`, clean-clone `npm run test:coverage`, worktree `npm run typecheck`. Each ran under the slot script. No step was skipped, and I made no attempt to touch an agent marker.
+
+**Verdict: APPROVE.** 0 blockers, 0 should-fix-in-task, 1 follow-up element, plus 1 candidate for the approver's anonymity check (step 5).
+
+**Findings**
+
+1. **Follow-up element. The deferred `config/runner.yaml` keys are not caught by `--doctor`.** This is a consequence of the approver's 2026-12-03 deferral, not a defect of this task, and I do not re-open the ruling.
+   - Command: `node --test scripts/runner/runner.test.mjs` (the copied common test, which reads this repository's config) → `# tests 145 / # pass 143 / # fail 2`.
+   - Failure 1: `not ok 31 … the limits`, error `'lock_stale_minutes'`. `runner.test.mjs:332` requires `limits.lock_stale_minutes`, `step_timeout_minutes`, `errors_in_a_row` and `review_rejections`.
+   - Failure 2: `not ok 35 …`, `Cannot read properties of undefined (reading 'claude-opus')`, because there is no `adapter_extra_args`.
+   - At runtime:
+     - `run.mjs:334/349/982` reads `ctx.config.limits.lock_stale_minutes` with no default.
+     - `lib.mjs:2902` reads `limits.errors_in_a_row` with no default, so the errors-in-a-row halt never fires.
+     - `doctor()` (`lib.mjs:208–238`) checks neither key, so `--doctor` can answer `ok` while they are missing.
+   - Fix: when the approver rules on the deferred keys before the pilot, include `limits.lock_stale_minutes`, `limits.errors_in_a_row` and `adapter_extra_args`, and run the runner's own test (above) as well as `--doctor`.
+   - Introduced by the fix (by the deferral), not in any of this repository's gates (jest roots are `test/` and `src/`).
+
+2. **Candidate for the approver's anonymity check (D5 / order step 5). It is not a task finding:** the common files are adopted as is (D2), and the task's own files, notes and commit messages are clean.
+   - The copied common files carry upstream legacy identifiers (environment aliases, a state-folder name, a sync trailer) and upstream comment references, byte-identical to the approver's copy, at `scripts/lib/memory.mjs:12,16`, `scripts/checks/commit-trailers.mjs:9,21`, `scripts/checks/governance-valid.mjs:25`, `scripts/checks/red-tests-untouched.mjs:29,36`, `scripts/runner/lib.mjs:19–21,40,44,184,410,751,782,1003,1458,1460,2190`, `scripts/runner/run.mjs:14,325–326`, `scripts/runner/journal.mjs:89` and 31 lines of `scripts/runner/runner.test.mjs`. Pre-existing upstream; accepted as adopted (D2), approver ruling 2026-12-04.
+
+A pre-existing nit in the red notes, not this phase: they quote a fixture temp path, `git -C /tmp/wf-storage-… log`. It is harmless; I mention it only against the "no path outside the repository" rule.
+
+**Claims checked (all held)**
+- **Byte-identical copy:** `cmp` reports the same bytes for all 14 common files the manifest lists, for `MANIFEST.sha256` and for both adapters. The 4 machine files are absent.
+- **Manifest check:** `manifest.mjs --check --digest sha256:b0b14038…90ec` prints `ok: runner 1.2.13, the 14 common files match the manifest, 4 machine file(s) left out` and `ok: manifest sha256 b0b14038…`, exit 0. `sha256sum` prints the same digest.
+- **Copy scope:** 583cf0194 touches only those 15 files. No later commit touches `scripts/runner|checks|lib`. `git ls-files` has no `systemd/`, `setup/` or `install-schedule.sh`.
+- **`config/runner.yaml` against D3/D4, key by key:**
+  - `push: false`; `cli` is the pinned build (D7); `limits` 45 and 2; `stop_on: line`.
+  - `launch.allow` holds 38 phases: 10 release-planning, 7 dev-loop, 2 wave, 3 user-docs/agent-docs, 1 e2e, 3 release-submit, 4 release-publishing, 3 release-health, 5 retrospective. That equals 14 launched plus 24 gated. `launch.manual` holds D4's 6 excluded phases.
+  - Integration: no-ff, merge, `dev-loop.done`.
+  - Tiers match D3: opus for product-owner, architect, reviewer, tech-lead and coordinator; sonnet for facilitator, developer, qa and tester.
+  - `sources_read_only` is reviewer, qa and tester; `read_deny.tester` is `src/`, `scripts/` and `dist/`; `notices.paths: relative`.
+  - `lines.trunk` is rl-v1 on `main`, agent `Claude`, `weekly_token_budget: null`.
+  - `role_scope` matches D3 exactly.
+  - The example file holds placeholders only; `git check-ignore config/runner.local.yaml` exits 0.
+  - The runner's own `settings()` and `doctor()` read these key names, confirmed in `lib.mjs:163–238`.
+- **Rulings applied as recorded:** `agent: Claude` kept; keys outside D3/D4 deferred; budget left `null`; the pin `resources: 15` (3d27ff898, which only edits line 399 and its comment, and is not a red file).
+- **T4:** `git log --first-parent --no-merges --format=%h 7dfe5031c..HEAD -- <the 12 red files>` is empty. The merges brought in only main's docs.
+- **D12 C.1 text:** in `dev-loop.yaml` 2.8 it matches the design block verbatim, and the opening sentence is as designed. The design addendum's two `dl-252` (a) sentences are verbatim in git-conventions 3.3.
+- **Directive texts:** `wingfoil-cli` §6 holds every ⟨pin⟩ phrase and no bug id. testing 1.5 T3/T4, `INDEPENDENT_ROLES`, the `dna.yaml` D10 description and `roles.yaml` `tester: [testing, determinism]` all match the design.
+- **Verb commits:** ba28d7321, 07383dd32, f61ce67d8 and 63e345fc4 each have exactly 1 `Co-Authored-By:` (`grep -c` → 1), 1 `AI-Model:`, no `Approver:`, and one file each. Every hand commit carries the pair once.
+- **Records on `main` (dl-242):** 0a66ffcff and 4207faa80 carry the Phase, Instance and Element trailers and the agent pair once in the `WingFoil-Version:` paragraph, with no `Approver:`. 1d1dab7e7 changes only the status line, `in-progress → in-review`. Pinned `workflow next sw-life-cycle-1-plan` lists `dev-loop.review@task:task-385-…` as ready, scope `in-review`.
+- **Anonymity of this task's own text:** grepping the diff and `git log --format=%B main..HEAD` finds no product, upstream, maintainer, kit path or export path. The notes only add lines, and cite no Q-nn and no kit path. No invisible characters (grep on the changed files is empty).
+- **Allowlists (R4 (a)):** `git diff main...HEAD -- test/docs/*.allowlist.ts` is empty. No UNTRIAGED row names `tester`, the runner or `config/runner`.
+- **Pinned build:** `workflow list --format json` exits 0 with `diagnostics: []`; the only stderr is the known `human_only` warning. `workflow show dev-loop` gives red role `tester`, `diagnostics: []`.
+- **Other checks:** `check:role-directives` prints `10 roles checked, 0 with warnings`. `check:mcp` exits 0 (`resources: 15`).
+
+**Gates**
+- Three-file command: 3 suites, `Tests: 37 passed, 37 total`.
+- Full suite (worktree, slot): `Test Suites: 814 passed, 814 total`, `Tests: 14984 passed, 14984 total`, exit 0.
+- Coverage (clean clone at b4ad96774, slot): exit 0, 14984 passed. Against the baseline of `cee1bb05c` (`sha256sum -c` → OK; Node v22.21.0; `git diff --name-only cee1bb05c 770c85e6b -- src` is empty), `compare.cjs` reports the four totals equal: statements 14986/15114, branches 9536/9802, functions 2973/3007, lines 12401/12454. `src/workflow/schema.ts` is unchanged: 62/62, 31/32, 14/14, 53/53.
+- Other gates: `npm run lint` exit 0; `npm run docs:api` exit 0; `npm run typecheck` (slot) exit 0; `npx tsc --noEmit -p tsconfig.json` exit 0.
+- Governance (the slot script, `npm run -s check:governance -- --base origin/main`): `gated: 0 findings`, `history: 0 findings`, exit 0.
+
+**State of `main`:** `git rev-list --count HEAD..main` → 3; `git diff --stat HEAD...main` → 1 file, the task file's status line.
+
+**Opinion on the developer's decisions**
+- **`eslint` ignores for the common directories:** sound. D2 permits it, and `npx eslint` did reach the `.mjs` files.
+- **Same-class `qa` → `tester` fixes** (the fourth dl-035 `qa`, the design description in `dev-loop.yaml`, the reviewer paragraph in `roles.yaml`): sound. W0-R10 asks for them.
+- **History comments edited by hand without another `version:` raise:** sound. task-341 is the precedent, and `version-bump` passes.
+- **The `user-docs.align-agent-docs` entry written as `agent-docs.align-agent-docs`:** plausible, because `doctor()` checks `<workflow>.<phase>` against the workflow that declares the phase. The post-merge `--doctor` confirms it either way.
+- **Stopping the line on the `mcp-registration` count:** correct handling. It was ruled as a T4 contract change.
+
+Counts: blocker 0 / should-fix 0 / follow-up 1 (finding 1), plus 1 candidate for the approver's step 5 (finding 2).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
