@@ -39,3 +39,12 @@ export interface RunTestsOptions {
  * the first non-zero exit status, or 0.
  */
 export function runTests(options: RunTestsOptions): Promise<number>;
+
+// task-386 (dl-250 (b), D4, D13): declaration appended by red; green implements it.
+
+/**
+ * `true` when every argument is one of `--coverage`, `--json`, `--silent`, `--ci`, `--runInBand`, `-i`, `--verbose`,
+ * or `--maxWorkers=…`, `--outputFile=…`, `--coverageReporters=…` in their `=` form (a run of the full suite); `false`
+ * for anything else (a filtered run).
+ */
+export function isFullRun(args: readonly string[]): boolean;
