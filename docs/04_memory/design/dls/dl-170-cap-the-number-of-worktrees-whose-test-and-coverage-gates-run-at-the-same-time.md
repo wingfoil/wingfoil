@@ -64,6 +64,13 @@ Questions for the approver:
   - **(c) No count, only the load threshold.**
 
   Recommended: (a) now, with (b) available later through one variable (`WINGFOIL_GATE_SLOTS`).
+
+  **The cap, named (`dl-250` (b); amended 2026-12-05 by `task-386`).** `WINGFOIL_GATE_SLOTS`, read by
+  `scripts/heavy-gate.cjs`, is the number of worktrees that may hold a heavy-gate slot at the same time: a positive
+  integer, 1 when unset or empty, so (a) stays the rule until the variable is set; any other value stops the gate
+  with one stderr line. A gate takes the slot of its worktree, keyed by the worktree's realpath, so two gates of one
+  worktree run one after the other; the holders Decision 2 counts are the holders of those slots. Every hold, whatever
+  its slot, goes to the one trace of the gate directory. The load wait of Decision 3 is unchanged.
 - **Q2 — where it is enforced.**
   - **(A) In the scripts.** `scripts/run-tests.cjs` acquires the lock, and `test:coverage` is routed through it
     instead of a bare `jest --coverage`. Every caller, agents included, is bounded with no change to any prompt.
