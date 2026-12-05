@@ -4,7 +4,18 @@ const tseslint = require('typescript-eslint');
 
 module.exports = tseslint.config(
   {
-    ignores: ['dist/**', '.jest-dist.next/**', '.jest-dist.prev/**', 'node_modules/**', 'coverage/**'],
+    ignores: [
+      'dist/**',
+      '.jest-dist.next/**',
+      '.jest-dist.prev/**',
+      'node_modules/**',
+      'coverage/**',
+      // dl-248 D2 (task-385): the script runner's common files are copied, never linted into shape here
+      // (wingfoil-cli §6); scripts/runner/MANIFEST.sha256 pins them.
+      'scripts/runner/**',
+      'scripts/checks/**',
+      'scripts/lib/**',
+    ],
   },
   // Root-level tooling config files: plain CommonJS Node scripts, not part of the TS project.
   {

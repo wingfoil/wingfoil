@@ -73,8 +73,9 @@ describe('AC 1 — dev-loop.yaml v1.5 declares the dl-134 separation of duties (
     expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
   });
 
-  it('`red` is run by qa, in a fresh session (mode absent: fresh is mandatory for qa, dl-135 point 3)', () => {
-    expect(phase('red').role).toBe('qa');
+  // task-385 (dl-248 D6) moves `red` from `qa` to `tester`: the pin changes in task-385's red.
+  it('`red` is run by tester, in a fresh session (mode absent: fresh is mandatory for tester, dl-135 point 3, dl-248 D6)', () => {
+    expect(phase('red').role).toBe('tester');
     expect(phase('red').mode).toBeUndefined();
   });
 
@@ -138,21 +139,28 @@ describe('AC 3 — dl-061 B.1 / C.1 are stated in the header', () => {
     expect(header()).toMatch(/cites the approver's reject commit/);
   });
 
-  it('the reject procedure emits both commits, reject then sync (C.1)', () => {
-    expect(header()).toMatch(/dl-061 C\.1/);
-    expect(header()).toMatch(/emits both commits/);
+  // task-385 (dl-248 D12) replaces C.1: the approver's commit is the reject alone, and `tester`'s first action in `red`
+  // writes the sync citing the reject's full sha. The pin changes in task-385's red.
+  it('the reject is the approver\'s commit alone; `tester`\'s first action writes the sync citing its full sha (dl-248 D12, replacing C.1)', () => {
+    const text = header();
+    expect(text).toMatch(/dl-248 D12/);
+    expect(text).toContain('is the reject alone');
+    expect(text).toContain("`tester`'s first action");
+    expect(text).toContain("Follows the reject <full 40-character sha of the reject> of <task-id>; red's first action (dl-061 A.1, B.1).");
+    expect(text).not.toMatch(/emits both commits/);
   });
 });
 
 describe('AC 4 — the testing directive and roles.yaml halves of dl-134 (Action 4)', () => {
   const testing = (): string => readFileSync(join(ROOT, '.wingfoil/directives/custom/testing.md'), 'utf-8');
 
-  it('testing.md carries the qa black-box rule (§1, Q1 (a)) and the freeze of red\'s files (§2, Q2 (a)), with a version', () => {
+  // task-385 (dl-248 D6): T3 names `tester`; the pin changes in task-385's red.
+  it('testing.md carries the tester black-box rule (§1, Q1 (a); dl-248 D6) and the freeze of red\'s files (§2, Q2 (a)), with a version', () => {
     const text = testing();
     // "1.1" at task-205; task-221 bumps it (the typecheck.clean bullet names `refactor`); from 1.3 (task-286) the line
     // carries a history comment, as the other versioned directives do.
     expect(text).toMatch(/^version: "1\.[1-9]\d*"(?: +#.*)?$/m);
-    expect(text).toMatch(/\*\*T3 — `red` is `qa`'s, and it is black-box\.\*\*/);
+    expect(text).toMatch(/\*\*T3 — `red` is `tester`'s, and it is black-box\.\*\*/);
     expect(text).toMatch(/dl-134` §1, Q1 \(a\)/);
     expect(text).toMatch(/\*\*T4 — `red`'s tests are frozen in `green` and `refactor`\.\*\*/);
     expect(text).toMatch(/dl-134` §2, Q2 \(a\)/);
@@ -186,11 +194,12 @@ describe('AC 5 — version 1.5 and the WORKFLOW.md diagram', () => {
     expect(atHead(DEV_LOOP_FILE)).toMatch(/^version: \d+\.\d+ +# .*\b1\.5 dl-134 .*\(prev 1\.41/m);
   });
 
-  it('WORKFLOW.md\'s dev-loop diagram shows `red` under qa', () => {
+  // task-385 (dl-248 D6): the RED node names `tester`; the pin changes in task-385's red.
+  it('WORKFLOW.md\'s dev-loop diagram shows `red` under tester', () => {
     const text = readFileSync(join(ROOT, '.wingfoil/WORKFLOW.md'), 'utf-8');
     const red = text.split('\n').find((line) => line.trimStart().startsWith('RED["'));
     expect(red).toBeDefined();
-    expect(red).toContain('**red** *(qa)*');
+    expect(red).toContain('**red** *(tester)*');
   });
 });
 
@@ -213,10 +222,11 @@ describe('AC 6 — dl-035: the resume path merges the integration branch (task-2
     expect((phase('review').actions ?? []).map(tokenName)).toEqual(['tests.bdd.run', 'memory.submit', 'bug.sync_state', 'memory.approve']);
   });
 
-  it('the header gives conflicts to the developer, never to qa, with no "returns to red" from red itself', () => {
+  // task-385 (approver ruling D5, dl-248 D6): the dl-035 paragraph names `tester`; the pins change in task-385's red.
+  it('the header gives conflicts to the developer, never to tester, with no "returns to red" from red itself', () => {
     const text = header();
-    expect(text).toMatch(/the developer runs it before `qa` starts/);
-    expect(text).toMatch(/`qa` never resolves a conflict/);
+    expect(text).toMatch(/the developer runs it before `tester` starts/);
+    expect(text).toMatch(/`tester` never resolves a conflict/);
     expect(text).toMatch(/last action of `refactor`/);
     expect(text).not.toMatch(/the task returns to `red` with the conflict/);
   });

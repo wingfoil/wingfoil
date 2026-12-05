@@ -1,0 +1,36 @@
+# Claude Code on claude-sonnet-5-5, one adapter per model (docs/bootstrap.md § 4): the model goes in the launch
+# arguments, since an adapter has no model field; the run record's `model` checks it. Its tier is
+# the line's mapping in config/runner.yaml. Built from the built-in claude-code adapter; the
+# headless profile is the runner's (directive runner; WingFoil reads it from 1.0 only), which adds
+# --add-dir and --allowedTools (config/runner.yaml adapter_extra_args). Flags checked against
+# `claude --help` of 2.1.334 (2.1.322 before). The model id is the approver's choice (docs/bootstrap.md § 2).
+name: claude-sonnet
+format: 1
+command: claude
+verified_with: "2.1.334 (Claude Code)"
+version_args: [ --version ]
+launch:
+  interactive:
+    # The prompt first: --mcp-config takes several values and would read a following prompt as one.
+    args: [ "{bootstrap}", --model, claude-sonnet-5-5, --mcp-config, "{mcp_config_file}" ]
+    terminal: required
+  headless:
+    args: [ -p, "{bootstrap}", --model, claude-sonnet-5-5, --output-format, stream-json, --verbose, --permission-mode, acceptEdits, --mcp-config, "{mcp_config_file}" ]
+    # stream-json from runner 1.2.10: every event (tools, MCP calls, turns) reaches the run journal; the
+    # runner reads its final result event for the answer and the tokens. WingFoil never reads this
+    # stdout: on 0.3.x `output: none` and `usage.from: none`; on 0.4 `output: jsonl` and `usage.from: transcript`.
+    output: none
+prompt:
+  via: arg
+mcp:
+  via: config-file
+  template: |
+    {"mcpServers": {"wingfoil": {"command": "{mcp_command}", "args": {mcp_args}}}}
+session:
+  id: assign
+  assign_args: [ --session-id, "{session_id}" ]
+  resume:
+    supported: true
+    args: [ --resume, "{session_id}" ]
+usage:
+  from: none

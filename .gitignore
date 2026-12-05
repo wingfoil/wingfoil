@@ -15,3 +15,6 @@ coverage/
 # task-234: the documentation site assembled locally (node scripts/build-site.cjs site --out _site-src …)
 _site-src/
 _site/
+
+# dl-248 D2: this machine's paths for the script runner, never committed (wingfoil-cli §6)
+config/runner.local.yaml

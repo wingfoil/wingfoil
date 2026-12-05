@@ -1,0 +1,94 @@
+/**
+ * task-385 AC 1–3 (`dl-248` D1–D4, D6; approver ruling D6 at the design gate, 2026-12-03) — the script runner's common
+ * files, its configuration and its notices are in this repository, and stay as copied.
+ *
+ * - AC 1 (red-first, D6): the manifest check of the common files, `runner-1.2.13`, answers `ok` for the approved digest,
+ *   the manifest file itself hashes to that digest, and none of the machine files (`systemd/`, `setup/`) is tracked.
+ *   The digest pin is the standing guard of AC 11's "the common files are unchanged": a later version changes it in its
+ *   own task (`dl-248` D2).
+ * - AC 2 (red-first, D6): `config/runner.local.yaml` is ignored by git and never tracked; `config/runner.yaml` and the
+ *   local example are tracked, and the example holds only placeholders (no absolute path, no `~/`). The keys of
+ *   `config/runner.yaml` against D3/D4 are verification (green's notes): no key of the script runner's own schema is
+ *   pinned here.
+ * - AC 3 (red-first, D6): `docs/notices.md` holds both markers, and the two adapters are tracked under
+ *   `.wingfoil/agents/custom/`. The pinned build's `workflow list` with no error diagnostic is verification (green's
+ *   notes).
+ *
+ * Black-box (`testing` T3): the common files are read only through the manifest check this suite spawns and the hash of
+ * the manifest file; nothing here depends on their content otherwise. Reads this repository's working tree and index.
+ * Deterministic: fixed paths, a fixed digest, no clock.
+ */
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { spawnCapture } from '../cli/helpers/spawn-cli';
+
+const ROOT = join(__dirname, '..', '..');
+const DIGEST = 'sha256:b0b14038b148f9649201f1c5226bd6bfbfaa2e54375a5cb3136dbc72c42a90ec';
+const MANIFEST = join('scripts', 'runner', 'manifest.mjs');
+const MANIFEST_FILE = join('scripts', 'runner', 'MANIFEST.sha256');
+const EXAMPLE = 'config/runner.local.example.yaml';
+
+/** The paths `git ls-files` lists under `paths`, in the index of this repository. */
+function tracked(...paths: readonly string[]): string[] {
+  const run = spawnCapture('git', ['-C', ROOT, 'ls-files', '--', ...paths]);
+  expect(run.status).toBe(0);
+  return run.stdout.split('\n').filter((line) => line.length > 0);
+}
+
+describe('task-385 AC 1 — the common files of runner-1.2.13 are present and unchanged (dl-248 D1, D2, D6)', () => {
+  it('red-first: the manifest check answers ok for the approved digest (exit 0)', () => {
+    const run = spawnCapture(process.execPath, [MANIFEST, '--check', '--digest', DIGEST], { cwd: ROOT });
+    expect(run.status).toBe(0);
+    expect(run.stdout).toMatch(/\bok\b/);
+  });
+
+  it('red-first: the manifest file hashes to the approved digest', () => {
+    const path = join(ROOT, MANIFEST_FILE);
+    expect(existsSync(path)).toBe(true);
+    expect(`sha256:${createHash('sha256').update(readFileSync(path)).digest('hex')}`).toBe(DIGEST);
+  });
+
+  it('none of the machine files is tracked: no systemd/ under the runner, no setup/', () => {
+    expect(tracked('scripts/runner/systemd', 'scripts/setup')).toEqual([]);
+  });
+});
+
+describe('task-385 AC 2 — the configuration: committed settings, a local file never committed (dl-248 D2–D4, D6)', () => {
+  it('red-first: git ignores config/runner.local.yaml, and it is not tracked', () => {
+    const run = spawnCapture('git', ['-C', ROOT, 'check-ignore', '--quiet', 'config/runner.local.yaml']);
+    expect(run.status).toBe(0);
+    expect(tracked('config/runner.local.yaml')).toEqual([]);
+  });
+
+  it('red-first: config/runner.yaml and the local example are tracked', () => {
+    expect(tracked('config/runner.yaml', EXAMPLE).sort()).toEqual(['config/runner.local.example.yaml', 'config/runner.yaml']);
+  });
+
+  it('red-first: the local example holds only placeholders — no absolute path, no ~/, and the three placeholders', () => {
+    const path = join(ROOT, EXAMPLE);
+    expect(existsSync(path)).toBe(true);
+    const text = readFileSync(path, 'utf-8');
+    const absolute = text.split('\n').filter((line) => /(^|[\s:'"])\/(home|Users|tmp|root)\//.test(line) || line.includes('~/'));
+    expect(absolute).toEqual([]);
+    for (const placeholder of ['<runner home>', '<line checkout>', '<worktree>']) expect(text).toContain(placeholder);
+  });
+});
+
+describe('task-385 AC 3 — the notices file and the two adapters (dl-248 D2, D6)', () => {
+  it('red-first: docs/notices.md holds the runner:open and runner:closed markers', () => {
+    const path = join(ROOT, 'docs', 'notices.md');
+    expect(existsSync(path)).toBe(true);
+    const text = readFileSync(path, 'utf-8');
+    expect(text).toContain('<!-- runner:open -->');
+    expect(text).toContain('<!-- runner:closed -->');
+  });
+
+  it('red-first: claude-opus.yaml and claude-sonnet.yaml are tracked under .wingfoil/agents/custom/', () => {
+    expect(tracked('.wingfoil/agents/custom/claude-opus.yaml', '.wingfoil/agents/custom/claude-sonnet.yaml').sort()).toEqual([
+      '.wingfoil/agents/custom/claude-opus.yaml',
+      '.wingfoil/agents/custom/claude-sonnet.yaml',
+    ]);
+  });
+});

@@ -394,9 +394,9 @@ describe('scripts/check-mcp-registration.cjs — against the real pinned build',
     const result = await checkMcpRegistration(REPO_ROOT);
     expect(result.ok).toBe(true);
     // `wingfoil://capabilities` (task-362), `wingfoil://dna`, `wingfoil://workflows`, `wingfoil://workflows/-/next`,
-    // `wingfoil://workflows/-/status`; and the nine listed role Resources `wingfoil://session/<role>`, one per role of
+    // `wingfoil://workflows/-/status`; and the ten listed role Resources `wingfoil://session/<role>`, one per role of
     // this repository's `.wingfoil/roles.yaml` (`task-369`).
-    expect(result.message).toMatch(/build under development \(dist\/cli\.js\) .*resources: 14/);
+    expect(result.message).toMatch(/build under development \(dist\/cli\.js\) .*resources: 15/);
   }, SERVER_TIMEOUT_MS);
 
   it('exits 0 as `npm run check:mcp` would run it', () => {

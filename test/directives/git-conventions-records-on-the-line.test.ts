@@ -185,3 +185,50 @@ describe('task-384 AC 1 — the directive cites dl-242 and records one bump', ()
     expect(Date.parse(`${date![1]}T00:00:00Z`)).toBeGreaterThanOrEqual(Date.parse('2026-12-02T00:00:00Z'));
   });
 });
+
+/**
+ * task-385 (approver rulings at the design gate, 2026-12-03: D4 accepted, D2 (a) with `dl-252` ratified; the design
+ * addendum) — `git-conventions` 3.3: §1 gains `dl-252` (a)'s two additions, verbatim (item 1 of the closed list, and the
+ * sentence after the design-gate `memory amend` of the records paragraph), and §2 names `tester` as `red`'s actor in its
+ * three places (D4). Same helpers and conventions as the suites above: whitespace-folded phrases, each absence beside its
+ * positive, the version pin "≥" plus the newest clause naming the task. Every pin above stays as it is.
+ */
+describe('task-385 — git-conventions §1: dl-252 (a), and §2: red is tester\'s (D4)', () => {
+  const s1 = (): string => flat(section(GIT, '1. Branches'));
+
+  it("item 1 of the closed list adds the approver's memory amend at the design gate and the submit and approve of an element a phase adds (dl-252 (a))", () => {
+    const s1raw = section(GIT, '1. Branches');
+    const item1 = /\n {2}1\. ([\s\S]*?)\n {2}2\. /.exec(s1raw.slice(s1raw.indexOf('**Commits made directly on `main`**')));
+    expect(item1).not.toBeNull();
+    expect(flat(item1![1] ?? '')).toContain(
+      "and every record of a `dev-loop` task's run (the paragraph below, `dl-242`), the approver's `memory amend` of an existing element at the task's design gate and the `submit` and `approve` of an element a phase adds included (`dl-252` (a))",
+    );
+  });
+
+  it("the records paragraph: after the design-gate memory amend, the run's records also include dl-252 (a)'s, and the task branch takes the line before red", () => {
+    expect(s1()).toContain(
+      "is the approver's `memory amend` on the integration branch at the design gate. By `dl-252` (a), the run's records also include the approver's `memory amend` of an existing element at the task's design gate, its prepared edit copied into the line's checkout and the task branch's copy dropped, and the `submit` and the approver's `approve` of an element a phase adds with `memory add --workflow`; the task branch then takes the line before `red`.",
+    );
+  });
+
+  it('§1 names dl-252', () => {
+    expect(s1()).toContain('`dl-252`');
+  });
+
+  it('§2 names tester as red\'s actor in its three places, and no longer qa', () => {
+    const s2 = flat(section(GIT, '2. Staying current'));
+    expect(s2).toContain('before `tester` writes a test');
+    expect(s2).toContain('`tester` never resolves a conflict');
+    expect(s2).toContain('before `tester` starts');
+    expect(s2).not.toContain('`qa`');
+  });
+
+  it('`version:` is "3.3" or later and its newest clause names task-385', () => {
+    const version = /^version: "(\d+\.\d+)"(.*)$/m.exec(frontmatter(GIT));
+    expect(version).not.toBeNull();
+    expect(versionNumber(version![1] ?? '')).toBeGreaterThanOrEqual(3003);
+    const comment = version![2] ?? '';
+    const cut = comment.indexOf('(prev ');
+    expect(cut < 0 ? comment : comment.slice(0, cut)).toContain('task-385');
+  });
+});

@@ -95,8 +95,11 @@ export const LAUNCH_KINDS = ['interactive', 'headless', 'any'] as const;
 /** One of {@link LAUNCH_KINDS}. */
 export type LaunchKind = (typeof LAUNCH_KINDS)[number];
 
-/** Roles whose phases judge independently, so `fresh` is mandatory there (`dl-135` point 3). */
-export const INDEPENDENT_ROLES: readonly string[] = ['reviewer', 'qa'];
+/**
+ * Roles whose phases judge independently, so `fresh` is mandatory there (`dl-135` point 3); `tester`, which runs
+ * `dev-loop`'s `red` black-box, joins `reviewer` and `qa` (`dl-248` D6).
+ */
+export const INDEPENDENT_ROLES: readonly string[] = ['reviewer', 'qa', 'tester'];
 
 /**
  * One five-field cron expression, the string a GitHub Actions `on: schedule` trigger takes

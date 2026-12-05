@@ -4,16 +4,16 @@
 # Atomic actions per P4.10 / REQ-INT-06; atomic step execution per REQ-STATE-04.
 # New ADRs discovered during the loop are captured on demand via the `adr-ingest` main workflow.
 #
-# Separation of duties (dl-134, ratified Q1 (a), Q2 (a), §4 (c)). `red` is `qa`'s: the tests are
+# Separation of duties (dl-134, ratified Q1 (a), Q2 (a), §4 (c); dl-248 D6). `red` is `tester`'s: the tests are
 # written from the Acceptance Criteria and the approved tech-specs, black-box, characterization tests
 # included; an AC that cannot be tested without reading the implementation goes back to `design`.
 # `green` and `refactor` are the developer's and do not edit the files `red`'s commit touched
 # (`tests.unchanged(since: red)`, declared here, evaluated from v1.0 with P4.12; until then the
 # `testing` directive's T4 and the reviewer). A test `green` finds wrong goes back to `red`. Each phase
 # declares how independent its executor is (spec-003 § "Execution independence"): `red` and `review`
-# run `fresh` (mandatory for `qa`/`reviewer`, so no `mode`), `green` never shares a session with `red`,
+# run `fresh` (mandatory for `tester`/`reviewer`, so no `mode`), `green` never shares a session with `red`,
 # `refactor` may resume `green`'s, and `review` shares none with `red`, `green` or `refactor` (enforced
-# from v1.0; v0.3 records each run's session id). The reviewer loads the developer's and `qa`'s
+# from v1.0; v0.3 records each run's session id). The reviewer loads the developer's and `tester`'s
 # directives too (`roles.yaml`), and checks the handoff in git (dl-134 §5): `red`'s commit precedes
 # `green`'s on the task branch (`git log --format='%h %s' <integration branch>..task/<id>`), and
 # `git log --first-parent --no-merges --format=%h <red-commit>..HEAD -- <red's test files>` is empty.
@@ -38,18 +38,21 @@
 # both are done. No separate bug-fix workflow: task and bug share the `in-progress`/`in-review`
 # state names by design.
 #
-# The reject path (dl-061, ratified A.1, B.1, C.1). There are four sync points: `start`, `review`,
+# The reject path (dl-061, ratified A.1, B.1; C.1 replaced by dl-248 D12). There are four sync points: `start`, `review`,
 # `done`, and the first action of `red`. The last is where a review reject lands (dl-061 A.1): the
 # fallback re-enters at `red`, and a `fallback` takes no `actions` (spec-003), so the sync is the first
 # action of `red`, driving each linked bug `in-review → in-progress` over the bug `gates` reject edge,
 # as `wf(bug): sync <bug> [in-review → in-progress]`. On a first pass it is a no-op: `start` already
 # moved the bugs to `in-progress`. A sync crossing a `gates` reject edge cites the approver's reject
 # commit (its sha) in its body and carries no `Approver:` line of its own (dl-061 B.1): the decision is
-# recorded once, on the approver's commit. Whoever performs `memory.reject` on a task whose `bug:` list
-# is not empty emits both commits, the reject and then the sync, in that order (dl-061 C.1): under the
-# no-engine regime the approver, who runs the reject from their own terminal, is the engine; an agent never
-# runs it, and the verb refuses an agent's session (spec-018 §3). Both are committed on the integration
-# branch (dl-242). `done`'s fallback (a failed merge, dl-014 G4) also re-enters at `red`, so red's sync also
+# recorded once, on the approver's commit. The approver's commit is the reject alone: the approver runs
+# `memory.reject` from their own terminal; an agent never runs it, and the verb refuses an agent's session
+# (spec-018 §3). Back in `red`, `tester`'s first action writes one sync per bug in the task's `bug:` list,
+# in one fixed form (dl-248 D12, replacing dl-061 C.1): the subject `wf(bug): sync <bug-id> [in-review →
+# in-progress]`, the body `Follows the reject <full 40-character sha of the reject> of <task-id>; red's
+# first action (dl-061 A.1, B.1).`, no `Approver:` line, and the agent's trailer pair `Co-Authored-By:` /
+# `AI-Model:` (git-conventions §7), which the agent writes, as no command writes a `sync`. Both are
+# committed on the integration branch (dl-242). `done`'s fallback (a failed merge, dl-014 G4) also re-enters at `red`, so red's sync also
 # runs after `done`'s fallback; whether that fallback's task edge (`approved → in-progress` since 2.7: the
 # merge precedes the finalize, so the task is `approved` when it fails) is legal is dl-053's question
 # (dl-061 ratification).
@@ -74,13 +77,13 @@
 # <integration branch>`, never a rebase) at two points. (a) When it resumes after a reject or a park,
 # before any `red` work: the `git.merge(from: integration_branch)` in `red`, a no-op when the
 # integration branch has not moved; the developer runs it before
-# `qa` starts, and `qa` never resolves a conflict in implementation files. (b) Before re-submitting,
+# `tester` starts, and `tester` never resolves a conflict in implementation files. (b) Before re-submitting,
 # if the integration branch has moved since (a): the last action of `refactor`, so its coverage, API-docs and
 # `lint.clean` checks measure the merged tree; `review` does not merge. A conflict is never
 # force-resolved (dl-014 G4): a conflict that is not trivially resolvable is aborted clean and recorded
-# in the Execution Notes, and the developer resolves it — at (a) before `qa` starts; at (b) the task
+# in the Execution Notes, and the developer resolves it — at (a) before `tester` starts; at (b) the task
 # goes back to `red` when it cannot be resolved there, because the conflict may touch `red`'s frozen
-# tests, which only `qa` may change.
+# tests, which only `tester` may change.
 #
 # Where the records are committed (dl-242, ratified Q1 (a), Q2 (b), Q3 (i) as amended, Q4 (iii); task-384;
 # git-conventions §1). Every Memory and workflow record of the task's run — `start`'s `set_state` and sync,
@@ -110,9 +113,9 @@ name: dev-loop
 kind: sub
 description: >-
   Test-first development loop for a single task: design -> red -> green -> refactor -> review.
-  `red` is qa's, the rest the developer's, the reviewer's and the approver's.
+  `red` is tester's, the rest the developer's, the reviewer's and the approver's.
   On review rejection, fall back to `red` and return the task to in-progress.
-version: 2.7                     # 2.7 task-384 (dl-242 Q1 (a), Q3 (i) as amended): the task's Memory and workflow records are committed on the integration branch; start writes its state and sync before cutting the branch; memory.approve moves from done to review, the record of its approver gate; done merges the approved head, then set_state(done), the bugs' sync and the worktree removal; the failed-merge fallback starts from approved; the header says where each record lives; 2.6 task-367: the header's dl-061 C.1 paragraph says the approver runs the reject from their own terminal and an agent never does (spec-018 §3); header comment only, no phase, step or action changes; 2.5 task-358 (bug-320, bug-469, dl-115 Q2 (a); approver rulings D1 (B), D2 (c)): design's instruction (2) and depends_on.acknowledged also read the Decision and Actions of every decision-log the task's ref: names; done's retrospective.present is bound run to scripts/check-retrospective.cjs on {element.path} (spec-003 Layer 3 as amended); every other check is bound in workflows/bindings.yaml, the header says which group; no phase, step or action changes; 2.4 task-348 (dl-205 Q1 (a), Q2 (ii)): design's description gains a fourth instruction, and its checks.post pinned-build.reads, bound manual: true in workflows/bindings.yaml (a .wingfoil/ shape change loaded with the pinned build on a scratch copy, any break declared before red); no phase, step or action changes (prev 2.3 task-349 (dl-170 Q2 (C), approver ruling D4 (a)): green, refactor and review declare checks.pre gate.slot-free, the machine-wide heavy-gate lock of scripts/heavy-gate.cjs, unbound and not evaluated (P4.12); no phase, step or action changes (prev 2.2 task-303 (dl-186 Q6, dl-172 (a)), header comment only: acceptance-criteria.consistent, claims.rerun and rereview.previous-reject are bound manual: true in workflows/bindings.yaml; no phase or step changes (prev 2.1 task-288 (dl-159 A1.8, approver rulings D1–D7): red, refactor and done merge from / into the task's integration branch, named `integration_branch` and derived by scripts/integration-branch.cjs; start's description cuts the branch from it; the header declares the name; no phase or other action changes (prev 2.0 bug-313 (task-281, approver ruling 2026-10-12 D6): done declares practice's order — memory.approve, element.set_state(done) and bug.sync_state on the task branch, then git.merge(to: main, ff: false), then git.remove_worktree; the header's fallback edge becomes done → in-progress; no other phase changes (prev 1.9 dl-100 §3 (a) (task-230): start.checks.pre gains the growth check, reading memory.yaml release.growth_threshold (in force from v0.4, approver ruling 2026-10-12 D4); the task runs inside a release wave (wave.yaml) (prev 1.8 header comment only: the WIP-limit paragraph says dl-156 is implemented (task-274); no phase or step change (prev 1.7, header comment only (task-275): the header no longer restates which tasks are open — `memory.yaml` `task.stop_the_line.open` is its one home, now excluding `deprecated` (approver ruling 2026-10-10 on task-221 decision 3) (prev 1.6 the v0.3 gates in one revision (task-221): start.checks.pre stop-the-line (dl-133 §3 Q4 (i), threshold read from memory.yaml task.stop_the_line), design.checks.post criteria vs directives/specs (dl-102 §4), refactor.checks.post typecheck.clean (dl-044), review.checks.pre claim re-run (dl-097 (a)) + previous reject re-verified (dl-098) + document-parity suites (dl-116), done.checks.post ### Retrospective present (dl-115 Q2 (a)) (prev 1.5 dl-134 separation of duties (task-205): red by qa, green distinct_from [red], refactor mode: resume, review distinct_from [red, green, refactor], tests.unchanged(since: red) on green and refactor; dl-061 A.1 fourth bug.sync_state as red's first action (B.1/C.1 in the header); dl-110 P2 parking and dl-035 main-sync (red, end of refactor) (prev 1.41 spec-003 alignment (task-199): start's git tokens take a key: value argument with no partial interpolation (spec-003 open question 6), design's three agent.<x> become one agent.execute with the instructions in its description (dl-090 Q6 (b)), design names its produces owner as { type, path } (dl-104 D3); 1.4, header comment only: dl-123 gives `triaged`/`planned` a reject to `closed` — no phase or step change; 1.3: dl-045 `task.bug` is a LIST, so a bug absorbed into an existing task's ACs is sync-able; 1.2: dl-034 lint.clean gate in `refactor`; 1.1: dl-014 git ergonomics (branch/worktree/merge) + docs-api checks; T1 test-strategy classification))))))))))
+version: 2.8                     # 2.8 task-385 (dl-248 D6, D12): red is run by tester; the reject-path paragraph states D12's sync form, the reject alone, replacing dl-061 C.1; the separation and dl-035 paragraphs, red's role comment, review's description and fallback comment name tester; no phase, step or action changes; 2.7 task-384 (dl-242 Q1 (a), Q3 (i) as amended): the task's Memory and workflow records are committed on the integration branch; start writes its state and sync before cutting the branch; memory.approve moves from done to review, the record of its approver gate; done merges the approved head, then set_state(done), the bugs' sync and the worktree removal; the failed-merge fallback starts from approved; the header says where each record lives; 2.6 task-367: the header's dl-061 C.1 paragraph says the approver runs the reject from their own terminal and an agent never does (spec-018 §3); header comment only, no phase, step or action changes; 2.5 task-358 (bug-320, bug-469, dl-115 Q2 (a); approver rulings D1 (B), D2 (c)): design's instruction (2) and depends_on.acknowledged also read the Decision and Actions of every decision-log the task's ref: names; done's retrospective.present is bound run to scripts/check-retrospective.cjs on {element.path} (spec-003 Layer 3 as amended); every other check is bound in workflows/bindings.yaml, the header says which group; no phase, step or action changes; 2.4 task-348 (dl-205 Q1 (a), Q2 (ii)): design's description gains a fourth instruction, and its checks.post pinned-build.reads, bound manual: true in workflows/bindings.yaml (a .wingfoil/ shape change loaded with the pinned build on a scratch copy, any break declared before red); no phase, step or action changes (prev 2.3 task-349 (dl-170 Q2 (C), approver ruling D4 (a)): green, refactor and review declare checks.pre gate.slot-free, the machine-wide heavy-gate lock of scripts/heavy-gate.cjs, unbound and not evaluated (P4.12); no phase, step or action changes (prev 2.2 task-303 (dl-186 Q6, dl-172 (a)), header comment only: acceptance-criteria.consistent, claims.rerun and rereview.previous-reject are bound manual: true in workflows/bindings.yaml; no phase or step changes (prev 2.1 task-288 (dl-159 A1.8, approver rulings D1–D7): red, refactor and done merge from / into the task's integration branch, named `integration_branch` and derived by scripts/integration-branch.cjs; start's description cuts the branch from it; the header declares the name; no phase or other action changes (prev 2.0 bug-313 (task-281, approver ruling 2026-10-12 D6): done declares practice's order — memory.approve, element.set_state(done) and bug.sync_state on the task branch, then git.merge(to: main, ff: false), then git.remove_worktree; the header's fallback edge becomes done → in-progress; no other phase changes (prev 1.9 dl-100 §3 (a) (task-230): start.checks.pre gains the growth check, reading memory.yaml release.growth_threshold (in force from v0.4, approver ruling 2026-10-12 D4); the task runs inside a release wave (wave.yaml) (prev 1.8 header comment only: the WIP-limit paragraph says dl-156 is implemented (task-274); no phase or step change (prev 1.7, header comment only (task-275): the header no longer restates which tasks are open — `memory.yaml` `task.stop_the_line.open` is its one home, now excluding `deprecated` (approver ruling 2026-10-10 on task-221 decision 3) (prev 1.6 the v0.3 gates in one revision (task-221): start.checks.pre stop-the-line (dl-133 §3 Q4 (i), threshold read from memory.yaml task.stop_the_line), design.checks.post criteria vs directives/specs (dl-102 §4), refactor.checks.post typecheck.clean (dl-044), review.checks.pre claim re-run (dl-097 (a)) + previous reject re-verified (dl-098) + document-parity suites (dl-116), done.checks.post ### Retrospective present (dl-115 Q2 (a)) (prev 1.5 dl-134 separation of duties (task-205): red by qa, green distinct_from [red], refactor mode: resume, review distinct_from [red, green, refactor], tests.unchanged(since: red) on green and refactor; dl-061 A.1 fourth bug.sync_state as red's first action (B.1/C.1 in the header); dl-110 P2 parking and dl-035 main-sync (red, end of refactor) (prev 1.41 spec-003 alignment (task-199): start's git tokens take a key: value argument with no partial interpolation (spec-003 open question 6), design's three agent.<x> become one agent.execute with the instructions in its description (dl-090 Q6 (b)), design names its produces owner as { type, path } (dl-104 D3); 1.4, header comment only: dl-123 gives `triaged`/`planned` a reject to `closed` — no phase or step change; 1.3: dl-045 `task.bug` is a LIST, so a bug absorbed into an existing task's ACs is sync-able; 1.2: dl-034 lint.clean gate in `refactor`; 1.1: dl-014 git ergonomics (branch/worktree/merge) + docs-api checks; T1 test-strategy classification))))))))))
 element: task          # the iterated element provided by release-cycle
 
 phases:
@@ -137,7 +140,7 @@ phases:
       approved state. For each still-missing spec: memory.add then memory.submit (draft -> pending).
       The agent run (1) classifies each acceptance criterion as red-first (new behaviour) or
       characterization (behaviour that already exists) and records it in the task's Execution Notes
-      (T1: dl-014 + testing directive), sending back any AC that `qa` could not test without reading
+      (T1: dl-014 + testing directive), sending back any AC that `tester` could not test without reading
       the implementation (dl-134 §1); (2) reads the Execution Notes of every `depends_on` task
       and the Decision and Actions of every decision-log the task's `ref:` names
       (dl-015, a hard gate: `red` waits until they are acknowledged; bug-320); (3) checks the task's scope
@@ -168,10 +171,10 @@ phases:
       (Q1 (a)); a characterization test that fails on first run sends the AC back to `design` for
       reclassification. End with the red commit: `green` and `refactor` do not edit the files it
       touched (dl-134 §2, Q2 (a)).
-    role: qa                                   # dl-134 §1; fresh is mandatory for qa (dl-135 point 3), so no `mode`
+    role: tester                               # dl-134 §1, dl-248 D6; fresh is mandatory for tester (dl-135 point 3), so no `mode`
     actions:
-      - 'bug.sync_state(for_each: task.bug)'   # dl-061 A.1 — after a review reject, every linked bug in-review -> in-progress (cites the reject sha, B.1), on the integration branch (dl-242); a no-op on a first pass
-      - 'git.merge(from: integration_branch)'  # dl-035 (a) — on a resume after a reject or a park, the developer merges the integration branch into task/<id> and resolves any conflict before qa writes a test; a no-op when it has not moved
+      - 'bug.sync_state(for_each: task.bug)'   # dl-061 A.1 — after a review reject, every linked bug in-review -> in-progress (cites the reject sha, B.1), written by tester in dl-248 D12's form (the reject's full sha), on the integration branch (dl-242); a no-op on a first pass
+      - 'git.merge(from: integration_branch)'  # dl-035 (a) — on a resume after a reject or a park, the developer merges the integration branch into task/<id> and resolves any conflict before tester writes a test; a no-op when it has not moved
       - agent.execute
     checks:
       post: ["tests.exist", "tests.failing(for: red-first ACs)"]   # red-first ACs: a new test exists and fails; characterization ACs (T1) are exempt — no fabricated red, no dead code to force one
@@ -201,7 +204,7 @@ phases:
   - name: review
     description: >-
       Quality gate runs the BDD acceptance tests, then the reviewer approves or rejects. The reviewer
-      judges both the tests and the code, under the developer's and qa's directives as well as its own,
+      judges both the tests and the code, under the developer's and tester's directives as well as its own,
       and checks the git handoff: red's commit before green's, red's test files unchanged since. It
       does not merge: the branch was brought current at refactor's last action (the integration branch moving after that is done's fallback).
     role: reviewer
@@ -219,7 +222,7 @@ phases:
         - "docs.parity"                        # dl-116 Action 4 — the document-parity suites, named in bindings.yaml (they also run inside tests.bdd.passing's npm test, dl-116 Q2 (a))
         - "gate.slot-free(each heavy gate the phase runs — the full suite, the coverage run, the production type-check or build — waits for the machine-wide lock of scripts/heavy-gate.cjs and, outside CI, while the 1-minute load average is above the cores; dl-170)"   # dl-170 Q2 (C) (task-349): tests.bdd.passing's npm test runs under the lock; declared now, evaluated from v1.0 (P4.12)
     approval: { by_role: approver }
-    fallback: { step: red, set_state: in-progress }   # reject -> back to red (qa confirms or corrects the tests, then green), task -> in-progress; red's first action syncs the bugs back (dl-061 A.1)
+    fallback: { step: red, set_state: in-progress }   # reject -> back to red (tester confirms or corrects the tests, then green), task -> in-progress; red's first action syncs the bugs back (dl-061 A.1)
 
   - name: done
     description: "On approval, merge exactly the approved head into its integration branch, then finalize the task and sync its bugs there, then remove the worktree (dl-242)."

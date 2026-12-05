@@ -1,0 +1,160 @@
+# The script runner's settings for this repository (dl-248 D3, D4; the rules are wingfoil-cli §6).
+# This machine's paths (the line's checkout and worktrees, paths.runner, paths.setup) are in
+# config/runner.local.yaml, never committed; its shape is config/runner.local.example.yaml.
+# The common files under scripts/runner/, scripts/checks/ and scripts/lib/ are never edited here (dl-248 D2).
+format: 1
+
+# A tag or a branch reaches origin only by the approver's push from <runner home> (dl-248 D3, D4).
+push: false
+
+# The pinned build, for every command a step runs, Memory operations included: the script runner's
+# exception to wingfoil-cli §1 (dl-248 D7).
+cli:
+  - node
+  - node_modules/wingfoil-released/dist/cli.js
+
+# dl-248 D3 "Limits": a step times out after 45 minutes; two review rejections stop the line.
+limits:
+  step_timeout_minutes: 45
+  review_rejections: 2
+
+# dl-248 D3 "Limits": the loop keeps the default stop_on: line. Phase 1 is run with
+# --until-idle --stop-on-notice, so the line stops after any step that opens a new notice.
+loop:
+  stop_on: line
+
+# dl-248 D4: every launched or gated phase of release-cycle's sub-workflows is in launch.allow; a gated
+# phase is held for the approver's ruling at gate.mjs, never kept manual. The excluded phases are in
+# launch.manual: the script runner holds each one with a notice, and the approver runs and records it.
+launch:
+  allow:
+    # release-planning: collect-feedback launched; the rest gated
+    - release-planning.advance-pinned-build
+    - release-planning.collect-feedback
+    - release-planning.define-scope
+    - release-planning.triage-bugs
+    - release-planning.assign-bugs
+    - release-planning.reconcile-governance
+    - release-planning.record-adrs
+    - release-planning.identify-specs
+    - release-planning.build-backlog
+    - release-planning.commit-backlog
+    # wave › dev-loop: design and review gated; the rest launched
+    - dev-loop.start
+    - dev-loop.design
+    - dev-loop.red
+    - dev-loop.green
+    - dev-loop.refactor
+    - dev-loop.review
+    - dev-loop.done
+    # wave: re-sweep and re-plan gated (wave-checks is excluded)
+    - wave.re-sweep
+    - wave.re-plan
+    # user-docs and its agent-docs: gated
+    - user-docs.check-implementation-complete
+    - user-docs.align-user-docs
+    - agent-docs.align-agent-docs
+    # e2e-smoke: mcp-registration launched (the other three are excluded)
+    - e2e-smoke.mcp-registration
+    # release-submit: pre-release-checks launched; the rest gated
+    - release-submit.pre-release-checks
+    - release-submit.enter-releasing
+    - release-submit.approve-release
+    # release-publishing: gated (staging-rehearsal and publish are excluded)
+    - release-publishing.release-commit
+    - release-publishing.tag
+    - release-publishing.mark-released
+    - release-publishing.merge-forward
+    # release-health: launched
+    - release-health.measure
+    - release-health.compare
+    - release-health.propose
+    # retrospective: additional-points and approve gated; the rest launched
+    - retrospective.explore
+    - retrospective.collect-feedback
+    - retrospective.additional-points
+    - retrospective.capture
+    - retrospective.approve
+  manual:
+    - wave.wave-checks
+    - e2e-smoke.fresh-init
+    - e2e-smoke.drive-cli
+    - e2e-smoke.gate
+    - release-publishing.staging-rehearsal
+    - release-publishing.publish
+
+# dl-248 D3 "Integration", after dl-242: dev-loop.done is the integrate phase, launched for an agent;
+# the task branch is merged with --no-ff and brought up to date by merge.
+phases:
+  integrate:
+    - dev-loop.done
+integration:
+  mode: agent
+  merge: no-ff
+  update: merge
+  task_branch: task/{id}
+
+# dl-248 D3 "The line": the tier of every team role (the script runner refuses an agent-executable role
+# with none). No separate review agent: a review's independence comes from a fresh session.
+roles:
+  product-owner: high
+  architect: high
+  reviewer: high
+  tech-lead: high
+  coordinator: high
+  facilitator: intermediate
+  developer: intermediate
+  qa: intermediate
+  tester: intermediate
+
+# dl-248 D3 "Source and read bans" (limits in D13: a read ban is best effort, not a boundary).
+permissions:
+  sources_read_only:
+    - reviewer
+    - qa
+    - tester
+  read_deny:
+    tester:
+      - src/
+      - scripts/
+      - dist/
+
+# dl-248 D3 "Placeholders": committed notices name local folders only by placeholder.
+notices:
+  paths: relative
+
+# dl-248 D3 "The line": one line, trunk, on main for rl-v1, run in series. Its checkout and worktrees
+# are in config/runner.local.yaml. weekly_token_budget is dl-248's open point: the approver sets a
+# provisional positive value before the pilot, then the measured one.
+lines:
+  trunk:
+    release_line: rl-v1
+    branch: main
+    agent: Claude
+    weekly_token_budget: null
+    tiers:
+      high: claude-opus
+      intermediate: claude-sonnet
+
+# dl-248 D3 "Write scope": in reject mode a step that writes elsewhere fails.
+role_scope:
+  reviewer:
+    allow:
+      - docs/
+    mode: reject
+  qa:
+    allow:
+      - test/
+      - tests/
+      - docs/
+      - package.json
+      - package-lock.json
+    mode: reject
+  tester:
+    allow:
+      - test/
+      - tests/
+      - docs/
+      - package.json
+      - package-lock.json
+    mode: reject
