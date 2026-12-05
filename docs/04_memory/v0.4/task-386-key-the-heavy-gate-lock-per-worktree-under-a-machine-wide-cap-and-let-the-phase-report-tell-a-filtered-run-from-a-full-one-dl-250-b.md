@@ -78,6 +78,266 @@ It also closes three bugs of the same scripts:
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-05)
+
+Contract: `dl-250` at this head (ready, option (b), plan `## Rulings W2` W2-R4; option (d) out of scope), the six ACs,
+`dl-170` (ready; Decisions 1–4, Q1 (a), Q2 (C) as `task-349` implemented them), `dl-252` (ready, (a): an amendment
+prepared here is copied by the approver into the line's checkout and recorded there with `memory amend`), `task-349`'s
+trace contract and `task-344`'s checker. Worktree cut from `main` `ecc08f68b` (the start record `701c064cf` and the three
+bug syncs on `main`, `dl-242`). PATH guard through the task's PATH shim: `wingfoil --version` and
+`node dist/cli.js --version` both print `0.3.2 (ecc08f68b81c2e41d106ae59480b7ad7f35699c4)`; `node --version` → `v22.21.0`.
+
+**dl-015 reads (hard gate).** `depends_on` is `task-385`: its notes name `testing.md` as shared (design, risk 4) — it is
+1.5 on `main`, naming `tester` in T3/T4, and this task raises it once more, keeping that clause; they also say `red` is
+`tester`'s and that `tester`'s read ban covers `scripts/`, so every pin below is black-box: the scripts' CLI, their
+exports as the `.d.cts` files declare them, stderr, exit codes, the lock files and the trace's records. `ref: dl-250`:
+Context, Decision (a)–(d), Rationale and Actions read in full; `dl-170` Q1/Q2 and its three Notes; `dl-252` Decision.
+
+**The current behaviour, reproduced** (a scratch directory outside the worktree, `CI=true`, `WINGFOIL_GATE_DIR` a temp
+directory):
+
+- `bug-508`: `node scripts/heavy-gate.cjs test -- node -e "process.kill(process.pid,'SIGTERM')"` → stderr
+  `heavy gate test: node ended on signal SIGTERM, not an exit`, exit 1, release record `…,"status":null}`; `runTests`
+  with a `spawn` returning `null` and the real `withHeavyGate` → resolves `1`, release record `…,"status":1}`.
+- `bug-507`: the gate directory a symlink to a real directory whose `heavy-gate.trace.jsonl` is a symlink to a file
+  holding `own` → `node scripts/heavy-gate.cjs build -- node -e "process.exit(0)"` exits 0, and `cat` of the target
+  file prints `own` followed by the gate's `acquire` and `release` records (the `task-349` review's observation):
+  nothing refused either link.
+- `bug-594`: `isHeavyRun(['-t', 'x'])` is `true` (pinned in `test/cli/run-tests.test.ts`), so a `-t` run holds `test`,
+  and its `acquire`/`release` records carry no field telling it from `npm test`.
+
+#### The design
+
+**Slots (AC 1).** Two levels of the existing lock algorithm (atomic create by hard link, stale takeover under
+`<lock>.break`), both in the gate directory:
+
+1. **The worktree's lock** `<dir>/heavy-gate.worktree-<key>.lock`, `<key>` the first 16 hex digits of the sha256 of the
+   worktree's realpath (the path as given when it does not exist). It serializes the gates of one worktree (`bug-095`),
+   so "two runs of one worktree share its slot": the second waits for the first. It is taken first and held while
+   the gate waits for a slot; whatever the load.
+2. **The slots** `gateLockPath(dir, k)`, `k` = 1…N: slot 1 is today's `<dir>/heavy-gate.lock`, slot k ≥ 2 is
+   `<dir>/heavy-gate.<k>.lock`. Holding its worktree's lock, a gate waits while the load is above the cores (outside
+   CI, unchanged) or while the live holders of the slot files present number N or more; otherwise it tries slots 1…N
+   in order and takes the first it creates. A stale slot (dead pid, unreadable record) is taken over per slot, with
+   its own `.break`, its own stderr line and a `takeover` record naming the slot. A stale worktree lock is taken over
+   with one stderr line and no trace record (the slot's takeover carries the trace).
+
+N is `gateSlots(env)`: `WINGFOIL_GATE_SLOTS` unset or empty → 1; `^[1-9][0-9]*$` → that number; anything else throws
+(D7). With N = 1 the only slot is today's file with today's wait line, so a gate of this branch and a gate of an older
+checkout on the same directory still exclude each other. The lock record keeps its four keys `{pid, worktree, gate,
+start}` in both kinds of file. The nested rule is unchanged in effect: `WINGFOIL_GATE_HOLDER` naming a live pid that a
+slot file records → `{ nested: true }`, nothing written. `acquireHeavyGate` keeps resolving to `{ nested }` only.
+`releaseHeavyGate({ dir, pid })` removes the slot file and the worktree lock that record `pid` (it finds them in the
+directory, so it needs no N) and writes the release record from the slot's record; `false`, nothing changed, when no
+slot records `pid`. The CLI and `run-tests.cjs` pass `realpathSync` of the repository root as `worktree` (today
+`resolve(__dirname, '..')`; equal when no component is a link, so `heavy-gate-cli.test.ts`'s `REPO_ROOT` pin holds).
+
+The wait lines (at most one per kind: one when the gate first waits for its worktree's lock, one when it first waits
+for a slot or the load):
+
+- worktree: `heavy gate <gate>: waiting for the lock <worktree-lock path> of this worktree, held by pid <P> (gate <G>) since <S> (dl-250).`
+- slot, N = 1: today's text, `heavy gate <gate>: waiting for the machine-wide lock <dir>/heavy-gate.lock, held by pid <P> in <W> since <S> (dl-170).`
+- slot, N ≥ 2: `heavy gate <gate>: waiting for one of the <N> slots of WINGFOIL_GATE_SLOTS, held by pid <P1> in <W1> since <S1>; pid <P2> in <W2> since <S2> (dl-250).`, the holders in slot order;
+- the load reason and the `and` join are unchanged (`… and the 1-minute load average <x> to fall to the <c> cores`);
+- worktree takeover: `heavy gate <gate>: took over the lock <worktree-lock path> of this worktree, left by pid <P>, which is not running (dl-250).`
+  (`…, whose content is not a lock record (dl-250).` for an unreadable one); slot takeover and break-lock lines are
+  today's texts with the slot's path.
+
+**The trace, version 2 (AC 2, AC 3, AC 5).** One file per gate directory, as today, so one per machine user whatever
+slot a run takes (`gateTracePath(gateDir(env))` does not read `WINGFOIL_GATE_SLOTS`). `TRACE_VERSION` becomes 2 (D2) and
+every record gains `slot`, after `gate`:
+
+- `acquire` `{v, event, gate, slot, pid, worktree, start, waited_ms, filtered}` — `filtered` is `false` for a run of
+  the full suite, `true` for a filtered one, `null` when the caller cannot tell (the CLI's own gates, a caller that
+  passes nothing);
+- `release` `{v, event, gate, slot, pid, worktree, start, end, status, signal}` — one rule for every gate (`bug-508`):
+  an exit records `status: <code>, signal: null`; a signal records `status: null, signal: "<NAME>"`; a run that
+  returns `null` without a name records `status: null, signal: null`;
+- `takeover` `{v, event, gate, slot, pid, worktree, at, stale: {pid, worktree, gate, start}}`.
+
+Still no environment, no argument vector and no secret: only whether a run was filtered (the header says so). The
+process exit code stays 1 on a signal. `run-tests.cjs` decides `filtered` with `isFullRun(args)` (D4): full when every
+argument is one of `--coverage`, `--json`, `--silent`, `--ci`, `--runInBand`, `-i`, `--verbose`, or `--maxWorkers=…`,
+`--outputFile=…`, `--coverageReporters=…` in their `=` form; anything else is filtered (erring towards filtered costs
+a gate line, never a false claim). Its `runAll` returns `{ status: null, signal }` when a spawn ended on a signal, so
+the release records it; `runTests` still resolves to the process exit code (1 on a signal). `npm test --silent`, as
+the script runner's `tests` check runs it, passes no argument to the script, so it is full.
+
+**The checker (AC 2, AC 3).** `scripts/check-phase-report.cjs` reads records with `v` 1 or 2 from the one trace, in one
+pass, so a task whose holds straddle slots, or the version change, is read whole; a hold keeps `filtered` from its
+acquire and `signal` from its release (absent in v1: unrecorded / `null`). A `gate test` or `gate coverage` claim is
+matched only by a hold whose `filtered` is `false` (D3, D5); `build` and `typecheck` claims as today. Per claim, among
+the unused holds of its gate: a match is an eligible hold released with the claimed status; else `gate-status` when an
+eligible hold was released (a status is printed `null (SIGTERM)` when the hold names its signal), else `gate-open` when
+an eligible hold is open, else the new kind **`gate-filtered`** when only ineligible holds exist (D6), else
+`gate-missing`. `MISMATCH_KINDS` gains `gate-filtered` after `gate-open`; the module doc names it (its own test checks
+every kind is named there).
+
+**The gate directory (AC 4, `bug-507`).** Before writing anything: if the directory does not exist it is created
+(`mkdir`, recursive, mode `0700`); then `lstat` of the directory itself — a symlink, or not a directory, is refused; its
+owner must be the `uid` option (default `process.getuid()`); then `lstat` of the trace path — a symlink is refused.
+A refusal throws an `Error` whose message is `the gate directory <dir> is a symlink; refusing it (bug-507)`, `… is not
+a directory; …`, `… is owned by uid <n>, not by uid <me>; …`, or `the trace <path> is a symlink; refusing it
+(bug-507)`; no lock, no trace line. The CLI prints it through its error path, `heavy gate: <message>`, one stderr line,
+exit 1; `npm test` prints `run-tests: <message>`, exit 1. The trace is then appended through an `open` with
+`O_NOFOLLOW` (where `fs.constants.O_NOFOLLOW` exists; elsewhere the `lstat` above is the check); a failure at write time
+keeps today's rule (reported once, the gate goes on), so a *directory* at the trace path is not refused
+(`heavy-gate.test.ts` pins that). Only the last component is checked: a parent that is a link (macOS `/tmp`, a linked
+home) is allowed. Windows: no `process.getuid`, so the owner check is skipped there; the link checks stay (D8).
+
+**The seam for tests:** the owner check through the injected `uid` (a real temp directory and `uid: process.getuid() +
+1`), the links through real symlinks in a `mkdtemp` directory; neither needs root.
+
+#### Interface red declares (appended to the `.d.cts` files, D13; green implements)
+
+`scripts/heavy-gate.d.cts` — new: `export const GATE_SLOTS_ENV: string;` (`'WINGFOIL_GATE_SLOTS'`);
+`export const TRACE_VERSION: number;` (2); `export function gateSlots(env: GateEnv): number;` (1 when unset or empty, the
+integer for `^[1-9][0-9]*$`, else throws an `Error` whose message contains `WINGFOIL_GATE_SLOTS` and the value);
+`export function gateWorktreeLockPath(dir: string, worktree: string): string;`;
+`export type GateRunResult = number | null | { readonly status: null; readonly signal: string };`. Changed:
+`gateLockPath(dir: string, slot?: number): string` (slot 1 by default); `HeavyGateOptions` gains
+`readonly filtered?: boolean | null;` and `readonly uid?: number;` (its `env` doc names `WINGFOIL_GATE_SLOTS`);
+`releaseHeavyGate`'s options gain `readonly signal?: string | null;`; `withHeavyGate(options, run: (childEnv) =>
+GateRunResult | Promise<GateRunResult>): Promise<number | null>` (it resolves to the exit status, `null` on a signal).
+
+`scripts/run-tests.d.cts` — new: `export function isFullRun(args: readonly string[]): boolean;`. Changed in
+`RunTestsOptions`: `spawn` returns `number | null | { readonly status: null; readonly signal: string }`; `gate`'s
+options are `{ readonly gate: string; readonly env: …; readonly filtered: boolean }`, its `run` returns
+`number | { readonly status: null; readonly signal: string | null } | Promise<…>` and it returns
+`Promise<number | null>`. `scripts/check-phase-report.d.cts` — the `MISMATCH_KINDS` doc lists `gate-filtered` after
+`gate-open`; no signature changes. Expected reds: `tsc` TS2305/TS2724 until the declarations are appended; at run time,
+`TypeError` (`… is not a function`) or `undefined` for the new exports until green.
+
+#### Per-AC classification and what red pins
+
+| AC | Class | What red pins (observable · interface · fixture · file) |
+|----|-------|----------------------------------------------------------|
+| 1 | red-first | New `test/cli/heavy-gate-slots.test.ts`, with `heavy-gate.test.ts`'s `deps()` pattern (injected clock, load, liveness, sleep, log; a `mkdtemp` directory; `env` built in the test). `GATE_SLOTS_ENV` is `'WINGFOIL_GATE_SLOTS'`; `gateSlots({})`, `({ WINGFOIL_GATE_SLOTS: '' })` → 1, `('3')` → 3, `'0'`, `'-1'`, `'2.5'`, `'x'` throw naming the variable; `gateLockPath(dir)` = `gateLockPath(dir, 1)` = `<dir>/heavy-gate.lock`, `gateLockPath(dir, 2)` = `<dir>/heavy-gate.2.lock`; `gateWorktreeLockPath(dir, w)` is in `dir`, equal for `w` and a symlink to `w`, different for another worktree. Cap 2: gates of worktrees W1 (pid 1) and W2 (pid 2) both acquire at once (`gateLockPath(dir,1)` records pid 1, `(dir,2)` pid 2, no wait line); W3 (pid 3) waits with exactly the N ≥ 2 line naming both holders, and acquires slot 1 after `releaseHeavyGate({ dir, pid: 1 })` from its `onSleep`. Same worktree: W1 holds, a second gate of W1 (pid 4) under cap 2 waits with exactly the worktree line naming pid 1, does not create `heavy-gate.2.lock` while waiting, and acquires after pid 1's release. Stale per slot, cap 2: slot 1 held by a live W2, slot 2 planted with a dead pid → the W1 gate takes over slot 2 with the slot line naming `heavy-gate.2.lock`, slot 1 untouched. Default: `env` without the variable and a live W2 in slot 1 → the N = 1 line, today's text. Invalid: `acquireHeavyGate` with `WINGFOIL_GATE_SLOTS: '0'` rejects, nothing in `dir`; the CLI with it → exit 1, one stderr line containing `WINGFOIL_GATE_SLOTS`. |
+| 2 | red-first | Same new file, trace half: cap 2, W1 and W2 holding and releasing → one `gateTracePath(dir)` with both worktrees' records, each record's keys in the order above with `v: 2` (`TRACE_VERSION` is 2) and `slot` 1 or 2. `gateTracePath(gateDir({ WINGFOIL_GATE_DIR: d, WINGFOIL_GATE_SLOTS: '3' }))` = `gateTracePath(d)`. Checker, in `test/cli/check-phase-report.test.ts` (its fixture repository): a trace with this worktree's v2 `test` holds in slot 1 and slot 2 and a v1 `build` hold (rekeyed copies of the file's real lines with `rekey(line, worktree, patch)`) → claims `test exit=0` twice and `build exit=0` are clean. |
+| 3 | red-first | `test/cli/run-tests.test.ts`: `isFullRun([])`, `(['--coverage'])`, `(['--coverage','--json','--outputFile=coverage/jest-results.json'])`, `(['--maxWorkers=2'])`, `(['--silent'])` → true; `(['-t','x'])`, `(['--maxWorkers','2'])`, `(['--testNamePattern=x'])`, `(['--onlyChanged'])` → false; the fake `gate` receives `filtered: false` for `[]` and `filtered: true` for `['-t','x']`. With the real `withHeavyGate` as `gate` (temp dir, `CI: 'true'`), the acquire record's `filtered` is `false` / `true`. CLI: `heavy-gate.cjs build -- …` writes `filtered: null`. Checker: a v2 `test` hold with `filtered: true` and claim `test exit=0` → exactly one `gate-filtered` naming `test`; a v1 `test` hold the same (D3); a `filtered: false` hold beside a `filtered: true` one → clean; `coverage` the same (D5); `MISMATCH_KINDS` list with `gate-filtered` after `gate-open`; `main` prints it in that order. |
+| 4 | red-first | New `test/cli/heavy-gate-dir.test.ts`. CLI (`spawnSync` of `scripts/heavy-gate.cjs`, `CI=true`, `WINGFOIL_GATE_HOLDER` removed): `WINGFOIL_GATE_DIR` a symlink to a real temp directory → exit 1, stderr exactly one line containing the link's path and `is a symlink`, the command not run (a probe file it would write is absent), the target directory still empty; a real directory whose `heavy-gate.trace.jsonl` is a symlink to a file → exit 1, one line containing `is a symlink` and the trace path, the target file unchanged, no `heavy-gate.lock`; a regular file at `WINGFOIL_GATE_DIR` → exit 1, `is not a directory`. API: `acquireHeavyGate({ …, uid: process.getuid() + 1 })` on a real temp directory rejects with a message containing `owned by uid` and both uids, `readdirSync(dir)` empty after. Positive case in the same file: a real directory and the default `uid` → acquired. A missing directory is created (existing pin). |
+| 5 | red-first | `heavy-gate-cli.test.ts`'s signal case: the release record `toMatchObject({ status: null, signal: 'SIGTERM' })`, exit 1, stderr as today; `build -- node -e "process.exit(4)"` → `{ status: 4, signal: null }`. `heavy-gate.test.ts`: `releaseHeavyGate({ …, status: null, signal: 'SIGKILL' })` → record ends `status: null, signal: 'SIGKILL'`; `withHeavyGate` whose `run` returns `{ status: null, signal: 'SIGTERM' }` resolves `null` and records that pair; a run returning 3 records `status: 3, signal: null`. `run-tests.test.ts`: a `spawn` returning `{ status: null, signal: 'SIGKILL' }` → the fake gate's `run` returns that object, `runTests` resolves 1, later planned runs not spawned; with the real `withHeavyGate`, the release record is `status: null, signal: 'SIGKILL'` (today `status: 1`, reproduced above). Checker: a v2 `test` hold released `status: null, signal: 'SIGTERM'`, claim `test exit=1` → `gate-status` whose detail contains `SIGTERM`. |
+| 6 | red-first (documentation) | `test/directives/testing-heavy-gates.test.ts` (new describe): T5 contains `WINGFOIL_GATE_SLOTS`, `keyed per worktree`, `realpath`, `unset: 1` and `dl-250` (b), and still `machine-wide lock` and `never detached` (existing pins); `version:` ≥ 1.6, the text before the first `(prev ` contains `task-386` and `dl-250` and still `task-385` and `dl-248 D6`; the line keeps `task-349`, `task-286`, `dl-159`. Same file or `heavy-gate-slots.test.ts`: the module comment of `scripts/heavy-gate.cjs` (its text before `'use strict'`) contains `WINGFOIL_GATE_SLOTS`, `keyed per worktree`, `realpath`, `default 1`, `filtered`, `signal`, `version 2` and `dl-250`, and no longer `The cap is one holder`. The `dl-170` amendment is the approver's (below), pinned by no test. |
+
+Fixtures: the stderr and record shapes above are copied from the reproduction runs; trace lines for the checker are
+the real lines already in `check-phase-report.test.ts`, rekeyed with its `rekey(line, worktree, patch)` (`{ v: 2, slot:
+1, filtered: false }` on an acquire, `{ v: 2, slot: 1, signal: null }` on a release) — the key order of a rekeyed v1 line
+differs from a v2 writer's, which the checker does not read.
+
+**Existing tests red changes, and why.** `heavy-gate.test.ts`: the records pinned with `toEqual` or key lists
+(`ACQUIRE_KEYS`, `RELEASE_KEYS`, `TAKEOVER_KEYS`, every `v: 1` literal) — the takeover, unreadable-lock, CI=true and the
+four AC 3 trace cases — move to v2 with `slot` (and `filtered: null` / `signal: null`); `LOCK_KEYS`, every wait line,
+the nested cases and the paths stay. `check-phase-report.test.ts`: the clean fixture's v1 `test` and `coverage` holds
+become `gate-filtered` under D3, so its `TRACE_TEST_*`, `TRACE_COVERAGE_*` and `TRACE_FAILED_*` uses get the v2 patch;
+the `MISMATCH_KINDS` list and `main`'s ordered output gain `gate-filtered`; the `build` cases (`gate-status` with
+`null`, bug-508) stay v1. `run-tests.test.ts`: the fake `gate`'s `run` parameter type widens to the new `run` type, or
+`tsc` refuses the assignment. Unchanged and passing (checked by reading what they pin): `heavy-gate-cli.test.ts`
+(slot 1 is `gateLockPath(dir)`, `status: null` still), `heavy-gate-break-lock.test.ts` (slot 1's `.break`, today's
+lines; a free worktree lock adds none), `check-phase-report-approver.test.ts` (no gate claimed), `test-report.test.ts`,
+`build-info.test.ts`, `publish-pipeline.test.ts`, `typecheck-clean.test.ts`, `test/lint/dist-lock.test.ts` (the npm
+scripts are unchanged), `test/core/dev-loop-v2-3.test.ts` (`dev-loop.yaml` unchanged, D12), `dev-loop-v2-8.test.ts`
+and `integration-branch-baseline.test.ts` (the version line keeps their clauses).
+
+#### Files to touch and `version:` bumps (against `main`)
+
+`scripts/heavy-gate.cjs` (module comment: slot key, `WINGFOIL_GATE_SLOTS`, default 1, trace version 2),
+`scripts/heavy-gate.d.cts`, `scripts/run-tests.cjs` (its module comment names `filtered` and the signal rule),
+`scripts/run-tests.d.cts`, `scripts/check-phase-report.cjs` (module doc: `gate-filtered`, v1/v2),
+`scripts/check-phase-report.d.cts` (the kinds doc), `.wingfoil/directives/custom/testing.md` 1.5 → 1.6 (T5; the line
+becomes `version: "1.6"   # 1.6: T5, the lock keyed per worktree under the machine-wide cap WINGFOIL_GATE_SLOTS,
+default 1 (task-386, dl-250 (b)); 1.5: …` with everything after `1.5:` kept). Tests: red's. No `src/`, no
+`.wingfoil/*.yaml`, no workflow, no `docs/cli-reference.md` (no `wingfoil` command changes). The `.d.cts` files and the
+scripts carry no `version:`. The `dl-170` amendment is pending (below), not a branch file.
+
+**Coverage.** No `src/` file changes (`git diff --name-only cee1bb05c ecc08f68b -- src` → `src/workflow/schema.ts`,
+`task-385`'s, already measured equal), and `collectCoverageFrom` is `src/**/*.ts`: the baseline measured at
+`cee1bb05c` applies (its `coverage-summary.json` checksum verified: `OK`); every total is expected unchanged.
+
+#### Existing tests of the files this task changes, run here
+
+`grep -rln 'heavy-gate\|check-phase-report\|run-tests\|WINGFOIL_GATE' test/` → 21 files; those that pin the lock, the
+trace, the gate directory or the scripts: the twelve below; the rest name the scripts in comments
+(`command-latency`, `latency-budget-placement`, `helpers/latency.ts`, `latency-suites.cjs`, `global-setup.cjs`), in the
+allowlist (`name-resolvability.allowlist.ts`, spec-015's path), or as a scanned file (`git-log-readers`). Targeted,
+`npx jest <paths> --maxWorkers=2`, before any edit: `heavy-gate`, `heavy-gate-cli`, `heavy-gate-break-lock`,
+`run-tests`, `test-report`, `test/lint/dist-lock` → 6 suites, 139 tests passed; `check-phase-report`,
+`check-phase-report-approver`, `test/core/dev-loop-v2-3`, `test/directives/testing-heavy-gates`,
+`test/core/dev-loop-v2-8`, `test/directives/integration-branch-baseline` → 6 suites, 92 tests passed. No heavy gate was
+run in this phase.
+
+#### Decisions for the approver
+
+- **D1 — the slot mechanism.** (a) as designed: a worktree lock plus numbered slots, slot 1 being today's file;
+  (b) one lock file per worktree key with a short machine-wide mutex for the count; (c) numbered slots only, a gate
+  backing off when another slot records its worktree. *Recommendation: (a).* The cap and the per-worktree exclusion
+  are both atomic creates, with no tie-break rule; at N = 1 the file and the wait line are today's, so older checkouts
+  and this one exclude each other on a shared directory, and `heavy-gate-break-lock.test.ts` stays as it is.
+- **D2 — `TRACE_VERSION` 1 → 2.** The records gain keys; a v1 reader (`main`'s checker until the merge) skips v2 lines
+  and reports `gate-missing`, loudly, rather than accepting a filtered hold. *Recommendation: raise.* Consequence: this
+  task's own phase reports are checked with this branch's `scripts/check-phase-report.cjs` until it merges.
+- **D3 — old `test`/`coverage` holds.** A v1 hold records neither an argument vector nor a filtered flag. (i) It never
+  satisfies a `gate test`/`gate coverage` claim (`gate-filtered`); (ii) it is accepted until a date. *Recommendation:
+  (i).* `bug-594`'s expected result says such a hold must not pass as a full run; the series order means no task's
+  phases straddle the merge except this one's, whose gates run the branch's scripts and write v2. `build`/`typecheck`
+  v1 holds stay accepted (not filterable).
+- **D4 — a flag, not the argument vector**, decided by `isFullRun`'s allow-list; the CLI's gates record `null`.
+  *Recommendation: accept* — no argument text reaches a file under `/tmp`, and the checker parses no jest options.
+- **D5 — the full-run rule also for `coverage`** (a `-t` coverage run is the same weaker claim, same class).
+  *Recommendation: yes.*
+- **D6 — a new mismatch kind `gate-filtered`** (rather than a `gate-missing` detail). *Recommendation: yes*; it changes
+  one pinned list and the d.cts doc.
+- **D7 — an invalid `WINGFOIL_GATE_SLOTS`** (`0`, `-1`, `2.5`, text): (a) the gate stops with one stderr line, exit 1;
+  (b) it falls back to 1 with a warning. *Recommendation: (a)*, the `determinism` directive's explicit configuration
+  over an inferred one; the `dl-170` amendment's text says "stops"; under (b) that clause changes before it is recorded.
+- **D8 — `bug-507`'s scope.** The last path component only; no mode check (the AC asks owner and link; a
+  group-writable directory owned by the user passes — the default directory on this machine is `drwx------` now,
+  `stat -c '%U %a' /tmp/wingfoil-heavy-gate-1000` → the user and `700`); Windows: owner check skipped, link checks kept;
+  `O_NOFOLLOW` where defined. *Recommendation: accept*; a mode check, if wanted, is a follow-up element.
+- **D9 — the transition outside the repository** (the orchestrator's). This task's own green, refactor and review runs
+  under a per-task `WINGFOIL_GATE_DIR` behave as today: each directory is its own set of slots with `WINGFOIL_GATE_SLOTS`
+  unset (one slot) and its own trace, and the new checks pass on a directory the script creates (`0700`, owned by the
+  user). After the merge, `WINGFOIL_GATE_SLOTS` unset with the per-task directories removed would drop the machine
+  from three slots to one. *Recommendation:* drop the per-task directory and set `WINGFOIL_GATE_SLOTS=3` in one change,
+  right after the merge (no other task is in flight then); until then nothing changes.
+- **D10 — green split (R5).** *Recommendation:* two steps. (G1) `heavy-gate.cjs` slots, worktree lock, `gateSlots`,
+  the `bug-507` checks, its module comment and `testing` 1.6 — AC 1, 4, 6 pins (records still v1); (G2) trace v2
+  (`slot`, `filtered`, `signal`), `isFullRun` and the signal rule in `run-tests.cjs` and the CLI, the checker's v1/v2
+  read and `gate-filtered` — AC 2, 3, 5 pins and the existing tests red moved to v2. Refactor then runs the gates once.
+- **D11 — `spec-015` §2 and its 2026-11-06 revision note** say the heavy gates run "under one machine-wide lock".
+  True at the default; with N above 1 the cap is `dl-170`'s amended Q1. *Recommendation:* no amendment at this gate
+  (the revision is dated history and §2's rule holds at the default); a revision note is a follow-up if wanted.
+- **D12 — `dev-loop.yaml`'s `gate.slot-free` prose** ("waits for the machine-wide lock of scripts/heavy-gate.cjs") stays
+  accurate. *Recommendation:* unchanged, so no `.wingfoil/` workflow change and no pinned-build check (`dl-205`).
+- **D13 — red appends the `.d.cts` declarations** above (interfaces only, under `scripts/`, which `tester`'s write rule
+  does not list). *Recommendation:* allowed for this task, declarations exactly as above; green owns every body.
+
+#### Risks
+
+1. `task-387` (W2-02, `depends_on` this task) changes `scripts/heavy-gate.cjs` and `scripts/run-tests.cjs` after this
+   merges: its latency pass, if routed through the CLI's `test` gate, records `filtered: null` and is never a
+   `gate test` hold (correct: it is not the full suite); if routed through `run-tests.cjs`, `isFullRun` decides.
+2. The pilot `task-382` (W2-01) and W2-02, W2-03 start after this merges (the one line's order): none reads the trace
+   or a lock while this task is in flight; the script runner's `tests` check runs `npm test --silent` (full, D4 above)
+   and takes the lock through `run-tests.cjs`; nothing in `scripts/runner/`, `scripts/checks/` or `scripts/lib/` reads
+   the trace (`grep -rln 'heavy-gate\|trace.jsonl\|WINGFOIL_GATE' scripts/runner scripts/checks scripts/lib` → none).
+3. `bug-534`: with the `dl-170` amendment uncommitted, a worktree full suite fails
+   `test/cli/workflow-unbound-none.integration.test.ts` alone (`W_UNCOMMITTED_INPUTS`) until the approver records it on
+   `main` and the branch merges `main` before `red` (`dl-252` (a)).
+4. A wall-clock flake in a gate run under load is re-run alone before it is called real (brief).
+
+### Pending amendments (approver)
+
+Prepared in this worktree, uncommitted. By `dl-252` (a) the approver copies the edit into the line's checkout
+(`git diff -- docs/04_memory/design/dls/dl-170-*.md`), records it there with `memory amend`, and this branch drops its
+copy and merges `main` before `red`. Decision-logs are outside the name-resolvability scan (specs, ADRs and
+requirements), so no allowlist entry.
+
+- `dl-170-cap-the-number-of-worktrees-whose-test-and-coverage-gates-run-at-the-same-time` — `--reason "Name the cap
+  under Q1 as dl-250 (b) rules it: WINGFOIL_GATE_SLOTS, read by scripts/heavy-gate.cjs, the number of worktrees that
+  may hold a heavy-gate slot at once, 1 when unset or empty so Q1 (a) stays the rule, an invalid value stopping the
+  gate; a gate takes its worktree's slot keyed by the realpath, the holders Decision 2 counts are those slots' holders,
+  one trace per gate directory, and the load wait of Decision 3 is unchanged (task-386 AC 6)."`
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
