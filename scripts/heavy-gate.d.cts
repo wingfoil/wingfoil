@@ -4,6 +4,9 @@ export const GATE_DIR_ENV: string;
 /** The environment variable a holder hands every process it starts: the holder's pid, so a gate inside it is nested. */
 export const GATE_HOLDER_ENV: string;
 
+/** The cap variable, `'WINGFOIL_GATE_SLOTS'`: the number of worktrees that may hold a heavy-gate slot at once (`dl-250` (b)). */
+export const GATE_SLOTS_ENV: string;
+
 /** An environment as the gate reads it. */
 export type GateEnv = Readonly<Record<string, string | undefined>>;
 
@@ -13,15 +16,30 @@ export type GateEnv = Readonly<Record<string, string | undefined>>;
  */
 export function gateDir(env: GateEnv, options?: { readonly tmpdir?: string; readonly uid?: number }): string;
 
-/** `<dir>/heavy-gate.lock`. */
-export function gateLockPath(dir: string): string;
+/**
+ * The cap: 1 when `WINGFOIL_GATE_SLOTS` is unset or empty, the integer for `^[1-9][0-9]*$`; anything else throws an
+ * `Error` naming the variable and the value (D7).
+ */
+export function gateSlots(env: GateEnv): number;
+
+/** Slot `slot` (default 1): slot 1 is `<dir>/heavy-gate.lock`, slot k >= 2 is `<dir>/heavy-gate.<k>.lock`. */
+export function gateLockPath(dir: string, slot?: number): string;
+
+/**
+ * `<dir>/heavy-gate.worktree-<key>.lock`, `<key>` the first 16 hex digits of the sha256 of the worktree's realpath
+ * (the path as given when it does not exist).
+ */
+export function gateWorktreeLockPath(dir: string, worktree: string): string;
 
 /** `<dir>/heavy-gate.trace.jsonl`, the append-only trace `task-344` reads. */
 export function gateTracePath(dir: string): string;
 
 /** The options of {@link acquireHeavyGate}; every dependency is injectable. */
 export interface HeavyGateOptions {
-  /** The gate directory (see {@link gateDir}); created on first use. */
+  /**
+   * The gate directory (see {@link gateDir}); created on first use (mode `0700`). It must be a real directory, not a
+   * symlink, owned by {@link HeavyGateOptions.uid}, and its trace must not be a symlink (`bug-507`).
+   */
   readonly dir: string;
   /** The gate's name: `test`, `coverage`, `build` or `typecheck`. */
   readonly gate: string;
@@ -29,7 +47,7 @@ export interface HeavyGateOptions {
   readonly worktree: string;
   /** The holder's pid; defaults to this process. */
   readonly pid?: number;
-  /** The environment read for `WINGFOIL_GATE_HOLDER` and `CI`; defaults to `process.env`. */
+  /** The environment read for `WINGFOIL_GATE_SLOTS`, `WINGFOIL_GATE_HOLDER` and `CI`; defaults to `process.env`. */
   readonly env?: GateEnv;
   /** The load averages; defaults to `os.loadavg`. */
   readonly loadavg?: () => number[];
@@ -45,16 +63,23 @@ export interface HeavyGateOptions {
   readonly log?: (message: string) => void;
   /** How often to poll while waiting, in milliseconds; defaults to 2000. */
   readonly pollMs?: number;
+  /** The uid the gate directory must be owned by; defaults to `process.getuid()`, the check skipped without it. */
+  readonly uid?: number;
 }
 
 /**
- * Take the machine-wide lock, waiting while it is held by a live pid or (unless `CI=true`) while the 1-minute load
- * average is above the cores; a lock left by a dead pid or unreadable is taken over. Nested (`WINGFOIL_GATE_HOLDER`
- * names the live pid the lock records): returns at once, writing nothing.
+ * Take a slot of the machine-wide lock: first the worktree's lock (see {@link gateWorktreeLockPath}), then, waiting
+ * while `WINGFOIL_GATE_SLOTS` live pids hold slots or (unless `CI=true`) while the 1-minute load average is above the
+ * cores, the first free slot; a lock left by a dead pid or unreadable is taken over. Nested (`WINGFOIL_GATE_HOLDER`
+ * names the live pid a slot records): returns at once, writing nothing. Rejects, having written nothing, on an
+ * invalid `WINGFOIL_GATE_SLOTS` or a refused gate directory.
  */
 export function acquireHeavyGate(options: HeavyGateOptions): Promise<{ readonly nested: boolean }>;
 
-/** Remove the lock if it records `pid` and write the `release` record; `false`, and nothing changed, otherwise. */
+/**
+ * Remove the slot and the worktree lock that record `pid` and write the `release` record; `false`, and nothing
+ * changed, when no slot records `pid`.
+ */
 export function releaseHeavyGate(options: {
   readonly dir: string;
   readonly pid?: number;
@@ -75,29 +100,15 @@ export function withHeavyGate(
 // task-386 (dl-250 (b), D13): declarations appended by red; green implements them and may fold them into the
 // declarations above.
 
-/** The cap variable, `'WINGFOIL_GATE_SLOTS'`: the number of worktrees that may hold a heavy-gate slot at once. */
-export const GATE_SLOTS_ENV: string;
-
 /** The version of the trace records, 2: every record carries `slot`, an acquire `filtered`, a release `signal`. */
 export const TRACE_VERSION: number;
-
-/** The cap: 1 when `WINGFOIL_GATE_SLOTS` is unset or empty, the integer for `^[1-9][0-9]*$`; anything else throws an `Error` naming the variable and the value. */
-export function gateSlots(env: GateEnv): number;
-
-/** `<dir>/heavy-gate.worktree-<key>.lock`, `<key>` the first 16 hex digits of the sha256 of the worktree's realpath (the path as given when it does not exist). */
-export function gateWorktreeLockPath(dir: string, worktree: string): string;
 
 /** What a gate's run returns: an exit status, `null`, or the signal that ended it. */
 export type GateRunResult = number | null | { readonly status: null; readonly signal: string };
 
-/** Slot `slot` (default 1): slot 1 is `<dir>/heavy-gate.lock`, slot k >= 2 is `<dir>/heavy-gate.<k>.lock`. */
-export function gateLockPath(dir: string, slot?: number): string;
-
 export interface HeavyGateOptions {
   /** `false` for a run of the full suite, `true` for a filtered one, `null` (the default) when the caller cannot tell. */
   readonly filtered?: boolean | null;
-  /** The uid the gate directory must be owned by (default `process.getuid()`). */
-  readonly uid?: number;
 }
 
 /** Releases the slot and the worktree lock `pid` holds; the release record carries `status` and `signal`. */

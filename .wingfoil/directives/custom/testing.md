@@ -6,7 +6,7 @@ kind: custom
 title: "Testing"
 tags: [custom, testing, tdd, jest]
 ref: [P3.8]
-version: "1.5"   # 1.5: T3 and T4 name `tester`, which runs `red` (task-385, dl-248 D6); 1.4: T5, heavy gates attached and under the machine-wide lock (task-349, dl-170 Decision 4) (prev 1.3: coverage non-regression against the integration branch's figures, release/X.Y or main (task-286, dl-159 A1.6) (prev 1.2))
+version: "1.6"   # 1.6: T5, the lock keyed per worktree under the machine-wide cap WINGFOIL_GATE_SLOTS, default 1 (task-386, dl-250 (b)); 1.5: T3 and T4 name `tester`, which runs `red` (task-385, dl-248 D6); 1.4: T5, heavy gates attached and under the machine-wide lock (task-349, dl-170 Decision 4) (prev 1.3: coverage non-regression against the integration branch's figures, release/X.Y or main (task-286, dl-159 A1.6) (prev 1.2))
 ---
 
 # Directive — Testing
@@ -88,9 +88,11 @@ generic rules above.
   background command its session tracks and reads to the end; it is never detached (`nohup`, `setsid`, `&` with
   `disown`, a terminal multiplexer), because a detached gate outlives the session that should read it and holds the
   machine while nobody waits for it. It is run through the npm scripts, which take the machine-wide lock of
-  `scripts/heavy-gate.cjs`: one heavy gate at a time on the machine, waiting while another holds the lock and,
-  outside CI, while the 1-minute load average is above the cores; the wait is reported once on stderr, naming the
-  holder's pid and worktree. A gate is never started around the lock (a bare `jest`, `tsc -p tsconfig.build.json`)
+  `scripts/heavy-gate.cjs`, keyed per worktree under a machine-wide cap (`dl-250` (b)): a gate first takes its
+  worktree's lock, keyed by the worktree's realpath, so two gates of one worktree run one after the other; then it
+  waits while `WINGFOIL_GATE_SLOTS` worktrees hold a slot (unset: 1, one heavy gate at a time on the machine; an
+  invalid value stops the gate) and, outside CI, while the 1-minute load average is above the cores; each wait is
+  reported once on stderr, naming the holders' pids and worktrees. A gate is never started around the lock (a bare `jest`, `tsc -p tsconfig.build.json`)
   to skip the wait. An agent is resumed only after checking that its worktree has no live gate process
   (`ps -eo pid,etime,args` filtered on the worktree path, the output quoted in the notes); a live one is waited
   for, or ended, first. `dev-loop` names the lock on `green`, `refactor` and `review` (`checks.pre`
