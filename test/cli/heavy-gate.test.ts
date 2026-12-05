@@ -13,6 +13,12 @@
  * - AC 3 (red-first): the trace `heavy-gate.trace.jsonl` — the `acquire`, `release` and `takeover` records, keys in
  *   the order `task-344` reads them, and no other key.
  *
+ * task-386 (`dl-250` (b), D2; `bug-508`) moves the records pinned here to trace version 2: each gains `slot` after
+ * `gate` (1, the default slot), an acquire `filtered` (`null` when the caller passes nothing), a release `signal`; and
+ * AC 5 (red-first): one release rule for every gate — an exit records `status: <code>, signal: null`, a signal
+ * `status: null, signal: "<NAME>"`, and `withHeavyGate` resolves `null` for a run that returns `{ status: null, signal }`.
+ * The lock record, every wait line, the nested cases and the paths are unchanged.
+ *
  * Determinism: time, load, cores, liveness, sleep and the log are injected (a fixed or counter clock, a fake load,
  * a `sleep` that resolves at once and counts its calls); every lock lives in a `mkdtemp` directory and every call
  * gets an environment built here, never `process.env` (a full run carries its own `WINGFOIL_GATE_HOLDER`).
@@ -47,9 +53,11 @@ const MY_WORKTREE = '/abs/worktree';
 const OTHER_PID = 999001;
 const OTHER_WORKTREE = '/abs/other';
 
-const ACQUIRE_KEYS = ['v', 'event', 'gate', 'pid', 'worktree', 'start', 'waited_ms'];
-const RELEASE_KEYS = ['v', 'event', 'gate', 'pid', 'worktree', 'start', 'end', 'status'];
-const TAKEOVER_KEYS = ['v', 'event', 'gate', 'pid', 'worktree', 'at', 'stale'];
+// task-386 (dl-250 (b), D2): the trace is version 2 — every record gains `slot` after `gate`, an acquire `filtered`,
+// a release `signal` (bug-508, bug-594).
+const ACQUIRE_KEYS = ['v', 'event', 'gate', 'slot', 'pid', 'worktree', 'start', 'waited_ms', 'filtered'];
+const RELEASE_KEYS = ['v', 'event', 'gate', 'slot', 'pid', 'worktree', 'start', 'end', 'status', 'signal'];
+const TAKEOVER_KEYS = ['v', 'event', 'gate', 'slot', 'pid', 'worktree', 'at', 'stale'];
 const STALE_KEYS = ['pid', 'worktree', 'gate', 'start'];
 const LOCK_KEYS = ['pid', 'worktree', 'gate', 'start'];
 
@@ -240,9 +248,10 @@ describe('task-349 AC 1 — acquireHeavyGate waits for the lock and the load, on
     expect(takeover).toBeDefined();
     expect(Object.keys(takeover!)).toEqual(TAKEOVER_KEYS);
     expect(takeover).toEqual({
-      v: 1,
+      v: 2,
       event: 'takeover',
       gate: 'test',
+      slot: 1,
       pid: 4343,
       worktree: OTHER_WORKTREE,
       at: T0_ISO,
@@ -260,7 +269,7 @@ describe('task-349 AC 1 — acquireHeavyGate waits for the lock and the load, on
     expect(d.lines[0]!.endsWith('(dl-170).')).toBe(true);
     expect(lockContent()).toEqual({ pid: ME, worktree: MY_WORKTREE, gate: 'test', start: T0_ISO });
     const takeover = traceRecords().find((record) => record.event === 'takeover');
-    expect(takeover).toMatchObject({ v: 1, event: 'takeover', gate: 'test', pid: ME, worktree: MY_WORKTREE, at: T0_ISO });
+    expect(takeover).toMatchObject({ v: 2, event: 'takeover', gate: 'test', slot: 1, pid: ME, worktree: MY_WORKTREE, at: T0_ISO });
     expect(Object.keys(takeover!)).toEqual(TAKEOVER_KEYS);
   });
 
@@ -289,7 +298,7 @@ describe('task-349 AC 1 — D3 (b): with CI=true the load wait is skipped and th
     expect(d.sleeps()).toBe(0);
     expect(d.lines).toEqual([]);
     expect(lockContent()).toEqual({ pid: ME, worktree: MY_WORKTREE, gate: 'test', start: T0_ISO });
-    expect(traceRecords()).toEqual([{ v: 1, event: 'acquire', gate: 'test', pid: ME, worktree: MY_WORKTREE, start: T0_ISO, waited_ms: 0 }]);
+    expect(traceRecords()).toEqual([{ v: 2, event: 'acquire', gate: 'test', slot: 1, pid: ME, worktree: MY_WORKTREE, start: T0_ISO, waited_ms: 0, filtered: null }]);
   });
 
   it('CI=true and a live holder: the lock is still waited for, with one line naming the holder', async () => {
@@ -413,18 +422,18 @@ describe('task-349 AC 3 — the trace: acquire, release and takeover records, ke
     expect(releaseHeavyGate({ dir, pid: ME, now: () => T1, status: 0 })).toBe(true);
     const records = traceRecords();
     expect(records).toEqual([
-      { v: 1, event: 'acquire', gate: 'coverage', pid: ME, worktree: MY_WORKTREE, start: T0_ISO, waited_ms: 0 },
-      { v: 1, event: 'release', gate: 'coverage', pid: ME, worktree: MY_WORKTREE, start: T0_ISO, end: T1_ISO, status: 0 },
+      { v: 2, event: 'acquire', gate: 'coverage', slot: 1, pid: ME, worktree: MY_WORKTREE, start: T0_ISO, waited_ms: 0, filtered: null },
+      { v: 2, event: 'release', gate: 'coverage', slot: 1, pid: ME, worktree: MY_WORKTREE, start: T0_ISO, end: T1_ISO, status: 0, signal: null },
     ]);
     expect(Object.keys(records[0]!)).toEqual(ACQUIRE_KEYS);
     expect(Object.keys(records[1]!)).toEqual(RELEASE_KEYS);
     expect(Date.parse(records[1]!.end as string)).toBeGreaterThan(Date.parse(records[1]!.start as string));
   });
 
-  it('a gate that ended on a signal releases with status null', async () => {
+  it('a gate that ended with no status and no signal name releases with status null and signal null', async () => {
     await acquireHeavyGate(deps().options);
     releaseHeavyGate({ dir, pid: ME, now: () => T1, status: null });
-    expect(traceRecords()[1]).toEqual({ v: 1, event: 'release', gate: 'test', pid: ME, worktree: MY_WORKTREE, start: T0_ISO, end: T1_ISO, status: null });
+    expect(traceRecords()[1]).toEqual({ v: 2, event: 'release', gate: 'test', slot: 1, pid: ME, worktree: MY_WORKTREE, start: T0_ISO, end: T1_ISO, status: null, signal: null });
   });
 
   it('a wait is recorded as waited_ms, a non-negative number of the injected clock\'s milliseconds', async () => {
@@ -489,5 +498,33 @@ describe('task-349 AC 1 / AC 2 — the CLI: node scripts/heavy-gate.cjs <gate> -
     expect(run.status).toBe(2);
     expect(run.stderr).not.toBe('');
     expect(existsSync(gateLockPath(dir))).toBe(false);
+  });
+});
+
+describe('task-386 AC 5 — one release rule for every gate: a signal is named, an exit is a status (bug-508)', () => {
+  it('releaseHeavyGate with status null and signal SIGKILL: the release record ends status null, signal "SIGKILL"', async () => {
+    await acquireHeavyGate(deps().options);
+    expect(releaseHeavyGate({ dir, pid: ME, now: () => T1, status: null, signal: 'SIGKILL' })).toBe(true);
+    const release = traceRecords()[1]!;
+    expect(release).toEqual({ v: 2, event: 'release', gate: 'test', slot: 1, pid: ME, worktree: MY_WORKTREE, start: T0_ISO, end: T1_ISO, status: null, signal: 'SIGKILL' });
+    expect(Object.keys(release).slice(-2)).toEqual(['status', 'signal']);
+  });
+
+  it('withHeavyGate whose run returns { status: null, signal: SIGTERM }: resolves null and records that pair', async () => {
+    const d = deps({ gate: 'coverage' });
+    const result = await withHeavyGate(d.options, () => ({ status: null, signal: 'SIGTERM' }));
+    expect(result).toBeNull();
+    expect(existsSync(gateLockPath(dir))).toBe(false);
+    const release = traceRecords().find((record) => record.event === 'release');
+    expect(release).toMatchObject({ v: 2, gate: 'coverage', status: null, signal: 'SIGTERM' });
+  });
+
+  it('withHeavyGate whose run returns 3: resolves 3 and records status 3, signal null', async () => {
+    const d = deps({ gate: 'test' });
+    const result = await withHeavyGate(d.options, () => 3);
+    expect(result).toBe(3);
+    const release = traceRecords().find((record) => record.event === 'release');
+    expect(release).toMatchObject({ v: 2, gate: 'test', status: 3, signal: null });
+    expect(Object.keys(release!)).toEqual(RELEASE_KEYS);
   });
 });

@@ -17,6 +17,15 @@
  *   named in that comment.
  * - D4 (a): `scripts/check-governance.cjs` exports `trailerKeysOutsideFinalParagraph`.
  *
+ * task-386 (`dl-250` (b); approver rulings D2, D3 (i), D5, D6, 2026-12-05), red-first: the checker reads trace records of
+ * version 1 and 2 from the one trace, in one pass (AC 2: holds in slot 1 and slot 2 and a v1 `build` hold are read
+ * whole); a `gate test` or `gate coverage` claim is matched only by a hold whose acquire says `filtered: false`, so a
+ * filtered v2 hold, a v2 hold with `filtered: null` and any v1 hold of those gates give the new kind `gate-filtered`,
+ * listed after `gate-open` (AC 3, `bug-594`); a release naming its signal shows it in the `gate-status` detail (AC 5,
+ * `bug-508`). The clean fixture's `test` and `coverage` holds therefore carry the v2 patch
+ * (`{ v: 2, slot: 1, filtered: false }` on an acquire, `{ v: 2, slot: 1, signal: null }` on a release, through
+ * `rekey`); the `build` holds stay v1 (accepted as today).
+ *
  * Fixtures: every repository is a `mkdtemp` scratch repository holding a copy of this repository's `.wingfoil/`,
  * git run through `test/storage/helpers/git-fixture.ts` (no global or system config); every trace is a temp file
  * outside it. Commit messages are copied from real commits of this repository (`d69286802`, `a95314a0a`,
@@ -97,6 +106,16 @@ const SINCE = '2026-11-07T00:00:00.000Z';
 /** `line` with its `worktree` (and any `patch` key) replaced, keys kept in their order. */
 function rekey(line: string, worktree: string, patch: Record<string, unknown> = {}): string {
   return JSON.stringify({ ...(JSON.parse(line) as Record<string, unknown>), worktree, ...patch });
+}
+
+/** task-386: the v2 patch of an acquire (a full run in slot 1 unless `patch` says otherwise). */
+function v2Acquire(line: string, worktree: string, patch: Record<string, unknown> = {}): string {
+  return rekey(line, worktree, { v: 2, slot: 1, filtered: false, ...patch });
+}
+
+/** task-386: the v2 patch of a release (no signal unless `patch` says otherwise). */
+function v2Release(line: string, worktree: string, patch: Record<string, unknown> = {}): string {
+  return rekey(line, worktree, { v: 2, slot: 1, signal: null, ...patch });
 }
 
 // Plan frontmatter copied from `git show 5ffc8f27c:<path>` (the four bug-474 plans) and from `HEAD` (the clean one).
@@ -273,12 +292,12 @@ function buildFixture(): Fixture {
   const dir = outsideDir();
   const tracePath = join(dir, 'heavy-gate.trace.jsonl');
   writeTrace(tracePath, [
-    rekey(TRACE_COVERAGE_ACQUIRE, worktree),
-    rekey(TRACE_COVERAGE_RELEASE, worktree),
+    v2Acquire(TRACE_COVERAGE_ACQUIRE, worktree),
+    v2Release(TRACE_COVERAGE_RELEASE, worktree),
     TRACE_TEST_ACQUIRE,
     TRACE_TEST_RELEASE,
-    rekey(TRACE_TEST_ACQUIRE, worktree),
-    rekey(TRACE_TEST_RELEASE, worktree),
+    v2Acquire(TRACE_TEST_ACQUIRE, worktree),
+    v2Release(TRACE_TEST_RELEASE, worktree),
     TRACE_CUT_LINE,
   ]);
   return { root, worktree, base, record, work, merge, dir, tracePath };
@@ -341,7 +360,7 @@ function reportArgv(f: Fixture, reportPath: string): string[] {
 }
 
 describe('task-344 MISMATCH_KINDS — the kinds, in the order they are checked and printed', () => {
-  it('declares the seventeen kinds in the design order', () => {
+  it('declares the eighteen kinds in the design order, gate-filtered after gate-open (task-386 D6)', () => {
     expect(MISMATCH_KINDS).toEqual([
       'task',
       'head',
@@ -359,6 +378,7 @@ describe('task-344 MISMATCH_KINDS — the kinds, in the order they are checked a
       'gate-missing',
       'gate-status',
       'gate-open',
+      'gate-filtered',
       'plan-parent',
     ]);
   });
@@ -428,7 +448,7 @@ describe('task-344 AC 1 — checkReport on a clean report', () => {
 
   it('no mismatch with the full task id, duplicated claims and a claimed exit 1 matching a hold of status 1', () => {
     const tracePath = join(f.dir, 'failed.trace.jsonl');
-    writeTrace(tracePath, [rekey(TRACE_FAILED_ACQUIRE, f.worktree), rekey(TRACE_FAILED_RELEASE, f.worktree)]);
+    writeTrace(tracePath, [v2Acquire(TRACE_FAILED_ACQUIRE, f.worktree), v2Release(TRACE_FAILED_RELEASE, f.worktree)]);
     expect(
       check(
         f,
@@ -492,7 +512,7 @@ describe('task-344 AC 1 — each mismatch kind of a report (the rest of the repo
 
   it('gate-missing: the only hold of the gate is in another worktree', () => {
     const tracePath = join(f.dir, 'other-worktree.trace.jsonl');
-    writeTrace(tracePath, [rekey(TRACE_COVERAGE_ACQUIRE, f.worktree), rekey(TRACE_COVERAGE_RELEASE, f.worktree), TRACE_TEST_ACQUIRE, TRACE_TEST_RELEASE]);
+    writeTrace(tracePath, [v2Acquire(TRACE_COVERAGE_ACQUIRE, f.worktree), v2Release(TRACE_COVERAGE_RELEASE, f.worktree), TRACE_TEST_ACQUIRE, TRACE_TEST_RELEASE]);
     only(check(f, {}, { tracePath }), 'gate-missing', 'test');
   });
 
@@ -514,10 +534,10 @@ describe('task-344 AC 1 — each mismatch kind of a report (the rest of the repo
   it('gate-status: a claimed exit 0, the hold released with status 1', () => {
     const tracePath = join(f.dir, 'status-1.trace.jsonl');
     writeTrace(tracePath, [
-      rekey(TRACE_FAILED_ACQUIRE, f.worktree),
-      rekey(TRACE_FAILED_RELEASE, f.worktree),
-      rekey(TRACE_COVERAGE_ACQUIRE, f.worktree),
-      rekey(TRACE_COVERAGE_RELEASE, f.worktree),
+      v2Acquire(TRACE_FAILED_ACQUIRE, f.worktree),
+      v2Release(TRACE_FAILED_RELEASE, f.worktree),
+      v2Acquire(TRACE_COVERAGE_ACQUIRE, f.worktree),
+      v2Release(TRACE_COVERAGE_RELEASE, f.worktree),
     ]);
     only(check(f, {}, { tracePath }), 'gate-status', 'test', '1');
   });
@@ -527,15 +547,15 @@ describe('task-344 AC 1 — each mismatch kind of a report (the rest of the repo
     writeTrace(tracePath, [
       rekey(TRACE_BUILD_ACQUIRE, f.worktree),
       rekey(TRACE_BUILD_RELEASE, f.worktree, { status: null }),
-      rekey(TRACE_COVERAGE_ACQUIRE, f.worktree),
-      rekey(TRACE_COVERAGE_RELEASE, f.worktree),
+      v2Acquire(TRACE_COVERAGE_ACQUIRE, f.worktree),
+      v2Release(TRACE_COVERAGE_RELEASE, f.worktree),
     ]);
     only(check(f, { gates: ['build exit=0', 'coverage exit=0'] }, { tracePath }), 'gate-status', 'build', 'null');
   });
 
   it('gate-open: the only candidate is an acquire with no release', () => {
     const tracePath = join(f.dir, 'open.trace.jsonl');
-    writeTrace(tracePath, [rekey(TRACE_COVERAGE_ACQUIRE, f.worktree), rekey(TRACE_COVERAGE_RELEASE, f.worktree), rekey(TRACE_TEST_ACQUIRE, f.worktree)]);
+    writeTrace(tracePath, [v2Acquire(TRACE_COVERAGE_ACQUIRE, f.worktree), v2Release(TRACE_COVERAGE_RELEASE, f.worktree), v2Acquire(TRACE_TEST_ACQUIRE, f.worktree)]);
     only(check(f, {}, { tracePath }), 'gate-open', 'test');
   });
 
@@ -600,7 +620,15 @@ describe('task-344 AC 1 — each mismatch kind of a report (the rest of the repo
     expect(kinds(checkPlanParents({ worktree: f.root }))).toEqual(['plan-parent']);
   });
 
-  it('main exits 1 and prints one <kind>: line per mismatch in MISMATCH_KINDS order, then a summary line', () => {
+  it('main exits 1 and prints one <kind>: line per mismatch in MISMATCH_KINDS order, then a summary line (gate-filtered after gate-missing, task-386)', () => {
+    // task-386: the test hold of this trace was a filtered run, so the `gate test exit=0` claim is gate-filtered.
+    const tracePath = join(f.dir, 'main-order.trace.jsonl');
+    writeTrace(tracePath, [
+      v2Acquire(TRACE_COVERAGE_ACQUIRE, f.worktree),
+      v2Release(TRACE_COVERAGE_RELEASE, f.worktree),
+      v2Acquire(TRACE_TEST_ACQUIRE, f.worktree, { filtered: true }),
+      v2Release(TRACE_TEST_RELEASE, f.worktree),
+    ]);
     const text = [
       `REPORT task-9 red head=${f.base.slice(0, 12)}`,
       'gate build exit=0',
@@ -615,21 +643,139 @@ describe('task-344 AC 1 — each mismatch kind of a report (the rest of the repo
       'gate coverage exit=0',
       '',
     ].join('\n');
-    const result = run(reportArgv(f, writeReport(f, text)));
+    const argv = reportArgv(f, writeReport(f, text));
+    argv[argv.indexOf('--trace') + 1] = tracePath;
+    const result = run(argv);
     expect(result.code).toBe(1);
-    expect(result.stdout).toHaveLength(6);
-    expect(result.stdout.slice(0, 5).map((line) => line.slice(0, line.indexOf(': ')))).toEqual([
+    expect(result.stdout).toHaveLength(7);
+    expect(result.stdout.slice(0, 6).map((line) => line.slice(0, line.indexOf(': ')))).toEqual([
       'head',
       'commit-unknown',
       'file-unchanged',
       'uncommitted-missing',
       'gate-missing',
+      'gate-filtered',
     ]);
     expect(result.stdout[1]).toContain('deadbee');
     expect(result.stdout[2]).toContain('docs/never.md');
     expect(result.stdout[3]).toContain('docs/gone.md');
     expect(result.stdout[4]).toContain('build');
+    expect(result.stdout[5]).toContain('test');
     expect(result.stderr).toEqual([]);
+  });
+});
+
+describe('task-386 — the checker reads trace v1 and v2 in one pass and accepts only a full run as gate test or gate coverage', () => {
+  let f: Fixture;
+  beforeAll(() => {
+    f = buildFixture();
+  });
+
+  const only = (mismatches: Mismatch[], kind: string, ...named: string[]): void => {
+    expect(kinds(mismatches)).toEqual([kind]);
+    for (const token of named) expect(mismatches[0]?.detail).toContain(token);
+  };
+
+  function traceOf(name: string, lines: readonly string[]): string {
+    const tracePath = join(f.dir, `${name}.trace.jsonl`);
+    writeTrace(tracePath, lines);
+    return tracePath;
+  }
+
+  it('AC 2: v2 test holds in slot 1 and slot 2 and a v1 build hold, one trace read whole: two test claims and a build claim are clean', () => {
+    const tracePath = traceOf('straddle', [
+      v2Acquire(TRACE_TEST_ACQUIRE, f.worktree, { slot: 1 }),
+      v2Release(TRACE_TEST_RELEASE, f.worktree, { slot: 1 }),
+      rekey(TRACE_BUILD_ACQUIRE, f.worktree),
+      rekey(TRACE_BUILD_RELEASE, f.worktree),
+      v2Acquire(TRACE_FAILED_ACQUIRE, f.worktree, { slot: 2 }),
+      v2Release(TRACE_FAILED_RELEASE, f.worktree, { slot: 2, status: 0 }),
+    ]);
+    expect(check(f, { gates: ['test exit=0', 'test exit=0', 'build exit=0'] }, { tracePath })).toEqual([]);
+  });
+
+  it('AC 3: a v2 test hold with filtered: true and the claim test exit=0 — exactly one gate-filtered naming test', () => {
+    const tracePath = traceOf('filtered-test', [
+      v2Acquire(TRACE_TEST_ACQUIRE, f.worktree, { filtered: true }),
+      v2Release(TRACE_TEST_RELEASE, f.worktree),
+      v2Acquire(TRACE_COVERAGE_ACQUIRE, f.worktree),
+      v2Release(TRACE_COVERAGE_RELEASE, f.worktree),
+    ]);
+    only(check(f, {}, { tracePath }), 'gate-filtered', 'test');
+  });
+
+  it('AC 3, D3 (i): a v1 test hold never satisfies gate test — gate-filtered naming test', () => {
+    const tracePath = traceOf('v1-test', [
+      rekey(TRACE_TEST_ACQUIRE, f.worktree),
+      rekey(TRACE_TEST_RELEASE, f.worktree),
+      v2Acquire(TRACE_COVERAGE_ACQUIRE, f.worktree),
+      v2Release(TRACE_COVERAGE_RELEASE, f.worktree),
+    ]);
+    only(check(f, {}, { tracePath }), 'gate-filtered', 'test');
+  });
+
+  it('AC 3: a v2 test hold with filtered: null (the CLI\'s own gate) is not a full run either — gate-filtered naming test', () => {
+    const tracePath = traceOf('null-test', [
+      v2Acquire(TRACE_TEST_ACQUIRE, f.worktree, { filtered: null }),
+      v2Release(TRACE_TEST_RELEASE, f.worktree),
+      v2Acquire(TRACE_COVERAGE_ACQUIRE, f.worktree),
+      v2Release(TRACE_COVERAGE_RELEASE, f.worktree),
+    ]);
+    only(check(f, {}, { tracePath }), 'gate-filtered', 'test');
+  });
+
+  it('AC 3: a filtered: false test hold beside a filtered: true one — clean', () => {
+    const tracePath = traceOf('full-beside-filtered', [
+      v2Acquire(TRACE_FAILED_ACQUIRE, f.worktree, { filtered: true }),
+      v2Release(TRACE_FAILED_RELEASE, f.worktree, { status: 0 }),
+      v2Acquire(TRACE_TEST_ACQUIRE, f.worktree),
+      v2Release(TRACE_TEST_RELEASE, f.worktree),
+      v2Acquire(TRACE_COVERAGE_ACQUIRE, f.worktree),
+      v2Release(TRACE_COVERAGE_RELEASE, f.worktree),
+    ]);
+    expect(check(f, {}, { tracePath })).toEqual([]);
+  });
+
+  it('AC 3, D5: a v2 coverage hold with filtered: true — gate-filtered naming coverage', () => {
+    const tracePath = traceOf('filtered-coverage', [
+      v2Acquire(TRACE_COVERAGE_ACQUIRE, f.worktree, { filtered: true }),
+      v2Release(TRACE_COVERAGE_RELEASE, f.worktree),
+      v2Acquire(TRACE_TEST_ACQUIRE, f.worktree),
+      v2Release(TRACE_TEST_RELEASE, f.worktree),
+    ]);
+    only(check(f, {}, { tracePath }), 'gate-filtered', 'coverage');
+  });
+
+  it('AC 3, D3 (i) and D5: a v1 coverage hold never satisfies gate coverage — gate-filtered naming coverage', () => {
+    const tracePath = traceOf('v1-coverage', [
+      rekey(TRACE_COVERAGE_ACQUIRE, f.worktree),
+      rekey(TRACE_COVERAGE_RELEASE, f.worktree),
+      v2Acquire(TRACE_TEST_ACQUIRE, f.worktree),
+      v2Release(TRACE_TEST_RELEASE, f.worktree),
+    ]);
+    only(check(f, {}, { tracePath }), 'gate-filtered', 'coverage');
+  });
+
+  it('AC 3, D5: a filtered: false coverage hold beside a filtered: true one — clean', () => {
+    const tracePath = traceOf('full-beside-filtered-coverage', [
+      v2Acquire(TRACE_COVERAGE_ACQUIRE, f.worktree, { filtered: true, pid: 2662662, start: '2026-11-07T12:00:00.000Z' }),
+      v2Release(TRACE_COVERAGE_RELEASE, f.worktree, { pid: 2662662, start: '2026-11-07T12:00:00.000Z', end: '2026-11-07T12:20:00.000Z' }),
+      v2Acquire(TRACE_COVERAGE_ACQUIRE, f.worktree),
+      v2Release(TRACE_COVERAGE_RELEASE, f.worktree),
+      v2Acquire(TRACE_TEST_ACQUIRE, f.worktree),
+      v2Release(TRACE_TEST_RELEASE, f.worktree),
+    ]);
+    expect(check(f, {}, { tracePath })).toEqual([]);
+  });
+
+  it('AC 5: a v2 test hold released with status null and signal SIGTERM, the claim test exit=1 — gate-status naming the signal', () => {
+    const tracePath = traceOf('signal', [
+      v2Acquire(TRACE_TEST_ACQUIRE, f.worktree),
+      v2Release(TRACE_TEST_RELEASE, f.worktree, { status: null, signal: 'SIGTERM' }),
+      v2Acquire(TRACE_COVERAGE_ACQUIRE, f.worktree),
+      v2Release(TRACE_COVERAGE_RELEASE, f.worktree),
+    ]);
+    only(check(f, { gates: ['test exit=1', 'coverage exit=0'] }, { tracePath }), 'gate-status', 'test', 'SIGTERM');
   });
 });
 
