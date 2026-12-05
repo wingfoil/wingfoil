@@ -726,6 +726,72 @@ task-386 — review follow-ups: the N = 1 wait line names the holder's slot, the
 None. The `dl-170` amendment the design prepared was recorded on `main` (`c1ecd30c1`) before red, and this branch holds
 no uncommitted change (`git status --short` → empty).
 
+### review (reviewer, 2026-12-05)
+
+The orchestrator committed this section from the two reviewers' reports. It leaves out the claim blocks and the PATH-guard lines, and names the slot script, the gate directory and the `cee1bb05c` coverage baseline without their paths.
+
+**Review of `e05f74d26`.** The reviewer made no commits and left nothing uncommitted, and the worktree had no pending amendments. Gate lines: worktree `npm run build` exit 0, worktree `npm test` exit 0. The clean-clone `build` and `coverage` runs took the lock too, under the clone's own worktree key. Every heavy run went through the slot script. No step was skipped.
+
+**Verdict: APPROVE.** 0 blockers, 0 should-fix-in-task, 3 follow-ups, all introduced by the fix.
+
+1. **Follow-up.** `scripts/heavy-gate.cjs`, in `acquireSlot`'s `cap === 1` branch: when the cap was lowered while a higher slot was still held, the N = 1 wait line named `heavy-gate.lock` as the held lock, while the holder was in `heavy-gate.<k>.lock`. The wait itself was correct; only the diagnostic misled. The developer's own test pinned the text.
+2. **Follow-up (nit).** `scripts/heavy-gate.d.cts` and `scripts/run-tests.d.cts` ended with an extra blank line, left over from red's appended block. `tail -c 3 | xxd -p` printed `3b0a0a`, against `3e3b0a` on `main`.
+3. **Follow-up (nit).** `.wingfoil/directives/custom/testing.md:95`: one line of the rewritten T5 paragraph is 152 columns wide. It is cosmetic only.
+
+**Approver's ruling, 2026-12-05:** follow-ups 1 and 2 are fixed in this task (`3ef79c59e`, notes `44ea393aa`). Follow-up 3 stays as it is, with no element, because other lines of the same file are already wider.
+
+**Claims checked (all held):**
+- **T4:** `git log --first-parent --no-merges --format=%h c4b12bee6..HEAD -- <the 7 red files>` printed nothing.
+- **The `.d.cts` files:** red's D13 block is folded into real declarations, and `RunTestsOptions.spawn` and `gate` have the design's shapes.
+- **Scope:**
+  - no `src/` file;
+  - `git diff main...HEAD -- test/docs/*.allowlist.ts` is empty;
+  - no new name appears in an allowlist;
+  - no UNTRIAGED row touches the heavy gate, the checker or run-tests.
+- **Notes and commits:**
+  - the notes only add lines and cite no queue id and no outside path;
+  - no invisible character appears in the changed files;
+  - every branch commit carries the agent pair once.
+- **Records on `main`:**
+  - the green and refactor records carry the pair once, no `Approver:` line, and the Phase/Instance/Element trailers;
+  - the submit changes only the status line;
+  - the pinned `workflow next` lists `dev-loop.review` as ready.
+- **The developer's phase report:** the branch's checker found one mismatch only, `commit-unlisted` for the orchestrator's merge `323475dc7`, as expected.
+- **Full suite in the worktree:** 817/817 suites, 15052/15052 tests.
+- **Coverage on a clean clone:** all four totals equal the `cee1bb05c` baseline (statements 14986/15114, branches 9536/9802, functions 2973/3007, lines 12401/12454), with `src/workflow/schema.ts` at 62/62, 31/32, 14/14 and 53/53.
+- **Static checks and governance:**
+  - `tsc --noEmit`, `lint` and `docs:api` exit 0;
+  - the governance check prints 0 gated and 0 history findings.
+- **Signal rule, both writers:** the CLI and `run-tests` hand over `{status: null, signal}`. Only `releaseHeavyGate` writes the release record, and the exit code stays 1. Every acquire carries `slot` and `filtered`.
+- **Design conformance:**
+  - the lock paths and their key, the wait and takeover lines, the four refusal messages and the record key order;
+  - `isFullRun`'s allow-list, `gate-filtered` after `gate-open`, and the checker's order;
+  - D3 (i), D7 and D8.
+- **`testing.md`:** 1.5 → 1.6 keeps every earlier clause and names `task-386` and `dl-250` (b).
+- **The three bugs:** each Expected Behavior is met in full (`bug-594`, `bug-507`, `bug-508`).
+
+**Opinion on the developer's two decisions:**
+1. **A slot above the cap counts as a live holder, and release scans both lock kinds.** This is sound and consistent with D1 and AC 1: the machine stays at or under a lowered cap. It is deterministic, because the slots are sorted numerically and release takes the first match in sorted order. Tests pin it.
+2. **G1's module comment described trace v2 early.** The comment is accurate for the code at the head, so this is not a finding.
+
+**Re-review of the follow-up fixes, `e05f74d26..44ea393aa`.** A fresh reviewer, scoped to that delta.
+
+**Verdict: APPROVE**, with no findings.
+- **Follow-up 1 is fixed in full:**
+  - the live holders carry their slot (`live.push({ ...held, slot })`), and the wait line names `gateLockPath(dir, held.slot)`;
+  - `live` is read only through its length, `live[0]` and the N ≥ 2 holders' pid, worktree and start;
+  - with slot 1 held, `live[0]` is slot 1 and `gateLockPath(dir, 1)` equals `gateLockPath(dir)`, so the plain N = 1 line is byte-identical;
+  - the only test change is the developer's own `test/cli/heavy-gate-worktree-lock.test.ts`.
+- **Follow-up 2 is fixed in full:** both `.d.cts` tails print `3e3b0a`, as on `main`.
+- **The same-class sweep holds:**
+  - every message that names a path names its own lock: the break locks, the worktree locks, each slot's takeover, and the N = 1 wait;
+  - the N ≥ 2 line and the release name no path.
+- **The runs:**
+  - T4 printed nothing;
+  - `npx jest test/cli/heavy-gate-worktree-lock.test.ts test/cli/heavy-gate-slots.test.ts test/cli/heavy-gate.test.ts test/cli/heavy-gate-cli.test.ts --maxWorkers=2` printed `Tests: 61 passed, 61 total`;
+  - the branch's checker on the follow-up report, base `e05f74d26`, printed `no mismatch`.
+- **The developer's follow-up gate runs under the lock:** `npm test` 817/817 suites and 15052/15052 tests, `typecheck` exit 0, `lint` and `docs:api` exit 0, and governance with 0 findings.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
