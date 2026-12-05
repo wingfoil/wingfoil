@@ -338,6 +338,218 @@ requirements), so no allowlist entry.
   gate; a gate takes its worktree's slot keyed by the realpath, the holders Decision 2 counts are those slots' holders,
   one trace per gate directory, and the load wait of Decision 3 is unchanged (task-386 AC 6)."`
 
+### red (tester, 2026-12-05)
+
+Contract: the `### design (architect, 2026-12-05)` section above (its "Interface red declares" block, its per-AC table,
+its paragraph "Existing tests red changes, and why") and the approver's design-gate rulings, the `Reason:` of the design
+record `cf39d26b1` on `main` (D1–D13 as recommended; D3 (i), D5, D6, D7, D8 named). Black-box (`testing` T3): no file
+under the two implementation trees was opened before the red commit; the one write there is the D13 append below, made
+with `cat >>` without opening either file. Base: `git rev-list --count HEAD..main` → `0` at start and before each
+commit, no merge. PATH guard through the task's PATH shim: `wingfoil --version` and `node dist/cli.js --version` both
+printed `0.3.2 (ecc08f68b81c2e41d106ae59480b7ad7f35699c4)` at start; `node --version` → `v22.21.0`.
+
+**Commits.**
+
+- Types commit `c1bd1be56` (`git log -1 --format='%h %s' c1bd1be56` → `c1bd1be56 chore(types): task-386 — interface
+  declarations red needs (D13)`): `scripts/heavy-gate.d.cts`, `scripts/run-tests.d.cts`, appends only
+  (`git show --stat c1bd1be56` → 43 and 9 insertions, no deletion).
+- **Red commit `c4b12bee6`** (`git log -1 --format='%h %s' c4b12bee6` → `c4b12bee6 test(heavy-gate): task-386 — failing
+  tests: …`), test files only: new `test/cli/heavy-gate-slots.test.ts`, `test/cli/heavy-gate-dir.test.ts`; changed
+  `test/cli/heavy-gate.test.ts`, `test/cli/heavy-gate-cli.test.ts`, `test/cli/run-tests.test.ts`,
+  `test/cli/check-phase-report.test.ts`, `test/directives/testing-heavy-gates.test.ts`. **T4's file set is this red
+  (test) commit's seven files**; the two `.d.cts` files are the types commit's, and green edits them in place (D13).
+
+**The D13 appends, verbatim** (`git show c1bd1be56`, added lines only; the first file's block, then the second's):
+
+```ts
+
+// task-386 (dl-250 (b), D13): declarations appended by red; green implements them and may fold them into the
+// declarations above.
+
+/** The cap variable, `'WINGFOIL_GATE_SLOTS'`: the number of worktrees that may hold a heavy-gate slot at once. */
+export const GATE_SLOTS_ENV: string;
+
+/** The version of the trace records, 2: every record carries `slot`, an acquire `filtered`, a release `signal`. */
+export const TRACE_VERSION: number;
+
+/** The cap: 1 when `WINGFOIL_GATE_SLOTS` is unset or empty, the integer for `^[1-9][0-9]*$`; anything else throws an `Error` naming the variable and the value. */
+export function gateSlots(env: GateEnv): number;
+
+/** `<dir>/heavy-gate.worktree-<key>.lock`, `<key>` the first 16 hex digits of the sha256 of the worktree's realpath (the path as given when it does not exist). */
+export function gateWorktreeLockPath(dir: string, worktree: string): string;
+
+/** What a gate's run returns: an exit status, `null`, or the signal that ended it. */
+export type GateRunResult = number | null | { readonly status: null; readonly signal: string };
+
+/** Slot `slot` (default 1): slot 1 is `<dir>/heavy-gate.lock`, slot k >= 2 is `<dir>/heavy-gate.<k>.lock`. */
+export function gateLockPath(dir: string, slot?: number): string;
+
+export interface HeavyGateOptions {
+  /** `false` for a run of the full suite, `true` for a filtered one, `null` (the default) when the caller cannot tell. */
+  readonly filtered?: boolean | null;
+  /** The uid the gate directory must be owned by (default `process.getuid()`). */
+  readonly uid?: number;
+}
+
+/** Releases the slot and the worktree lock `pid` holds; the release record carries `status` and `signal`. */
+export function releaseHeavyGate(options: {
+  readonly dir: string;
+  readonly pid?: number;
+  readonly now?: () => number;
+  readonly status?: number | null;
+  readonly signal?: string | null;
+}): boolean;
+
+/** Runs `run` under the gate; resolves to the exit status, `null` on a signal. */
+export function withHeavyGate(
+  options: HeavyGateOptions,
+  run: (childEnv: Record<string, string | undefined>) => GateRunResult | Promise<GateRunResult>,
+): Promise<number | null>;
+
+// task-386 (dl-250 (b), D4, D13): declaration appended by red; green implements it.
+
+/**
+ * `true` when every argument is one of `--coverage`, `--json`, `--silent`, `--ci`, `--runInBand`, `-i`, `--verbose`,
+ * or `--maxWorkers=…`, `--outputFile=…`, `--coverageReporters=…` in their `=` form (a run of the full suite); `false`
+ * for anything else (a filtered run).
+ */
+export function isFullRun(args: readonly string[]): boolean;
+```
+
+The `releaseHeavyGate` overload repeats the option members `tsc` printed for the existing declaration
+(`npx tsc --noEmit -p tsconfig.json` before the appends → TS2353 naming `{ readonly dir: string; readonly pid?: number |
+undefined; readonly now?: (() => number) | undefined; readonly status?: number | null | undefined; }`), plus `signal`.
+The augmentation and the three overloads type-check as appended (no STOP needed).
+
+**Casts** (`test/cli/run-tests.test.ts`, every one at a call site, none in a declaration; `as unknown as
+RunTestsOptions['spawn' | 'gate']` stays valid after green changes those members in place):
+
+- `f.spawn as unknown as RunTestsOptions['spawn']` and `f.gate as unknown as RunTestsOptions['gate']` at the five
+  existing `runTests` calls of `fakes()` (lines 163, 171, 182, 191, 202): `fakes()` now has the new shapes (`spawn`
+  returning `number | null | { status: null; signal }`, `gate`'s `run` returning `unknown`, `gate` resolving
+  `number | null`), as the design's paragraph on this file asks;
+- `gate as unknown as RunTestsOptions['gate']` twice in the `filtered` fake case (lines 229, 230; its `spawn` is the old
+  shape, not cast);
+- `realGate(dir) as unknown as RunTestsOptions['gate']` in the real-gate `filtered` case (line 262) and the real-gate
+  signal case (line 307), with `spawn as unknown as RunTestsOptions['spawn']` at 306;
+- `spawn` / `gate` casts in the fake signal case (lines 290, 291);
+- inside the helper `realGate` (line 42), `run as Parameters<typeof withHeavyGate>[1]`. The helper exists because
+  `withHeavyGate` handed straight to `runTests` gets no gate directory: the first run of that form failed with
+  `TypeError: The "path" argument must be of type string … Received undefined` (wrong reason), and `tsc` refuses the
+  direct assignment (TS2322: the options `{ gate, env }` lack `dir`, `worktree` of `HeavyGateOptions`), so `realGate`
+  hands on every option `runTests` passes and adds `dir` (a temp directory) and a worktree.
+
+**tsc.** Before the appends, with the tests in place: `npx tsc --noEmit -p tsconfig.json` → exit 2, TS2305 on
+`GATE_SLOTS_ENV`, `TRACE_VERSION`, `gateSlots`, `gateWorktreeLockPath` (heavy-gate) and `isFullRun` (run-tests), TS2554
+on `gateLockPath(dir, k)`, TS2353 on `releaseHeavyGate({ …, signal })`, TS2322 on a `run` returning `{ status: null,
+signal }`. After the appends: exit 0 (also after the last test edit, before the types commit).
+
+**Runs** (each `npx jest <file> --maxWorkers=2 --noStackTrace --json --outputFile=<scratch>/r.json`, read through a
+summary of failing titles and first assertion lines only). Before any change: `heavy-gate` 30/30 passed,
+`check-phase-report` 54/54, `run-tests` 30/30, `heavy-gate-cli` 4/4, `testing-heavy-gates` 6/6. After:
+
+| File | Failed / total | Passes on first run |
+|------|----------------|---------------------|
+| `heavy-gate-slots.test.ts` (new) | 17 / 17 | none |
+| `heavy-gate-dir.test.ts` (new) | 4 / 5 | the positive control (default `uid`, acquired) |
+| `heavy-gate.test.ts` | 10 / 33 | the 23 unchanged pins (lock record, wait lines, nested, paths, CLI usage) |
+| `heavy-gate-cli.test.ts` | 2 / 5 | the three unchanged cases |
+| `run-tests.test.ts` | 14 / 44 | the 30 unchanged pins (now through the cast fakes) |
+| `check-phase-report.test.ts` | 37 / 63 | 26 (parse, usage errors, plans, AC 3/AC 4 example, D4) |
+| `testing-heavy-gates.test.ts` | 3 / 10 | the six task-349 pins and the AC 6 "T5 keeps `machine-wide lock` and `never detached`" (existing text the design says T5 keeps) |
+
+**Per AC** (first failing assertion line of each red test):
+
+- **AC 1 (red-first)**, `heavy-gate-slots.test.ts`:
+  - "the cap variable is WINGFOIL_GATE_SLOTS and the trace version is 2" → `Expected: "WINGFOIL_GATE_SLOTS" / Received:
+    undefined`;
+  - "gateSlots: 1 when unset or empty …" → `TypeError: (0 , heavy_gate_cjs_1.gateSlots) is not a function`; the five
+    invalid values (`'0'`, `'-1'`, `'2.5'`, `'x'`, `'03'`, the last one off `^[1-9][0-9]*$`) → `Expected substring:
+    "WINGFOIL_GATE_SLOTS"`, received the `is not a function` message;
+  - "slot 1 is today's <dir>/heavy-gate.lock …" → `Expected: "…/heavy-gate.2.lock" / Received: "…/heavy-gate.lock"`;
+  - "the worktree lock lives in the gate directory, keyed by … sha256 of the realpath" → `gateWorktreeLockPath is not a
+    function`;
+  - "cap 2: the gates of two worktrees both hold at once …" → `Rejected to value: [Error: the fake sleep was called
+    more than 50 times: the gate never acquired]` (the second worktree waits on the single lock);
+  - "cap 2: a third worktree waits with exactly one line naming both holders …" → the same `never acquired` error;
+  - "cap 2: a second gate of the same worktree waits on the worktree's lock …" → `gateWorktreeLockPath is not a
+    function`;
+  - "cap 2: a stale slot is taken over per slot …" → `never acquired`;
+  - "WINGFOIL_GATE_SLOTS unset: one slot, today's wait line, the worktree's lock held while waiting …" → `Rejected to
+    value: [TypeError: (0 , heavy_gate_cjs_1.gateWorktreeLockPath) is not a function]` (the wait line itself is today's;
+    the new part is the worktree lock held while waiting and removed on release);
+  - "an invalid WINGFOIL_GATE_SLOTS stops the gate: acquireHeavyGate rejects …" → `expect(received).toBeDefined() /
+    Received: undefined` (it acquires);
+  - "… through the CLI: exit 1, one stderr line …" → `Expected: 1 / Received: 0`.
+- **AC 2 (red-first)**, `heavy-gate-slots.test.ts` "cap 2: the holds of two worktrees go to the one trace, version 2 …"
+  → `never acquired` (its first assertion, `gateTracePath(gateDir({ WINGFOIL_GATE_DIR: d, WINGFOIL_GATE_SLOTS: '3' }))`
+  = `gateTracePath(d)`, holds today and is kept in the same test); `check-phase-report.test.ts` "AC 2: v2 test holds in
+  slot 1 and slot 2 and a v1 build hold, one trace read whole …" → `Expected - 1 / Received + 10` (mismatches where none
+  is expected: today's checker skips the v2 lines).
+- **AC 3 (red-first)**: `run-tests.test.ts` `isFullRun` full `[]`, `['--coverage']`, `['--coverage','--json',
+  '--outputFile=coverage/jest-results.json']`, `['--maxWorkers=2']`, `['--silent']` and filtered `['-t','x']`,
+  `['--maxWorkers','2']`, `['--testNamePattern=x']`, `['--onlyChanged']` → `TypeError: (0 , run_tests_cjs_1.isFullRun)
+  is not a function`; "the gate receives filtered: false … and filtered: true …" → `- "filtered": false` missing from
+  the options; the real `withHeavyGate` cases `args []` / `args ["-t","x"]` → acquire record `"v": 1` without
+  `filtered`. `heavy-gate-cli.test.ts` "task-386 AC 5 / AC 3: a command that exits 4 …; the acquire says filtered null"
+  → `Expected - 3 / Received + 1` (no `v: 2`, `slot`, `filtered`). `check-phase-report.test.ts`: "a v2 test hold with
+  filtered: true …", "a v2 test hold with filtered: null …", "a v2 coverage hold with filtered: true …" → `Expected - 1
+  / Received + 2` (`gate-missing` twice, not one `gate-filtered`); "D3 (i): a v1 test hold …" and "D3 (i) and D5: a v1
+  coverage hold …" → `Expected - 1 / Received + 1` (no mismatch, one `gate-filtered` expected); "a filtered: false test
+  hold beside a filtered: true one — clean" and its coverage twin → `Expected - 1 / Received + 10`; `MISMATCH_KINDS`
+  "declares the eighteen kinds …" → `Expected - 1` (`gate-filtered` absent); `main` "… (gate-filtered after
+  gate-missing, task-386)" → `Expected length: 7 / Received length: 8`. The 28 existing cases moved to the v2 patch
+  (the clean fixture, the exit-1 trace, the other-worktree, status-1, status-null and open traces) fail with extra
+  `gate-missing` mismatches, today's reading of a v2 line; the `build` lines stay v1, as the design says.
+- **AC 4 (red-first)**, `heavy-gate-dir.test.ts`: "WINGFOIL_GATE_DIR a symlink to a real directory …" → `Expected: 1 /
+  Received: 0`; "a real directory whose heavy-gate.trace.jsonl is a symlink to a file …" → `Expected: 1 / Received: 0`
+  (the design's `bug-507` reproduction); "a regular file at WINGFOIL_GATE_DIR …" → `Expected substring: "is not a
+  directory"`, received `heavy gate: EEXIST: file already exists, mkdir '<file>'`; the owner case with `uid:
+  process.getuid() + 1` → `expect(received).toBeDefined() / Received: undefined` (acquired). Positive control passes.
+  The link cases are skipped where `process.platform === 'win32'`, the owner cases where `process.getuid` is absent (D8).
+- **AC 5 (red-first)**: `heavy-gate.test.ts` "releaseHeavyGate with status null and signal SIGKILL …" → `Expected - 3 /
+  Received + 1`; "withHeavyGate whose run returns { status: null, signal: SIGTERM } …" → `expect(received).toBeNull() /
+  Received: {"signal": "SIGTERM", "status": null}`; "withHeavyGate whose run returns 3 …" → `Expected - 2 / Received +
+  1`. `heavy-gate-cli.test.ts` "a command ended by a signal … released with status null and signal SIGTERM" → `Expected
+  - 2 / Received + 1`. `run-tests.test.ts` fake signal case → `Expected: 1 / Received: null`; real `withHeavyGate`
+  signal case → `Expected: 1 / Received: {"signal": "SIGKILL", "status": null}`. `check-phase-report.test.ts` "AC 5: a
+  v2 test hold released with status null and signal SIGTERM …" → `Expected - 1 / Received + 2`.
+- **AC 6 (red-first, documentation)**, `testing-heavy-gates.test.ts` (new describe): "T5 names WINGFOIL_GATE_SLOTS …" →
+  `Expected substring: "WINGFOIL_GATE_SLOTS"`; "testing is at 1.6 or later …" → `Expected: >= 1006 / Received: 1005`;
+  "the module comment of scripts/heavy-gate.cjs describes …" → `Expected - 1 / Received + 1` (the first token,
+  `WINGFOIL_GATE_SLOTS`, not named). `dl-250` (b) is pinned as `` `?dl-250`? \(b\) `` (with or without the backticks the
+  directive writes ids in); `unset: 1` is pinned as the design writes it.
+
+Existing pins moved, as the design's paragraph lists: `heavy-gate.test.ts` `ACQUIRE_KEYS`, `RELEASE_KEYS`,
+`TAKEOVER_KEYS` and every `v: 1` literal (takeover, unreadable lock, CI=true, the AC 3 trace cases) to v2 with `slot: 1`,
+`filtered: null`, `signal: null`; the old "a gate that ended on a signal releases with status null" case is now "… with no
+status and no signal name releases with status null and signal null". `heavy-gate-cli.test.ts`: the signal case adds
+`signal: 'SIGTERM'`. `check-phase-report.test.ts`: the `TRACE_TEST_*`, `TRACE_COVERAGE_*` and `TRACE_FAILED_*` uses in
+this worktree get the v2 patch through two `rekey` wrappers (`{ v: 2, slot: 1, filtered: false }`,
+`{ v: 2, slot: 1, signal: null }`); `main`'s ordered case gets its own trace with a filtered `test` hold.
+
+**Fixtures.** Records and stderr lines follow the design's reproduction runs (`node scripts/heavy-gate.cjs test -- node
+-e "process.kill(process.pid,'SIGTERM')"` → `heavy gate test: node ended on signal SIGTERM, not an exit`; the `bug-507`
+links → exit 0, records appended to the link's target) and the design's wait/takeover texts; checker trace lines are the
+real lines already in `check-phase-report.test.ts`, rekeyed. The `bug-507` links are real symlinks in a `mkdtemp`
+directory; the owner mismatch is the injected `uid` on a real temp directory; no root, no `chown`. No `stderr: ''`
+stand-in (the one `''` compared is the exit-4 run's real, empty stderr, as the existing case pins).
+
+**Unchanged suites, run once with these files in place:** `npx jest test/cli/heavy-gate-break-lock.test.ts
+test/cli/check-phase-report-approver.test.ts test/cli/test-report.test.ts test/cli/build-info.test.ts
+test/cli/publish-pipeline.test.ts test/lint/typecheck-clean.test.ts test/lint/dist-lock.test.ts
+test/core/dev-loop-v2-3.test.ts test/core/dev-loop-v2-8.test.ts test/directives/integration-branch-baseline.test.ts
+--maxWorkers=2` → 17 failed, 201 passed, 218 total; all 17 in `build-info.test.ts` (the build record's `commit` is
+`"unknown"`, `inputStatus` returns `null`). `npx jest test/lint --maxWorkers=2` → 1 failed, 172 passed, 173 total:
+`runner-common-files.test.ts` "none of the machine files is tracked" → `Expected: 0 / Received: 126`, the exit code of
+the red phase's read guard refusing the test's own `git ls-files` of the runner's paths. Both come from that guard, which
+refuses any command naming the two implementation trees, not from this red: neither suite reads a file this red touched,
+and this red changed no behaviour (tests and type declarations only). A side effect of the same guard: every jest run here
+rebuilt `dist/` with the stamp `unknown` (`node dist/cli.js --version` → `0.3.2 (unknown)` after the runs, against
+`ecc08f68b…` at start); green rebuilds outside the guard. `test/validation/secret-scan.test.ts` → 85/85 passed. The
+invisible-character grep on the seven test files and on the two declaration files' added lines → no hit. No heavy gate
+was run in this phase (no `npm test`, coverage, build or typecheck script).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
