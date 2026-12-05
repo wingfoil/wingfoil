@@ -27,11 +27,18 @@
  * `coverage`. A targeted run (an argument naming a suite, or a path filter: {@link isHeavyRun}) spawns jest as
  * before, without the lock.
  *
+ * The gate is told whether a heavy run was filtered (`dl-250` (b), `bug-594`, approver ruling D4): {@link isFullRun}
+ * says a run is full only when every argument is on its allow-list, and `filtered` goes on the trace's `acquire`
+ * record, so `scripts/check-phase-report.cjs` accepts only a full run as `gate test` or `gate coverage`. A jest run
+ * ended by a signal is handed to the gate as `{ status: null, signal }`, so the release records the signal
+ * (`bug-508`, one rule for every gate); `npm test` still exits 1.
+ *
  * Usage: node scripts/run-tests.cjs [jest args…]
  */
 'use strict';
 
 const { spawnSync } = require('node:child_process');
+const { realpathSync } = require('node:fs');
 const { resolve } = require('node:path');
 
 const { LATENCY_SUITES } = require('../test/latency-suites.cjs');
@@ -88,6 +95,25 @@ function isHeavyRun(args) {
   );
 }
 
+/** The arguments that leave a run of the full suite full (`dl-250` (b), D4). */
+const FULL_RUN_FLAGS = new Set(['--coverage', '--json', '--silent', '--ci', '--runInBand', '-i', '--verbose']);
+
+/** The valued options that leave a run full, in their `=` form only. */
+const FULL_RUN_VALUED = /^--(maxWorkers|outputFile|coverageReporters)=/;
+
+/**
+ * Whether `args` are a run of the full suite (D4): `true` when every argument is one of `--coverage`, `--json`,
+ * `--silent`, `--ci`, `--runInBand`, `-i`, `--verbose`, or `--maxWorkers=…`, `--outputFile=…`,
+ * `--coverageReporters=…` in their `=` form; `false` for anything else, a filtered run. Erring towards filtered costs
+ * a gate line, never a false claim.
+ *
+ * @param {readonly string[]} args
+ * @returns {boolean}
+ */
+function isFullRun(args) {
+  return args.every((arg) => FULL_RUN_FLAGS.has(arg) || FULL_RUN_VALUED.test(arg));
+}
+
 /**
  * The gate name of a heavy run: `coverage` when `--coverage` is among `args`, else `test`.
  *
@@ -98,32 +124,32 @@ function gateName(args) {
   return args.includes('--coverage') ? 'coverage' : 'test';
 }
 
+/** The process exit code of a run's result: a status as itself, a signal (or `null`) as 1. */
+function exitCode(result) {
+  return typeof result === 'number' ? result : 1;
+}
+
 /**
- * Run {@link plannedRuns} for `args`: a heavy run inside one hold of `gate`, a targeted run without one. Resolves
- * to the first non-zero exit status, or 0; a run that ended on a signal (`spawn` returned `null`) counts as 1, and a
- * failing run stops the ones after it.
+ * Run {@link plannedRuns} for `args`: a heavy run inside one hold of `gate`, told whether the run is filtered
+ * ({@link isFullRun}); a targeted run without one. Resolves to the first non-zero exit status, or 0; a run that ended
+ * on a signal (`spawn` returned `{ status: null, signal }`, or `null`) is handed to the gate as
+ * `{ status: null, signal }` and counts as 1, and a failing run stops the ones after it.
  *
- * @param {{
- *   args: readonly string[],
- *   env: Readonly<Record<string, string | undefined>>,
- *   spawn: (argv: readonly string[], env: Record<string, string | undefined>) => number | null,
- *   gate: (options: { gate: string, env: Readonly<Record<string, string | undefined>> },
- *          run: (childEnv: Record<string, string | undefined>) => number | Promise<number>) => Promise<number>,
- * }} options
+ * @param {import('./run-tests.d.cts').RunTestsOptions} options
  * @returns {Promise<number>}
  */
 async function runTests({ args, env, spawn, gate }) {
   const runs = plannedRuns(args, env);
   const runAll = (childEnv) => {
     for (const argv of runs) {
-      const status = spawn(argv, childEnv);
-      if (status === null) return 1;
-      if (status !== 0) return status;
+      const result = spawn(argv, childEnv);
+      if (result === null || typeof result === 'object') return { status: null, signal: result === null ? null : result.signal };
+      if (result !== 0) return result;
     }
     return 0;
   };
-  if (!isHeavyRun(args)) return runAll({ ...env });
-  return gate({ gate: gateName(args), env }, runAll);
+  if (!isHeavyRun(args)) return exitCode(runAll({ ...env }));
+  return exitCode(await gate({ gate: gateName(args), env, filtered: !isFullRun(args) }, runAll));
 }
 
 /* istanbul ignore next -- the CLI entry point; runTests is the logic, tested directly with a fake spawn and gate. */
@@ -135,11 +161,13 @@ async function main() {
     if (run.error) throw run.error;
     if (run.status === null) {
       process.stderr.write(`run-tests: jest ${argv.join(' ')} ended on signal ${run.signal}, not an exit\n`);
+      return { status: null, signal: run.signal };
     }
     return run.status;
   };
+  const worktree = realpathSync(repoRoot);
   const gate = (options, run) =>
-    withHeavyGate({ dir: gateDir(options.env), gate: options.gate, worktree: repoRoot, env: options.env }, run);
+    withHeavyGate({ dir: gateDir(options.env), gate: options.gate, worktree, env: options.env, filtered: options.filtered }, run);
   return runTests({ args: process.argv.slice(2), env: process.env, spawn, gate });
 }
 
@@ -154,4 +182,4 @@ if (require.main === module) {
   );
 }
 
-module.exports = { plannedRuns, isHeavyRun, gateName, runTests, LATENCY_CONFIG, LATENCY_ENV };
+module.exports = { plannedRuns, isHeavyRun, isFullRun, gateName, runTests, LATENCY_CONFIG, LATENCY_ENV };

@@ -88,7 +88,7 @@ const GATE_SLOTS_ENV = 'WINGFOIL_GATE_SLOTS';
 const GATE_NAMES = ['test', 'coverage', 'build', 'typecheck'];
 
 /** The trace format's version, the first key of every record. */
-const TRACE_VERSION = 1;
+const TRACE_VERSION = 2;
 
 const DEFAULT_POLL_MS = 2000;
 
@@ -447,6 +447,7 @@ async function acquireHeavyGate({
   log = defaultLog,
   pollMs = DEFAULT_POLL_MS,
   uid = defaultUid(),
+  filtered = null,
 }) {
   const cap = gateSlots(env); // an invalid cap stops the gate before anything is written (D7)
   checkGateDir(dir, uid);
@@ -456,7 +457,7 @@ async function acquireHeavyGate({
   const worktreeLock = gateWorktreeLockPath(dir, worktree);
   await acquireWorktreeLock(worktreeLock, { gate, worktree, pid, isAlive, now, sleep, log, pollMs });
   try {
-    await acquireSlot({ dir, gate, worktree, pid, env, loadavg, cpus, isAlive, now, sleep, log, pollMs, cap, startedAt });
+    await acquireSlot({ dir, gate, worktree, pid, env, loadavg, cpus, isAlive, now, sleep, log, pollMs, cap, startedAt, filtered });
   } catch (err) {
     const held = readLock(worktreeLock);
     if (held !== null && held.valid && held.pid === pid) unlinkIfPresent(worktreeLock);
@@ -466,7 +467,7 @@ async function acquireHeavyGate({
 }
 
 /** Holding the worktree's lock: wait for the load and for a free slot, then take the first one. */
-async function acquireSlot({ dir, gate, worktree, pid, env, loadavg, cpus, isAlive, now, sleep, log, pollMs, cap, startedAt }) {
+async function acquireSlot({ dir, gate, worktree, pid, env, loadavg, cpus, isAlive, now, sleep, log, pollMs, cap, startedAt, filtered }) {
   const trace = traceWriter(dir, gate, log);
   const waitForLoad = env.CI !== 'true';
   let announced = false;
@@ -508,6 +509,7 @@ async function acquireSlot({ dir, gate, worktree, pid, env, loadavg, cpus, isAli
             v: TRACE_VERSION,
             event: 'takeover',
             gate,
+            slot,
             pid,
             worktree,
             at: takenAt,
@@ -530,7 +532,7 @@ async function acquireSlot({ dir, gate, worktree, pid, env, loadavg, cpus, isAli
       const record = { pid, worktree, gate, start };
       const taken = free.find((slot) => tryCreate(gateLockPath(dir, slot), `${JSON.stringify(record)}\n`, pid));
       if (taken !== undefined) {
-        trace({ v: TRACE_VERSION, event: 'acquire', gate, pid, worktree, start, waited_ms: Math.max(0, at - startedAt) });
+        trace({ v: TRACE_VERSION, event: 'acquire', gate, slot: taken, pid, worktree, start, waited_ms: Math.max(0, at - startedAt), filtered });
         return;
       }
       continue; // taken between the read and the create
@@ -556,12 +558,13 @@ async function acquireSlot({ dir, gate, worktree, pid, env, loadavg, cpus, isAli
 }
 
 /**
- * Remove the slot and the worktree lock that record `pid`, and write the `release` record.
+ * Remove the slot and the worktree lock that record `pid`, and write the `release` record: `status` the exit code
+ * and `signal` null for an exit, `status` null and `signal` the signal's name for a signal (`bug-508`).
  *
- * @param {{ dir: string, pid?: number, now?: () => number, status?: number | null }} options
+ * @param {{ dir: string, pid?: number, now?: () => number, status?: number | null, signal?: string | null }} options
  * @returns {boolean} Whether a slot was removed.
  */
-function releaseHeavyGate({ dir, pid = process.pid, now = Date.now, status = null }) {
+function releaseHeavyGate({ dir, pid = process.pid, now = Date.now, status = null, signal = null }) {
   let slots;
   try {
     slots = presentSlots(dir);
@@ -593,21 +596,34 @@ function releaseHeavyGate({ dir, pid = process.pid, now = Date.now, status = nul
     v: TRACE_VERSION,
     event: 'release',
     gate: held.gate,
+    slot: held.slot,
     pid,
     worktree: held.worktree,
     start: held.start,
     end: new Date(now()).toISOString(),
-    status,
+    status: signal === null ? status : null,
+    signal,
   });
   return true;
 }
 
 /**
+ * A run's result as the release records it: a number or `null` is the status (no signal); `{ status: null, signal }`
+ * is a signal (`null` when unnamed).
+ */
+function runOutcome(result) {
+  if (result !== null && typeof result === 'object') {
+    return { status: null, signal: typeof result.signal === 'string' ? result.signal : null };
+  }
+  return { status: typeof result === 'number' ? result : null, signal: null };
+}
+
+/**
  * Acquire, run `run` with the environment plus `WINGFOIL_GATE_HOLDER`, release unless nested; resolves to `run`'s
- * result.
+ * exit status, `null` when it ended on a signal.
  *
  * @param {import('./heavy-gate.d.cts').HeavyGateOptions} options
- * @param {(childEnv: Record<string, string | undefined>) => number | null | Promise<number | null>} run
+ * @param {(childEnv: Record<string, string | undefined>) => import('./heavy-gate.d.cts').GateRunResult | Promise<import('./heavy-gate.d.cts').GateRunResult>} run
  * @returns {Promise<number | null>}
  */
 async function withHeavyGate(options, run) {
@@ -615,13 +631,13 @@ async function withHeavyGate(options, run) {
   const pid = options.pid ?? process.pid;
   const { nested } = await acquireHeavyGate(options);
   const holder = nested ? env[GATE_HOLDER_ENV] : String(pid);
-  if (nested) return run({ ...env, [GATE_HOLDER_ENV]: holder });
-  let status = null;
+  if (nested) return runOutcome(await run({ ...env, [GATE_HOLDER_ENV]: holder })).status;
+  let outcome = { status: null, signal: null };
   try {
-    status = await run({ ...env, [GATE_HOLDER_ENV]: holder });
-    return status;
+    outcome = runOutcome(await run({ ...env, [GATE_HOLDER_ENV]: holder }));
+    return outcome.status;
   } finally {
-    releaseHeavyGate({ dir: options.dir, pid, now: options.now, status });
+    releaseHeavyGate({ dir: options.dir, pid, now: options.now, status: outcome.status, signal: outcome.signal });
   }
 }
 
@@ -643,7 +659,7 @@ async function main(argv) {
     }
     if (run.status === null) {
       process.stderr.write(`heavy gate ${gate}: ${command} ended on signal ${run.signal}, not an exit\n`);
-      return null;
+      return { status: null, signal: run.signal };
     }
     return run.status;
   });

@@ -7,6 +7,12 @@ export const GATE_HOLDER_ENV: string;
 /** The cap variable, `'WINGFOIL_GATE_SLOTS'`: the number of worktrees that may hold a heavy-gate slot at once (`dl-250` (b)). */
 export const GATE_SLOTS_ENV: string;
 
+/**
+ * The version of the trace records, 2 (`dl-250` (b), D2): every record carries `slot` after `gate`, an `acquire`
+ * `filtered`, a `release` `signal`.
+ */
+export const TRACE_VERSION: number;
+
 /** An environment as the gate reads it. */
 export type GateEnv = Readonly<Record<string, string | undefined>>;
 
@@ -31,7 +37,10 @@ export function gateLockPath(dir: string, slot?: number): string;
  */
 export function gateWorktreeLockPath(dir: string, worktree: string): string;
 
-/** `<dir>/heavy-gate.trace.jsonl`, the append-only trace `task-344` reads. */
+/**
+ * `<dir>/heavy-gate.trace.jsonl`, the append-only trace `task-344` reads: one per gate directory, whatever slot a run
+ * takes.
+ */
 export function gateTracePath(dir: string): string;
 
 /** The options of {@link acquireHeavyGate}; every dependency is injectable. */
@@ -65,7 +74,15 @@ export interface HeavyGateOptions {
   readonly pollMs?: number;
   /** The uid the gate directory must be owned by; defaults to `process.getuid()`, the check skipped without it. */
   readonly uid?: number;
+  /**
+   * Recorded on the `acquire` record: `false` for a run of the full suite, `true` for a filtered one, `null` (the
+   * default) when the caller cannot tell (`bug-594`, D4).
+   */
+  readonly filtered?: boolean | null;
 }
+
+/** What a gate's run returns: an exit status, `null`, or the signal that ended it. */
+export type GateRunResult = number | null | { readonly status: null; readonly signal: string };
 
 /**
  * Take a slot of the machine-wide lock: first the worktree's lock (see {@link gateWorktreeLockPath}), then, waiting
@@ -86,42 +103,16 @@ export function releaseHeavyGate(options: {
   readonly now?: () => number;
   /** The gate's exit status; `null` when it ended on a signal. */
   readonly status?: number | null;
+  /** The signal that ended the gate, by name; `null` (the default) for an exit (`bug-508`). */
+  readonly signal?: string | null;
 }): boolean;
 
 /**
  * Acquire, run `run` with the environment plus `WINGFOIL_GATE_HOLDER` (the holder's pid), release unless nested;
- * resolves to `run`'s result.
+ * resolves to the exit status, `null` on a signal, and the release records `status` and `signal` (`bug-508`).
  */
-export function withHeavyGate(
-  options: HeavyGateOptions,
-  run: (childEnv: Record<string, string | undefined>) => number | null | Promise<number | null>,
-): Promise<number | null>;
-
-// task-386 (dl-250 (b), D13): declarations appended by red; green implements them and may fold them into the
-// declarations above.
-
-/** The version of the trace records, 2: every record carries `slot`, an acquire `filtered`, a release `signal`. */
-export const TRACE_VERSION: number;
-
-/** What a gate's run returns: an exit status, `null`, or the signal that ended it. */
-export type GateRunResult = number | null | { readonly status: null; readonly signal: string };
-
-export interface HeavyGateOptions {
-  /** `false` for a run of the full suite, `true` for a filtered one, `null` (the default) when the caller cannot tell. */
-  readonly filtered?: boolean | null;
-}
-
-/** Releases the slot and the worktree lock `pid` holds; the release record carries `status` and `signal`. */
-export function releaseHeavyGate(options: {
-  readonly dir: string;
-  readonly pid?: number;
-  readonly now?: () => number;
-  readonly status?: number | null;
-  readonly signal?: string | null;
-}): boolean;
-
-/** Runs `run` under the gate; resolves to the exit status, `null` on a signal. */
 export function withHeavyGate(
   options: HeavyGateOptions,
   run: (childEnv: Record<string, string | undefined>) => GateRunResult | Promise<GateRunResult>,
 ): Promise<number | null>;
+

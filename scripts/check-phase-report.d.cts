@@ -3,6 +3,7 @@
  * subcommand checks and prints them: `task`, `head`, `commit-unknown`, `commit-outside`, `commit-unlisted`,
  * `trailer-missing`, `trailer-identity`, `trailer-forbidden`, `trailer-paragraph`, `file-unclaimed`,
  * `file-unchanged`, `uncommitted-unclaimed`, `uncommitted-missing`, `gate-missing`, `gate-status`, `gate-open`,
+ * `gate-filtered` (task-386: a `gate test` or `gate coverage` claim whose only holds were not full runs, `bug-594`),
  * `plan-parent`.
  */
 export const MISMATCH_KINDS: readonly string[];
