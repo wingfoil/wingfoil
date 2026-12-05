@@ -65,4 +65,3 @@ export interface RunTestsOptions {
  * the first non-zero exit status, or 0; a run ended by a signal counts as 1.
  */
 export function runTests(options: RunTestsOptions): Promise<number>;
-

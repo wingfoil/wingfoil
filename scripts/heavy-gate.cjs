@@ -490,7 +490,7 @@ async function acquireSlot({ dir, gate, worktree, pid, env, loadavg, cpus, isAli
         continue;
       }
       if (held.valid && isAlive(held.pid)) {
-        live.push(held);
+        live.push({ ...held, slot });
         continue;
       }
       const outcome = takeOver(lockPath, held, {
@@ -541,7 +541,7 @@ async function acquireSlot({ dir, gate, worktree, pid, env, loadavg, cpus, isAli
     if (live.length >= cap) {
       if (cap === 1) {
         const held = live[0];
-        reasons.unshift(`the machine-wide lock ${gateLockPath(dir)}, held by pid ${held.pid} in ${held.worktree} since ${held.start}`);
+        reasons.unshift(`the machine-wide lock ${gateLockPath(dir, held.slot)}, held by pid ${held.pid} in ${held.worktree} since ${held.start}`);
       } else {
         const holders = live.map((held) => `pid ${held.pid} in ${held.worktree} since ${held.start}`).join('; ');
         reasons.unshift(`one of the ${cap} slots of ${GATE_SLOTS_ENV}, held by ${holders}`);

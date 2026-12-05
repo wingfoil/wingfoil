@@ -122,7 +122,7 @@ describe('task-386 — slots beyond the cap and nesting in slot 2', () => {
     });
     await expect(acquireHeavyGate(d.options)).resolves.toEqual({ nested: false });
     expect(d.sleeps()).toBeGreaterThanOrEqual(2);
-    expect(d.lines).toEqual([`heavy gate test: waiting for the machine-wide lock ${gateLockPath(dir)}, held by pid 2 in ${W2} since ${HOLDER_START} (dl-170).`]);
+    expect(d.lines).toEqual([`heavy gate test: waiting for the machine-wide lock ${gateLockPath(dir, 2)}, held by pid 2 in ${W2} since ${HOLDER_START} (dl-170).`]);
     expect(JSON.parse(readFileSync(gateLockPath(dir), 'utf-8'))).toMatchObject({ pid: ME, worktree: W1 });
   });
 

@@ -115,4 +115,3 @@ export function withHeavyGate(
   options: HeavyGateOptions,
   run: (childEnv: Record<string, string | undefined>) => GateRunResult | Promise<GateRunResult>,
 ): Promise<number | null>;
-
