@@ -695,6 +695,32 @@ file), after which the same command printed `0`. PATH guard through the task's P
   scans the directory for the slot and the worktree locks recording `pid`, as the design says ("it finds them in the
   directory, so it needs no N"). Pinned by my own test file.
 
+### review follow-ups (developer, 2026-12-05)
+
+The independent review of `e05f74d26` returned APPROVE with three follow-ups. The approver ruled that 1 and 2 are fixed
+in this task and 3 (the 152-column T5 line in `testing.md`) stays as it is. Commit `3ef79c59e` (`fix(heavy-gate):
+task-386 — review follow-ups: the N = 1 wait line names the holder's slot, the .d.cts files end with one newline`):
+
+- **1. The N = 1 wait line named slot 1 whatever slot the holder held.** In `acquireSlot` the `cap === 1` branch printed
+  `gateLockPath(dir)`, so a live holder of a slot file above the cap (left from a cap lowered while it was held) was
+  reported as holding `heavy-gate.lock`. The live list now records each holder's slot (`live.push({ ...held, slot })`)
+  and the line names `gateLockPath(dir, held.slot)`. With slot 1 held the text is byte-identical to before (the red
+  pins in `heavy-gate-slots`, `heavy-gate` and `heavy-gate-cli` pass unchanged). My own test
+  `test/cli/heavy-gate-worktree-lock.test.ts` ("a slot file beyond the cap …") now expects `gateLockPath(dir, 2)`.
+  Same-class sweep (`grep -n "gateLockPath(dir)\|lockPath}" scripts/heavy-gate.cjs` before the fix): the slot takeover
+  lines and the break-lock lines already use the slot's own `lockPath`; the worktree lines use the worktree lock's path;
+  the N ≥ 2 line names no path and the release writes none. Line 544, the one fixed, was the only slot-1 assumption.
+- **2. The `.d.cts` files ended with a blank line**, left from red's appended block. Both now end with one newline:
+  `tail -c 3 scripts/heavy-gate.d.cts | xxd -p` → `3e3b0a`, `tail -c 3 scripts/run-tests.d.cts | xxd -p` → `3e3b0a`
+  (both `3b0a0a` before).
+- Runs: `npx jest test/cli/heavy-gate-worktree-lock.test.ts test/cli/heavy-gate-slots.test.ts test/cli/heavy-gate.test.ts
+  test/cli/heavy-gate-cli.test.ts --maxWorkers=2` → `Test Suites: 4 passed, 4 total`, `Tests: 61 passed, 61 total`.
+  Through the task's PATH shim, after the slot wait: `npm test -- --maxWorkers=2` → `Test Suites: 817 passed, 817
+  total`, `Tests: 15052 passed, 15052 total`, exit 0; `npm run typecheck` → exit 0; `npm run -s lint` → exit 0;
+  `npm run -s docs:api` → exit 0, no output; `npm run -s check:governance -- --base origin/main` (under the slot wait)
+  → `gated: 0 findings`, `history: 0 findings`. No coverage run: no `src/` file changed.
+- T4: `git log --first-parent --no-merges --format=%h c4b12bee6..HEAD -- <the seven files of c4b12bee6>` → empty.
+
 ### Pending amendments (approver)
 
 None. The `dl-170` amendment the design prepared was recorded on `main` (`c1ecd30c1`) before red, and this branch holds
