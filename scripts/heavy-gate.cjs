@@ -400,7 +400,7 @@ async function acquireWorktreeLock(lockPath, { gate, worktree, pid, isAlive, now
     if (tryCreate(lockPath, `${JSON.stringify(record)}\n`, pid)) return;
     const held = readLock(lockPath);
     if (held === null) continue; // released between the create and the read
-    let reason = null;
+    let reason;
     if (!held.valid || !isAlive(held.pid)) {
       const outcome = takeOver(lockPath, held, {
         gate,
