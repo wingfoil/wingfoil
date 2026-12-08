@@ -57,3 +57,5 @@ gates record `null`.
      An item met while fixing goes in the fix task's own subsection; this one holds what belongs to
      the bug itself (its finding, its triage, why it took more than one task). The retrospective's
      `explore` reads this subsection first. -->
+
+- Fixed by `task-386` (`dl-250` (b)), merged into `main` by `a07873a05`: every gate the trace records releases a signal-ended run as `status: null, signal: "<NAME>"` and an exit as `status: <n>, signal: null`, and the exit code of a signal-ended run stays 1 (`test/cli/heavy-gate-cli.test.ts`, `test/cli/run-tests.test.ts`).
