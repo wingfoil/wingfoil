@@ -77,4 +77,4 @@ With the keys absent:
 
 ### Retrospective
 
-- None yet.
+- Fixed by `task-422` (`3923b9e9d`): `config/runner.yaml` declares `limits.lock_stale_minutes` 120, `limits.errors_in_a_row` 3, `limits.max_load` 0.8, the two Claude adapters' `adapter_extra_args`, `permissions.extra` and the trunk line's `weekly_token_budget` 50000000, by the approver's rulings of 2026-12-08 recorded in `dl-248`'s revision; the script runner's own test passes 145/145 against it, and `test/lint/runner-own-test.test.ts` runs that test in every full suite, so a missing key fails a repository gate. `--doctor` still does not report the limits: that gap is in the common files, which this repository never edits (`dl-248` D2).
