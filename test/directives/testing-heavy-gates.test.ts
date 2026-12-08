@@ -9,13 +9,21 @@
  * - red-first: the T5 clause in the WingFoil-specific section, the section naming `dl-170`, the version 1.4;
  * - characterization: `roles.yaml` binds `testing` to developer, qa and reviewer, the roles that run heavy gates
  *   and resume agents (unchanged by this task).
+ *
+ * task-386 AC 6 (red-first, documentation; `dl-250` (b)): T5 describes the slot key (the worktree's realpath), the
+ * cap variable `WINGFOIL_GATE_SLOTS` and its default, keeping its `task-349` text; `testing` is at 1.6 or later, its
+ * version line naming `task-386` and `dl-250` before the first `(prev `, keeping the 1.5 entry; the module comment
+ * of `scripts/heavy-gate.cjs` (its text before `'use strict'`) describes the slot key, the variable and its default,
+ * the `filtered` flag, the `signal` rule and trace version 2. The `dl-170` amendment is the approver's and is pinned
+ * by no test.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { load as yamlLoad } from 'js-yaml';
 
-const WINGFOIL = join(__dirname, '..', '..', '.wingfoil');
+const REPO_ROOT = join(__dirname, '..', '..');
+const WINGFOIL = join(REPO_ROOT, '.wingfoil');
 const TESTING = readFileSync(join(WINGFOIL, 'directives', 'custom', 'testing.md'), 'utf-8');
 
 const flat = (s: string): string => s.replace(/\s+/g, ' ');
@@ -68,5 +76,52 @@ describe('task-349 AC 5 — testing T5: heavy gates run attached and under the l
     for (const role of ['developer', 'qa', 'reviewer']) {
       expect({ role, testing: roles.assignments[role]?.includes('testing') }).toEqual({ role, testing: true });
     }
+  });
+});
+
+describe('task-386 AC 6 — testing T5 and the heavy-gate script describe the slot key, the cap and its default (dl-250 (b))', () => {
+  const specific = (): string => flat(section(TESTING, 'WingFoil-specific clauses'));
+  const t5 = (): string => specific().slice(specific().indexOf('T5 — '));
+
+  it('T5 names WINGFOIL_GATE_SLOTS, the lock keyed per worktree by its realpath, the default when unset, and dl-250 (b)', () => {
+    const text = t5();
+    expect(text).toContain('WINGFOIL_GATE_SLOTS');
+    expect(text).toContain('keyed per worktree');
+    expect(text).toContain('realpath');
+    expect(text).toContain('unset: 1');
+    expect(text).toMatch(/`?dl-250`? \(b\)/);
+  });
+
+  it('T5 keeps "machine-wide lock" and "never detached"', () => {
+    expect(t5()).toContain('machine-wide lock');
+    expect(t5()).toContain('never detached');
+  });
+
+  it('testing is at 1.6 or later; the version line names task-386 and dl-250 before the first "(prev ", keeping task-385, dl-248 D6, task-349, task-286 and dl-159', () => {
+    const version = /^version: "(\d+)\.(\d+)"(.*)$/m.exec(frontmatter(TESTING));
+    expect(version).not.toBeNull();
+    expect(Number(version![1]) * 1000 + Number(version![2])).toBeGreaterThanOrEqual(1006);
+    const line = version![3]!;
+    const head = line.indexOf('(prev ') < 0 ? line : line.slice(0, line.indexOf('(prev '));
+    for (const token of ['task-386', 'dl-250', 'task-385', 'dl-248 D6']) expect({ token, inHead: head.includes(token) }).toEqual({ token, inHead: true });
+    for (const token of ['task-349', 'task-286', 'dl-159']) expect({ token, inLine: line.includes(token) }).toEqual({ token, inLine: true });
+  });
+
+  it('the module comment of scripts/heavy-gate.cjs describes the slot key, the variable, its default, filtered, signal and trace version 2', () => {
+    const source = readFileSync(join(REPO_ROOT, 'scripts', 'heavy-gate.cjs'), 'utf-8');
+    let end = source.indexOf("'use strict'");
+    if (end < 0) end = source.indexOf('"use strict"');
+    expect(end).toBeGreaterThan(0);
+    const comment = flat(
+      source
+        .slice(0, end)
+        .split('\n')
+        .map((line) => line.replace(/^\s*(?:\/\*\*?|\*\/|\*|\/\/+)\s?/, '').replace(/\*\/\s*$/, ''))
+        .join('\n'),
+    );
+    for (const token of ['WINGFOIL_GATE_SLOTS', 'keyed per worktree', 'realpath', 'default 1', 'filtered', 'signal', 'version 2', 'dl-250']) {
+      expect({ token, named: comment.includes(token) }).toEqual({ token, named: true });
+    }
+    expect(comment).not.toContain('The cap is one holder');
   });
 });

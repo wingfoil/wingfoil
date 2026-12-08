@@ -70,9 +70,13 @@
  * - `uncommitted-missing` — an `uncommitted` line naming a path the status does not list.
  * - `gate-missing` — a `gate` claim with no hold of that gate in the worktree started at or after `--since`.
  * - `gate-status` — such holds exist, but none unused released with the claimed status (the detail names the
- *   statuses found).
+ *   statuses found; a hold whose release names its signal prints as `null (<SIGNAL>)`, `bug-508`).
  * - `gate-open` — the only candidate is an `acquire` with no `release` (a gate still running, or killed and not
  *   yet taken over).
+ * - `gate-filtered` — a `gate test` or `gate coverage` claim whose only holds were not runs of the full suite: a
+ *   version-2 hold whose `acquire` says `filtered: true` or `filtered: null`, or any version-1 hold of those two
+ *   gates, which records no such flag (`bug-594`; `dl-250` (b), approver rulings D3 (i), D5, D6). Only a hold with
+ *   `filtered: false` matches such a claim; `build` and `typecheck` holds match whatever their version.
  * - `plan-parent` — a changed path that is, at `HEAD`, a `plan` document whose non-empty `parent` names no
  *   workflow, or no phase of its workflow (the rule of `plans`, applied to the changed plans only, D6).
  *
@@ -85,8 +89,11 @@
  *
  * Within a kind the lines follow the report's order, then the path order. A hold is the `acquire`/`release` pair
  * of the trace with equal `pid`, `worktree` and `start`; claims are matched in the report's order, each to the
- * earliest unused matching hold; worktrees are compared after `realpathSync`. A trace line that is not a JSON
- * object with `v: 1` is skipped (several writers append); an absent trace makes every claim `gate-missing`.
+ * earliest unused matching hold; worktrees are compared after `realpathSync`. Records of trace version 1 and 2 are
+ * read in one pass from the one trace, whatever slot a run took (`dl-250` (b)), so a task whose holds straddle a
+ * change of slot or of version is read whole; a hold keeps `filtered` from its `acquire` and `signal` from its
+ * `release` (both absent in version 1). A trace line that is not a JSON object with `v: 1` or `v: 2` is skipped
+ * (several writers append); an absent trace makes every claim `gate-missing`.
  *
  * **`plans`** checks every `plan` document at `--rev` whose `parent` is non-empty (`spec-017` §3.1:
  * `<workflow>.<phase>`, empty for an instance) against the workflow registry committed at that rev, sorted by path.
@@ -120,10 +127,15 @@ const MISMATCH_KINDS = Object.freeze([
   'gate-missing',
   'gate-status',
   'gate-open',
+  'gate-filtered',
   'plan-parent',
 ]);
 
 const GATES = new Set(['test', 'coverage', 'build', 'typecheck']);
+/** The gates a claim of which only a run of the full suite satisfies (`bug-594`, D3 (i), D5). */
+const FULL_RUN_GATES = new Set(['test', 'coverage']);
+/** The trace versions this checker reads (`task-349`'s 1, `task-386`'s 2). */
+const TRACE_VERSIONS = new Set([1, 2]);
 const HEADER_RE = /^REPORT (task-\d+(?:-\S+)?) ([a-z][a-z+-]*) head=([0-9a-f]{7,40})$/;
 const CLAIM_RE = /^(commit|file|uncommitted|gate) (.+)$/;
 const SHA_RE = /^[0-9a-f]{7,40}$/;
@@ -281,13 +293,26 @@ function readHolds(tracePath) {
     } catch {
       continue;
     }
-    if (record === null || typeof record !== 'object' || record.v !== 1) continue;
+    if (record === null || typeof record !== 'object' || !TRACE_VERSIONS.has(record.v)) continue;
     if (record.event !== 'acquire' && record.event !== 'release') continue;
     const key = JSON.stringify([record.pid, record.worktree, record.start]);
-    const hold = holds.get(key) ?? { gate: record.gate, pid: record.pid, worktree: record.worktree, start: record.start, released: false, status: undefined };
-    if (record.event === 'release') {
+    const hold = holds.get(key) ?? {
+      gate: record.gate,
+      pid: record.pid,
+      worktree: record.worktree,
+      start: record.start,
+      released: false,
+      status: undefined,
+      signal: null,
+      filtered: undefined,
+    };
+    if (record.event === 'acquire') {
+      // Only a version-2 acquire records whether the run was filtered; a version-1 hold leaves it unrecorded.
+      if (record.v === 2 && (record.filtered === true || record.filtered === false || record.filtered === null)) hold.filtered = record.filtered;
+    } else {
       hold.released = true;
       hold.status = record.status === undefined ? null : record.status;
+      hold.signal = typeof record.signal === 'string' ? record.signal : null;
     }
     holds.set(key, hold);
   }
@@ -415,6 +440,16 @@ function loadAgentIdentities(root) {
   return (dna?.team?.agents ?? []).map((agent) => `${agent.name} <${agent.email}>`);
 }
 
+/** Whether `hold` may satisfy a claim of its gate: a `test` or `coverage` hold only when it was a full run. */
+function isEligible(hold) {
+  return !FULL_RUN_GATES.has(hold.gate) || hold.filtered === false;
+}
+
+/** A hold's status as a detail prints it: `null (<SIGNAL>)` when its release names a signal. */
+function statusText(hold) {
+  return hold.signal === null ? String(hold.status) : `${String(hold.status)} (${hold.signal})`;
+}
+
 function checkGates(claims, window, add) {
   const holds = readHolds(window.tracePath);
   if (holds === null) {
@@ -428,15 +463,19 @@ function checkGates(claims, window, add) {
     .map(({ hold }) => hold);
   const used = new Set();
   for (const claim of claims) {
-    const unused = candidates.filter((hold) => hold.gate === claim.gate && !used.has(hold));
+    const unusedAll = candidates.filter((hold) => hold.gate === claim.gate && !used.has(hold));
+    const unused = unusedAll.filter(isEligible);
     const match = unused.find((hold) => hold.released && hold.status === claim.exit);
     const at = `gate ${claim.gate} exit=${claim.exit}`;
     if (match !== undefined) used.add(match);
     else if (unused.some((hold) => hold.released)) {
-      const statuses = [...new Set(unused.filter((hold) => hold.released).map((hold) => String(hold.status)))];
+      const statuses = [...new Set(unused.filter((hold) => hold.released).map(statusText))];
       add('gate-status', `${at}: the holds of ${claim.gate} in ${window.worktree} since ${window.since} ended with status ${statuses.join(', ')}`);
     } else if (unused.length > 0) {
       add('gate-open', `${at}: the only hold of ${claim.gate} in ${window.worktree} since ${window.since} is an acquire with no release (pid ${unused[0].pid}, started ${unused[0].start})`);
+    } else if (unusedAll.length > 0) {
+      const what = unusedAll.map((hold) => `pid ${hold.pid} started ${hold.start}: ${hold.filtered === undefined ? 'a version-1 hold, which records no filtered flag' : `filtered ${String(hold.filtered)}`}`);
+      add('gate-filtered', `${at}: the only holds of ${claim.gate} in ${window.worktree} since ${window.since} were not runs of the full suite (${what.join('; ')}); only a hold whose acquire says filtered: false satisfies it (bug-594)`);
     } else {
       add('gate-missing', `${at}: no hold of ${claim.gate} in ${window.worktree} started at or after ${window.since} in ${window.tracePath}`);
     }

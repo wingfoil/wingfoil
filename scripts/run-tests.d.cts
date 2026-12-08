@@ -18,6 +18,13 @@ export function plannedRuns(args: readonly string[], env: Readonly<Record<string
  */
 export function isHeavyRun(args: readonly string[]): boolean;
 
+/**
+ * `true` when every argument is one of `--coverage`, `--json`, `--silent`, `--ci`, `--runInBand`, `-i`, `--verbose`,
+ * or `--maxWorkers=…`, `--outputFile=…`, `--coverageReporters=…` in their `=` form (a run of the full suite); `false`
+ * for anything else (a filtered run). `dl-250` (b), approver ruling D4.
+ */
+export function isFullRun(args: readonly string[]): boolean;
+
 /** The gate name of a heavy run: `coverage` when `--coverage` is among `args`, else `test`. */
 export function gateName(args: readonly string[]): string;
 
@@ -25,17 +32,36 @@ export function gateName(args: readonly string[]): string;
 export interface RunTestsOptions {
   readonly args: readonly string[];
   readonly env: Readonly<Record<string, string | undefined>>;
-  /** One jest run with `argv` under `env`; returns its exit status, `null` when it ended on a signal. */
-  readonly spawn: (argv: readonly string[], env: Record<string, string | undefined>) => number | null;
-  /** `withHeavyGate`'s shape: hold the gate around `run`, which receives the child environment and returns the status. */
+  /**
+   * One jest run with `argv` under `env`; returns its exit status, or `{ status: null, signal }` when it ended on a
+   * signal (`null` when the signal is not known).
+   */
+  readonly spawn: (
+    argv: readonly string[],
+    env: Record<string, string | undefined>,
+  ) => number | null | { readonly status: null; readonly signal: string };
+  /**
+   * `withHeavyGate`'s shape: hold the gate around `run`, told whether the run is `filtered` ({@link isFullRun});
+   * `run` receives the child environment and returns the status, or `{ status: null, signal }` for a run ended by a
+   * signal; the gate resolves to the status, `null` on a signal.
+   */
   readonly gate: (
-    options: { readonly gate: string; readonly env: Readonly<Record<string, string | undefined>> },
-    run: (childEnv: Record<string, string | undefined>) => number | Promise<number>,
-  ) => Promise<number>;
+    options: {
+      readonly gate: string;
+      readonly env: Readonly<Record<string, string | undefined>>;
+      readonly filtered: boolean;
+    },
+    run: (
+      childEnv: Record<string, string | undefined>,
+    ) =>
+      | number
+      | { readonly status: null; readonly signal: string | null }
+      | Promise<number | { readonly status: null; readonly signal: string | null }>,
+  ) => Promise<number | null>;
 }
 
 /**
  * Run {@link plannedRuns} for `args`: a heavy run inside one hold of `gate`, a targeted run without one; resolves to
- * the first non-zero exit status, or 0.
+ * the first non-zero exit status, or 0; a run ended by a signal counts as 1.
  */
 export function runTests(options: RunTestsOptions): Promise<number>;

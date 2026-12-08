@@ -4,6 +4,11 @@
  * lock and leaves the `acquire`/`release` pair in the trace; a command ended by a signal exits 1, says so on stderr
  * and is released with `status: null`; a command that cannot be started exits 1 and is released too.
  *
+ * task-386 AC 5 (red-first, `bug-508`): one release rule for every gate — the release record of a command ended by a
+ * signal is `status: null, signal: "<NAME>"`, of a command that exits `status: <code>, signal: null`; the process exit
+ * code on a signal stays 1. AC 3 (red-first, `bug-594`), the CLI half: the CLI's own gates cannot tell a filtered run
+ * from a full one, so their acquire record says `filtered: null`. Trace version 2 (D2).
+ *
  * Every run uses a `mkdtemp` gate directory and `CI=true`, so the machine's real load never makes it wait (ruling
  * D3 (b): the load wait is skipped, the lock is kept); the gate variables of a surrounding run are removed from the
  * child's environment.
@@ -57,7 +62,16 @@ describe('task-349 — scripts/heavy-gate.cjs as the holder of the machine-wide 
     expect(records[1]).toMatchObject({ start: records[0]!.start, status: 4 });
   });
 
-  it('a command ended by a signal: exit 1, the signal named on stderr, released with status null', () => {
+  it('task-386 AC 5 / AC 3: a command that exits 4 is released with status 4 and signal null; the acquire says filtered null', () => {
+    const run = runGate('build', [process.execPath, '-e', 'process.exit(4)']);
+    expect([run.status, run.signal, run.stderr]).toEqual([4, null, '']);
+    const records = trace();
+    expect(records.map((record) => record.event)).toEqual(['acquire', 'release']);
+    expect(records[0]).toMatchObject({ v: 2, event: 'acquire', gate: 'build', slot: 1, worktree: REPO_ROOT, filtered: null });
+    expect(records[1]).toMatchObject({ v: 2, event: 'release', gate: 'build', slot: 1, status: 4, signal: null });
+  });
+
+  it('a command ended by a signal: exit 1, the signal named on stderr, released with status null and signal SIGTERM (task-386 AC 5)', () => {
     const run = runGate('test', [process.execPath, '-e', "process.kill(process.pid, 'SIGTERM')"]);
     expect([run.status, run.signal]).toEqual([1, null]);
     expect(run.stderr).toContain('ended on signal SIGTERM');
@@ -66,6 +80,7 @@ describe('task-349 — scripts/heavy-gate.cjs as the holder of the machine-wide 
       ['acquire', undefined],
       ['release', null],
     ]);
+    expect(trace()[1]).toMatchObject({ v: 2, event: 'release', gate: 'test', status: null, signal: 'SIGTERM' });
   });
 
   it('a command that cannot be started: exit 1, named on stderr, the lock released', () => {

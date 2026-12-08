@@ -9,12 +9,38 @@
  * of named suites does not take it. `runTests` takes its `spawn` and `gate` as injected dependencies, so the
  * wrapping is pinned here without a real jest or a real lock: `gate(options, run)` has `withHeavyGate`'s shape
  * and `run(childEnv)` returns the exit status; `spawn(jestArgv, env)` returns one jest run's exit status.
+ *
+ * task-386 (`dl-250` (b); approver rulings D3–D5, 2026-12-05), red-first:
+ * - AC 3 (`bug-594`): `isFullRun(args)` — a run is full when every argument is one of `--coverage`, `--json`,
+ *   `--silent`, `--ci`, `--runInBand`, `-i`, `--verbose`, or `--maxWorkers=…`, `--outputFile=…`,
+ *   `--coverageReporters=…` in their `=` form; anything else is filtered. The gate receives `filtered`, and the real
+ *   `withHeavyGate` writes it on the acquire record.
+ * - AC 5 (`bug-508`): a jest run ended by a signal (`spawn` returning `{ status: null, signal }`) makes the gate's `run`
+ *   return that object, so the release records the signal; `runTests` still resolves 1 and runs nothing after it.
+ *
+ * The fakes have the new shapes of `spawn` and `gate` (`run` may return the signal object, `gate` resolves
+ * `number | null`); each call site casts them to `RunTestsOptions['spawn' | 'gate']`, which stays valid once those
+ * declarations change.
  */
-import { existsSync, readFileSync } from 'fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
 import { join } from 'path';
 
 import { LATENCY_SUITES } from '../latency-suites.cjs';
-import { LATENCY_CONFIG, LATENCY_ENV, gateName, isHeavyRun, plannedRuns, runTests } from '../../scripts/run-tests.cjs';
+import { gateTracePath, withHeavyGate } from '../../scripts/heavy-gate.cjs';
+import { LATENCY_CONFIG, LATENCY_ENV, gateName, isFullRun, isHeavyRun, plannedRuns, runTests } from '../../scripts/run-tests.cjs';
+import type { RunTestsOptions } from '../../scripts/run-tests.cjs';
+
+type GateEnvelope = { readonly gate: string; readonly env: Readonly<Record<string, string | undefined>>; readonly filtered?: boolean };
+
+/**
+ * task-386: the real `withHeavyGate` as runTests' `gate`, its lock and trace in `dir` (a temp directory): every option
+ * runTests passes (`gate`, `env`, `filtered`) is handed on unchanged, with the gate directory and a worktree added.
+ */
+function realGate(dir: string) {
+  return (options: GateEnvelope, run: (childEnv: Record<string, string | undefined>) => unknown): Promise<number | null> =>
+    withHeavyGate({ ...options, dir, worktree: '/abs/worktree' }, run as Parameters<typeof withHeavyGate>[1]);
+}
 
 const REPO_ROOT = join(__dirname, '..', '..');
 const read = (path: string): string => readFileSync(join(REPO_ROOT, path), 'utf-8');
@@ -102,30 +128,39 @@ describe('task-349 AC 1 / AC 2 — isHeavyRun: a run with no suite filter is a h
 describe('task-349 AC 1 / AC 2 — runTests: one hold around every planned run of a heavy gate, none for a targeted run', () => {
   type Env = Record<string, string | undefined>;
 
-  /** A fake `gate` and `spawn` recording what runTests asks of them; `statuses` are the spawns' exit statuses, in order. */
-  function fakes(statuses: (number | null)[] = []) {
+  type SpawnResult = number | null | { readonly status: null; readonly signal: string };
+
+  /**
+   * A fake `gate` and `spawn` recording what runTests asks of them; `statuses` are the spawns' results, in order. The
+   * fake gate keeps `withHeavyGate`'s contract: it records what `run` returned and resolves a number as itself,
+   * anything else (a signal) as `null`.
+   */
+  function fakes(statuses: SpawnResult[] = []) {
     const holds: { options: Record<string, unknown> }[] = [];
+    const runResults: unknown[] = [];
     const spawns: { argv: readonly string[]; env: Env; insideHold: boolean }[] = [];
     let inside = false;
-    const gate = async (options: Record<string, unknown>, run: (childEnv: Env) => number | Promise<number>): Promise<number> => {
+    const gate = async (options: Record<string, unknown>, run: (childEnv: Env) => unknown): Promise<number | null> => {
       holds.push({ options });
       inside = true;
       try {
-        return await run({ ...(options.env as Env | undefined), WINGFOIL_GATE_HOLDER: '4242' });
+        const result = await run({ ...(options.env as Env | undefined), WINGFOIL_GATE_HOLDER: '4242' });
+        runResults.push(result);
+        return typeof result === 'number' ? result : null;
       } finally {
         inside = false;
       }
     };
-    const spawn = (argv: readonly string[], env: Env): number | null => {
+    const spawn = (argv: readonly string[], env: Env): SpawnResult => {
       spawns.push({ argv: [...argv], env, insideHold: inside });
       return statuses.length > 0 ? statuses.shift()! : 0;
     };
-    return { gate, spawn, holds, spawns };
+    return { gate, spawn, holds, spawns, runResults };
   }
 
   it('no arguments: one hold of gate `test`, the parallel run inside it, its env carrying WINGFOIL_GATE_HOLDER', async () => {
     const f = fakes();
-    await expect(runTests({ args: [], env: { KEEP: 'kept' }, spawn: f.spawn, gate: f.gate })).resolves.toBe(0);
+    await expect(runTests({ args: [], env: { KEEP: 'kept' }, spawn: f.spawn as unknown as RunTestsOptions['spawn'], gate: f.gate as unknown as RunTestsOptions['gate'] })).resolves.toBe(0);
     expect(f.holds).toHaveLength(1);
     expect(f.holds[0]!.options).toMatchObject({ gate: 'test' });
     expect(f.spawns.map((s) => [s.argv, s.insideHold, s.env.WINGFOIL_GATE_HOLDER])).toEqual([[[], true, '4242']]);
@@ -133,7 +168,7 @@ describe('task-349 AC 1 / AC 2 — runTests: one hold around every planned run o
 
   it('WINGFOIL_LATENCY=1: the parallel run and the latency pass are one hold', async () => {
     const f = fakes();
-    await expect(runTests({ args: [], env: { WINGFOIL_LATENCY: '1' }, spawn: f.spawn, gate: f.gate })).resolves.toBe(0);
+    await expect(runTests({ args: [], env: { WINGFOIL_LATENCY: '1' }, spawn: f.spawn as unknown as RunTestsOptions['spawn'], gate: f.gate as unknown as RunTestsOptions['gate'] })).resolves.toBe(0);
     expect(f.holds).toHaveLength(1);
     expect(f.spawns.map((s) => [s.argv, s.insideHold, s.env.WINGFOIL_GATE_HOLDER])).toEqual([
       [[], true, '4242'],
@@ -144,7 +179,7 @@ describe('task-349 AC 1 / AC 2 — runTests: one hold around every planned run o
   it('--coverage: one hold of gate `coverage`, the arguments reaching jest unchanged', async () => {
     const f = fakes();
     const args = ['--coverage', '--json', '--outputFile=coverage/jest-results.json'];
-    await runTests({ args, env: {}, spawn: f.spawn, gate: f.gate });
+    await runTests({ args, env: {}, spawn: f.spawn as unknown as RunTestsOptions['spawn'], gate: f.gate as unknown as RunTestsOptions['gate'] });
     expect(f.holds).toHaveLength(1);
     expect(f.holds[0]!.options).toMatchObject({ gate: 'coverage' });
     expect(f.spawns.map((s) => [s.argv, s.insideHold])).toEqual([[args, true]]);
@@ -153,7 +188,7 @@ describe('task-349 AC 1 / AC 2 — runTests: one hold around every planned run o
   it('a targeted run of named suites takes no hold and spawns jest exactly as before, with the env it was given', async () => {
     const f = fakes();
     const env = { KEEP: 'kept' };
-    await expect(runTests({ args: ['test/core/foo.test.ts', '-t', 'name'], env, spawn: f.spawn, gate: f.gate })).resolves.toBe(0);
+    await expect(runTests({ args: ['test/core/foo.test.ts', '-t', 'name'], env, spawn: f.spawn as unknown as RunTestsOptions['spawn'], gate: f.gate as unknown as RunTestsOptions['gate'] })).resolves.toBe(0);
     expect(f.holds).toEqual([]);
     expect(f.spawns).toHaveLength(1);
     expect(f.spawns[0]!.argv).toEqual(['test/core/foo.test.ts', '-t', 'name']);
@@ -164,7 +199,122 @@ describe('task-349 AC 1 / AC 2 — runTests: one hold around every planned run o
 
   it('a failing parallel run ends the hold with its status, and the latency pass does not run', async () => {
     const f = fakes([1]);
-    await expect(runTests({ args: [], env: { WINGFOIL_LATENCY: '1' }, spawn: f.spawn, gate: f.gate })).resolves.toBe(1);
+    await expect(runTests({ args: [], env: { WINGFOIL_LATENCY: '1' }, spawn: f.spawn as unknown as RunTestsOptions['spawn'], gate: f.gate as unknown as RunTestsOptions['gate'] })).resolves.toBe(1);
     expect(f.spawns.map((s) => s.argv)).toEqual([[]]);
+  });
+});
+
+describe('task-386 AC 3 — isFullRun: only a run of the full suite is full; the gate is told whether a run was filtered (bug-594)', () => {
+  type Env = Record<string, string | undefined>;
+
+  it.each([[[]], [['--coverage']], [['--coverage', '--json', '--outputFile=coverage/jest-results.json']], [['--maxWorkers=2']], [['--silent']]])(
+    'full: %j',
+    (args: string[]) => {
+      expect(isFullRun(args)).toBe(true);
+    },
+  );
+
+  it.each([[['-t', 'x']], [['--maxWorkers', '2']], [['--testNamePattern=x']], [['--onlyChanged']]])('filtered: %j', (args: string[]) => {
+    expect(isFullRun(args)).toBe(false);
+  });
+
+  it('the gate receives filtered: false for no arguments and filtered: true for -t x (both heavy runs)', async () => {
+    const holds: Record<string, unknown>[] = [];
+    const gate = async (options: Record<string, unknown>, run: (childEnv: Env) => unknown): Promise<number | null> => {
+      holds.push(options);
+      const result = await run({ ...(options.env as Env | undefined), WINGFOIL_GATE_HOLDER: '4242' });
+      return typeof result === 'number' ? result : null;
+    };
+    const spawn = (): number => 0;
+    await runTests({ args: [], env: {}, spawn, gate: gate as unknown as RunTestsOptions['gate'] });
+    await runTests({ args: ['-t', 'x'], env: {}, spawn, gate: gate as unknown as RunTestsOptions['gate'] });
+    expect(holds).toHaveLength(2);
+    expect(holds[0]).toMatchObject({ gate: 'test', filtered: false });
+    expect(holds[1]).toMatchObject({ gate: 'test', filtered: true });
+  });
+
+  describe('with the real withHeavyGate as the gate (its lock and trace in a temp directory, CI=true)', () => {
+    let dir: string;
+    beforeEach(() => {
+      dir = mkdtempSync(join(tmpdir(), 'wf-run-tests-gate-'));
+    });
+    afterEach(() => {
+      rmSync(dir, { recursive: true, force: true });
+    });
+
+    const acquire = (): Record<string, unknown> | undefined =>
+      readFileSync(gateTracePath(dir), 'utf-8')
+        .split('\n')
+        .filter((line) => line !== '')
+        .map((line) => JSON.parse(line) as Record<string, unknown>)
+        .find((record) => record.event === 'acquire');
+
+    it.each([
+      [[], false],
+      [['-t', 'x'], true],
+    ])('args %j: the acquire record says filtered: %j', async (args: string[], filtered: boolean) => {
+      const spawn = (): number => 0;
+      await expect(
+        runTests({
+          args,
+          env: { CI: 'true', WINGFOIL_GATE_DIR: dir },
+          spawn,
+          gate: realGate(dir) as unknown as RunTestsOptions['gate'],
+        }),
+      ).resolves.toBe(0);
+      expect(acquire()).toMatchObject({ v: 2, event: 'acquire', gate: 'test', filtered });
+    });
+  });
+});
+
+describe('task-386 AC 5 — a jest run ended by a signal is recorded as a signal, and npm test still exits 1 (bug-508)', () => {
+  type Env = Record<string, string | undefined>;
+  const KILLED = { status: null, signal: 'SIGKILL' } as const;
+
+  it('a spawn returning { status: null, signal: SIGKILL }: the gate\'s run returns that object, runTests resolves 1, the latency pass is not spawned', async () => {
+    const runResults: unknown[] = [];
+    const spawned: (readonly string[])[] = [];
+    const gate = async (options: Record<string, unknown>, run: (childEnv: Env) => unknown): Promise<number | null> => {
+      const result = await run({ ...(options.env as Env | undefined), WINGFOIL_GATE_HOLDER: '4242' });
+      runResults.push(result);
+      return typeof result === 'number' ? result : null;
+    };
+    const spawn = (argv: readonly string[]): typeof KILLED => {
+      spawned.push([...argv]);
+      return KILLED;
+    };
+    await expect(
+      runTests({
+        args: [],
+        env: { WINGFOIL_LATENCY: '1' },
+        spawn: spawn as unknown as RunTestsOptions['spawn'],
+        gate: gate as unknown as RunTestsOptions['gate'],
+      }),
+    ).resolves.toBe(1);
+    expect(runResults).toEqual([{ status: null, signal: 'SIGKILL' }]);
+    expect(spawned).toEqual([[]]);
+  });
+
+  it('with the real withHeavyGate: the release record is status null, signal SIGKILL (today status 1), and runTests resolves 1', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'wf-run-tests-gate-'));
+    try {
+      const spawn = (): typeof KILLED => KILLED;
+      await expect(
+        runTests({
+          args: [],
+          env: { CI: 'true', WINGFOIL_GATE_DIR: dir },
+          spawn: spawn as unknown as RunTestsOptions['spawn'],
+          gate: realGate(dir) as unknown as RunTestsOptions['gate'],
+        }),
+      ).resolves.toBe(1);
+      const release = readFileSync(gateTracePath(dir), 'utf-8')
+        .split('\n')
+        .filter((line) => line !== '')
+        .map((line) => JSON.parse(line) as Record<string, unknown>)
+        .find((record) => record.event === 'release');
+      expect(release).toMatchObject({ v: 2, event: 'release', gate: 'test', status: null, signal: 'SIGKILL' });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
