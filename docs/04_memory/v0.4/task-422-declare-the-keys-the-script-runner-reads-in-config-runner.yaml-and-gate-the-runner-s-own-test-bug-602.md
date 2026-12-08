@@ -420,6 +420,97 @@ change, and none after.
 - The invisible-character grep on the new file: no hit (exit 1).
 - Every jest run used `--noStackTrace --json --outputFile=<scratch>` and a summary script, so no code frame was read.
 
+### green (developer, 2026-12-08)
+
+**Head and contract.** Started at `af7e0423c` (`git rev-list --count HEAD..main` → `0`). Contract: the design above, the
+approver's design-gate rulings D1 to D6 (the `Reason:` of the design record on `main`, `9aff22e4f`), `dl-248`'s Revision
+of 2026-12-08 (`959854271`) and the red commit `7597c22fe`. Node `v22.21.0` (`node --version`); `command -v git` →
+`/usr/bin/git`; the task's PATH shim first on `PATH`, with no T3 guard on it in this phase.
+
+**Green commit `3923b9e9d`** (`git log --oneline -1` → `3923b9e9d fix(runner): task-422 — config/runner.yaml declares the
+limits, the Claude adapters' extra arguments, the extra tools and the line's budget (bug-602)`). `git show --stat
+3923b9e9d` → `config/runner.yaml | 28 +++++++++++++++++++++++++---`, the only file. One step (size S). The changes:
+
+- `limits` gains `lock_stale_minutes: 120`, `errors_in_a_row: 3` and `max_load: 0.8`, after the two existing keys;
+- `permissions` gains `extra:` with `Bash(npm ci:*)`, `Bash(node --test:*)` and `Bash(node scripts/checks/:*)`, inside
+  the existing mapping (one `permissions:` key: `grep -c '^permissions:' config/runner.yaml` → `1`);
+- `lines.trunk.weekly_token_budget` becomes `50000000`, replacing `null`;
+- a top-level `adapter_extra_args` holds `claude-opus` and `claude-sonnet`, each `position: end`,
+  `args: [--add-dir, '{checkout}']`, with `'{checkout}'` quoted;
+- each new key carries a comment line citing `bug-602` and `dl-248`'s revision of 2026-12-08 with the ruling (D2 to D5);
+  the `lines` comment on the open point is reworded to the provisional value and the measured one after the pilot. No
+  comment names a local path. No other key changed (`git show 3923b9e9d` adds only the lines above and rewrites the two
+  lines of the `lines` comment).
+
+Parsed with js-yaml (`node -e` loading the file with `js-yaml`): `limits` →
+`{"step_timeout_minutes":45,"review_rejections":2,"lock_stale_minutes":120,"errors_in_a_row":3,"max_load":0.8}`,
+`adapter_extra_args` → the two exact entries, `permissions.extra` → the three tools in the ruling's order,
+`lines.trunk.weekly_token_budget` → `50000000`.
+
+**red → green.**
+
+- Before the change, `npx jest test/lint/runner-own-test.test.ts --maxWorkers=2` → `Tests: 8 failed, 8 total`. The spawned
+  runner test's `not ok` lines in AC 1's diff were exactly `not ok 31 - the configuration: trunk and lines, push off, the
+  limits` and `not ok 35 - every adapter of a line has its extra arguments, and the prompt stays where the CLI reads it`.
+  The red's third failure, subtest 117, did not appear: this run had no git guard on `PATH` (`command -v git` →
+  `/usr/bin/git`), which confirms the red's reading that subtest 117 came from the shim's `git`.
+- After the change, the same command → `Tests: 8 passed, 8 total` (`Time: 8.48 s`), with no `not ok` line in its output
+  (`grep -cE 'not ok [0-9]+ - '` → `0`).
+- The runner test alone, as D1 runs it (cwd `node_modules/wingfoil-released`, `node --test --test-reporter=tap <absolute
+  path of scripts/runner/runner.test.mjs>`) → exit 0, `# tests 145`, `# pass 145`, `# fail 0`, `# duration_ms 8750`.
+- The three existing suites, `npx jest test/lint/runner-common-files.test.ts test/docs/dl-248-runner-adoption-docs.test.ts
+  test/directives/wingfoil-cli-runner.test.ts --maxWorkers=2` → `Test Suites: 3 passed, 3 total`, `Tests: 38 passed, 38
+  total`.
+
+### refactor (developer, 2026-12-08)
+
+Nothing to refactor: the change is six keys of one configuration file, and no commit was made in this phase. Base:
+`git rev-list --count HEAD..main` → `0`, no merge. T4: `git log --first-parent --no-merges --format=%h 7597c22fe..HEAD --
+test/lint/runner-own-test.test.ts` → no output.
+
+Gates, at head `3923b9e9d`, each heavy one after the slot script, `--maxWorkers=2`, one jest at a time:
+
+- `npm run build` → exit 0.
+- `npm test -- --maxWorkers=2` → `Test Suites: 818 passed, 818 total`, `Tests: 15063 passed, 15063 total`,
+  `Time: 1279.244 s`, exit 0. The new test ran inside it.
+- `npm run test:coverage -- --maxWorkers=2` → exit 0, the same `818`/`15063` all passed; `All files | 99.15 | 97.28 |
+  98.86 | 99.57`. Covered/total from `coverage/coverage-summary.json`: statements 14986/15114, branches 9536/9802,
+  functions 2973/3007, lines 12401/12454, equal to the `cee1bb05c` baseline on all four totals (D6: this task changes no
+  `src/`). The one source change between `cee1bb05c` and the merge base `5a481dcac` is `src/workflow/schema.ts` (`git diff
+  --stat cee1bb05c 5a481dcac -- src` → that file, `task-385`'s `4637ba33a`); it measures lines 53/53, statements 62/62,
+  functions 14/14, branches 31/32.
+- `npm run typecheck` (both `tsc --noEmit` configs) → exit 0.
+- `npm run -s lint` → exit 0, no output. `npm run -s docs:api` → exit 0, no output.
+- The governance check, `npm run -s check:governance -- --base origin/main` held by the slot script → exit 0, `gated: 0
+  findings`, `history: 0 findings`.
+- `config/runner.yaml` declares no `version:` (`grep -c '^version:' config/runner.yaml` → `0`), so no bump. No CLI, help
+  or `docs/` change, so no parity document to update.
+
+### self-review (developer, 2026-12-08)
+
+Against `code-review`, at head `3923b9e9d`:
+
+- AC 1: the runner's own test passes 145/145 (green above); the jest `it` passes.
+- AC 2: `lock_stale_minutes` 120 (greater than `step_timeout_minutes` 45), `errors_in_a_row` 3 and `max_load` 0.8, with a
+  comment line citing `bug-602` (`grep -n '^#.*bug-602' config/runner.yaml` → four lines: the limits, the extra tools,
+  the budget and the adapters); the four `it`s pass.
+- AC 3: `adapter_extra_args` holds exactly the two entries; the `it` passes. AC 4: `permissions.extra` is exactly the
+  three tools, no `npx tsc` (`grep -c 'npx tsc' config/runner.yaml` → `1`, the comment saying it is left out, no list
+  item). AC 5: the budget is `50000000`; the `it` passes.
+- AC 6: `git diff --name-only main...HEAD` → `config/runner.yaml`, `test/lint/runner-own-test.test.ts` and this task file;
+  `git diff --name-only af7e0423c HEAD -- scripts/` → no output; `test/lint/runner-common-files.test.ts` passed (38/38
+  above, and in the full suite). `dl-248` was amended on `main` at `959854271`.
+- Out of scope kept: no `notify`, no `schedule_minutes` key, and no `config/runner.local.yaml` in the diff
+  (`git diff --name-only main...HEAD` above). On the added lines of `config/runner.yaml`, `grep -nE
+  'notify|schedule_minutes|runner.local.yaml'` → one hit, the reworded `lines` comment, whose first words "are in
+  config/runner.local.yaml" were already on the line before the change.
+- The invisible-character grep on `config/runner.yaml` before the commit → no hit (exit 1).
+
+### Pending amendments (approver)
+
+None: this phase edited no element past its first state. `bug-602`'s retrospective line is below, for the approver's amend
+at submit.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -427,3 +518,12 @@ change, and none after.
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- task-422: the red's third failure (subtest 117) came from the PATH shim's `git` guard, not from this repository: without
+  the guard the red run failed on subtests 31 and 35 only (`npx jest test/lint/runner-own-test.test.ts --maxWorkers=2` →
+  `Tests: 8 failed`, `not ok 31`, `not ok 35`). A spawned test inherits the guard, so a red run that spawns git tools
+  should say which guard was on `PATH`.
+- For `bug-602`: fixed by `task-422`'s `3923b9e9d`: `config/runner.yaml` declares `limits.lock_stale_minutes` 120,
+  `limits.errors_in_a_row` 3, `limits.max_load` 0.8, the two Claude adapters' `adapter_extra_args`, `permissions.extra`
+  and the budget 50000000; the runner's own test passes 145/145 and `test/lint/runner-own-test.test.ts` now runs it in
+  every full suite (`Tests: 15063 passed, 15063 total`).
