@@ -367,6 +367,59 @@ as a Revision paragraph appended to `dl-248`'s Actions, after the two Revisions 
   - It also ignores the spawn's status, so a failing `npx` reads as "does not exist".
   - Suggested severity: low. The common files are adopted as-is (`dl-248` D2), and this repository's fix is D1.
 
+### red (tester, 2026-12-08)
+
+**Head and contract.** Started at `560f62918` (`git rev-list --count HEAD..main` → `0`, so `main`, with the `dl-248`
+amendment and the design record, was already merged). Contract: the design above and the approver's design-gate
+rulings D1 to D6 (the `Reason:` of the design record on `main`). Node `v22.21.0` (`node --version`). Black box
+(`testing` T3): nothing under the script runner's common files or the sources was opened; the expected values come from
+the ACs, the rulings and the design's recorded runs.
+
+**File.** One new file, `test/lint/runner-own-test.test.ts`, one `it` per check. It reads `config/runner.yaml` through
+js-yaml (`load`) and as raw text, and the exit status and TAP stdout of the spawned runner test. The spawn is D1's:
+`spawnCapture(process.execPath, ['--test', '--test-reporter=tap', <absolute path of the runner test>], { cwd:
+<root>/node_modules/wingfoil-released, env: withoutAgentMarkers(process.env), timeout: 280_000 })`, jest timeout
+300 000 ms. The header comment says why the cwd is the pinned build's package. Red commit: `7597c22fe`.
+
+**Per AC (all red-first, as the design classifies them).**
+
+| AC | `it` | First failing assertion, from `npx jest test/lint/runner-own-test.test.ts --maxWorkers=2` |
+|---|---|---|
+| 1 | "the script runner's own test passes against this repository's configuration" | `expect(received).toEqual(expected)`: received the `not ok` lines `not ok 31 - the configuration: trunk and lines, push off, the limits`, `not ok 35 - every adapter of a line has its extra arguments, and the prompt stays where the CLI reads it` and `not ok 117 - 1.2.8: a clean home only behind the trusted ref is told apart, with the command that brings it level` (see the deviation below) |
+| 2 | "config/runner.yaml declares limits.lock_stale_minutes: 120" | `Expected: 120`, `Received: undefined` |
+| 2 | "config/runner.yaml declares limits.errors_in_a_row: 3" | `Expected: 3`, `Received: undefined` |
+| 2 | "config/runner.yaml declares limits.max_load: 0.8" | `Expected: 0.8`, `Received: undefined` |
+| 2 | "config/runner.yaml has a comment line citing bug-602" | `Expected pattern: /^\s*#.*bug-602/m` against the file's current text |
+| 3 | "config/runner.yaml gives the two Claude adapters their extra arguments" | `toEqual` the two exact entries, `Received: undefined` |
+| 4 | "config/runner.yaml lists exactly three extra tools" | `toEqual(['Bash(npm ci:*)', 'Bash(node --test:*)', 'Bash(node scripts/checks/:*)'])`, `Received: undefined` (D3) |
+| 5 | "config/runner.yaml sets the trunk line's weekly token budget to 50000000" | `Expected: 50000000`, `Received: null` |
+| 6 | documentation, no `it` | checked at review (`git diff --name-only main...HEAD`) |
+
+No `it` passed on its first run. The run printed `Tests: 8 failed, 0 passed, 8 total`, twice in the worktree, and the
+same in a `git clone --local` of `560f62918` under the tester's scratch folder after `npm ci`, with the file copied in.
+
+**Deviation from the expected red (AC 1).** The design's clean-clone run and its jest prototype failed on subtests 31
+and 35 only (143 pass, 2 fail). This red's run fails on a third, subtest 117, in the worktree and in the scratch clone
+alike, so it does not depend on the worktree's `.git` file. The runs here were made with the task's PATH shim in front of
+`PATH`, whose `git` refuses, with exit 126, a command naming the sources or the script runner's folders, and the child
+inherits it. The same shim makes `test/lint/runner-common-files.test.ts`'s "none of the machine files is tracked" fail
+here with `Expected: 0`, `Received: 126` on its `git ls-files` (below), before and after this change. Subtest 117's
+cause was not read (black box), and the shim was not bypassed. So the extra failure is very likely the shim, but that
+is not proven here: green, or a run without the shim, must show `not ok` on 31 and 35 only before the configuration
+change, and none after.
+
+**Runs.**
+- `npx jest test/lint/runner-common-files.test.ts test/docs/dl-248-runner-adoption-docs.test.ts
+  test/directives/wingfoil-cli-runner.test.ts --maxWorkers=2`, before and after adding the file: `Tests: 1 failed, 37
+  passed, 38 total` both times. The one failure is the shim's exit 126 above. The design's run without the shim gave
+  38/38.
+- `npx tsc --noEmit -p tsconfig.json`: exit 0.
+- `npx jest test/lint --maxWorkers=2`: `Tests: 9 failed, 172 passed, 181 total`. The failures are this file's 8 and the
+  shim's one in `runner-common-files.test.ts`. `lint-clean` and `typecheck-clean` pass.
+- `npx jest test/validation/secret-scan.test.ts --maxWorkers=2`: `Tests: 0 failed, 85 passed, 85 total`.
+- The invisible-character grep on the new file: no hit (exit 1).
+- Every jest run used `--noStackTrace --json --outputFile=<scratch>` and a summary script, so no code frame was read.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
