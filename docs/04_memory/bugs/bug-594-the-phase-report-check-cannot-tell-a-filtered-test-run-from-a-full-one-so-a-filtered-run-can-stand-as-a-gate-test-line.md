@@ -60,3 +60,5 @@ A filtered run that took the lock and exited 0 satisfies a `gate test exit=0` cl
   none about filtered runs.
 
 ### Retrospective
+
+- Fixed by `task-386` (`dl-250` (b)), merged into `main` by `a07873a05`: a `test` or `coverage` hold that records a filtered run, or a version-1 hold that records neither its argument vector nor a filtered flag, is reported as `gate-filtered` and never stands as a `gate test` or `gate coverage` line (`test/cli/check-phase-report.test.ts`).
