@@ -409,3 +409,20 @@ commit `d171597`, patches commit `57a4c1d`, digest
 `sha256:b0b14038b148f9649201f1c5226bd6bfbfaa2e54375a5cb3136dbc72c42a90ec`), replacing `runner-1.2.12`, which the revision
 above named. 1.2.13 adds no configuration key and changes no adapter over 1.2.12, and the provisional weekly token
 budget of the order of the run (step 6) is unchanged. The revision above is kept as the record of the first change.
+
+**Revision (2026-12-08, approver rulings D2 to D5 for `task-422`, `bug-602`).** `config/runner.yaml` also declares the
+keys the script runner reads with no default, the Claude adapters' extra arguments, the extra tools of a launch and the
+line's first budget, which D3 did not name. The key names follow the shape the script runner reads; the common files
+are unchanged (D2).
+
+- **Limits** (D3) gains `limits.lock_stale_minutes: 120`, greater than the 45-minute step timeout, so a lock outlives a
+  launch; `limits.errors_in_a_row: 3`, three errors in a row stop the line; and `limits.max_load: 0.8`, no launch while
+  the 1-minute load per core is above 0.8. The load limit adds to the heavy-gate lock and does not replace it (D13).
+- **The line** (D3) gains `adapter_extra_args` for the two Claude adapters, `claude-opus` and `claude-sonnet`, each
+  `{position: end, args: [--add-dir, '{checkout}']}`, so the prompt stays where the CLI reads it. No other adapter is
+  listed.
+- **Source and read bans** (D3) gains `permissions.extra`: `Bash(npm ci:*)`, `Bash(node --test:*)` and
+  `Bash(node scripts/checks/:*)`, added to the tools of every launched role. `npx tsc` is left out.
+  `permissions.extra_by_role` stays unconfigured (D9).
+- **The budget.** The open point is closed provisionally: `lines.trunk.weekly_token_budget` is 50000000, the
+  provisional positive budget of step 6 of the order of the run. The measured value replaces it after the pilot.
