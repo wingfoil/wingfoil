@@ -63,3 +63,5 @@ it.
      An item met while fixing goes in the fix task's own subsection; this one holds what belongs to
      the bug itself (its finding, its triage, why it took more than one task). The retrospective's
      `explore` reads this subsection first. -->
+
+- Fixed by `task-386` (`dl-250` (b)), merged into `main` by `a07873a05`: the gate directory and the trace are refused when they are symlinks, and the directory when another uid owns it, with one line and exit 1 before any lock or trace write (`test/cli/heavy-gate-dir.test.ts`, 5 of 5).
