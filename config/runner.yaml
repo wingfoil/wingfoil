@@ -14,9 +14,15 @@ cli:
   - node_modules/wingfoil-released/dist/cli.js
 
 # dl-248 D3 "Limits": a step times out after 45 minutes; two review rejections stop the line.
+# bug-602, dl-248's revision of 2026-12-08 (approver rulings D2, D4): a lock goes stale after 120 minutes, longer
+# than the step timeout, so it outlives a launch; three errors in a row stop the line; no launch while the 1-minute
+# load per core is above 0.8, which adds to the heavy-gate lock and does not replace it.
 limits:
   step_timeout_minutes: 45
   review_rejections: 2
+  lock_stale_minutes: 120
+  errors_in_a_row: 3
+  max_load: 0.8
 
 # dl-248 D3 "Limits": the loop keeps the default stop_on: line. Phase 1 is run with
 # --until-idle --stop-on-notice, so the line stops after any step that opens a new notice.
@@ -108,7 +114,13 @@ roles:
   tester: intermediate
 
 # dl-248 D3 "Source and read bans" (limits in D13: a read ban is best effort, not a boundary).
+# extra: bug-602, dl-248's revision of 2026-12-08 (approver ruling D4): tools added to every launched role;
+# npx tsc is left out, and extra_by_role stays unconfigured (D9).
 permissions:
+  extra:
+    - Bash(npm ci:*)
+    - Bash(node --test:*)
+    - Bash(node scripts/checks/:*)
   sources_read_only:
     - reviewer
     - qa
@@ -124,17 +136,27 @@ notices:
   paths: relative
 
 # dl-248 D3 "The line": one line, trunk, on main for rl-v1, run in series. Its checkout and worktrees
-# are in config/runner.local.yaml. weekly_token_budget is dl-248's open point: the approver sets a
-# provisional positive value before the pilot, then the measured one.
+# are in config/runner.local.yaml. weekly_token_budget is the provisional positive value of dl-248's open point
+# (bug-602, dl-248's revision of 2026-12-08, approver ruling D5); the measured one replaces it after the pilot.
 lines:
   trunk:
     release_line: rl-v1
     branch: main
     agent: Claude
-    weekly_token_budget: null
+    weekly_token_budget: 50000000
     tiers:
       high: claude-opus
       intermediate: claude-sonnet
+
+# bug-602, dl-248's revision of 2026-12-08 (approver ruling D3): the two Claude adapters of the line's tiers take
+# --add-dir with the line's checkout after the prompt, so the prompt stays where the CLI reads it. No other adapter.
+adapter_extra_args:
+  claude-opus:
+    position: end
+    args: [--add-dir, '{checkout}']
+  claude-sonnet:
+    position: end
+    args: [--add-dir, '{checkout}']
 
 # dl-248 D3 "Write scope": in reject mode a step that writes elsewhere fails.
 role_scope:
