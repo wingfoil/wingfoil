@@ -511,6 +511,31 @@ Against `code-review`, at head `3923b9e9d`:
 None: this phase edited no element past its first state. `bug-602`'s retrospective line is below, for the approver's amend
 at submit.
 
+### review (reviewer, 2026-12-08)
+
+The orchestrator committed this section from the reviewer's report. It leaves out the claim block and the PATH-guard lines, and names the slot script, the gate directory and the `cee1bb05c` coverage baseline without their paths.
+
+**Review of `ba9589c1f`.** The reviewer made no commits and left the worktree clean (`git status --short` printed nothing at the start and at the end). Gate lines: worktree `npm run build` exit 0, worktree `npm test` exit 0; `npm run test:coverage` exit 0 on a clean clone at the same head, so the worktree's trace holds no coverage hold of the review. Every heavy run went through the slot script, with the task's plain PATH shim (`command -v git` → `/usr/bin/git`, no T3 guard). No step was skipped.
+
+**Verdict: APPROVE.** 0 blockers, 0 should-fix-in-task, 0 follow-ups. Two candidate findings lie outside the task's files and are not filed:
+
+1. From the repository root, the build that `npx --no-install wingfoil` runs depends on the state of the npx cache (`--version` named the pinned build with the default cache, this tree's build with a fresh `npm_config_cache`); from `node_modules/wingfoil-released` it named the pinned build in both cases. D1 is the right choice. It is the same class as the design's candidate on the script runner's test, already routed.
+2. The comment of `.wingfoil/agents/custom/claude-opus.yaml` and `claude-sonnet.yaml` (lines 4–5) says `adapter_extra_args` supplies `--allowedTools`, which the script runner takes from its permission arguments together with `permissions.extra`; `bug-602`'s Actual Behavior repeats that wording. Those files are adopted as-is (`dl-248` D2); information only.
+
+**Claims checked (all held):**
+- **AC 6:** `git diff --name-only main...HEAD` lists `config/runner.yaml`, `test/lint/runner-own-test.test.ts` and the task file only; `git diff --name-only af7e0423c HEAD -- scripts/ src/` is empty.
+- **The values:** parsed with js-yaml, `limits` holds 45, 2, 120, 3 and 0.8; `adapter_extra_args` holds exactly `claude-opus` and `claude-sonnet`, each `{position: end, args: [--add-dir, '{checkout}']}`; `permissions.extra` holds the three ruled tools inside the one `permissions:` key; `weekly_token_budget` is 50000000. No `notify`, no `schedule_minutes`, no key the script runner defaults when absent. Four comment lines cite `bug-602` and `dl-248`'s revision; no `version:` key, so no bump.
+- **T4:** `git log --first-parent --no-merges --format=%h 7597c22fe..HEAD -- test/lint/runner-own-test.test.ts` printed nothing.
+- **T1:** AC 1's title is exact; eight `it`s, none claiming more than its assertion; the spawn uses cwd `node_modules/wingfoil-released`, the absolute path, `withoutAgentMarkers`, a 280000 ms spawn timeout and a 300000 ms jest timeout, and the header says why.
+- **Runs:** `npx jest test/lint/runner-own-test.test.ts --maxWorkers=2` → `Tests: 8 passed, 8 total`; the runner test from `node_modules/wingfoil-released` → `# tests 145`, `# pass 145`, `# fail 0`; the three existing suites → `Tests: 38 passed, 38 total`; full suite → 818/818 suites, 15063/15063 tests.
+- **Coverage (D6):** every total equal to the `cee1bb05c` baseline (statements 14986/15114, branches 9536/9802, functions 2973/3007, lines 12401/12454), with `src/workflow/schema.ts` at 62/62, 31/32, 14/14 and 53/53.
+- **Governance:** 0 gated and 0 history findings. The developer's phase report: `no mismatch`.
+- **Records on `main`:** the green and refactor records, the submit and `bug-602`'s sync each carry the agent pair once and no `Approver:` line; the two records carry the Phase/Instance/Element trailers; the submit and the sync change only their status lines; the approver's amend of `bug-602` has an `Approver:` line, no agent trailer, and is +1/−1, and its entry's claims hold at the head. The pinned `workflow next` lists `dev-loop.review` as ready.
+- **Notes:** every phase only adds lines, and none cites a queue id or a path outside the repository.
+- **`bug-602`:** its Expected Behavior is met for the part this task owns. The step before the pilot (the runner's test and `--doctor`) stays the approver's and is now possible: `doctor()` requires a positive integer budget, which 50000000 is.
+
+**Opinion on the developer's choices:** `max_load` as its own `it` (AC 2 asks for it), the reworded `lines` comment, and no refactor commit are all sound.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
