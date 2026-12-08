@@ -8,7 +8,7 @@ pillar: "P5"
 features: [P1.14, P4.18, P4.19, P4.20, P4.21, P5.1.1, P5.1.4, P5.1.5, P5.2.3]
 requirements: "docs/03_backlog/04_backlog/by-release/v0.4.json"
 release-line: "v1"
-backlog_committed: 89   # optional — set at release-planning's commit-backlog: the count of the release's tasks then (dl-100 §2); the growth threshold's baseline (memory.yaml `release.growth_threshold`)
+backlog_committed: 90   # optional — set at release-planning's commit-backlog: the count of the release's tasks then (dl-100 §2); the growth threshold's baseline (memory.yaml `release.growth_threshold`)
 waves: [w0, w1, w2]          # optional — the release's wave keys, e.g. [w0] (dl-100 §1 (a)); a non-empty list fixed at commit-backlog; each later wave is appended at the previous wave's re-plan (every listed wave runs at once)
 tmpl_version: 260703
 ---
@@ -92,6 +92,14 @@ the three governance tasks counted and `task-361` moved from `w1` to `w2` (W2-R8
 | `task-384` … `task-386` (3 tasks, `feature`, `wave: w2`, exempt from the fix share) | the governance tasks G-1 to G-3: `dl-242`, `dl-248` and `dl-250` (b) (W2-R1, W2-R4) | `wave.re-plan` of `w1` | counted in the same 89 |
 | `task-387` … `task-421` (35 tasks, `wave: w2`: 20 fix, 15 feature) | the `w2` survey of this release's bugs and decision-logs, rows W2-02 … W2-37 of `## Rulings W2`; each task's Implementation Notes name its sources | `wave.re-plan` of `w1` | counted in the same 89 |
 | `task-361` (1 task, `feature`, moved from `w1` to `w2`) | row W2-39, its `wave` moved by W2-R8 | `wave.re-plan` of `w1` | already counted in 50; counted in `w2` |
+
+Recorded during `w2`, before its re-plan checkpoint, by the approver's ruling of 2026-12-08 on `bug-602`: a fix task
+that declares the keys the script runner reads, run before the pilot `task-382`. `backlog_committed` moves from 89
+to 90.
+
+| Task | From | Admitted at | Count vs backlog_committed |
+|---|---|---|---|
+| `task-422` (1 task, `fix`, `wave: w2`, exempt from the fix share) | `bug-602`, a follow-up of `task-385`'s review | during `w2`, by the approver's ruling of 2026-12-08 | 90 task files carry `release: "v0.4"` (`grep -lE '^release: "v0\.4"' docs/04_memory/v0.4/task-*.md \| wc -l`), against the new baseline 90 |
 
 ## Execution Notes
 
