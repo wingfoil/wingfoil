@@ -514,6 +514,33 @@ No refactor change: the diff is three keys and their comments plus one version s
 
 None from green and refactor. The design's `dl-248` amendment is already recorded on `main` (`a8c4feb60`).
 
+### review (reviewer, 2026-12-09)
+
+The orchestrator committed this section from the reviewer's report. It leaves out the claim block and the PATH-guard lines, and names the slot script, the gate directory and the `cee1bb05c` coverage baseline without their paths.
+
+**Review of `650b3a48f`.** The reviewer made no commits and left the worktree clean (`git status --short` printed nothing at the start and at the end). Gate lines: worktree `npm run build` exit 0, worktree `npm test` exit 0; `npm run test:coverage` exit 0 on a clean clone at the same head. Every heavy run went through the slot script, with the task's plain PATH shim (`command -v git` → `/usr/bin/git`, no T3 guard) and the shell's agent markers kept. No step was skipped.
+
+**Verdict: APPROVE WITH FIXES.** 0 blockers, 1 should-fix-in-task, 0 follow-ups.
+
+1. **should-fix-in-task (introduced by the change):** the `dl-248` D4 comment above `launch:` in `config/runner.yaml` still said that every launched or gated phase of release-cycle's sub-workflows is in `launch.allow` and that the excluded phases are in `launch.manual`; `release-planning.advance-pinned-build` is now in neither list, so both sentences needed a qualifier. **Fixed** by the orchestrator in the commit that precedes these notes: a comment-only change of that paragraph ("…is in launch.allow, except release-planning.advance-pinned-build (below)…", "The other excluded phases are in launch.manual…"). The parsed configuration is unchanged, so it needs no re-review (W0-R9).
+
+Observations, no finding: the task's title still names "release-state keys", although no `release_states` is turned on (D1 (b)); the title is the approver's. The `dl-248` amend `a8c4feb60` adds 21 lines where the design prepared 19: the two extra lines are the pilot bullet (`task-361` replaces `task-382`), which the approver's `Reason:` names.
+
+**Claims checked (all held):**
+- **The update merge `800878ed1`:** parents `a9f4c3a6a` and `d3d021b09`; its diff is exactly the seven common files and equals `d3d021b09`'s own diff; `d3d021b09` is the approver's, on `origin/main` `8d4d4fba2`, with no trailers, `VERSION` 1.2.17 and a manifest hashing to `db8a8131…fcd5ea`; `git log --no-merges e6fcfc0d4..HEAD -- scripts/runner scripts/checks scripts/lib` prints only `d3d021b09`; `manifest.mjs --check --digest` exits 0 with `ok: runner 1.2.17, the 14 common files match the manifest…` and `ok: manifest sha256 db8a8131…fcd5ea`. Green's account of the approver's wrapper script is consistent with the commits.
+- **The diff:** `git diff main...HEAD` touches `AGENTS.md`, `config/runner.yaml`, the task file, the seven common files and the two test files; no `src/` file.
+- **`config/runner.yaml`** against `dl-248`'s Revision of 2026-12-09: `co_author: agent`; `permissions.deny` exactly `Bash(git rebase:*)` and `Bash(git stash:*)`, no `deny_by_role`; `release-planning.advance-pinned-build` in neither `launch.allow` nor `launch.manual`; no `release_states`; `integration.update` still `merge`; no `notify`, no `schedule_minutes`, no defaulted key; the comments cite `task-423` and the revision and name no kit path and no product name.
+- **`AGENTS.md`:** only `runner-1.2.13` → `runner-1.2.17`; the rest of the row still holds (`eslint.config.js` lines 15–17 ignore the three folders; the version arrived as the maintainers' patch).
+- **T4:** `c0d7db878` changes exactly the two test files; the first-parent log from `c0d7db878` to the head over them prints nothing.
+- **T1:** every `it` carries the design's class prefix; `task-422`'s AC 1 title is unchanged; the runner test is spawned once in a `beforeAll`, cwd at the root, `withoutAgentMarkers`, the absolute path, 280000/300000 ms, and the header explains the root cwd; AC 1 asserts the status and the two stdout lines; the `--check-config` `it` asserts status 0 and the `ok` line and pins no warning. Nit, no finding: AC 2's characterization title says "so its trailer reads…" while the assertion composes that string itself; the design's table approved that title.
+- **Runs:** the two test files → `Tests: 27 passed, 27 total`; the four runner suites → `Tests: 57 passed, 57 total`; the runner's own test from the root → `# tests 169`, `# pass 169`, `# fail 0`, with `ok 5 - every WingFoil verb the runner allows or denies exists in the pinned CLI`, the same as the marker-free jest run; `run.mjs --check-config` → two warnings (the trunk line's `checkout` and `worktrees`, which are the machine's), then `ok (2 warning(s))`, exit 0; full suite → 818/818 suites, 15074/15074 tests.
+- **Coverage:** every total equal to the `cee1bb05c` baseline (lines 12401/12454, statements 14986/15114, functions 2973/3007, branches 9536/9802), with `src/workflow/schema.ts` at 53/53, 62/62, 14/14 and 31/32.
+- **Governance:** 0 gated and 0 history findings.
+- **The developer's phase report:** no gate, file or trailer mismatch; the two mismatches it prints (the head and an unlisted commit) are both the orchestrator's later merge of `main`, `650b3a48f`.
+- **Records on `main`:** the start, the green and refactor records, the red record and the submit each carry the agent pair once and no `Approver:` line; the records carry the Phase/Instance/Element trailers; the start and the submit change only their status lines; the red record names `c0d7db878`; the approver's commits (`774127cd1`, `31a5be1b7`, `a8c4feb60`, `412a0d77d`, `106beb185`) each carry an `Approver:` line and no agent trailer; `412a0d77d`'s AC 4 is the design's text plus the ruling date. The pinned `workflow next` lists `dev-loop.review` as ready.
+- **Versions:** neither `config/runner.yaml` nor `AGENTS.md` has a `version:` key. **Notes:** every phase only adds lines; no queue id, kit path or local path in the diff.
+
+**Opinion on the decisions:** D1 (b) is sound (any `release_states` would stop the whole line at 1.2.17); D3, D4, D5 and D6 are sound, and green's change is minimal apart from finding 1.
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
