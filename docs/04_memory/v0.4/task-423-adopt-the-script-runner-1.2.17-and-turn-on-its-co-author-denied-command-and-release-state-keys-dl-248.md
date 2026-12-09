@@ -45,10 +45,10 @@ to merge.
    `Co-Authored-By:` line already written, with `dna.yaml`'s `team.agents` name and email verbatim (R2).
 3. (red-first) `config/runner.yaml` denies `Bash(git rebase:*)` and `Bash(git stash:*)` through `permissions.deny`.
    They leave the base allowlist and reach the launched CLI's disallowed tools (R3).
-4. (red-first) `lines.trunk.release_states` names the release states whose steps the line launches or
-   gate-notices. A step under `minor-v1.0` (a release of `rl-v1` in `planning`) is neither launched nor gate-noticed
-   (R1). The states are ruled at the design gate, and while `minor-v1.0` sits in `planning` the ruling excludes
-   `planning`.
+4. (red-first) `release-planning.advance-pinned-build` is in neither `launch.allow` nor `launch.manual`, and
+   `lines.trunk` declares no `release_states`: a step under `minor-v1.0` is neither launched nor gate-noticed (R1).
+   `release_states` waits for a script runner that reads this repository's release files (approver ruling of
+   2026-12-09 at the design gate).
 5. (red-first) The script runner's own test, run by `test/lint/runner-own-test.test.ts`, passes against this
    repository's configuration. The design gate rules whether D1's working-directory workaround
    (`node_modules/wingfoil-released`) is kept or dropped now that 1.2.16 runs the verb test from the project root.
