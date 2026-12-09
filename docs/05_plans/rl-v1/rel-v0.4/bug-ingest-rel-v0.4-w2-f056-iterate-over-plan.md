@@ -46,6 +46,7 @@ filed as two bugs. The capture runs through `bug-ingest` on branch `ingest/w2-co
 ## Execution Notes
 
 - capture (2026-12-09): `bug-603` (→ `task-414`) added and submitted `draft → open`, severity proposed `high`, `reported_by` naming `F-056` at the consumer's commit `3d15433d6`. Deviation from step 1: `bug-ingest` captures one defect per run, so the second add was refused (`error: step 'bug-ingest.capture' is not on the frontier`, the frontier at `bug-ingest.triage`); the second defect, `bug-604` (→ `task-415`), runs in `bug-ingest-rel-v0.4-w2-f056-created-evidence-plan`.
+- triage and tie (2026-12-09): the approver triaged `bug-603` high (`8b1c7b218`) and amended `task-414` with it and its AC 7 (`63ccf7eeb`); `bug-603` assigned `v0.4` and synced `triaged → planned`. The run is complete.
 
 ### Retrospective
 
