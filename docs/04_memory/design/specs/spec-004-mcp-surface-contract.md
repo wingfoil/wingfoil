@@ -50,7 +50,7 @@ name) is removed before the response is sent (`bug-034`), so a client that rende
 
 ```
 wingfoil://dna
-wingfoil://dna/{section}                      # e.g. wingfoil://dna/team, wingfoil://dna/paths
+wingfoil://dna/{section}                      # a dna show path: wingfoil://dna/team, wingfoil://dna/project.name
 wingfoil://memory/{type}                      # list of elements of that type
 wingfoil://memory/{type}/{id}                 # a single Memory document (content + frontmatter)
 wingfoil://workflows
@@ -64,6 +64,13 @@ wingfoil://session/{role}/{element}/{state}/{page}   # page {page} of it, when i
 wingfoil://capabilities                       # the build's capabilities document (spec-019 §6), from v0.4
 ```
 
+- `{section}` is any path `wingfoil dna show` reads (`spec-008` §9): a top-level key (`team`, `paths`) or a dotted
+  path below one, with `spec-008` §9's quoted segments, percent-encoded as one URI segment and decoded before it is
+  read (`"` is `%22`, `/` is `%2F`): `wingfoil://dna/stacks.technologies.%22Node.js%22.version` serves what
+  `dna show 'stacks.technologies."Node.js".version'` prints. A path that reaches nothing, or does not parse, is "resource
+  not found" (§2.2), `resource not found: dna/<path>` with the decoded path, and the CLI's refusal message as its
+  `error.data.details` (§4.3 item 4); a variable that is not valid percent-encoding is refused as
+  `invalid argument: section must be percent-encoded`.
 - `{type}` is any type key declared in `memory.yaml` `types:` (`release-line, release, task, adr,
   decision-log, tech-spec, bug, plan, service, change-proposal`).
 - `{id}` is the element's `id` frontmatter value (e.g. `task-042-foo`), not its filesystem path —
@@ -799,3 +806,12 @@ left out since `task-236`; §2.1's block gains the three URIs, its bullets the R
 undefined-role row and gains the two page refusals. A text of one page, every Prompt and the execution context's
 bytes are unchanged. Edited in place without a supersede or a state change (`dl-047`), pending the approver's
 `memory amend` at `task-369`'s design gate.
+
+**Revision (2026-12-09, `task-382-make-dna-show-read-a-dotted-path-and-digit-only-entries-addressable`)
+— §2.1: `wingfoil://dna/{section}` reads a dotted path.** `bug-111` gives `wingfoil dna show` `spec-008` §9's dotted
+`<path>`; the Resource addresses the same paths, so the read surface is one grammar on both channels. `{section}`
+keeps its name and its template, and a top-level key reads what it read; a deeper path travels percent-encoded as one
+URI segment and is decoded as `task-364` decodes a core Resource's template variable, then read by the same function
+`dna show` calls. A path that reaches nothing or does not parse stays "resource not found", now with the CLI's message
+as its details. No other Resource changes. Edited in place without a supersede or a state change (`dl-047`), pending
+the approver's `memory amend` at `task-382`'s design gate.
