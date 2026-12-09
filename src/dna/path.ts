@@ -41,7 +41,7 @@
 import type { z } from 'zod';
 
 import { DnaYaml } from './schema';
-import { quoteDnaSegment, splitDnaPath } from './set';
+import { ALL_DIGITS, parseDnaPath, quoteDnaSegment } from './set';
 
 /**
  * The prefix every schema-derived entry-field option carries: `--entry-<field>`, spelled with the
@@ -254,11 +254,11 @@ function unknownField(path: string, segments: readonly string[], depth: number):
  * nothing exercises.
  */
 export function resolveDnaPath(dna: unknown, keyPath: string, schemaRoot: z.ZodType = DnaYaml): DnaPathResolution {
-  const split = splitDnaPath(keyPath);
+  const split = parseDnaPath(keyPath);
   if (!split.ok) {
     return { ok: false, message: split.message };
   }
-  const segments = split.segments;
+  const { segments, quoted } = split;
 
   let schema = schemaRoot as unknown as SchemaNode;
   let value: unknown = dna;
@@ -289,16 +289,8 @@ export function resolveDnaPath(dna: unknown, keyPath: string, schemaRoot: z.ZodT
           message: `unknown DNA field '${keyPath}': '${prefixOf(segments, depth)}' is a list of values, with nothing to address below it`,
         };
       }
-      if (/^\d+$/.test(segment)) {
-        return {
-          ok: false,
-          message: `unknown DNA field '${keyPath}': entries of '${prefixOf(segments, depth)}' are addressed by name, not by index`,
-        };
-      }
-      const entries = Array.isArray(value) ? value : [];
-      const matches = entries
-        .map((entry, index) => ({ entry, index }))
-        .filter(({ entry }) => isRecord(entry) && entry.name === segment);
+      if (isIndexSegment(segment, quoted[depth]!)) return indexRefusal(keyPath, segments, depth);
+      const matches = entriesNamed(value, segment);
       if (matches.length === 0) {
         return { ok: false, message: `no entry named '${segment}' in '${prefixOf(segments, depth)}' (path '${keyPath}')` };
       }
@@ -344,6 +336,34 @@ export function resolveDnaPath(dna: unknown, keyPath: string, schemaRoot: z.ZodT
     return { ok: true, target: { ...base, entryFields: entryFieldsOf(unwrap(schema).def.element!) } };
   }
   return { ok: true, target: base };
+}
+
+/**
+ * Whether a segment, where an entry name is expected, is an index rather than a name: digits alone, written
+ * **bare**. Quoted, the same digits are a name (`spec-008` §9, task-382, `bug-101`): which of the two a path
+ * means is decided by its spelling, never by the data, so adding an entry named `0` later changes what no
+ * existing path means (`dl-083`'s reason for declining index addressing).
+ */
+function isIndexSegment(segment: string, quoted: boolean): boolean {
+  return !quoted && ALL_DIGITS.test(segment);
+}
+
+/** The refusal of a bare index where an entry name is expected (`dl-081`): the write verbs and `dna show` alike. */
+function indexRefusal(keyPath: string, segments: readonly string[], depth: number): { readonly ok: false; readonly message: string } {
+  return {
+    ok: false,
+    message: `unknown DNA field '${keyPath}': entries of '${prefixOf(segments, depth)}' are addressed by name, not by index`,
+  };
+}
+
+/** The entries of a collection value whose `name` is `name`, with their indices — the one entry match. */
+function entriesNamed(collection: unknown, name: string): ReadonlyArray<{ readonly entry: Record<string, unknown>; readonly index: number }> {
+  const entries = Array.isArray(collection) ? collection : [];
+  const out: Array<{ entry: Record<string, unknown>; index: number }> = [];
+  entries.forEach((entry, index) => {
+    if (isRecord(entry) && entry.name === name) out.push({ entry, index });
+  });
+  return out;
 }
 
 /** Whether `value` is a plain object we can read a key from (not null, not an array). */
