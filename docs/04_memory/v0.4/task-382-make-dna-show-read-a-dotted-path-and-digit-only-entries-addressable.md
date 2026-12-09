@@ -325,6 +325,121 @@ misses") changes the raise whose comment rule AC 4's lint states; `src/workflow/
 of AC 3 (W2-24 to W2-33 edit `deduce.ts`): the gate counts per file, so moving a line does not fail it, adding a split
 does.
 
+### red (tester, 2026-12-09)
+
+**Red commit `e553abbec`** (`git log -1 --format='%h %s' e553abbec` → `e553abbec test(dna): task-382 — failing tests: dna
+show paths, quoted all-digit names, the one splitter, version comments, flow-list spacing, the DNA Resource`). **T4's file
+set is that commit's files** (`git show --stat --format= e553abbec` → 10 files, 495 insertions, 27 deletions): new
+`test/cli/dna-show-paths.integration.test.ts`, `test/lint/dna-path-splitter.test.ts`,
+`test/lint/version-comment-history.test.ts`, `test/cli/dna-entry-flow-list.integration.test.ts`,
+`test/mcp/dna-resource-paths.test.ts`; changed `test/agent/repository-agent-roles.test.ts`,
+`test/directives/coordinator.test.ts`, `test/directives/standing-approvals.test.ts`, `test/core/stop-the-line-open.test.ts`,
+`test/cli/program.test.ts`. Base: branch head `003eabd40` at start, `git rev-list --count HEAD..main` → `0`, no merge.
+PATH guard through the task's PATH shim: `wingfoil --version` and `node dist/cli.js --version` → `0.3.2
+(86d9e17b4189d4ffa88d62aa2af7ae400141e5d5)`; `node --version` → `v22.21.0`. Black box: no file under the implementation
+or repository-script trees was opened, read or searched before the red commit; no `.d.cts` was needed (no new export is
+imported). Contract: the `### design` above, with the approver's gate rulings D1 (A), D2 (a) with the operand renamed
+`path`, D3 (a), D4 (a), D5 (keep `{section}`) and the amended AC 2 and AC 3; no D1 (B) text was used.
+
+**Deviation from the design's "Files to touch", by the orchestrator's ruling of 2026-12-09, accepted by supervision:**
+the existing tests the design lists as green's step 3 are changed here, in red, so that green changes no test file
+(`tests.unchanged(since: red)`).
+
+**Fixtures.** Every CLI fixture is a scratch project from `wingfoil init --template Scrum` in `makeTempGitRepo()`, commands
+through `runCliEntry`, as `test/cli/config-version-raise.integration.test.ts` does; entries added with the CLI
+(`dna add stacks.technologies --value Node.js --entry-category runtime`, `dna update
+'stacks.technologies."Node.js".version' --value 22.14+`), AC 5's four flow lists a committed hand fixture replacing the
+scaffold's `  agents: []`. This repository's `.wingfoil/` is read only by AC 4's lint. Every asserted message is the
+design's measured text. A scratch run of the code build (`git init`, `node <worktree>/dist/cli.js init --template Scrum`,
+then `dna show <p> --format json` for `tech_stack`, `team`, `stacks.technologies`, `project.license`,
+`stacks.technologies.0`, `stacks."technologies`, `project.methodology`) confirmed today's shapes: `tech_stack` and `team`
+exit 0 with the subtree, every dotted path exit 1 with `{"error":"no DNA key named '<path>'"}`; with `custom:\n  key: v`
+appended and committed, `dna show custom --format json` writes `{"key":"v"}` on stdout and the unknown-field warning on
+stderr only, so AC 1's `custom.key` read parses stdout as JSON.
+
+**Per AC — classification, tests, first failing assertion** (run: `npx jest test/cli/dna-show-paths.integration.test.ts
+test/lint/dna-path-splitter.test.ts test/lint/version-comment-history.test.ts
+test/cli/dna-entry-flow-list.integration.test.ts test/mcp/dna-resource-paths.test.ts --maxWorkers=2` → `Tests: 15 failed,
+3 passed, 18 total`; every red is an assertion failure, no TS2305, no TypeError):
+
+- **AC 1 (red-first)**, `test/cli/dna-show-paths.integration.test.ts`, `describe` "task-382 AC 1 …", 5 `it`s, all fail:
+  - "red-first: a quoted entry path reads the scalar the write verb wrote, and the entry as a mapping" → `status: 1`,
+    `{"error":"no DNA key named 'stacks.technologies.\"Node.js\".version'"}` for `status: 0, value: "22.14+"`.
+  - "red-first: a collection, a section field and a list read as their values; team and the tech_stack alias are
+    unchanged" → `stacks.technologies`, `project.methodology`, `team.roles` each `status: 1` (`no DNA key named …`);
+    the `tech_stack` row and the `team` guard already match (the unchanged half of the title).
+  - "red-first: refusals at exit 1 — an absent path, a missing entry, a descent below a value, a malformed path, a bare
+    index" → `stacks."technologies` gives `error: no DNA key named 'stacks."technologies'` for the parse message
+    `error: invalid key path: 'stacks."technologies': unterminated quote — …`. The three `no DNA key named` rows of this
+    `it` hold today (a dotted path is refused as one top-level key), so the `it` is red through its malformed-path row and
+    its bare-index assertion (`addressed by name, not by index`), not through them.
+  - "red-first: a key the schema does not declare is readable below its top level" → `status: 1`, `no DNA key named
+    'custom.key'`, for `value: "v"`.
+  - "red-first: the round trip — what dna set and dna update --value write, dna show reads back" → `project.name`,
+    `…"Node.js".version`, `…"Node.js".category` each `status: 1` after a write that exits 0.
+- **AC 2 (red-first)**, same file, `describe` "task-382 AC 2 …" (D1 (A)), 2 `it`s, both fail:
+  - "red-first: dna update reaches the entry named 0 through a quoted segment, dna show reads it, and the bare spelling
+    is still refused as an index" → `status: 1`, `error: unknown DNA field 'stacks.technologies."0".category': entries of
+    'stacks.technologies' are addressed by name, not by index`, for `status: 0, stderr: ""`.
+  - "red-first: a refusal below the entry named 0 re-quotes it, so its prefix pastes back" → stderr `error: unknown DNA
+    field 'stacks.technologies."0".nope': … not by index`, which does not contain `'stacks.technologies."0"'`.
+- **AC 3 (characterization, D3 (a))**, `test/lint/dna-path-splitter.test.ts`, written from the design's AC 3 bullet alone
+  (the regex, the per-file allowlist of four files at 1 each, the synthetic source): both `it`s **pass on first run** —
+  "characterization: the splits on a dot under src/ are exactly the four allowlisted non-DNA ones" and
+  "characterization: the scanner counts a split on a dot in code and none in a comment". A higher count or another file
+  fails with a message naming `splitDnaPath` (`src/dna/set.ts`) as the one DNA path parser.
+- **AC 4 (red-first, D4 (a))**, `test/lint/version-comment-history.test.ts`:
+  - `it.each` "red-first: %s has a version: line whose comment names no revision", 4 `it`s, all fail: `revisions`
+    received `["1.3", "1.4", …, "2.8"]` (26 matches) for `.wingfoil/dna.yaml`, 37 matches ending `"3.6"` for
+    `memory.yaml`, `["1.3", "1.4", "1.5", "1.6"]` for `workflows.yaml`, `["2.2", "2.0", "1.9", "1.8"]` for `roles.yaml`,
+    each for `[]`.
+  - "characterization: a fresh `wingfoil init --template Scrum` project's four version: lines name no revision" →
+    **passes on first run** (the scaffold's four lines are `version: 1`, no comment).
+- **AC 5 (red-first)**, `test/cli/dna-entry-flow-list.integration.test.ts`, 1 `it` over the four fixtures in order
+  (`[ developer, reviewer ]`, `[developer]`, `[]`, `[ ]`), each `dna update team.agents.<name> --entry-executes_as
+  developer,reviewer,qa`: "red-first: dna update --entry-executes_as keeps each line's spacing — [ a, b ] and [ ] spaced,
+  [a] and [] tight — and changes nothing else but version:" → `agent-spaced` added `      executes_as: [developer,
+  reviewer, qa]` for `      executes_as: [ developer, reviewer, qa ]`, and the same for `agent-empty-spaced`; the two
+  tight rows match today. One `it` with one comparison, as the design's "for each" reads, so no tight row stands alone as
+  an unclassified pass.
+- **AC 6 (red-first, D5)**, `test/mcp/dna-resource-paths.test.ts`, through `connectReadOnlyClient`, 3 `it`s, all fail:
+  - "red-first: the percent-encoded quoted path serves the scalar 22.14+" → `MCP error -32603: resource not found:
+    dna/stacks.technologies.%22Node.js%22.version`.
+  - "red-first: every AC 1 success path serves what dna show --format json prints (team unchanged)" → the five dotted
+    paths are `resource not found: dna/<still encoded>` on the Resource and exit 1 on `dna show`; `team` matches.
+    `tech_stack` is left out: D2 keeps it a first-segment alias of the `dna show` command alone.
+  - "red-first: refusals — …" → `wingfoil://dna/stacks.%22technologies` gives `resource not found:
+    dna/stacks.%22technologies` (not decoded) and `wingfoil://dna/%E0%A4%A` gives `resource not found: dna/%E0%A4%A`
+    for `invalid argument: section must be percent-encoded`; the `project.license` row holds today.
+  `test/mcp/read-only-resources.test.ts` (`resource not found: dna/no-such-section`) is unchanged.
+
+**Existing tests changed — characterizations replaced, never reds fabricated** (D4 (a), D2):
+- `test/agent/repository-agent-roles.test.ts`: four `it`s keep their "≥ version" half and drop the history half —
+  "`version:` is 2.2 or later" (was "…, and its history comment names task-340"), "`version:` is 2.5 or later" (task-341),
+  "dna.yaml `version:` is 2.8 or later" (task-385), "roles.yaml binds tester to testing and determinism, at 2.2 or later"
+  (its newest clause naming task-385); three doc comments say the pins are "≥" with no history comment.
+- `test/directives/coordinator.test.ts`: "red-first: roles.yaml is at 2.0 or later" (was "… and its version line names
+  task-341"); header sentence on version pins aligned.
+- `test/directives/standing-approvals.test.ts`: "red-first: roles.yaml is at 1.9 or later" (was "… names task-343");
+  header sentence aligned.
+- `test/core/stop-the-line-open.test.ts`: "memory.yaml is version 2.9 or later" (was "…, its history naming task-275"),
+  the `2\.8 -> 2\.9 at task-275` match dropped; header bullet and line comment aligned.
+- Run before and after: `npx jest test/agent/repository-agent-roles.test.ts test/directives/coordinator.test.ts
+  test/directives/standing-approvals.test.ts test/core/stop-the-line-open.test.ts test/cli/program.test.ts
+  --maxWorkers=2` before any edit → `Tests: 0 failed, 100 passed, 100 total`; after, the four characterization files →
+  `Tests: 0 failed, 46 passed, 46 total`.
+- `test/cli/program.test.ts` "registers a declared positional under its own name, optional and variadic to Commander
+  (task-120)": `['section']` → `['path']` (D2), **red-first**: `npx jest test/cli/program.test.ts --maxWorkers=2` →
+  `Tests: 1 failed, 53 passed, 54 total`, received `["section"]` for `["path"]`.
+
+**Checks before the red commit.** `npx tsc --noEmit -p tsconfig.json` → exit 0. `npx jest test/lint --maxWorkers=2` →
+`Tests: 4 failed, 195 passed, 199 total`, the four failures AC 4's `it.each` above, AC 3's gate passing. A first run
+flagged `cli/dna-entry-flow-list.integration.test.ts:70: stderr: ''` in `test/lint/no-fabricated-stderr.test.ts` (a
+returned outcome carrying a fixed stderr branch); the test now collects each run's real `stderr` apart and compares it
+with `''`, and the rerun above is clean on that gate. Invisible-character grep on the ten files → no match (exit 1).
+`npx jest test/validation/secret-scan.test.ts --maxWorkers=2` → `Tests: 0 failed, 85 passed, 85 total`. No full suite
+(`bug-534`: not a gate in a worktree; targeted runs only).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
