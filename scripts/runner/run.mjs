@@ -21,6 +21,8 @@
 //          the loop (1.2.10): runs the line step after step, waits on what passes by itself and tries again,
 //          stops on what it cannot do (config loop:, launch.stop_before) and prints the balance
 //        node scripts/runner/run.mjs --lines <a,b,…|all> --watch   the same for several lines at once
+//        node scripts/runner/run.mjs [--line <line> | --lines <a,b,…|all>] --stop   the approver stops a loop at
+//          its next round (1.2.14): a stop file in the state folder, for the line or (no line) every line
 //   --dry-run  read the next step and print what the run would do; launch and write nothing
 //   --stop-on-notice  with --until-idle, stop after a step whose run opened a new notice (a notice
 //              already open and seen again does not count)
@@ -37,7 +39,7 @@
 // state folder and the configuration are judged again before every step.
 import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync, appendFileSync, mkdtempSync } from 'node:fs';
-import { cpus, homedir, loadavg, tmpdir } from 'node:os';
+import { constants, cpus, homedir, loadavg, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -71,7 +73,10 @@ const REQUESTS = arg('--requests');
 const READ = process.argv.includes('--read') ? process.argv.slice(process.argv.indexOf('--read') + 1) : null;
 const RENUMBER = arg('--renumber');
 const STATUS = process.argv.includes('--status');
+const STOP = process.argv.includes('--stop');
 const DOCTOR = process.argv.includes('--doctor');
+// The configuration checked on its own (1.2.16): no home, checkout, WingFoil or network.
+const CHECK_CONFIG = process.argv.includes('--check-config');
 const MIGRATE_STATE = process.argv.includes('--migrate-state');
 const UPDATE = arg('--update');
 const AMEND_TASK = arg('--red-amend');
@@ -87,9 +92,28 @@ function sh(command, args, options = {}) {
   if (JOURNAL) JOURNAL.commands.push(lib.journalCommand({ command, args, cwd: options.cwd ?? (args[0] === '-C' ? args[1] : null), status: run.status, signal: run.signal, ms: Date.now() - t, stdout: run.stdout, stderr: run.stderr }));
   return { status: run.status, signal: run.signal, stdout: run.stdout ?? '', stderr: run.stderr ?? '', error: run.error };
 }
+/** The network settings of this run (lib.networkSettings, 1.2.15): read with the configuration. */
+let NET = lib.networkSettings({});
+/** A git that failed on the network after every new try (1.2.15): the line waits, no failure notice. */
+class NetworkDown extends Error {}
+const sleepSync = (ms) => { if (ms > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
+/**
+ * A git, tried again while it fails on the network (1.2.15): a fetch, push or ls-remote that meets a DNS
+ * failure or a dropped connection waits and tries again, up to network.retries times.
+ */
+function netSh(argv, options = {}) {
+  return lib.withNetworkRetry(() => sh('git', argv, options), {
+    argv, retries: NET.retries, firstMs: NET.retrySeconds * 1000, sleep: sleepSync,
+    onRetry: ({ attempt, ms, error }) => console.error(`runner: git ${lib.gitSubcommand(argv)} failed on the network (${error}): try ${attempt + 1} of ${NET.retries + 1} in ${Math.round(ms / 1000)}s`),
+  });
+}
 function git(cwd, args, env) {
-  const run = sh('git', ['-C', cwd, ...args], env ? { env } : {});
-  if (run.status !== 0) throw new Error(`git ${args.join(' ')}: ${run.stderr.trim()}`);
+  const argv = ['-C', cwd, ...args];
+  const run = netSh(argv, env ? { env } : {});
+  if (run.status !== 0) {
+    const message = `git ${args.join(' ')}: ${run.stderr.trim()}`;
+    throw lib.networkFailure(argv, run) ? new NetworkDown(message) : new Error(message);
+  }
   return run.stdout.trim();
 }
 /** `npx wingfoil … --format json` in a checkout: { status, stdout, stderr, value }. */
@@ -104,6 +128,12 @@ function wingfoil(cwd, args, env) {
   let value = null;
   try { value = run.stdout.trim() ? JSON.parse(run.stdout) : null; } catch { /* not JSON */ }
   return { ...run, value };
+}
+/** A phase's description (lib.phaseDescription), read once a run for each workflow with `workflow show`. */
+function phaseText(ctx, line, step) {
+  ctx.workflowShown ??= new Map();
+  if (!ctx.workflowShown.has(step.workflow)) ctx.workflowShown.set(step.workflow, wingfoil(line.checkout, ['workflow', 'show', step.workflow], identityEnv(ctx.lineIdentity)).value);
+  return lib.phaseDescription(ctx.workflowShown.get(step.workflow), step.phase);
 }
 function firstLine(run) {
   const lines = (text) => String(text ?? '').trim().split('\n').filter((l) => l && !VERSION_LINE.test(l));
@@ -143,12 +173,35 @@ const waitFields = (ctx) => ({ wait: waitOf(ctx), retry_at: ctx.retryAt ?? null 
  * What one run left for the loop that started it (1.2.10): in the state folder, beside the ledger,
  * where no agent writes; the loop reads it after the run, never the checkout's .git.
  */
-/** What the last run showed of its waits (1.2.11, UI B-3): in the state folder, where no agent writes; .git/…waiting stays for callers. */
+/** What the last run showed of its waits (1.2.11, B-3): in the state folder, where no agent writes; .git/…waiting stays for callers. */
 const waitStateFile = (lineName) => join(dirname(lib.ledgerFile(PROJECT)), `waiting-${String(lineName).replace(/[^\w.@-]+/g, '_')}.json`);
 function writeWaitState(lineName, body) {
   try { mkdirSync(dirname(waitStateFile(lineName)), { recursive: true, mode: 0o700 }); writeFileSync(waitStateFile(lineName), body, { mode: 0o600 }); } catch { /* shown again next time */ }
 }
 const lastRunFile = (lineName) => join(dirname(lib.ledgerFile(PROJECT)), `last-run-${String(lineName).replace(/[^\w.@-]+/g, '_')}.json`);
+// ---- desktop notifications (1.2.15) --------------------------------------------------------------
+// Every notification goes through tell(): a problem with a key is said once while it lasts, and past
+// notify_per_minute the rest are held back and counted, so the runner never floods the desktop.
+const notifyFile = (project) => join(dirname(lib.ledgerFile(project)), 'notify.json');
+function readNotifyState(project) {
+  try { return JSON.parse(readFileSync(notifyFile(project), 'utf8')); } catch { return {}; }
+}
+function writeNotifyState(project, state) {
+  try { mkdirSync(dirname(notifyFile(project)), { recursive: true, mode: 0o700 }); writeFileSync(notifyFile(project), `${JSON.stringify(state)}\n`, { mode: 0o600 }); } catch { /* a lost state sends one more */ }
+}
+function tell(config, title, body, { key = null, important = false } = {}) {
+  if (!config?.notify || DRY) return;
+  const project = PROJECT;
+  const decided = lib.notifyDecision(readNotifyState(project), { key, body, perMinute: lib.notifySettings(config).perMinute, important });
+  writeNotifyState(project, decided.state);
+  if (decided.send) sh(config.notify, [title, decided.body]);
+}
+function forgetNotify(config, key) {
+  if (!config?.notify || DRY) return;
+  const project = PROJECT;
+  const state = readNotifyState(project);
+  if (state?.keys?.[key]) writeNotifyState(project, lib.notifyForget(state, key));
+}
 function writeLastRun(ctx, exit) {
   try {
     mkdirSync(dirname(lastRunFile(ctx.line.name)), { recursive: true, mode: 0o700 });
@@ -297,7 +350,7 @@ function notice(ctx, { key, element, reason, command, packet = null }) {
   // What the runner opened, signed with the seal of its text, so gate.mjs and waiting.json tell it from
   // a notice an agent wrote (1.2.2 container, C-3; every mode since 1.2.3, F-1).
   if (entry) appendLedger({ kind: 'notice', line: ctx.line.name, notice: entry.id, key, seal: lib.noticeSeal(entry.text) });
-  if (ctx.config.notify) sh(ctx.config.notify, [`${ctx.project} · ${ctx.line.name}`, `${reason}\n${runnable}`]);
+  tell(ctx.config, `${ctx.project} · ${ctx.line.name}`, `${reason}\n${runnable}`);
 }
 
 function closeNotices(ctx, keys, how) {
@@ -322,8 +375,15 @@ function closeNotices(ctx, keys, how) {
 
 // ---- lock ----------------------------------------------------------------------------------
 
-/** The approver asked --until-idle to stop: .git/wingfoil-runner.stop, or dfd-stop from before 1.2.1. */
-const stopAsked = (line) => [lib.markName('.stop'), 'dfd-stop'].some((name) => existsSync(join(line.checkout, '.git', name)));
+/**
+ * The approver asked a loop to stop (1.2.14, B3): the line's or the project's stop file in the state
+ * folder (lib.stopFiles), or the home's .git/wingfoil-runner.stop. The checkout's own .git/… an agent
+ * can create: oldStopFile names it, and it stops nothing.
+ */
+const homeStop = () => join(HOME_REPO, '.git', lib.markName('.stop'));
+const stopAsked = (line) => { const f = lib.stopFiles(PROJECT, line.name); return [f.line, f.all, homeStop()].some((p) => existsSync(p)); };
+const oldStopFile = (checkout) => [lib.markName('.stop'), 'dfd-stop'].map((name) => join(checkout, '.git', name)).find((p) => existsSync(p)) ?? null;
+const oldStopWarning = (lineName, file) => `the stop file ${file} is ignored since 1.2.14 (an agent can create it there): node scripts/runner/run.mjs --line ${lineName} --stop`;
 
 /** A lock a runner from before 1.2.1 holds under its old name: alive and not stale, it counts as held. */
 function legacyLockHeld(ctx, file) {
@@ -384,6 +444,15 @@ function walkMd(dir) {
 /** An element's Memory file in the checkout, wherever its type's path template puts it. */
 function elementFile(checkout, type, id) {
   return walkMd(join(checkout, lib.memoryDir(PATHS.memoryYaml, type))).find((file) => basename(file) === `${id}.md`) ?? null;
+}
+
+/**
+ * The ids of the project's directives (`.wingfoil/directives/<kind>/<id>.md` in the checkout, at any depth), or null when the folder is not
+ * there (1.2.17): the prompt names a directive only if the project has it.
+ */
+function projectDirectives(checkout) {
+  const dir = join(checkout, '.wingfoil', 'directives');
+  return existsSync(dir) ? new Set(walkMd(dir).map((file) => basename(file, '.md'))) : null;
 }
 
 /** Every release of the checkout: { id, file (relative), releaseLine, text }. */
@@ -512,10 +581,12 @@ function uncommittedAfter(ctx, worktree) {
 function runLiveChecks(ctx, step, cwd) {
   return (ctx.config.live_checks ?? []).filter((check) => lib.stepMatches(check.steps, step)).map((check) => {
     const [command, ...rest] = check.run;
+    const started = Date.now();
     const run = sh(command, rest, { cwd, env: toolEnv(check.env ?? {}), timeout: ctx.config.limits.step_timeout_minutes * 60000 });
+    const ms = Date.now() - started; // in the record's notes (1.2.15): a 15-minute suite before a 48-second review shows
     const tail = `${run.stdout}\n${run.stderr}`.trim().split('\n').slice(-20).join('\n');
-    log(ctx, `live check ${check.name}: ${run.status === 0 ? 'passed' : `failed (exit ${run.status})`}`);
-    return { name: check.name, ok: run.status === 0, status: run.status, tail };
+    log(ctx, `live check ${check.name}: ${run.status === 0 ? 'passed' : `failed (exit ${run.status})`} in ${Math.round(ms / 1000)}s`);
+    return { name: check.name, ok: run.status === 0, status: run.status, tail, ms };
   });
 }
 
@@ -695,7 +766,7 @@ function runChecks(ctx, checks, cwd, element, launch = {}) {
     const argv = lib.checkArgv(bound, HOME_REPO, (p) => existsSync(p));
     const run = sh(argv[0], argv.slice(1), { cwd, env });
     const ok = run.status === 0 || binding.severity === 'warn';
-    done.push({ token: check.token, ok, why: run.status === 0 ? '' : firstLine(run) });
+    done.push({ token: check.token, ok, why: run.status === 0 ? '' : lib.checkReason(run) ?? firstLine(run) });
   }
   return done;
 }
@@ -765,7 +836,7 @@ function openNextLineRelease(ctx) {
   const status = wingfoil(line.checkout, ['workflow', 'status'], identityEnv(ctx.lineIdentity));
   if (!status.value) throw new Error(`workflow status: ${firstLine(status)}`);
   const owner = ownership(ctx, status.value);
-  const owned = lib.frontier(status.value).steps.filter((s) => lib.ownsStep(s, { line, lifeCycle: ctx.config.life_cycle ?? 'sw-life-cycle', releaseLineOfRelease: owner.releaseLineOfRelease, startedHere: owner.startedHere(s.instance) }));
+  const owned = lib.frontier(status.value).steps.filter((s) => lib.ownsStep(s, { line, lifeCycle: ctx.config.life_cycle ?? 'sw-life-cycle', releaseLineOfRelease: owner.releaseLineOfRelease, releaseStatusOf: owner.releaseStatusOf, startedHere: owner.startedHere(s.instance) }));
   const open = lib.releaseFlowSteps(owned, releases);
   if (open.length) { waitLine(ctx, `${id} waits for ${open.join(', ')}`); return; }
   log(ctx, `opening ${id}: no release of ${lib.releaseLineOf(line)} is in development`);
@@ -798,8 +869,10 @@ function ownership(ctx, status) {
     if (!mainRef) return true;
     return sh('git', ['-C', line.checkout, 'merge-base', '--is-ancestor', commit, mainRef]).status !== 0;
   };
-  const lines = new Map(releaseFiles(line.checkout).map((r) => [r.id, r.releaseLine]));
-  return { startedHere, releaseLineOfRelease: (id) => lines.get(id) ?? null, workflowOf: (id) => workflows.get(id) };
+  const releases = releaseFiles(line.checkout);
+  const lines = new Map(releases.map((r) => [r.id, r.releaseLine]));
+  const statuses = new Map(releases.map((r) => [r.id, lib.statusOf(r.text)]));
+  return { startedHere, releaseLineOfRelease: (id) => lines.get(id) ?? null, releaseStatusOf: (id) => statuses.get(id) ?? null, workflowOf: (id) => workflows.get(id) };
 }
 
 // ---- workflows the runner starts -----------------------------------------------------------
@@ -1087,6 +1160,38 @@ function pruneWorktrees(ctx) {
  * into it from the line's checkout (directive agent-branches). A conflict or a failing test leaves the
  * line as it was and answers blocked. Its answer has the form of an agent's.
  */
+/**
+ * The task's branch brought up to date with the line's before a step of integration.refresh_before (1.2.14, a project: 3
+ * reviews in 9 rejected as "stale integration"), in the task's worktree, with the line's identity. Always a merge
+ * (1.2.15, A2): a rebase rewrote a branch already on origin (a CI push, an earlier review round), and the next push
+ * would have needed force. Nothing happens when the branch is not behind or the worktree has uncommitted files (the
+ * log says why). A conflict is aborted, the branch left as it was, and a notice says why: the step is held, since its
+ * review would only see a stale branch. Returns 'held' then.
+ */
+function refreshTaskBranch(ctx, step, worktree, element) {
+  const { line } = ctx;
+  if (!lib.stepMatches(ctx.set.refreshBefore, step) || worktree.path === line.checkout || !worktree.branch) return null;
+  const key = `refresh-${line.name}-${element.id}`;
+  const lineRef = `refs/heads/${line.branch}`;
+  const behind = Number(sh('git', ['-C', worktree.path, 'rev-list', '--count', `HEAD..${lineRef}`]).stdout.trim()) || 0;
+  if (!behind) { closeNotices(ctx, lib.openNoticeKeys(noticesText(ctx), key), `${worktree.branch} is level with ${line.branch}`); return null; }
+  const why = `${worktree.branch} not updated with ${line.branch} before ${step.key}`;
+  if (sh('git', ['-C', worktree.path, 'status', '--porcelain']).stdout.trim()) { log(ctx, `${why}: the worktree has uncommitted files`); return null; }
+  const done = sh('git', ['-C', worktree.path, 'merge', '-q', '--no-edit', lineRef], { env: identityEnv(ctx.lineIdentity) });
+  if (done.status !== 0) {
+    sh('git', ['-C', worktree.path, 'merge', '--abort']);
+    log(ctx, `${why}: the merge conflicts, so the branch is left as it was (${firstLine(done)})`);
+    notice(ctx, { key, element: element.ref, reason: `${why}: merging ${line.branch} into it conflicts (${firstLine(done)}), and ${step.key} would see a stale branch; the step waits`, command: `${lib.approverGit({ home: HOME_REPO, line: line.name, checkout: worktree.path, commands: [['merge', lineRef]] })} (solve the conflict and commit in the task's worktree; the next run brings it level and launches ${step.key})` });
+    hold(ctx, step, 'approver', 'the task branch does not merge with the line');
+    return 'held';
+  }
+  closeNotices(ctx, lib.openNoticeKeys(noticesText(ctx), key), `${worktree.branch} merged with ${line.branch}`);
+  log(ctx, `${worktree.branch} updated with ${line.branch} before ${step.key}: ${behind} commit(s), merge`);
+  // The line may have changed the lock: the worktree's dependencies follow it, judged as always.
+  try { ensureDependencies(ctx, worktree.path); } catch (error) { if (error instanceof UnsafeLock) throw error; log(ctx, `the dependencies of ${worktree.branch} are not updated: ${error.message.split('\n')[0]}`); }
+  return null;
+}
+
 function integrateScripted(ctx, step, element, worktree) {
   const { line } = ctx;
   const co = line.checkout;
@@ -1146,7 +1251,7 @@ function switchLineBranch(ctx, current) {
   if (sh('git', ['-C', co, 'status', '--porcelain']).stdout.trim()) return false;
   const pushed = sh('git', ['-C', co, 'rev-list', '--count', `origin/${current}..${current}`]);
   if (pushed.status !== 0 || pushed.stdout.trim() !== '0') return false;
-  if (!sh('git', ['-C', co, 'ls-remote', '--heads', 'origin', line.branch]).stdout.trim()) return false;
+  if (!netSh(['-C', co, 'ls-remote', '--heads', 'origin', line.branch]).stdout.trim()) return false;
   git(co, ['remote', 'set-branches', '--add', 'origin', line.branch]);
   git(co, ['fetch', '-q', 'origin', line.branch]);
   // An ignored file the target branch tracks would be overwritten by the switch (1.2.1, I-2).
@@ -1251,18 +1356,27 @@ function runOnce(ctx) {
   // Only this line's steps and instances (lib.ownsStep): the gates of the others are not noticed
   // here, the trunk's runner notices its own.
   const owner = ownership(ctx, status.value);
-  const owned = all.steps.filter((s) => lib.ownsStep(s, { line, lifeCycle: config.life_cycle ?? 'sw-life-cycle', releaseLineOfRelease: owner.releaseLineOfRelease, startedHere: owner.startedHere(s.instance) }));
+  const owned = all.steps.filter((s) => lib.ownsStep(s, { line, lifeCycle: config.life_cycle ?? 'sw-life-cycle', releaseLineOfRelease: owner.releaseLineOfRelease, releaseStatusOf: owner.releaseStatusOf, startedHere: owner.startedHere(s.instance) }));
+  // The steps lines.<line>.release_states leaves to another time (1.2.17): said in the log, never launched nor noticed.
+  const outside = all.steps.map((s) => [s, lib.outsideReleaseStates(s, { line, releaseLineOfRelease: owner.releaseLineOfRelease, releaseStatusOf: owner.releaseStatusOf })]).filter(([, why]) => why);
+  if (outside.length) log(ctx, `${outside.length} step(s) left alone by release_states: ${outside.slice(0, 3).map(([s, why]) => `${s.key} (${why})`).join('; ')}`);
   // Only what the project declares: anything else is neither launched nor proposed to the approver.
   const steps = owned.filter((s) => lib.stepMatches(ctx.set.allow, s));
   for (const s of owned) if (!steps.includes(s)) hold(ctx, s, 'left-out', 'outside launch.allow');
   if (owned.length > steps.length) waitLine(ctx, `${owned.length - steps.length} step(s) outside launch.allow: ${owned.filter((s) => !steps.includes(s)).map((s) => s.key).slice(0, 3).join(', ')}`);
   const cycle = config.life_cycle ?? 'sw-life-cycle';
-  const complete = all.complete.filter((id) => (owner.workflowOf(id) === cycle ? line.name === 'trunk' : owner.startedHere(id)));
+  // A run the line owns and launch.allow lets it act on is ended once complete (1.2.15, a project's request: before, every
+  // complete run started here, a plan the project closes with memory submit included). The life cycle stays the trunk's.
+  const complete = all.complete.filter((id) => (owner.workflowOf(id) === cycle ? line.name === 'trunk' : owner.startedHere(id) && !lib.notOwned(line, id, owner.workflowOf(id)) && lib.workflowAllowed(ctx.set.allow, owner.workflowOf(id))));
   for (const id of complete) {
     log(ctx, `ending ${id}`);
     if (DRY) continue;
     const end = wingfoil(line.checkout, ['workflow', 'end', id], lineEnv);
-    if (end.status !== 0) throw new Error(`workflow end ${id}: ${firstLine(end)}`);
+    if (end.status === 0) continue;
+    // WingFoil 0.3.2 refuses to end a plan whose type has no waiting state: the project closes it (memory submit);
+    // the run stays open and says so, instead of a runner failure on every run.
+    if (/illegal transition/i.test(`${end.stdout}\n${end.stderr}`)) { waitLine(ctx, `${id} is complete but WingFoil refuses to end it (${firstLine(end)}): close its element as the project does (memory submit), or list it in lines.${line.name}.not_owned`); continue; }
+    throw new Error(`workflow end ${id}: ${firstLine(end)}`);
   }
 
   // Gates: one notice per step waiting for the approver; the notices of gates ruled are closed.
@@ -1282,7 +1396,15 @@ function runOnce(ctx) {
     notice(ctx, { key: gateKey(gate), element: element.ref, reason: `${gate.key} waits for the approver`, packet, command: `cd ${lib.shellWord(HOME_REPO)} && node scripts/runner/gate.mjs --line ${lib.shellWord(line.name)} {id} --reason ${lib.shellQuote(packet?.reason ?? '')}` });
   }
   const waiting = new Set(gates.map(gateKey));
-  closeNotices(ctx, lib.openNoticeKeys(noticesText(ctx), `gate-${line.name}-`).filter((k) => !waiting.has(k)), 'the approver ruled the gate');
+  // A gate that no longer waits: ruled by the approver only when gate.mjs signed a ruling on its N-id (1.2.15, C2); a
+  // step re-run or a frontier that moved on is said as such, never as the approver's ruling.
+  const gone = lib.openNoticeKeys(noticesText(ctx), `gate-${line.name}-`).filter((k) => !waiting.has(k));
+  if (gone.length) {
+    const ruled = lib.ruledNoticeIds(readLedger(), line.name);
+    const idOf = (k) => lib.notices(noticesText(ctx)).find((n) => n.open && n.key === k)?.id;
+    closeNotices(ctx, gone.filter((k) => ruled.has(idOf(k))), 'the approver ruled the gate');
+    closeNotices(ctx, gone.filter((k) => !ruled.has(idOf(k))), 'no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it');
+  }
 
   // A halted line waits for the approver's --resume.
   const halts = lib.openNoticeKeys(noticesText(ctx), `halt-${line.name}-`);
@@ -1354,7 +1476,13 @@ function runOnce(ctx) {
     if (dependencies.length) { hold(ctx, candidate, 'work', `waits for ${dependencies.join(', ')}`); depending += 1; holdOptional(candidate, `waits for ${dependencies.join(', ')}`); waitLine(ctx, `${S(candidate.key)} waits for ${lib.elementList(dependencies)}`); continue; }
     // An element waits, whatever its workflow's gates (1.2.5): while an element its needs list is
     // open, and after a run that answered blocked on what it raised or needs, until each is closed.
-    const waitsFor = lib.heldFor({ needs: fields.needs, last: records.filter((r) => r.element === lib.stepElement(candidate).ref).at(-1), stateOf, openStates: ctx.set.openStates });
+    const lastOfElement = records.filter((r) => r.element === lib.stepElement(candidate).ref).at(-1);
+    const waitsFor = lib.heldFor({ needs: fields.needs, last: lastOfElement, stateOf, openStates: ctx.set.openStates });
+    // A hold on what the step raised that no frontier step moves would never end (1.2.16, D16): a notice says so.
+    const unmoved = waitsFor.length ? lib.unmovedHolds({ last: lastOfElement, steps, stateOf, openStates: ctx.set.openStates }) : [];
+    const unmovedKey = `unmoved-${line.name}-${lib.stepElement(candidate).id}`;
+    if (unmoved.length) notice(ctx, { key: unmovedKey, element: lib.stepElement(candidate).ref, reason: `${candidate.key} waits for ${unmoved.join(', ')}, which it raised, and no step on the frontier moves ${unmoved.length > 1 ? 'them' : 'it'} (a raised-* phase before which the workflow moved on, or a state WingFoil offers no step for)`, command: `move ${unmoved.join(', ')} by hand (approve, close or reject; its history: cd ${lib.shellWord(HOME_REPO)} && node scripts/runner/run.mjs --line ${lib.shellWord(line.name)} --read memory history ${lib.shellWord(unmoved[0])}): the hold ends and this notice closes on the next run` });
+    else { const left = lib.openNoticeKeys(noticesText(ctx), unmovedKey).filter((k) => k === unmovedKey); if (left.length) closeNotices(ctx, left, 'nothing the step raised is left without a step that moves it'); }
     if (waitsFor.length) { hold(ctx, candidate, 'work', `waits for ${waitsFor.join(', ')}`); depending += 1; holdOptional(candidate, `waits for ${waitsFor.join(', ')}`); waitLine(ctx, `${S(candidate.key)} waits for ${lib.elementList(waitsFor)}`); continue; }
     // A step that answered blocked waits for the approver to close its notice: it is not relaunched.
     const held = lib.blockedNotice(candidate, openBlocked, line.name);
@@ -1464,13 +1592,15 @@ function runOnce(ctx) {
   const newSession = manifest.session?.resume?.supported === false;
   const violation = lib.distinctViolation(records, element.ref, step.distinctFrom, { ...who, session, newSession });
   if (violation) {
-    notice(ctx, { key: `distinct-${line.name}-${step.instance}-${step.key}`, element: element.ref, reason: `distinct_from: ${violation}`, command: `map role ${step.role} of line ${line.name} to another adapter in config/runner.yaml, or run ${step.key} by hand` });
+    notice(ctx, { key: `distinct-${line.name}-${step.instance}-${step.key}`, element: element.ref, reason: `distinct_from: ${violation}`, command: lib.distinctUnblock({ config, line, step }) });
     hold(ctx, step, 'approver', 'distinct_from');
     return 'held';
   }
 
   const stateRef = git(line.checkout, ['rev-parse', 'HEAD']);
   const liveResults = DRY ? [] : runLiveChecks(ctx, step, worktree.path);
+  // The run this launch picks up from, blocked or rejected before (1.2.15, C5): in the record's notes.
+  const resumes = lib.resumedRun({ records, step, element: element.ref, line: line.name });
   if (liveResults.length) guardAfterAgentCode(ctx, worktree.path);
   const lastOther = records.filter((r) => r.element === element.ref && r.phase !== step.phase && r.result === 'completed').at(-1);
   // The approver's rulings come from the signed ledger gate.mjs and --close write in the state folder,
@@ -1489,9 +1619,11 @@ function runOnce(ctx) {
   // The request this instance serves (--requests, 1.2.9): its text goes to the instance's steps until one
   // of them has completed, so a first step that failed and runs again still gets it.
   const request = requestFor(ctx, step.instance);
+  // What the phase asks, in the workflow's words (1.2.15): the frontier gives the actions, not the description.
+  const phase = amend ? null : phaseText(ctx, line, step);
   const requestText = request && !records.some((r) => r.result === 'completed' && lib.parseNotes(r.notes).instance === step.instance) ? request : null;
   const placeholders = ctx.set.noticePaths === 'relative' ? lib.promptPlaceholders({ home: HOME_REPO, checkout: line.checkout, line: line.name, worktree: worktree.path, worktrees: line.worktrees }) : null;
-  const prompt = lib.buildPrompt({ request: requestText, placeholders, project: ctx.project, step, element, line, worktree: worktree.path, checkout: line.checkout, branch: worktree.branch, stateRef, returned, decided, exit, author: { email: identity.email, model: lib.adapterModel(manifest) }, amend, amended: amended ? { id: amended.id, head: lib.parseNotes(amended.notes).head, asked: amended.asked ?? null, since: amended.since ?? false } : null , push: Boolean(config.push), integrate: lib.stepMatches(ctx.set.integrate, step), raising: lib.stepMatches(ctx.set.raising, step), sessionContext: ctx.set.sessionContext, cli: CLI.join(' '), rulings, decisions, unblocked, merge: ctx.set.merge, elementPath: elementFile(line.checkout, element.type, element.id), liveResults, runsTests: ctx.set.testCommand.join(' '), versions: lib.versionCommands(CLI), lineBranchNames: Object.entries(config.lines).filter(([n]) => n !== 'trunk').map(([, e]) => e.branch) });
+  const prompt = lib.buildPrompt({ request: requestText, placeholders, project: ctx.project, step, element, line, worktree: worktree.path, checkout: line.checkout, branch: worktree.branch, stateRef, returned, decided, exit, author: { email: identity.email, model: lib.adapterModel(manifest) }, amend, amended: amended ? { id: amended.id, head: lib.parseNotes(amended.notes).head, asked: amended.asked ?? null, since: amended.since ?? false } : null , push: Boolean(config.push), integrate: lib.stepMatches(ctx.set.integrate, step), raising: lib.stepMatches(ctx.set.raising, step), sessionContext: ctx.set.sessionContext, phase, cli: CLI.join(' '), rulings, decisions, unblocked, merge: ctx.set.merge, elementPath: elementFile(line.checkout, element.type, element.id), liveResults, runsTests: ctx.set.testCommand.join(' '), versions: lib.versionCommands(CLI), lineBranchNames: Object.entries(config.lines).filter(([n]) => n !== 'trunk').map(([, e]) => e.branch), coAuthor: ctx.set.coAuthor === 'agent' ? agent : null, directives: projectDirectives(line.checkout), update: ctx.set.update });
   const mcp = lib.mcpValues(CLI);
   const tmp = mkdtempSync(join(tmpdir(), `${lib.MARK}-`));
   const mcpConfigText = lib.substitute([manifest.mcp?.template ?? ''], mcp)[0];
@@ -1506,13 +1638,23 @@ function runOnce(ctx) {
   // The folders the step reaches besides its worktree get the same denies (1.2.8): the line's
   // checkout and each --add-dir of the adapter's extra args, after their placeholders are filled.
   const roots = [...new Set([line.checkout, ...lib.addedDirs(lib.substitute(extra.args ?? [], values))].filter((r) => r && lib.resolveReal(r) !== lib.resolveReal(worktree.path)))];
-  const access = { role: step.role, cli: CLI, sources: dna().paths?.sources ?? [], sourcesReadOnly: ctx.set.sourcesReadOnly, readDeny: ctx.set.readDeny?.[step.role] ?? [], roots };
+  const access = { role: step.role, cli: CLI, sources: dna().paths?.sources ?? [], sourcesReadOnly: ctx.set.sourcesReadOnly, readDeny: ctx.set.readDeny?.[step.role] ?? [], roots, deny: [...ctx.set.deny, ...(ctx.set.denyByRole?.[step.role] ?? [])] };
   const toolArgs = fragment ? (manifest.command === 'claude' ? ['--disallowedTools', ...lib.runnerDenies(access)] : []) : lib.permissionArgs({ command: manifest.command, extra: [...ctx.set.extraTools, ...(ctx.set.extraByRole?.[step.role] ?? [])], ...access });
-  extra.args = [...lib.withoutToolLists(extra.args ?? []), ...lib.worktreeGitArgs({ command: manifest.command, worktree: worktree.path, checkout: line.checkout, gitDir }), ...toolArgs];
+  extra.args = [...lib.withoutToolLists(extra.args ?? []), ...lib.worktreeGitArgs({ command: manifest.command, worktree: worktree.path, checkout: line.checkout, gitDir }), ...toolArgs, ...lib.codexFeatureArgs(manifest.command)];
   if (session) extra.args = [...extra.args, ...(manifest.session.assign_args ?? [])];
   const argv = lib.launchArgs(manifest, extra, values, fragment ?? []);
   const bypass = lib.bypassArgs(argv);
   if (bypass.length) { rmSync(tmp, { recursive: true, force: true }); throw new Error(`adapter ${adapter} would launch with ${bypass.join(' ')}, which turns the agent CLI's permission checks or sandbox off: the runner never launches it`); }
+  // A Codex feature the runner turns off, turned back on by the adapter or the configuration (1.2.14).
+  const reenabled = manifest.command === 'codex' ? lib.reenabledFeatures(argv) : [];
+  if (reenabled.length) { rmSync(tmp, { recursive: true, force: true }); throw new Error(`adapter ${adapter} would launch with ${reenabled.join(' ')}, a Codex feature that reaches outside the sandbox and the runner's checks: the runner never launches it`); }
+  // opencode (1.2.14): its argv checked, its config the runner's (lib.opencodeConfig), only in container mode.
+  let opencode = null;
+  if (manifest.command === 'opencode') {
+    const problems = lib.opencodeArgProblems(argv);
+    if (problems.length) { rmSync(tmp, { recursive: true, force: true }); throw new Error(`adapter ${adapter} cannot run under the runner: ${problems.join('; ')}`); }
+    try { opencode = lib.opencodeConfig({ mcpText: mcpConfigText, project: config.opencode?.config }); } catch (error) { rmSync(tmp, { recursive: true, force: true }); throw new Error(`adapter ${adapter}: ${error.message}`, { cause: error }); }
+  }
   if (DRY) {
     showVersion();
     console.log(JSON.stringify({ line: line.name, step: step.key, amend, instance: step.instance, element: element.ref, agent, adapter, model: lib.adapterModel(manifest), worktree: worktree.path, command: manifest.command, argv: argv.map((a) => (a === prompt ? '<prompt>' : a)) }, null, 2));
@@ -1522,6 +1664,15 @@ function runOnce(ctx) {
   }
 
   const scripted = ctx.set.scripted && lib.stepMatches(ctx.set.integrate, step) && worktree.path !== line.checkout;
+  // opencode has no sandbox of its own: the runner launches it only in container mode (approver, 2026-12-03).
+  if (!scripted && opencode && !CONTAINER) {
+    rmSync(tmp, { recursive: true, force: true });
+    notice(ctx, { key: `opencode-container-${line.name}-${adapter}`, element: element.ref, reason: `adapter ${adapter} runs opencode, which has no sandbox: the runner launches it only in container mode (--container)`, command: `run the line in its container (run.mjs --container --record-dir <dir>), or give ${step.key} another agent in config/runner.yaml` });
+    hold(ctx, step, 'approver', 'opencode runs only in container mode');
+    return 'held';
+  }
+  if (!scripted && opencode) closeNotices(ctx, lib.openNoticeKeys(noticesText(ctx), `opencode-container-${line.name}-${adapter}`), 'the line runs in container mode');
+  if (!scripted && refreshTaskBranch(ctx, step, worktree, element) === 'held') { rmSync(tmp, { recursive: true, force: true }); return 'held'; }
   const pre = runChecks(ctx, step.checks?.pre ?? [], worktree.path, element);
   if (!DRY && (step.checks?.pre ?? []).length) guardAfterAgentCode(ctx, worktree.path);
   if (pre.some((c) => !c.ok)) {
@@ -1550,14 +1701,19 @@ function runOnce(ctx) {
   const checkoutBase = git(line.checkout, ['rev-parse', 'HEAD']);
   const statusBefore = elementStatus(line.checkout, element);
   const started = Date.now();
+  // A failure the line had before any launch is behind this run, which got as far as a launch (1.2.15): closed now, not
+  // after the step. A failure after a launch (a push) still closes only at the end of a run that does not fail.
+  closeNotices(ctx, lib.openNoticeKeys(noticesText(ctx), `failure-${line.name}-pre-`), 'the run got past the point where the line failed before');
   log(ctx, lib.launchLine(step, element, scripted ? 'the runner' : adapter).replace(step.key, S(step.key)));
   // The agent commits as its own identity (directive git-conventions), whatever the checkout's
   // git configuration says.
   const minutes = config.limits.step_timeout_minutes;
   // `timeout` signals the whole process group: the tests a killed agent left running die with it.
   ctx.launched = true;
+  // The line acts again: a wait file written by an earlier run (blocked by N-…) no longer says what it does (1.2.15, C1).
+  if (!DRY) { rmSync(plainFile(join(line.checkout, '.git', lib.markName('.waiting')), line.checkout), { force: true }); rmSync(waitStateFile(line.name), { force: true }); }
   if (!scripted) markLaunch(ctx);
-  const agentEnvironment = lib.agentEnv(identityEnv(identity, { ...lib.withAliases({ LINE: line.name }), WINGFOIL_AGENT: identity.name }));
+  const agentEnvironment = lib.agentEnv(identityEnv(identity, { ...lib.withAliases({ LINE: line.name }), WINGFOIL_AGENT: identity.name, ...(opencode ? lib.opencodeEnv(tmp, opencode) : {}), ...lib.addedDirsEnv(manifest.command, argv) }));
   const launch = scripted ? integrateScripted(ctx, step, element, worktree) : sh('timeout', ['-k', '30', `${minutes}m`, manifest.command, ...argv], { cwd: worktree.path, env: agentEnvironment, timeout: (minutes + 2) * 60000 });
   const duration = Date.now() - started;
   rmSync(tmp, { recursive: true, force: true });
@@ -1573,6 +1729,12 @@ function runOnce(ctx) {
   // A command no role may run stops the line, whatever the run answered.
   const forbidden = scripted ? [] : lib.forbiddenCommands(out.commands);
   if (forbidden.length) { result = 'error'; reason = `forbidden command: ${forbidden[0].slice(0, 160)}`; }
+  // A command permissions.deny names stops the line too (1.2.17): Claude Code refuses it, other CLIs are audited here.
+  const deniedRun = scripted ? [] : lib.deniedCommands(out.commands, access.deny);
+  if (!forbidden.length && deniedRun.length) { result = 'error'; reason = `command denied by permissions.deny: ${deniedRun[0].slice(0, 160)}`; }
+  // An opencode tool outside the runner's list, called or tried (execute, automation_*…), stops the line too (1.2.14).
+  const offList = scripted || !opencode ? [] : lib.opencodeToolProblems(lib.streamSummary(launch.stdout).tools, opencode);
+  if (offList.length) { result = 'error'; reason = `opencode tool outside the runner's list: ${offList.slice(0, 3).join(', ')}`; }
   const expected = lib.adapterModel(manifest);
   const wrongModel = !lib.modelMatches(out.model, expected);
   if (wrongModel) { result = 'error'; reason = `model ${out.model} reported, ${expected} expected by ${adapter}`; }
@@ -1591,18 +1753,19 @@ function runOnce(ctx) {
   const checksStarted = Date.now();
   const checks = result === 'completed' ? runChecks(ctx, step.checks?.post ?? [], worktree.path, element, { base, model: expected, role: step.role }) : [];
   if (checks.length) guardAfterAgentCode(ctx, worktree.path); // the checks ran the agent's code (C)
-  const checksMs = Date.now() - checksStarted;
+  // The live checks ran before the launch, for this step: their time is the step's checks' time too (1.2.15).
+  const checksMs = Date.now() - checksStarted + liveResults.reduce((sum, c) => sum + (c.ms ?? 0), 0);
   // A red amendment changes only the files it names.
   if (amend && result === 'completed') {
-    const outside = lib.amendmentScope(git(worktree.path, ['diff', '--name-only', base, 'HEAD']).split('\n'), amend.files);
+    const outside = lib.amendmentScope(lib.nulPaths(git(worktree.path, ['diff', '-z', '--name-only', base, 'HEAD'])), amend.files);
     checks.push({ token: 'amendment-scope', ok: outside.length === 0, why: outside.length ? `changed outside the amendment: ${outside.join(', ')}` : '' });
   }
   // What a role may write (config role_scope): the step's commits and what it left uncommitted.
   const scope = worktree.path === line.checkout || scripted ? null : config.role_scope?.[step.role];
   let outside = [];
   if (scope && result === 'completed') {
-    const committed = sh('git', ['-C', worktree.path, 'log', '--no-merges', '--format=', '--name-only', 'HEAD', '--not', base, line.branch, '--']).stdout.split('\n');
-    const left = sh('git', ['-C', worktree.path, 'status', '--porcelain']).stdout.split('\n').map((l) => l.slice(3));
+    const committed = lib.nulPaths(sh('git', ['-C', worktree.path, 'log', '-z', '--no-merges', '--format=', '--name-only', 'HEAD', '--not', base, line.branch, '--']).stdout);
+    const left = lib.porcelainZPaths(sh('git', ['-C', worktree.path, 'status', '--porcelain', '-z']).stdout);
     outside = [...new Set(lib.roleScopeProblems([...committed, ...left], scope.allow))];
     if (outside.length && scope.mode !== 'report') checks.push({ token: 'role-scope', ok: false, why: `${step.role} changed ${outside.slice(0, 5).join(', ')}` });
   }
@@ -1611,10 +1774,11 @@ function runOnce(ctx) {
   // An integrating step brings the task's commits into the line: those are not the role's own.
   if (!scripted && result === 'completed' && (ctx.set.sourcesReadOnly ?? []).includes(step.role) && !lib.stepMatches(ctx.set.integrate, step)) {
     const sources = dna().paths?.sources ?? [];
+    // NUL-separated (1.2.14, G-4): without -z git quotes a non-ASCII path and the prefix test misses it.
     const changed = (root, from, ...also) => [
-      ...sh('git', ['-C', root, 'log', '--no-merges', '--format=', '--name-only', 'HEAD', '--not', from, ...also, '--']).stdout.split('\n'),
-      ...sh('git', ['-C', root, 'status', '--porcelain', '--untracked-files=all']).stdout.split('\n').map((l) => l.slice(3)),
-    ].map((l) => l.trim());
+      ...lib.nulPaths(sh('git', ['-C', root, 'log', '-z', '--no-merges', '--format=', '--name-only', 'HEAD', '--not', from, ...also, '--']).stdout),
+      ...lib.porcelainZPaths(sh('git', ['-C', root, 'status', '--porcelain', '-z', '--untracked-files=all']).stdout),
+    ];
     const inWorktree = lib.sourcesTouched(changed(worktree.path, base), sources);
     const inCheckout = worktree.path === line.checkout ? [] : lib.sourcesTouched(changed(line.checkout, checkoutBase, ...(worktree.branch ? [`refs/heads/${worktree.branch}`] : [])), sources);
     const touched = [...inWorktree, ...inCheckout.map((f) => `${f} (line checkout)`)];
@@ -1630,6 +1794,10 @@ function runOnce(ctx) {
   // Nothing a step changed is left uncommitted, in the line's checkout or the task's worktree (1.2.2):
   // a checkout left dirty refuses every next transition and every ruling. Whatever the answer, the
   // files are named in a notice; a step that answered completed is check-failed as well.
+  // Codex's own apps (codex_apps/github…) read with the account's credentials, outside the sandbox (1.2.14): the
+  // runner turns them off; a call that still happened fails the step.
+  const apps = scripted ? [] : lib.appsCalls(lib.streamSummary(launch.stdout).mcp);
+  if (apps.length && result === 'completed') checks.push({ token: 'codex-apps', ok: false, why: `called Codex's apps, which the runner turns off: ${apps.slice(0, 3).join(', ')}` });
   const uncommitted = scripted ? [] : uncommittedAfter(ctx, worktree.path);
   if (uncommitted.length && result === 'completed') checks.push({ token: 'uncommitted', ok: false, why: `${uncommitted.slice(0, 5).join(', ')}${uncommitted.length > 5 ? ', …' : ''}` });
   // An integrating step that completed must leave the task's commits on the line's branch.
@@ -1679,7 +1847,7 @@ function runOnce(ctx) {
     model: out.model, session: scripted ? lib.NOT_REPORTED : ranSession ?? lib.NOT_REPORTED, tokens: out.tokens,
     wingfoil: wf(line.checkout, ['--version']).stdout.trim() || lib.NOT_REPORTED,
     state_ref: base, duration_ms: duration, exit_status: launch.status ?? `signal:${launch.signal ?? 'SIGKILL'}`,
-    result, notes: lib.formatNotes({ line: line.name, week, at: now(), started: new Date(started).toISOString(), check_ms: checksMs, changed: sh('git', ['-C', worktree.path, 'diff', '--shortstat', base, head]).stdout.trim().replace(/[^0-9,]+/g, '-'), step: step.key, instance: step.instance, request: request ? `${request.index}/${request.count}` : undefined, head, amend: amend?.decision, held: holds ? awaited.open.join(',') : undefined, limit: atLimit ? 1 : undefined, outside: outside.length || undefined, ask: lib.askNote(ask), checks: checks.map((c) => `${c.token}:${c.ok ? 'pass' : 'fail'}`).join(','), reason: ctx.set.noticePaths === 'relative' ? lib.publicText(reason, noticePlaces(ctx)) : reason }),
+    result, notes: lib.formatNotes({ line: line.name, week, at: now(), started: new Date(started).toISOString(), check_ms: checksMs, changed: sh('git', ['-C', worktree.path, 'diff', '--shortstat', base, head]).stdout.trim().replace(/[^0-9,]+/g, '-'), step: step.key, instance: step.instance, request: request ? `${request.index}/${request.count}` : undefined, head, amend: amend?.decision, held: holds ? awaited.open.join(',') : undefined, limit: atLimit ? 1 : undefined, outside: outside.length || undefined, ask: lib.askNote(ask), checks: checks.map((c) => `${c.token}:${c.ok ? 'pass' : 'fail'}`).join(','), live: lib.liveNote(liveResults), resumes: resumes ?? undefined, reason: ctx.set.noticePaths === 'relative' ? lib.publicText(reason, noticePlaces(ctx)) : reason }),
   };
   appendFileSync(logFile, lib.runRecordLine(record));
   ctx.lastLaunch = { step: step.key, element: element.ref, run: record.id, result, tokens: out.tokens, duration_ms: duration };
@@ -1727,6 +1895,7 @@ function runOnce(ctx) {
     const own = needsTheTaskRaised(line.checkout, element);
     if (own.length) notice(ctx, { key: `needs-raised-${line.name}-${element.id}`, element: element.ref, reason: `the needs of ${element.ref} list what the task raised (${own.join(', ')}): the gate over needs waits for elements no step can write`, command: `remove those ids from the task's needs in ${lib.shellWord(relative(line.checkout, elementFile(line.checkout, element.type, element.id)))}, then cd ${lib.shellWord(HOME_REPO)} && node scripts/runner/gate.mjs --line ${lib.shellWord(line.name)} --element ${lib.shellWord(element.id)} --amend --reason "<why>"` });
   }
+  if (offList.length) { ctx.halted = true; notice(ctx, { key: `halt-${line.name}-opencode-tools-${record.id.replaceAll('/', '-')}`, element: element.ref, reason: `${step.key} called opencode tools outside the runner's list: ${offList.slice(0, 5).join(', ')}`, command: `look at the run's journal, then cd ${lib.shellWord(HOME_REPO)} && node scripts/runner/run.mjs --line ${lib.shellWord(line.name)} --resume` }); }
   if (forbidden.length) { ctx.halted = true; notice(ctx, { key: `halt-${line.name}-forbidden-${record.id.replaceAll('/', '-')}`, element: element.ref, reason: `${step.key} ran a command no role may run: ${forbidden[0].slice(0, 160)}`, command: `cd ${lib.shellWord(HOME_REPO)} && node scripts/runner/run.mjs --line ${lib.shellWord(line.name)} --resume` }); }
   if (wrongModel) notice(ctx, { key: `halt-${line.name}-model-${adapter}`, element: element.ref, reason, command: `check adapter ${adapter} and the tier mapping of line ${line.name}, then node scripts/runner/run.mjs --line ${lib.shellWord(line.name)} --resume` });
   const haltAfter = lib.haltReason({ line, records: [...records, record], limits: config.limits, element: element.ref, resumedAt, repo: HOME_REPO });
@@ -1740,7 +1909,7 @@ function runOnce(ctx) {
       const names = Object.entries(config.lines).filter(([n]) => n !== 'trunk').map(([, e]) => e.branch);
       const sha = (ref) => { const r = sh('git', ['-C', line.checkout, 'rev-parse', '--verify', '--quiet', ref]); return r.status === 0 ? r.stdout.trim() : null; };
       const local = Object.fromEntries(names.map((b) => [b, sha(`refs/heads/${b}`)]));
-      const remote = Object.fromEntries(names.map((b) => [b, sh('git', ['-C', line.checkout, 'ls-remote', 'origin', `refs/heads/${b}`], { env: lineEnv }).stdout.split(/\s/)[0] || null]));
+      const remote = Object.fromEntries(names.map((b) => [b, netSh(['-C', line.checkout, 'ls-remote', 'origin', `refs/heads/${b}`], { env: lineEnv }).stdout.split(/\s/)[0] || null]));
       for (const b of lib.lineBranchesToPush(config, local, remote)) {
         pushOrigin(ctx, [], [`refs/heads/${b}:refs/heads/${b}`]);
         log(ctx, `pushed ${b}`);
@@ -1767,7 +1936,7 @@ function printStatus(config, project) {
     const waits = lib.gateWaits(text).sort((a, b) => a - b);
     const status = wingfoil(line.checkout, ['workflow', 'status']);
     const owner = status.value ? ownership(ctx, status.value) : null;
-    const steps = status.value ? lib.frontier(status.value).steps.filter((s) => lib.stepMatches(ctx.set.allow, s) && lib.ownsStep(s, { line, lifeCycle: config.life_cycle ?? 'sw-life-cycle', releaseLineOfRelease: owner.releaseLineOfRelease, startedHere: owner.startedHere(s.instance) })) : [];
+    const steps = status.value ? lib.frontier(status.value).steps.filter((s) => lib.stepMatches(ctx.set.allow, s) && lib.ownsStep(s, { line, lifeCycle: config.life_cycle ?? 'sw-life-cycle', releaseLineOfRelease: owner.releaseLineOfRelease, releaseStatusOf: owner.releaseStatusOf, startedHere: owner.startedHere(s.instance) })) : [];
     const next = steps.find((s) => !lib.waitsForApprover(s) && !lib.waitsOnMemory(s));
     console.log(`\n${name}: ${running ? 'running' : halted ? 'HALTED' : open.length ? 'waiting' : next ? 'ready' : 'idle'}`);
     console.log(`  next step: ${next ? lib.renderLabels(S(next.key), COLOUR) : 'none'}`);
@@ -1784,7 +1953,10 @@ function printStatus(config, project) {
  * the trusted ref; or its own git config runs programs.
  */
 function homeProblems(config) {
-  return lib.homeTrustProblems({ config, home: HOME_REPO, repo: REPO, git: (args) => sh('git', ['-C', HOME_REPO, ...args]), drift: !CONTAINER });
+  // 1.2.15: the home's origin/main is fetched before it is judged, or a push from a line's checkout
+  // leaves it where it was and a home behind the pushed commit looks level (seen in a project on 1.2.14).
+  const onFetch = (f) => { if (f.error) console.error(`runner: warning: could not fetch ${f.remote} in the runner home (${f.error}): the home is judged against its last copy of ${config.paths?.trusted_ref ?? 'origin/main'}`); };
+  return lib.homeTrustProblems({ config, home: HOME_REPO, repo: REPO, git: (args) => netSh(['-C', HOME_REPO, ...args]), drift: !CONTAINER, fetch: !CONTAINER, onFetch });
 }
 
 function printDoctor(config, line) {
@@ -1819,6 +1991,25 @@ function printDoctor(config, line) {
   try { problems.push(...lib.identityProblems((yaml.load(readFileSync(join(HOME_REPO, '.wingfoil/dna.yaml'), 'utf8')) ?? {}).team)); } catch { problems.push(`${HOME_REPO}/.wingfoil/dna.yaml cannot be read`); }
   if (exists) problems.push(...lib.unsafeGitConfig(sh('git', ['-C', co, ...lib.GIT_CONFIG_LIST]).stdout).map((l) => lib.gitConfigProblem('the checkout\'s git config', l)));
   problems.push(...homeProblems(config));
+  // 1.2.14: what the runner turns off in every Codex launch, and an adapter or extra args that turn it back on.
+  for (const [name, m] of Object.entries(adapters).filter(([, m]) => m.command === 'codex')) {
+    const back = lib.reenabledFeatures([...(m.launch?.headless?.args ?? []), ...(config.adapter_extra_args?.[name]?.args ?? [])]);
+    if (back.length) problems.push(`adapter ${name} turns back on a Codex feature the runner turns off: ${back.join(' ')}`);
+  }
+  for (const warning of lib.extraArgsWarnings(config)) console.log(`warning  ${warning}`); // 1.2.15 (B1)
+  // distinct_from rules the configuration alone breaks, seen before red, green and refactor are paid for (1.2.16).
+  const phasesOf = Object.fromEntries(manifests('.wingfoil/workflows').filter((m) => m.name && Array.isArray(m.phases)).map((m) => [m.name, m.phases]));
+  for (const warning of lib.distinctConflicts({ config, team: (yaml.load(read('.wingfoil/dna.yaml')) ?? {}).team, adapters, workflows: phasesOf })) console.log(`warning  ${warning}`);
+  // release_states naming a state the project's releases do not have (1.2.17): such a line would own no release step.
+  const releaseSequence = PATHS.memoryYaml?.types?.release?.states?.sequence ?? [];
+  for (const [name, entry] of Object.entries(config.lines ?? {})) for (const s of (Array.isArray(entry?.release_states) && releaseSequence.length ? entry.release_states : [])) if (!releaseSequence.includes(s)) console.log(`warning  line '${name}' release_states names '${s}', which is not a release state (${releaseSequence.join(', ')})`);
+  if (commands.has('codex')) console.log(`info  every Codex launch runs with these features off: ${lib.CODEX_OFF_FEATURES.join(', ')}`);
+  // 1.2.14: an opencode adapter's argv, and where it runs.
+  for (const [name, m] of Object.entries(adapters).filter(([, m]) => m.command === 'opencode')) {
+    for (const p of lib.opencodeArgProblems(m.launch?.headless?.args ?? [])) problems.push(`adapter ${name}: ${p}`);
+    try { lib.opencodeConfig({ mcpText: lib.substitute([m.mcp?.template ?? ''], lib.mcpValues(CLI))[0], project: config.opencode?.config }); } catch (error) { problems.push(`adapter ${name}: ${error.message}`); }
+  }
+  if (commands.has('opencode')) console.log(`info  opencode runs only in container mode (--container), with the tools ${lib.OPENCODE_ALLOWED.join(', ')} and its MCP servers'; the project's opencode config is switched off`);
   problems.forEach((p) => console.log(`FAIL  ${p}`));
   console.log(problems.length ? `${problems.length} problem(s) to solve before the runner can adopt this project` : 'ok: the project can run under the runner');
   process.exitCode = problems.length ? 1 : 0;
@@ -1845,7 +2036,7 @@ function updateRunner(config, patchFile, digest, branchName) {
   if (!existsSync(patch)) { console.error(`runner: --update: no patch at ${patch}`); return 3; }
   const ref = config.paths?.trusted_ref ?? 'origin/main';
   const home = HOME_REPO;
-  if (/^origin\//.test(ref)) sh('git', ['-C', home, 'fetch', '-q', 'origin']);
+  if (/^origin\//.test(ref)) netSh(['-C', home, 'fetch', '-q', 'origin']);
   const tmp = mkdtempSync(join(tmpdir(), `${lib.MARK}-update-`));
   const wt = join(tmp, 'wt');
   try {
@@ -1885,11 +2076,37 @@ function updateRunner(config, patchFile, digest, branchName) {
 }
 
 function main() {
+  if (CHECK_CONFIG) {
+    const file = arg('--config', join(REPO, 'config/runner.yaml'));
+    let config;
+    try { config = lib.readConfig(file); } catch (error) { console.error(`runner: ${file} does not load: ${error.message}`); process.exit(1); }
+    const { problems, warnings } = lib.configProblems(config);
+    for (const w of warnings) console.log(`warning  ${w}`);
+    for (const p of problems) console.log(`problem  ${p}`);
+    console.log(problems.length ? `runner: ${file}: ${problems.length} problem(s)` : `runner: ${file}: ok${warnings.length ? ` (${warnings.length} warning(s))` : ''}`);
+    process.exit(problems.length ? 1 : 0);
+  }
   if (MIGRATE_STATE) {
     if (lib.AGENT_MARKERS.some((name) => process.env[name])) { console.error('--migrate-state is the approver\'s: it is never run from an agent\'s shell'); process.exit(3); }
     const moved = lib.migrateStateFolder();
     console.log(`runner: ${moved.why}`);
     process.exit(moved.done ? 0 : 2);
+  }
+  if (STOP) {
+    // The approver stops a loop (1.2.14, B3): a file in the state folder, which no agent writes.
+    if (lib.AGENT_MARKERS.some((name) => process.env[name])) { console.error('--stop is the approver\'s: it is never run from an agent\'s shell'); process.exit(3); }
+    const config = lib.readConfig(arg('--config', join(REPO, 'config/runner.yaml')));
+    HOME_REPO = lib.expandHome(config.paths?.runner) ?? REPO;
+    PROJECT = JSON.parse(readFileSync(join(HOME_REPO, 'package.json'), 'utf8')).name;
+    const names = LINES === 'all' || (!LINES && !arg('--line')) ? [null] : LINES ? LINES.split(',').map((n) => n.trim()).filter(Boolean) : [arg('--line')];
+    for (const name of names) {
+      if (name && !config.lines?.[name]) { console.error(`runner: no line ${name} in the configuration`); process.exit(2); }
+      const file = name ? lib.stopFiles(PROJECT, name).line : lib.stopFiles(PROJECT).all;
+      mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+      writeFileSync(file, `${now()}\n`, { mode: 0o600 });
+      console.log(`runner: ${name ? `line ${name}` : 'every line'} stops at its next round: ${file} (the loop removes it when it stops)`);
+    }
+    return;
   }
   const lineName = arg('--line') ?? (STATUS || UPDATE ? 'trunk' : null);
   if (!lineName) { console.error('usage: run.mjs --line <line> [--dry-run] [--config <file>] [--resume] [--red-amend <task id> --files <f>[,<f>…] --because <decision id> [--note "<text>"]]'); process.exit(3); }
@@ -1898,6 +2115,7 @@ function main() {
   const project = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')).name;
   HOME_REPO = lib.expandHome(config.paths?.runner) ?? REPO;
   CLI = lib.settings(config).cli;
+  NET = lib.networkSettings(config);
   // Every git the runner runs, and every child's, goes without hooks or fsmonitor (H1); the CLI the
   // runner runs is the home's copy (H1, H2). The agents keep the project's own CLI.
   Object.assign(process.env, lib.safeGitEnv(process.env));
@@ -1926,7 +2144,7 @@ function main() {
     const problems = homeProblems(config);
     if (problems.length) {
       console.error(`runner: ${problems.join('\nrunner: ')}`);
-      if (config.notify && !DRY) sh(config.notify, [`${project} · ${lineName}: STOPPED`, problems.join('\n')]);
+      tell(config, `${project} · ${lineName}: STOPPED`, problems.join('\n'));
       process.exit(2);
     }
   }
@@ -1983,9 +2201,10 @@ function main() {
     log(ctx, `the line's checkout is missing: ${cmd}`);
     hold(ctx, null, 'line');
     if (!DRY) writeLastRun(ctx, 0);
-    if (!DRY && config.notify) sh(config.notify, [`${project} · ${line.name}`, `the line's checkout is missing\n${cmd}`]);
+    tell(config, `${project} · ${line.name}`, `the line's checkout is missing\n${cmd}`, { key: `checkout-missing-${line.name}` });
     return;
   }
+  forgetNotify(config, `checkout-missing-${line.name}`); // back: the next time it goes missing is said again
   const projectDna = yaml.load(readFileSync(join(line.checkout, '.wingfoil/dna.yaml'), 'utf8'));
   PATHS.dna = projectDna;
   PATHS.runs = lib.runsDir(projectDna);
@@ -2051,8 +2270,19 @@ function main() {
     if (error instanceof UnsafeCheckout) {
       // Nothing is written in that checkout, not even a notice: its git would run the program.
       console.error(`runner ${lineName}: ${error.message}`);
-      if (config.notify && !DRY) sh(config.notify, [`${project} · ${lineName}: STOPPED`, error.message]);
+      tell(config, `${project} · ${lineName}: STOPPED`, error.message);
       process.exitCode = 11;
+      return;
+    }
+    if (error instanceof NetworkDown) {
+      // 1.2.15: the network, not the project, failed, after every new try: the line waits (a loop
+      // sleeps until then and goes on), no failure notice, exit 10 as a run that did nothing.
+      const at = Date.now() + NET.waitMinutes * 60000;
+      hold(ctx, null, 'time', '', at);
+      for (const line of (ctx.waiting ?? []).splice(0)) print(ctx, line);
+      log(ctx, `the network did not answer after ${NET.retries + 1} tries (${error.message.split('\n')[0]}): the line waits and tries again at ${lib.logStamp(new Date(at)).slice(11, 16)} (network.wait_minutes)`);
+      process.exitCode = 10;
+      if (!DRY) writeLastRun(ctx, 10);
       return;
     }
     for (const line of (ctx.waiting ?? []).splice(0)) print(ctx, line);
@@ -2066,7 +2296,7 @@ function main() {
         notice(ctx, { key: `security-${lineName}-${said.slice(0, 60).replace(/[^A-Za-z0-9.-]+/g, '_')}`, element: 'runner', reason: `security refusal: ${error.message.split('\n')[0]} (it does not close by itself: remove the cause, then close it with run.mjs --line ${lineName} --close <its id> --how "<what you removed>")`, command: `cd ${lib.shellWord(HOME_REPO)} && node scripts/runner/run.mjs --line ${lib.shellWord(lineName)} --dry-run` });
         return;
       }
-      notice(ctx, { key: `failure-${lineName}-${said.slice(0, 60).replace(/[^A-Za-z0-9.-]+/g, '_')}`, element: 'runner', reason: `runner failure: ${error.message.split('\n')[0]} (the notice closes by itself once the line runs again without a failure)`, command: `cd ${lib.shellWord(HOME_REPO)} && node scripts/runner/run.mjs --line ${lib.shellWord(lineName)} --dry-run` });
+      notice(ctx, { key: `failure-${lineName}-${ctx.launched ? '' : 'pre-'}${said.slice(0, 60).replace(/[^A-Za-z0-9.-]+/g, '_')}`, element: 'runner', reason: `runner failure: ${error.message.split('\n')[0]} (the notice closes by itself once the line runs again without a failure)`, command: `cd ${lib.shellWord(HOME_REPO)} && node scripts/runner/run.mjs --line ${lib.shellWord(lineName)} --dry-run` });
     } catch { /* the notice itself failed: the exit code reports it */ }
   } finally {
     if (!DRY) rmSync(lock, { force: true });
@@ -2090,12 +2320,13 @@ function childArgs(lineName) {
 }
 
 /** One step of a loop, as a process of its own: its exit code and what it left in the state folder. */
-function runStep(lineName, stopOn = null) {
+function runStep(lineName, stopOn = null, onChild = null) {
   const started = Date.now();
   return new Promise((done) => {
     const env = { ...process.env, WINGFOIL_RUNNER_LOOP_CHILD: '1' };
     if (stopOn) env.WINGFOIL_RUNNER_LOOP_STOP_ON = stopOn; else delete env.WINGFOIL_RUNNER_LOOP_STOP_ON;
     const child = spawn(process.execPath, [fileURLToPath(import.meta.url), ...childArgs(lineName)], { stdio: 'inherit', env });
+    onChild?.(child);
     child.on('exit', (code, signal) => {
       const exit = code ?? (signal ? 1 : 0);
       let left = null;
@@ -2136,32 +2367,54 @@ async function runLoop() {
   const say = (name, message) => { print({ project: PROJECT, line: { name } }, message); note(name, { say: lib.renderLabels(message) }); };
   showVersion();
   const state = lines.map(({ name, entry }) => ({ name, checkout: entry.checkout, launches: [], runs: 0, quick: 0, due: 0, running: false, done: false, why: null, exit: 0, classes: [], limited: false }));
-  const globalStop = join(HOME_REPO, '.git', lib.markName('.stop'));
-  const lineStop = (l) => join(l.checkout, '.git', lib.markName('.stop'));
+  const globalStops = [homeStop(), lib.stopFiles(PROJECT).all];
+  const lineStop = (l) => lib.stopFiles(PROJECT, l.name).line;
+  // The old place, which an agent can write, stops nothing: said once per line (1.2.14, B3).
+  const warnedOld = new Set();
   const finish = (l, why, exit = 0) => {
     Object.assign(l, { done: true, why, exit });
     if (why) say(l.name, `loop ends: ${why}`);
   };
   let wake = null;
   const nap = (ms) => new Promise((r) => { const t = setTimeout(r, ms); wake = () => { clearTimeout(t); r(); }; });
+  // A signal ends the loop and says so (1.2.15): the running steps get the same signal (a Ctrl-C reaches them
+  // already), the loop waits for them, writes its end in the journal and notifies; a second signal leaves at once.
+  let interrupted = null;
+  const children = new Map();
+  const onSignal = (signal) => {
+    if (interrupted) {
+      tell(config, `${PROJECT}: ${WATCH ? 'watch' : 'loop'} interrupted (${signal}, twice)`, 'left at once: the running steps may leave a lock (the next run says how to remove it)', { important: true });
+      process.exit(128 + (constants.signals[signal] ?? 1));
+    }
+    interrupted = signal;
+    for (const child of children.values()) { try { child.kill(signal); } catch { /* already gone */ } }
+    wake?.();
+  };
+  const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+  for (const s of signals) process.on(s, onSignal);
   if (WATCH) for (const l of state) say(l.name, `loop starts (--watch, stop_on ${stopOn}${maxHours ? `, at most ${maxHours}h` : ''}${maxSteps ? `, at most ${maxSteps} step(s)` : ''})`);
-  // The old flag wins over loop.stop_on: say so, loud, before the first round (1.2.12, UI live: three loops ran as `new`
+  // The old flag wins over loop.stop_on: say so, loud, before the first round (1.2.12, seen live: three loops ran as `new`
   // with `open` in the configuration and no word about it).
   const flagWarning = lib.stopOnNoticeWarning({ watch: WATCH, stopOnNotice: STOP_ON_NOTICE, stopOn: loop.stopOn, configured: Boolean(config.loop?.stop_on) });
   if (flagWarning) for (const l of state) say(l.name, flagWarning);
   while (state.some((l) => !l.done)) {
-    const stopAll = existsSync(globalStop);
+    const stopAll = globalStops.some((p) => existsSync(p));
     for (const l of state.filter((x) => !x.done && !x.running)) {
+      if (interrupted) { finish(l, `interrupted (${interrupted})`, 128 + (constants.signals[interrupted] ?? 1)); continue; }
+      const old = oldStopFile(l.checkout);
+      if (old && !warnedOld.has(l.name)) { warnedOld.add(l.name); say(l.name, oldStopWarning(l.name, old)); }
       if (stopAll || existsSync(lineStop(l))) { rmSync(lineStop(l), { force: true }); finish(l, 'stop asked (stop file)'); continue; }
       if (l.due > Date.now() || state.filter((x) => x.running).length >= maxParallel) continue;
       l.running = true;
-      runStep(l.name, stopOn).then((run) => {
+      runStep(l.name, stopOn, (child) => children.set(l.name, child)).then((run) => {
+        children.delete(l.name);
         l.running = false;
         l.runs += 1;
         if (run.launched) { l.launches.push(run.launched); l.lastWait = null; }
         l.classes = run.launched ? null : run.classes ?? []; // after a launch, what is left is not known yet
         const open = lib.loopOpenNotices(readLedger(), l.name); // the signed ledger, not the checkout's file (1.2.11, B-2)
         const noticeStopWhy = stopOn ? lib.noticeStop({ open, stopOn, ignore: loop.ignoreNotices, noticed: run.noticed }) : null;
+        if (interrupted) { finish(l, `interrupted (${interrupted})`, 128 + (constants.signals[interrupted] ?? 1)); wake?.(); return; }
         const next = lib.watchNext({ watch: WATCH, run, launches: l.launches.length, maxSteps, startedMs: started, nowMs: Date.now(), maxHours, pollMinutes: loop.pollMinutes, stopAsked: false, noticeStopWhy, quickReruns: l.quick });
         l.quick = next.action === 'again' && !run.launched ? l.quick + 1 : 0;
         if (next.action === 'end') {
@@ -2181,14 +2434,17 @@ async function runLoop() {
     const dues = state.filter((l) => !l.done && !l.running).map((l) => l.due - Date.now());
     await nap(Math.max(200, Math.min(10000, ...dues.filter((ms) => ms > 0), 10000)));
   }
-  if (existsSync(globalStop) && state.every((l) => l.done)) rmSync(globalStop, { force: true });
+  if (state.every((l) => l.done)) for (const p of globalStops) if (existsSync(p)) rmSync(p, { force: true });
   for (const l of state) note(l.name, { kind: 'end', why: l.why, exit: l.exit, launches: l.launches, classes: l.classes });
   if (WATCH) for (const l of state) for (const text of lib.balanceLines([{ line: l.name, launches: l.launches, classes: l.classes, why: l.why, limited: l.limited }])) say(l.name, text);
+  for (const s of signals) process.off(s, onSignal);
+  const ended = lib.loopEndNotice({ project: PROJECT, watch: WATCH, signal: interrupted, lines: state.map((l) => ({ name: l.name, why: l.why, exit: l.exit, launches: l.launches.length })) });
+  if (ended) tell(config, ended.title, ended.body, { important: true });
   const codes = state.map((l) => l.exit);
   process.exitCode = codes.includes(11) ? 11 : codes.includes(13) ? 13 : codes.find((c) => c !== 0) ?? 0;
 }
 
 const LOOP_WANTED = !LOOP_CHILD && !DRY && (WATCH || LINES || UNTIL_IDLE)
-  && !(CLOSE || RESUME || READ || STATUS || DOCTOR || UPDATE || MIGRATE_STATE || RENUMBER || CHECK_GIT || AMEND_ORDER);
+  && !(CHECK_CONFIG || CLOSE || RESUME || READ || STATUS || DOCTOR || UPDATE || MIGRATE_STATE || RENUMBER || CHECK_GIT || AMEND_ORDER || STOP);
 if (LOOP_WANTED) await runLoop();
 else main();
