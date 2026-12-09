@@ -788,7 +788,10 @@ Two rules the shape rests on, both ratified rather than inferred:
 - **Entries are addressed by `name`, never by index.** `team.members.roberto.roles` reaches that
   member's list; `team.members.2.roles` is refused. An index shifts the moment an entry is removed, so
   a path written today would address a different entry tomorrow. Name uniqueness per collection is
-  therefore a schema constraint (`spec-002`), not an assumption.
+  therefore a schema constraint (`spec-002`), not an assumption. A segment of digits alone is refused as
+  an index only when it is **bare**: quoted, it is a name like any other (*Quoting a segment* below), so
+  `team.members."2".roles` reaches the member named `2`, and `team.members.2.roles` is refused whatever
+  the collection holds. Which of the two a path means is decided by its spelling, never by the data.
 - **A path that does not resolve is refused, never created** — exit `1`, naming the path (§5). Under
   add/remove/update semantics one cannot add to a collection that does not exist, and the same rule
   answers the wider question: the DNA pillar accepts unknown keys when *reading* a document and refuses
@@ -815,7 +818,8 @@ double quotes there are the **shell's alone**, because `--value` never takes Win
 The rules, in full:
 
 - a segment is quoted when it **begins and ends** with `"`; the delimiters are not part of the name,
-  and inside them `.` is an ordinary character;
+  and inside them `.` is an ordinary character, and so is every other character but `"`: a quoted
+  segment of digits alone is a name, not an index (the rule above);
 - quoting is **optional** where it is unnecessary: `team."members".roberto` and
   `team.members.roberto` are the same path;
 - a quoted segment may **not contain `"`**, and there is **no escape sequence** — a name containing a
@@ -834,6 +838,30 @@ option's own `--help` text (`CoreOption.description`, `src/core/registry.ts`) ra
 discovered. `dna set` is the exception that proves it: it is `update` restricted to a scalar, so its
 `--value` carries only the second meaning and its `--help` says so. A `<path>` that names a collection
 or a list is refused there with the verb that reaches it.
+
+**Reading a path: `dna show [<path>]`** (`bug-111`). `dna show` takes the same `<path>`, parsed by the
+same rules — quoting included — so every node a write verb addresses reads back with the path that
+wrote it: `wingfoil dna show 'stacks.technologies."Node.js".version'` prints what
+`dna update 'stacks.technologies."Node.js".version' --value 22.14+` wrote. With no `<path>` it prints
+the whole file, as before. What it prints, and when it refuses:
+
+- the value at the path, whatever its kind: a section or an entry as a mapping, a collection or a list
+  of values as a list, a single value as itself, each rendered by `--format` as any other result;
+- the path is walked through the document as read, so a key the schema does not declare but the file
+  carries is readable (the read half of the rule above: unknown keys are accepted on read, refused on
+  write); the first segment `tech_stack` still reads `stacks` (`spec-002` Consequences), on this
+  command alone;
+- a path that reaches nothing — a key the file does not carry, an optional section it omits, an entry
+  name its collection does not hold, a segment below a single value or a list of values — is refused
+  with `no DNA key named '<path>'`, the path as given, at exit `1`; a bare segment of digits alone
+  where an entry name is expected is refused, at exit `1`, with the write verbs' "addressed by name,
+  not by index" message;
+- a path the rules above cannot parse — an empty segment, an unterminated quote, a `"` no delimiter can
+  account for — is refused with the same message the write verbs print, at exit `1` and not `2`: a
+  read-only command reports a malformed query at exit `1` (`spec-005` §1).
+
+The `wingfoil://dna/{section}` Resource reads the same paths, percent-encoded into its one variable
+(`spec-004` §2.1).
 
 ### 10. Id-pattern token values on `memory add` (`--set <name>=<value>`)
 
@@ -1898,3 +1926,16 @@ command changes. The operand, first named `<target>`, is `<document>` (approver,
 generic argument names `bug-128`'s ban refuses on every command, and the report key `target` (the operand as given) is
 unchanged. Edited in place without a supersede or a state change (`dl-047`), pending the approver's
 `memory amend` at `task-372`'s design gate.
+
+**Revision (2026-12-09, `task-382-make-dna-show-read-a-dotted-path-and-digit-only-entries-addressable`) — §9: `dna show`
+reads a dotted path, and a quoted all-digit segment is a name.** `bug-111` (`dna show` resolved one top-level key, so
+nothing below a section was readable, and `dl-083`'s own `dna show` example could not run) gives `dna show` §9's
+`<path>`: the same parser and quoting rule as the four write verbs, walked through the document as read, with the
+refusals §9's new paragraph lists — `no DNA key named '<path>'` for a path that reaches nothing (the message
+`P2.2-dna-show.feature` pins, generalised from a section to a path), the write verbs' messages for an index and for a
+path that does not parse, all at exit `1` (`spec-005` §1's malformed query). `bug-101` (a name of digits alone was
+refused as an index even quoted) is settled by the design gate's ruling: a bare all-digit segment stays an index and is
+refused, and a quoted one is a name, so `dl-083`'s "every other character is ordinary too" holds as written. §9's
+first rule and quoting rules say so. The write verbs' grammar is otherwise unchanged; `dna show` with no operand and
+with a top-level key prints what it printed. Edited in place without a supersede or a state change (`dl-047`), pending
+the approver's `memory amend` at `task-382`'s design gate.
