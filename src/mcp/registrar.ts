@@ -39,7 +39,7 @@ import type { CoreModule, CoreOperation, CorePositional, ParamsBuilder, ParamsCo
 import type { CoreResult } from '../core/types';
 import { deriveVerb, enumerateOperations } from '../core/registry';
 
-import { readRefusalError, withWarnings } from './read-only';
+import { readRefusalError, templateVariable, withWarnings } from './read-only';
 import { deriveMcpToolName, registerCoreTools } from './tools';
 
 export { deriveMcpToolName } from './tools';
@@ -63,21 +63,6 @@ export interface RegisterCoreModulesOptions {
 export function deriveMcpResourceUri(moduleName: string, verb: string, positional?: CorePositional): string {
   const base = verb ? `wingfoil://${moduleName}/${verb}` : `wingfoil://${moduleName}`;
   return positional?.required === true ? `${base}/{${positional.name}}` : base;
-}
-
-/**
- * The template variable `name` of a read, percent-decoded (design D8: a run id travels as one encoded
- * segment). The SDK types a variable `string | string[]`; a simple `{name}` is always one string.
- * Malformed encoding is a failed read naming the parameter.
- */
-function templateVariable(variables: Readonly<Record<string, string | string[]>>, name: string): string {
-  // The SDK matched the template, so the variable is present; `String` of a one-string value is the value.
-  const text = String(variables[name]);
-  try {
-    return decodeURIComponent(text);
-  } catch {
-    throw readRefusalError(`invalid argument: ${name} must be percent-encoded`, []);
-  }
 }
 
 /**

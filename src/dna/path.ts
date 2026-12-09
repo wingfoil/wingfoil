@@ -294,12 +294,7 @@ export function resolveDnaPath(dna: unknown, keyPath: string, schemaRoot: z.ZodT
       if (matches.length === 0) {
         return { ok: false, message: `no entry named '${segment}' in '${prefixOf(segments, depth)}' (path '${keyPath}')` };
       }
-      if (matches.length > 1) {
-        return {
-          ok: false,
-          message: `'${prefixOf(segments, depth)}' carries ${matches.length} entries named '${segment}' — the name is ambiguous (path '${keyPath}')`,
-        };
-      }
+      if (matches.length > 1) return ambiguousEntry(keyPath, segments, depth, matches.length);
       collectionPath = prefixOf(segments, depth);
       entryFields = entryFieldsOf(node.def.element);
       entryIndex = matches[0]!.index;
@@ -336,6 +331,91 @@ export function resolveDnaPath(dna: unknown, keyPath: string, schemaRoot: z.ZodT
     return { ok: true, target: { ...base, entryFields: entryFieldsOf(unwrap(schema).def.element!) } };
   }
   return { ok: true, target: base };
+}
+
+/** The refusal of an entry name its collection carries more than once (unreachable through the loader, see above). */
+function ambiguousEntry(keyPath: string, segments: readonly string[], depth: number, count: number): { readonly ok: false; readonly message: string } {
+  return {
+    ok: false,
+    message: `'${prefixOf(segments, depth)}' carries ${count} entries named '${segments[depth]}' — the name is ambiguous (path '${keyPath}')`,
+  };
+}
+
+/** What {@link readDnaPath} found: the value at the path, or why there is none and the message the caller reports. */
+export type DnaPathRead =
+  | { readonly ok: true; readonly value: unknown }
+  | {
+      readonly ok: false;
+      /**
+       * `malformed`: the path does not parse (`splitDnaPath`'s three refusals); `index`: a bare segment of digits
+       * alone where an entry name is expected; `ambiguous`: an entry name carried twice; `absent`: the path reaches
+       * nothing — `no DNA key named '<path>'`.
+       */
+      readonly reason: 'malformed' | 'index' | 'ambiguous' | 'absent';
+      readonly message: string;
+    };
+
+/**
+ * Read the value at `keyPath` in `dna`, a document as loaded — the one read `dna show <path>` and the
+ * `wingfoil://dna/{section}` Resource make (`spec-008` §9 "Reading a path", `spec-004` §2.1; task-382, `bug-111`).
+ *
+ * The path is parsed by the write verbs' parser ({@link parseDnaPath}, quoting included) and walked through the
+ * **document**, not the schema: a key the file carries is readable whether or not `spec-002` declares it (the read
+ * half of `dl-081`'s rule: unknown keys are accepted on read, refused on write). The schema is consulted for one
+ * question only — whether an array is a collection, addressed by entry name, or a list of values, which has nothing
+ * below it; an array the schema does not declare is a collection when every element is a mapping. Below a
+ * collection the entry match and the index guard are {@link resolveDnaPath}'s: a quoted segment is a name, digits
+ * alone included, and a bare one of digits alone is refused as an index.
+ *
+ * `aliases` maps a first segment to the key it reads (`dna show` passes `DNA_KEY_ALIASES`, so `tech_stack` reads
+ * `stacks` on that command alone, `spec-008` §9); every message names the path as given.
+ *
+ * Pure and deterministic (REQ-SYS-07): the document is never mutated.
+ */
+export function readDnaPath(
+  dna: unknown,
+  keyPath: string,
+  aliases: Readonly<Record<string, string>> = {},
+  schemaRoot: z.ZodType = DnaYaml,
+): DnaPathRead {
+  const split = parseDnaPath(keyPath);
+  if (!split.ok) return { ok: false, reason: 'malformed', message: split.message };
+  const { segments, quoted } = split;
+  const absent: DnaPathRead = { ok: false, reason: 'absent', message: `no DNA key named '${keyPath}'` };
+
+  let schema: SchemaNode | undefined = schemaRoot as unknown as SchemaNode;
+  let value: unknown = dna;
+  for (let depth = 0; depth < segments.length; depth += 1) {
+    const segment = depth === 0 ? (aliases[segments[0]!] ?? segments[0]!) : segments[depth]!;
+    const node: SchemaNode | undefined = schema === undefined ? undefined : unwrap(schema);
+
+    if (isRecord(value)) {
+      if (!Object.prototype.hasOwnProperty.call(value, segment)) return absent;
+      value = value[segment];
+      schema = node?.def.type === 'object' ? node.def.shape?.[segment] : undefined;
+      continue;
+    }
+
+    if (Array.isArray(value) && isCollection(value, node)) {
+      if (isIndexSegment(segment, quoted[depth]!)) return { reason: 'index', ...indexRefusal(keyPath, segments, depth) };
+      const matches = entriesNamed(value, segment);
+      if (matches.length === 0) return absent;
+      if (matches.length > 1) return { reason: 'ambiguous', ...ambiguousEntry(keyPath, segments, depth, matches.length) };
+      value = matches[0]!.entry;
+      schema = node?.def.element;
+      continue;
+    }
+
+    // A single value, or a list of values: nothing below it.
+    return absent;
+  }
+  return { ok: true, value };
+}
+
+/** Whether an array is addressed by entry name: as the schema declares it, else when every element is a mapping. */
+function isCollection(value: readonly unknown[], node: SchemaNode | undefined): boolean {
+  if (node?.def.type === 'array' && node.def.element !== undefined) return unwrap(node.def.element).def.type === 'object';
+  return value.every(isRecord);
 }
 
 /**

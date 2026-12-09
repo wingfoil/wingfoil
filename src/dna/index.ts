@@ -40,13 +40,14 @@ export type { DnaPathSplit } from './set';
 // for any segment it could not descend into, which is the mechanism `bug-084` filed.
 export {
   resolveDnaPath,
+  readDnaPath,
   dnaCollectionPaths,
   dnaEntryOptionNames,
   DNA_ENTRY_OPTION_PREFIX,
   dnaEntryOptionName,
   dnaEntryFieldOfOption,
 } from './path';
-export type { DnaEntryField, DnaFieldKind, DnaPathResolution, DnaPathTarget, DnaTargetKind } from './path';
+export type { DnaEntryField, DnaFieldKind, DnaPathRead, DnaPathResolution, DnaPathTarget, DnaTargetKind } from './path';
 
 export { applyDnaMutation } from './mutate';
 export type { DnaMutationRequest, DnaMutationResult, DnaMutationVerb } from './mutate';
