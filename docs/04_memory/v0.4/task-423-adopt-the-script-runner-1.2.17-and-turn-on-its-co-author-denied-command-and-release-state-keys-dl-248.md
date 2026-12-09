@@ -358,6 +358,73 @@ worktree → `Test Suites: 4 passed, 4 total`, `Tests: 46 passed, 46 total`, `Ti
   and every release made from this repository's template has one. Expected: read the YAML value. Suggested severity:
   high for `release_states`.
 
+### red (tester, 2026-12-09)
+
+**Contract.** The design above and the approver's design-gate rulings (the `Reason:` of the design record
+`106beb185` on `main`): D1 (b), with AC 4 as amended; D3, the runner test spawned from the repository root; D4, a jest
+test of `--check-config`. Start: head `2feee9538`, `git rev-list --count HEAD..main` → `0`; `node --version` →
+`v22.21.0`. Black box: no file under the script runner's folders or `src/` was opened; the subtest titles pinned are the
+ones the design's table quotes from the 1.2.17 release.
+
+**Files** (red commit `c0d7db878`, T4's file set): `test/lint/runner-common-files.test.ts` (AC 1),
+`test/lint/runner-own-test.test.ts` (AC 2 to AC 6).
+
+- `runner-common-files.test.ts`: `DIGEST` is `sha256:db8a813160323d5b2e943a3d5bab042a7cd7bf1b4b193d5aa788eb73f9fcd5ea`;
+  the manifest-check case asserts the status (the whole run as the received value, so a failure shows the stderr), and
+  stdout containing `ok: runner 1.2.17` and `ok: manifest sha256 db8a8131…fcd5ea`. The former `/\bok\b/` assertion, which
+  held on a wrong digest, is gone (same class, fixed in red). Header and describe title say `runner-1.2.17`.
+- `runner-own-test.test.ts`: the runner test is spawned once, in a `beforeAll` (jest timeout 300 000 ms, spawn `timeout`
+  280 000 ms, `--test --test-reporter=tap`, the absolute path, `env: withoutAgentMarkers(process.env)`), with `cwd` the
+  repository root (D3: `task-422`'s `node_modules/wingfoil-released` workaround dropped; the header says 1.2.16 runs the
+  verb-existence subtest with `config.cli` from the project root). A spawn error is kept and rethrown only by the cases
+  that read the TAP. `task-422`'s AC 1 case keeps its title and its two assertions (no `not ok` line, exit 0).
+
+**Per AC** (T1 per case; a case that pins what already holds is titled `characterization:`).
+
+| AC | Case | Class | First failing assertion today |
+|---|---|---|---|
+| 1 | red-first: the manifest check answers ok for runner 1.2.17's digest (exit 0) | red-first | received `status: 1`, stderr `manifest sha256 b0b14038b148f9649201f1c5226bd6bfbfaa2e54375a5cb3136dbc72c42a90ec, not db8a813160323d5b2e943a3d5bab042a7cd7bf1b4b193d5aa788eb73f9fcd5ea`, stdout `ok: runner 1.2.13, the 14 common files match the manifest, …` |
+| 1 | red-first: the manifest file hashes to runner 1.2.17's digest | red-first | Expected `"sha256:db8a8131…fcd5ea"`, Received `"sha256:b0b14038…2a90ec"` |
+| 2 | red-first: config/runner.yaml sets co_author: agent | red-first | Expected `"agent"`, Received `undefined` |
+| 2 | characterization: the trunk line's agent is a dna.yaml team.agents entry with an email, so its trailer reads Co-Authored-By: Claude <noreply@anthropic.com> | characterization | passes on first run |
+| 2 | red-first: the 1.2.17 runner test's trailer subtest passes | red-first | Expected one `ok` line titled `1.2.17: the agent name in the trailer, and directives named only when the project has them`, Received `[]` |
+| 3 | red-first: config/runner.yaml denies exactly git rebase and git stash | red-first | Expected `["Bash(git rebase:*)", "Bash(git stash:*)"]`, Received `undefined` |
+| 3 | characterization: config/runner.yaml sets no permissions.deny_by_role, and integration.update stays merge | characterization | passes on first run |
+| 3 | red-first: the 1.2.17 runner test's deny subtest passes | red-first | Expected one `ok` line titled `1.2.17: permissions.deny takes base tools away, and the integration follows integration.update`, Received `[]` |
+| 4 | red-first: release-planning.advance-pinned-build is outside launch.allow and launch.manual | red-first | `not.toContain`: Expected value not `"release-planning.advance-pinned-build"`, found first in `launch.allow` |
+| 4 | characterization: lines.trunk declares no release_states | characterization | passes on first run |
+| 5 | the script runner's own test passes against this repository's configuration (`task-422` AC 1) | characterization | passes on first run |
+| 5 | red-first: run.mjs --check-config answers ok on this repository's configuration | red-first | received `status: 3`, stdout empty, stderr the `usage: run.mjs --line <line> [--dry-run] …` line |
+| 5 | red-first: the 1.2.16 runner test's --check-config subtest passes | red-first | Expected one `ok` line titled `1.2.16: --check-config checks the configuration with no home, checkout or network`, Received `[]` |
+| 6 | characterization: the directives a 1.2.17 prompt may cite: git-conventions, code-review and claim-evidence exist, runner, agent-branches and cli-only-writes do not | characterization | passes on first run |
+| 7 | none (documentation, review) | — | — |
+
+Three cases inside red-first ACs pin facts that hold today (the `dna.yaml` agent entry, `deny_by_role` absent with
+`integration.update: merge`, no `release_states`); they are the observables the design's table lists for AC 2, 3 and 4,
+split into their own `characterization:` cases so that no red-first case passes on its first run. Each red-first AC
+keeps at least one case that fails now. AC 6's prompt part (only present directives, no `memory amend`) is not asserted
+by these files beyond AC 2's TAP pin of the 1.2.17 subtest that covers it: that much is unasserted here directly.
+
+**Runs** (every jest run in the form `npx jest <paths> --maxWorkers=2 --noStackTrace --json --outputFile=<scratch>/r.json`,
+read through a summary; the task's PATH shim and its T3 read guard were on `PATH` for every run, `/usr/local/bin` node
+v22.21.0):
+
+- Before the change, the four existing runner suites (`test/lint/runner-common-files.test.ts
+  test/lint/runner-own-test.test.ts test/docs/dl-248-runner-adoption-docs.test.ts
+  test/directives/wingfoil-cli-runner.test.ts`) → `Tests: 0 failed, 46 passed, 46 total`.
+- The two red files → `Tests: 9 failed, 18 passed, 27 total`: the nine red-first cases of the table, nothing else.
+- The four suites after the change → `Tests: 9 failed, 48 passed, 57 total`, the same nine.
+- `npx jest test/lint --maxWorkers=2` → `Tests: 9 failed, 183 passed, 192 total`, the same nine.
+- `npx jest test/validation/secret-scan.test.ts --maxWorkers=2` → `Tests: 0 failed, 85 passed, 85 total`.
+- `npx tsc --noEmit -p tsconfig.json` → exit 0. The invisible-character grep on the two files → no hit.
+
+**The runner test from the root, at 1.2.13.** `task-422`'s AC 1 case passed with `cwd` the root under the PATH shim's git
+guard: no `not ok` line and exit 0, so `task-422`'s subtest-117 failure did not recur in this run. Which CLI 1.2.13's
+verb-existence subtest ran is not quoted here: the case passed, its TAP is read only through the jest summary, which
+prints a failure's output alone, and running the runner test by hand is outside the read guard. By the design's table
+(1.2.13 form, `dist/` built, cwd root) it is this tree's build, `0.3.2 (e6fcfc0d4…)`. Green re-checks it after the
+update's merge, without the guard.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
