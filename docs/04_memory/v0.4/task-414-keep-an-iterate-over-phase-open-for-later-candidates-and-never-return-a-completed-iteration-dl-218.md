@@ -8,7 +8,7 @@ kind: "feature"               # REQUIRED — feature | fix (dl-133 Q1 (b)): `fix
 priority: "high"           # optional — high | medium | low
 tags: ["v0.4","w2","feature"]               # optional — additional labels, e.g. [architecture, backend]
 ref: "dl-218"                # optional — backlog item ID, e.g. "TASK-001"
-bug: [bug-483, bug-437]                # optional — LIST of bug ids this task closes (dl-045). Two cases: a fix task derived from a bug
+bug: [bug-483, bug-437, bug-603]                # optional — LIST of bug ids this task closes (dl-045). Two cases: a fix task derived from a bug
                        # by release-planning, and a bug ABSORBED into an existing task's Acceptance Criteria because that
                        # task already owns the ground. `bug.sync_state` iterates this list; a bug with no task naming it
                        # here never advances past `triaged` (only a reject to `closed`, dl-123). A single string is still accepted for documents predating dl-045.
@@ -49,10 +49,15 @@ an instance reaching such a wave cannot continue without a backdated report.
 6. (red-first) A wave gated before the `wave` workflow existed can be completed truthfully: the phase accepts an
    approver's `workflow finalize` naming the report it stands in for, or `spec-017` §12 declares how a pre-`wave`
    release's waves complete; the design gate rules which, and in neither case is a backdated report written (`bug-437`).
+7. (red-first) `F-056`'s first defect (`svc-018`): a run whose `iterate_over` phase matches no element reads that
+   phase waiting, not complete, so the run is not reported complete before its first element; an element added
+   afterwards enters it as a new iteration with no `workflow adopt`; and an element the phase's `where` excludes is not
+   entered, also when the included sub-workflow adds no element. Whether this holds by default or under `dl-218`'s
+   `open: true` is ruled at the design gate (`bug-603`).
 
 ## Implementation Notes
 
-- **wave:** w2 · Size: L. **Bugs:** `bug-483`, `bug-437`. **Decision-logs:** `dl-218`.
+- **wave:** w2 · Size: L. **Bugs:** `bug-483`, `bug-437`, `bug-603`. **Decision-logs:** `dl-218`.
 - **Files:** `src/workflow/schema.ts`, `src/workflow/deduce.ts`, `src/core/workflow-finalize.ts`,
   `src/core/workflow-next.ts`, `src/core/workflow-status.ts`, `.wingfoil/workflows/custom/release-line-cycle.yaml`,
   `.wingfoil/workflows/custom/wave.yaml`, `test/core/workflow-deduction-iterate.test.ts`,

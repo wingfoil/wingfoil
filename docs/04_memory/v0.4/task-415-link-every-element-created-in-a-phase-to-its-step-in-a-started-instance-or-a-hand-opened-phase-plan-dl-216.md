@@ -8,7 +8,7 @@ kind: "feature"               # REQUIRED — feature | fix (dl-133 Q1 (b)): `fix
 priority: "high"           # optional — high | medium | low
 tags: ["v0.4","w2","feature"]               # optional — additional labels, e.g. [architecture, backend]
 ref: "dl-216"                # optional — backlog item ID, e.g. "TASK-001"
-bug: [bug-442, bug-474]                # optional — LIST of bug ids this task closes (dl-045). Two cases: a fix task derived from a bug
+bug: [bug-442, bug-474, bug-604]                # optional — LIST of bug ids this task closes (dl-045). Two cases: a fix task derived from a bug
                        # by release-planning, and a bug ABSORBED into an existing task's Acceptance Criteria because that
                        # task already owns the ground. `bug.sync_state` iterates this list; a bug with no task naming it
                        # here never advances past `triaged` (only a reject to `closed`, dl-123). A single string is still accepted for documents predating dl-045.
@@ -49,10 +49,15 @@ named phases `release-cycle` does not have.
    (`bug-474`).
 6. (verification) The four v0.3 and v0.3.1 `release-submit` and `release-publishing` plans name `release-cycle.submit`
    and `release-cycle.publishing` (`grep -H "^parent:"`), and pass the check of AC 5 (`bug-474`).
+7. (red-first) `F-056`'s second defect (`svc-018`): in a run whose `iterate_over` phase includes a sub-workflow whose
+   first phase adds the element, `memory add --workflow <run> --step <sub>.<phase>` is accepted before the element
+   exists, the new element becomes that iteration and is the step's `created` evidence, so the step completes; and
+   `workflow adopt` of an element into that step satisfies the step's `created` evidence, not only the instance's
+   (`bug-604`).
 
 ## Implementation Notes
 
-- **wave:** w2 · Size: L. **Bugs:** `bug-442`, `bug-474`. **Decision-logs:** `dl-216`.
+- **wave:** w2 · Size: L. **Bugs:** `bug-442`, `bug-474`, `bug-604`. **Decision-logs:** `dl-216`.
 - **Files:** `src/core/memory-add-link.ts`, `src/core/workflow-finalize.ts`, `src/core/workflow-start-end.ts`,
   `src/core/approval-authority.ts`, `src/workflow/deduce.ts`, `src/workflow/provenance.ts`,
   `test/core/memory-add-workflow-link.test.ts`, `docs/cli-reference.md`, `AGENTS.md`,
