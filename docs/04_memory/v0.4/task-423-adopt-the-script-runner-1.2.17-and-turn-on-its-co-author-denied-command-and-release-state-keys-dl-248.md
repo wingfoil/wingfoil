@@ -93,3 +93,275 @@ to merge.
      - review: on a pass after a reject, REQUIRED (dl-098 (b)): one line per item of the previous
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
+
+### design (architect, 2026-12-09)
+
+**Inputs read at head `e6fcfc0d4`.** `dl-248` (`ready`): D1–D4, D7, D13, D14, Actions, and its three Revisions (two of
+2026-12-03, one of 2026-12-08). `dl-252` (`ready`): Decision (a). `dl-170` (`ready`): Decision 1–4 and Q1's amendment of
+2026-12-05 (`dl-250` (b), `task-386`). `bug-486` (`closed`, fixed by `task-376`: `manualOnly`). `wingfoil-cli` 1.9 §6;
+`git-conventions` 3.3 §2, §4, §7, §9. `dev-loop.yaml` 2.8 (`red` is `tester`'s). The `depends_on` task `task-422`
+(`done`): its design (the runner test's processes, its D1 cwd), red (subtest 117 under the PATH shim's git guard), green
+and review. The plan `dev-loop-rel-v0.4-plan`, Rulings W2. The release patch from 1.2.13 to 1.2.17, its changelog
+(1.2.14 to 1.2.17) and its adoption notes, read only. This task changes no `src/`, no `.wingfoil/` file and no workflow:
+no `check:mcp` proof and no phase or step list to re-pin.
+
+**The patch, checked without applying it.** It changes seven common files: `scripts/checks/tests.mjs`,
+`scripts/runner/MANIFEST.sha256`, `VERSION`, `journal.mjs`, `lib.mjs`, `run.mjs`, `runner.test.mjs` (`grep -n '^diff
+--git'` on the patch). Its `-` side of `MANIFEST.sha256` is byte-equal to this repository's (`cmp` → equal); its `+` side,
+completed with the four unchanged machine lines, hashes to `db8a813160323d5b2e943a3d5bab042a7cd7bf1b4b193d5aa788eb73f9fcd5ea`
+(`sha256sum`), the announced digest. `git apply --check -v` of the patch in a scratch clone of this head: every file
+"Checking patch …", exit 0, nothing written. No machine file is touched.
+
+**The keys of `config/runner.yaml` 1.2.17 adds or reads anew** (patch line numbers; default when absent; what
+`--check-config` and `--doctor` say):
+
+| Key | Patch lines | Absent | `--check-config` | `--doctor` |
+|---|---|---|---|---|
+| `co_author` (`self` \| `agent`) | 183, 233, 1053–1056, 1627 | `self`: the agent writes its own name and model | problem if not `self`/`agent` | nothing |
+| `permissions.deny` | 179, 234, 238–239, 462–463, 482, 490–499, 1636, 1699 | `[]` | problem if not a list of strings; problem if it denies `git rebase` while `integration.mode: agent` updates by rebase | nothing |
+| `permissions.deny_by_role` | 180, 235–236, 1636 | `{}` | problem if not role → list | nothing |
+| `lines.<line>.release_states` | 217, 909–924, 1544–1546, 1817–1819 | no filter | problem if not a non-empty list of strings | warning per state outside `memory.yaml`'s release `sequence` |
+| `lines.<line>.not_owned` (1.2.15) | 216, 864–869, 891 | `[]` | problem if not a list | nothing |
+| `integration.refresh_before` (1.2.14) | 162, 229 | no step | problem if not a list | nothing |
+| `limits.*` defaults (1.2.15) | 121–154 | `LIMIT_DEFAULTS` (lock 120, timeout 45, errors 3, rejections 2, …) | problem per value not taken (`limitProblems`) | the same, plus a warning per adapter with no `adapter_extra_args` |
+| `network.*`, `notify_per_minute` (1.2.15) | 241–246 | retries 3, waits 5 min; 5 a minute | problem if out of range | nothing |
+| unknown top-level key | 196, 209 | — | warning (`CONFIG_KEYS`) | nothing |
+
+`--check-config` (patch lines 1843–1852) reads `join(REPO, 'config/runner.yaml')`, `REPO` being the script's
+grandparent folder, so it does not depend on the cwd; it merges `config/runner.local.yaml` when present, prints one
+`warning  …`/`problem  …` line each, then `runner: <file>: ok[ (n warning(s))]` or `runner: <file>: n problem(s)`, exit 1
+on a problem. It reads no marker, no home, no git and no network. Read against this repository's file with the three
+planned keys: every top-level key is in `CONFIG_KEYS`; `integration.update: merge` keeps the rebase rule silent; the limits
+pass `limitProblems` (120 > 45). Expected: `ok (2 warning(s))` in a clone without the local file (the trunk's missing
+`checkout` and `worktrees`). This is a reading, not a run: no agent applies the patch.
+
+The integrate prompt follows `integration.update` (patch lines 949–968): with `merge`, `git merge --no-edit <line>` and
+`git merge --abort`. `memory amend` leaves `WF_REVIEW`/`WF_WRITE` (433–443). A directive is named only when
+`.wingfoil/directives/` holds its `.md` (938–940; `projectDirectives`, 1432–1439).
+
+**R1 does not work here at 1.2.17: a finding that blocks AC 4 as written.** `outsideReleaseStates` (patch lines 914–924)
+first compares the release's release-line with `releaseLineOf(line)` (`rl-v1`, from `lines.trunk.release_line`), then
+the release's status with the list. Both come from `run.mjs` `releaseFiles`/`lib.statusOf`, which the patch does not
+change (`grep -n 'releaseLine\|statusOf'` on the patch: only the two lines that build the maps). `releaseFiles` takes a
+declared `release-line:` value first, and this repository's field holds the version (`"v1"`, `memory.yaml` release
+`path` comment, `bug-163`); both regexes reject a line with a trailing comment, which every release made from
+`.wingfoil/memory/templates/release.md` has (lines 5 and 12). The two regexes, copied from `run.mjs` line 394 and
+`lib.mjs` lines 2146–2149 and run with `node -e` over `docs/04_memory/planning/rl-v1/*.md`:
+
+| Release | release-line read | status read | `outsideReleaseStates` would say |
+|---|---|---|---|
+| minor-v0.1, v0.2, v0.3, patch-v0.2.2 | `v1` | released | "… is on v1, not rl-v1" |
+| minor-v0.4 | `v1` | in-development | "minor-v0.4 is on v1, not rl-v1" |
+| minor-v1.0 | `v1` | planning | "minor-v1.0 is on v1, not rl-v1" |
+| patch-v0.3.1, patch-v0.3.2 | `rl-v1` (folder fallback) | `null` | "… is of unknown status" |
+
+So any `release_states` makes the line own no step under any release: the pilot's `dev-loop` steps under `minor-v0.4`
+would be "left alone by release_states" like `minor-v1.0`'s. Setting `lines.trunk.release_line: v1` is no way out:
+`doctor()` (`lib.mjs` line 218) requires a release-line id the project has (`rl-*` files). `not_owned` cannot single
+the step out either: `npm run -s wingfoil -- workflow status --format json` gives
+`release-planning.advance-pinned-build@release:minor-v1.0` the instance `sw-life-cycle-1-plan` and the trail root
+`sw-life-cycle`, the run and workflow of every step of the line. What does work with no common-file change: a frontier
+step outside `launch.allow` is held `left-out`, "not a wait", with no notice (`run.mjs` lines 130–135, 1256–1258). Today
+the frontier holds exactly one step under `minor-v1.0`, that one (`workflow status`, above), and the rest of its
+`release-planning` reaches the frontier only after it. Decision D1 below.
+
+**The tests that pin `runner-1.2.13`.** `git grep -n 'runner-1\.\|1\.2\.13\|b0b14038' -- . ':!docs/04_memory'
+':!docs/05_plans' ':!scripts'`: `test/lint/runner-common-files.test.ts` lines 5, 28 (`DIGEST`), 40 (describe title) and
+`AGENTS.md` line 71 (§2). In Memory, only `dl-248` (D1, D2, Actions, the 2026-12-03 Revisions). No test pins a common
+file's content: `runner-common-files.test.ts` reads them only through the spawned manifest check and the manifest's hash.
+`test/docs/dl-248-runner-adoption-docs.test.ts` and `test/directives/wingfoil-cli-runner.test.ts` name no runner version
+(`grep -n '1\.2\.\|runner-1'` → no hit in either). Red re-pins `runner-common-files.test.ts` first (AC 1).
+
+The manifest check today, in this worktree: `node scripts/runner/manifest.mjs --check --digest sha256:db8a81…` → exit 1,
+stdout `runner 1.2.13 · wingfoil 0.3.2 (wingfoil-released)` and `ok: runner 1.2.13, the 14 common files match the
+manifest, 4 machine file(s) left out: …`, stderr `manifest sha256 b0b14038b148f9649201f1c5226bd6bfbfaa2e54375a5cb3136dbc72c42a90ec,
+not db8a813160323d5b2e943a3d5bab042a7cd7bf1b4b193d5aa788eb73f9fcd5ea`. Its stdout says `ok` even on a mismatch, so the
+present `expect(run.stdout).toMatch(/\bok\b/)` holds on a wrong digest; only the status catches it (same class, in a file
+the task touches: red strengthens it).
+
+**How the update reaches the task branch (AC 1).** Confirmed at this head in `run.mjs` `updateRunner` (lines 1840–1885)
+and `main()` (lines 1920–1934): `--update` refuses a shell with an agent marker (exit 3); `main()` first requires the
+runner home to pass `homeProblems`; it fetches `origin`, applies the patch with `--index` in a temporary worktree of the
+home detached at `paths.trusted_ref`, checks the patched manifest against the digest and that only common files changed,
+then commits `chore(runner): update to runner 1.2.17` with the body `Applied from-1.2.13-to-1.2.17.patch on origin/main;
+scripts/runner/MANIFEST.sha256 matches sha256:db8a…` (`lib.updateMessage`, line 3022) on `runner-update-1.2.17`,
+pushing nothing (`push: false`). The commit carries the home's identity, the approver, and no trailer.
+
+- **When:** after `red`'s commit and record, before `green` starts: the orchestrator fetches `runner-update-1.2.17` from
+  `<runner home>` and merges it into `task/<id>` with `--no-ff`, in a checked script that then runs the manifest check
+  with the new digest (exit 0, `ok: manifest sha256 db8a…`) and `git diff --name-only <red head> HEAD` (exactly the seven
+  files above). Red's pins are red against 1.2.13; the merge turns AC 1's pins green before any developer commit.
+- **Clean merge:** `origin/main` is `8d4d4fba2`, an ancestor of this head (`git merge-base --is-ancestor` → true), and
+  `git diff --stat origin/main HEAD -- scripts/runner scripts/checks scripts/lib` is empty, so the update commit changes
+  only files neither side changed since its base: no conflict, whether the home's `origin/main` is `8d4d4fba2` or a
+  later push of `main`.
+- **Governance (`git-conventions` §9):** a non-`wf()` commit with no `Approver:` line, no `WingFoil-*` trailer and no
+  `Co-Authored-By:` line meets no rule: `co-author-identity` judges only the lines a commit has, §4's code-commit
+  subjects are not checked, and §7 asks no trailer of a commit no agent caused. Its subject lacks the task id §4's
+  convention gives a task-branch code commit; the runner fixes the message, so the merge commit names `task-423`.
+  `test/lint/runner-common-files.test.ts` reads no commit and no trailer.
+- **T4 and the phase report:** the update commit is neither `red`'s nor `green`'s. It is off the first-parent line and
+  the merge is excluded by `--no-merges`, so `git log --first-parent --no-merges <red>..HEAD -- <red's test files>` is
+  unaffected; it touches no test file red wrote. It is the orchestrator's step between two phases: green's report starts
+  at the merge's head and claims neither commit.
+
+The `583cf0194` precedent (a byte-for-byte copy, committed by an agent) is not needed: the `--update` route reaches the
+branch cleanly.
+
+**D1's working directory, measured.** 1.2.17's verb subtest (patch lines 2049–2076) spawns `config.cli` with `cwd` the
+project root (`new URL('.', root)`, `root` the test file's `../../`), whatever the process cwd. A scratch probe outside the
+repository reproduced both spawn forms in a `git clone --local` of this head with `npm ci`, from the clone's root and from
+`node_modules/wingfoil-released`, before and after `npm run build` (run under the slot script, exit 0), with a scratch and
+with the default npx cache:
+
+| Form | dist/ | cwd root | cwd `node_modules/wingfoil-released` |
+|---|---|---|---|
+| 1.2.17: `node node_modules/wingfoil-released/dist/cli.js --version`, cwd root | absent | `0.3.2 (6de2e13c0…)` | `0.3.2 (6de2e13c0…)` |
+| same | built | `0.3.2 (6de2e13c0…)` | `0.3.2 (6de2e13c0…)` |
+| 1.2.13: `npx --no-install wingfoil --version`, cwd as given | absent | `0.3.2 (6de2e13c0…)` | `0.3.2 (6de2e13c0…)` |
+| same | built | `0.3.2 (e6fcfc0d4…)`, this tree's build | `0.3.2 (6de2e13c0…)` |
+
+At 1.2.17 the pinned build (the `v0.3.2` tag `6de2e13c0`) runs from either cwd, with or without `dist/`. The 1.2.16
+`--check-config` subtest also resolves the configuration from the script's own path. Decision D3.
+
+**Red's observables (AC 2 to AC 6).** A `--dry-run` is not usable in jest: `main()` requires a runner home that passes
+`homeProblems` (`paths.runner` from the local file, files equal to `trusted_ref`), a line checkout from the local file,
+the live frontier (`wingfoil workflow status`, which changes with every commit), and from 1.2.15 a `git fetch` of the
+trusted ref; it also shares the state folder of the real runner, keyed by the package name. It stays the approver's
+check after the merge. So each AC is pinned by (i) `config/runner.yaml` parsed with js-yaml, plus the `dna.yaml`,
+directive and release files it must agree with, and (ii) the 1.2.17 runner test's TAP: its subtests prove the generic
+behaviour (the trailer text, the deny filter, the release filter, the directive filter, and by regex the `run.mjs` wiring
+of each key), and an `ok <n> - <title>` line for each is red against 1.2.13, where the subtest does not exist. Observing
+the prompt itself would mean importing `lib.mjs` from a test, an interface of files `tester` may not read: not
+recommended.
+
+**Per-AC classification and what `tester` pins.** Files: `test/lint/runner-common-files.test.ts` (AC 1) and
+`test/lint/runner-own-test.test.ts` (AC 2 to AC 6). In the second, the runner test is spawned once in a `beforeAll`
+(jest timeout 300 000 ms, spawn `timeout` 280 000 ms, `--test --test-reporter=tap`, the absolute path, `env:
+withoutAgentMarkers(process.env)`, cwd per D3), and task-422's AC 1 `it` and the new `it`s read the shared result: one
+spawn, not two (about 30 s of one worker each). Black box: no `scripts/` file is read; the titles below are quoted from
+the release patch for `tester`.
+
+| AC | Class | `it` (title states no more than it asserts) | Observable and fixture |
+|---|---|---|---|
+| 1 | red-first | "the manifest check answers ok for runner 1.2.17's digest (exit 0)"; "the manifest file hashes to runner 1.2.17's digest" | `DIGEST = 'sha256:db8a813160323d5b2e943a3d5bab042a7cd7bf1b4b193d5aa788eb73f9fcd5ea'`; spawn `manifest.mjs --check --digest DIGEST`: `status` 0, stdout contains `ok: runner 1.2.17` and `ok: manifest sha256 db8a813160323d5b2e943a3d5bab042a7cd7bf1b4b193d5aa788eb73f9fcd5ea` (not `/\bok\b/` alone). Red today: exit 1, stderr `manifest sha256 b0b14038…, not db8a…`; hash received `sha256:b0b14038…`. Header and describe title say `runner-1.2.17`. |
+| 2 | red-first | "config/runner.yaml sets co_author: agent"; "the trunk line's agent is a dna.yaml team.agents entry with an email, so its trailer reads Co-Authored-By: Claude <noreply@anthropic.com>"; "the 1.2.17 runner test's trailer subtest passes" | `config.co_author` `toBe('agent')` (today `undefined`). `lines.trunk.agent` (`Claude`) equals a `team.agents[].name` of `.wingfoil/dna.yaml` whose `email` is `noreply@anthropic.com`; the composed line equals `Co-Authored-By: Claude <noreply@anthropic.com>` (`git-conventions` §7; `run.mjs` passes `coAuthor` the line's agent and the author email from `team.agents`). TAP line matching `^ok \d+ - 1\.2\.17: the agent name in the trailer, and directives named only when the project has them$`. |
+| 3 | red-first | "config/runner.yaml denies exactly git rebase and git stash"; "the 1.2.17 runner test's deny subtest passes" | `config.permissions.deny` `toEqual(['Bash(git rebase:*)', 'Bash(git stash:*)'])`, exact strings (the filter is string equality with the base list's `Bash(git <verb>:*)`, patch line 462); `permissions.deny_by_role` `toBeUndefined()`; `integration.update` `toBe('merge')` (characterization: it keeps `--check-config` silent on the denied rebase). TAP `^ok \d+ - 1\.2\.17: permissions\.deny takes base tools away, and the integration follows integration\.update$`. |
+| 4 | per D1 | under D1 (b): "release-planning.advance-pinned-build is outside launch.allow and launch.manual"; "lines.trunk declares no release_states" | `config.launch.allow` `not.toContain('release-planning.advance-pinned-build')` (today it does), `launch.manual` likewise, `lines.trunk.release_states` `toBeUndefined()`. Under a ruling that sets `release_states` once the runner reads these files: `toEqual(<the ruled set>)`, and a check that `minor-v1.0`'s frontmatter `status` is not in it, plus TAP `^ok \d+ - 1\.2\.17: release_states keeps a line off releases outside its active states$`. |
+| 5 | red-first (the `--check-config` part); characterization (the runner test passes, today and after) | task-422's AC 1 `it` unchanged in substance; "run.mjs --check-config answers ok on this repository's configuration"; "the 1.2.17 runner test's --check-config subtest passes" | Spawn `process.execPath [<abs scripts/runner/run.mjs>, '--check-config']`, `env: withoutAgentMarkers(process.env)`: `status` 0, stdout matches `/^runner: .*config\/runner\.yaml: ok\b/m`, no line starting `problem`. Warnings are not pinned (the local file changes them). Red today, from a scratch-clone run at this head: exit 3, stdout empty, stderr `usage: run.mjs --line <line> [--dry-run] [--config <file>] [--resume] [--red-amend <task id> --files <f>[,<f>…] --because <decision id> [--note "<text>"]]`, 0.27 s. TAP `^ok \d+ - 1\.2\.16: --check-config checks the configuration with no home, checkout or network$`. |
+| 6 | characterization (the repository's directives); the prompt's part rides on AC 2's TAP pin | "the directives a 1.2.17 prompt may cite: git-conventions, code-review and claim-evidence exist, runner, agent-branches and cli-only-writes do not" | The `.md` basenames under `.wingfoil/directives/` (any depth) contain `git-conventions`, `code-review`, `claim-evidence` and none of `runner`, `agent-branches`, `cli-only-writes` (today: the 16 files of `custom/`, `built-in/` holds only `.gitkeep`). The 1.2.17 subtest of AC 2 asserts the directive filter and that `permissionArgs` offers no `memory amend`. |
+| 7 | documentation | none | Review: `git grep -n 'runner-1\.2\.' -- AGENTS.md` → only `runner-1.2.17`. |
+
+Red runs with the PATH shim's git guard; `task-422`'s red saw subtest 117 fail from that guard alone. A red run must say
+which guard was on `PATH`, and green confirms without it.
+
+**Green (one step, M, after the update's merge; R5's 45 minutes).** `config/runner.yaml` gains a top-level
+`co_author: agent`, `permissions.deny` inside the existing `permissions:` mapping (a second top-level key makes js-yaml
+throw), and D1's change to `launch.allow` (or `release_states`, per the ruling), each with a comment citing `task-423`,
+R2/R3/R1 and `dl-248`'s Revision of 2026-12-09; `AGENTS.md` line 71 says `runner-1.2.17`. Proof: the two test files pass,
+`node --test --test-reporter=tap scripts/runner/runner.test.mjs` passes (the changelog's count is 169; not measured here),
+`npx jest test/lint --maxWorkers=2` is green.
+
+**Files and versions.** Red (`tester`): `test/lint/runner-common-files.test.ts`, `test/lint/runner-own-test.test.ts`.
+The approver's update commit, merged by the orchestrator: the seven common files. Green: `config/runner.yaml` (no
+`version:`, `format: 1` only), `AGENTS.md` (no `version:`): no bump. `wingfoil-cli` names no runner version (§6 read
+whole): unchanged, no bump (a change would also break `wingfoil-cli-runner.test.ts`'s "newest clause names task-385").
+`dl-248`: the approver's amend, prepared uncommitted (below). No test pins a phase or step list this task changes. No
+`src/` change: the coverage baseline is `cee1bb05c`'s (`sha256sum -c coverage-summary.json.sha256` → OK);
+`git diff --name-only cee1bb05c e6fcfc0d4 -- src` lists `src/workflow/schema.ts` (`task-385`'s `4637ba33a`), and
+`git diff --name-only 5a481dcac e6fcfc0d4 -- src` is empty, where `task-422` measured all four totals equal to the
+baseline.
+
+**Existing tests run.** `grep -rln 'runner.yaml\|scripts/runner\|runner.local\|runner-1\.' test/` → the four files.
+`npx jest test/lint/runner-common-files.test.ts test/lint/runner-own-test.test.ts
+test/docs/dl-248-runner-adoption-docs.test.ts test/directives/wingfoil-cli-runner.test.ts --maxWorkers=2` in this
+worktree → `Test Suites: 4 passed, 4 total`, `Tests: 46 passed, 46 total`, `Time: 11.36 s`.
+
+### Pending amendments (approver)
+
+- `dl-248-adopt-the-script-runner-before-wave-w2-its-files-its-directive-section-the-tester-role-and-the-reject-syncs`:
+  the Revision (2026-12-09) paragraph, left uncommitted in this worktree (19 added lines, nothing else changed;
+  `git diff --stat`). Its "What the line runs" bullet follows D1 (b); another ruling replaces that bullet. By `dl-252`
+  (a) it is committed on `main`: the approver copies the edit into the line's checkout and runs `memory amend` there;
+  this branch then drops its copy and takes `main` before `red`. Proposed `--reason`:
+  `Record the approver's rulings at task-423's design gate: the script runner is runner-1.2.17 (digest sha256:db8a813160323d5b2e943a3d5bab042a7cd7bf1b4b193d5aa788eb73f9fcd5ea), applied with its --update; config/runner.yaml adds co_author: agent and permissions.deny for git rebase and git stash; release-planning.advance-pinned-build leaves launch.allow while release_states waits for a script runner that reads this repository's release files; the common files are not edited here.`
+- While it is uncommitted here, `test/cli/workflow-unbound-none.integration.test.ts` fails in this worktree with
+  `W_UNCOMMITTED_INPUTS` (`bug-534` class).
+
+**Decisions for the approver** (each with a recommendation):
+
+- **D1 — AC 4 cannot hold at 1.2.17 as written** (above: every release reads as outside any `release_states`).
+  - (a) Set `release_states` as AC 4 says: the line then launches and notices no step under any release, the pilot
+    included.
+  - (b) Amend AC 4: no `release_states`; `release-planning.advance-pinned-build` leaves `launch.allow` (left-out: no
+    launch, no notice, not a wait). It is always the approver's manual step (`manualOnly`, `bug-486`); once the approver
+    records it for a release, that release's other `release-planning` phases reach the frontier and the line runs them as
+    D4 says. `dl-248` D4 is amended (prepared). The two parsing defects go to the runner's maintainers; `release_states`
+    returns in the task that adopts their fix.
+  - (c) Pause this task until a runner version reads these files, then adopt it with `release_states`.
+  - (d) Rewrite the release files' `release-line:` to `rl-v1`: against `memory.yaml`'s declared meaning (`bug-163`) and
+    the template; it would still leave the commented `status:` lines unread.
+
+  **Recommended: (b).** Proposed AC 4: "(red-first) `release-planning.advance-pinned-build` is in neither `launch.allow`
+  nor `launch.manual`, and `lines.trunk` declares no `release_states`: a step under `minor-v1.0` is neither launched nor
+  gate-noticed (R1). `release_states` waits for a script runner that reads this repository's release files."
+- **D2 — the state set, for when `release_states` is usable** (Facts: `minor-v1.0` is `planning` on `"v1"`; its
+  `advance-pinned-build` must not be run here, `bug-486`; the line is `trunk` on `main`; today's frontier has no step
+  under a `released` release, `workflow status`; all four states below are in the release `sequence`, so `--doctor`
+  warns about none).
+  - (a) `[in-development, releasing]`: launches `wave`/`dev-loop`, `user-docs`, `e2e-smoke`'s launched phase,
+    `release-submit` and `release-publishing` up to `mark-released`. Leaves to the approver every `release-planning` (the
+    next minor's included) and the post-release phases (`merge-forward`, `release-health`, `retrospective`).
+  - (b) `[in-development, releasing, released]`: as (a), plus the post-release phases, which D4 already puts on the
+    line. A step of an older released release would be owned again if the engine ever offered one.
+  - (c) a set with `planning`, with `minor-v1.0` moved back to `draft`: the release machine has no edge back (`memory.yaml`
+    release: `sequence` only, no `gates`, no `returns`), so no verb does it; a hand edit is refused by REQ-STATE-01.
+  - (d) `not_owned` with the run id: 1.2.17 still reads it (patch lines 864–869), but the step's run is
+    `sw-life-cycle-1-plan` and its root `sw-life-cycle`: naming either leaves out the whole line.
+
+  **Recommended: (b)**, keeping D4's post-release automation; the next minor's `release-planning` stays the approver's.
+  With D1 (b) in place, `planning` could later be added safely, since its first step is left out.
+- **D3 — D1's working directory (`task-422`).** Keep: proves nothing more at 1.2.17 (the pinned build runs from either
+  cwd, table above), and the header's reason becomes false. Drop: cwd the repository root, as the runner's own "Run:" line
+  says. **Recommended: drop**, done by `tester` in `red` (T4 forbids green to touch the file), with the header saying
+  1.2.16 runs `config.cli` from the project root.
+- **D4 — a jest test of `--check-config`.** Deterministic (fixed file, no clock, no network, no home), needs no local
+  file, about 0.3 s, and a genuine red today (exit 3). **Recommended: keep** the `it` above.
+- **D5 — the update's route.** `--update` by the approver, merged `--no-ff` by the orchestrator after `red`, as above;
+  its subject without a task id is accepted (governance does not judge it). **Recommended: accept**; no switch to the
+  `583cf0194` precedent, so AC 1 stands.
+- **D6 — `wingfoil-cli` §6.** It names no version (no change for AC 7) and does not list `permissions.deny` among its
+  bans. 1.2.17 also stops citing "(directive runner)" in prompts, since no `runner.md` exists; §6's first sentence stays
+  true of the common files. **Recommended: no change in this task.**
+
+**Risks.**
+
+- After the merge (the approver's): `main` pushed, `<runner home>` level with `origin/main`, then `--check-config`,
+  `--doctor`, `--dry-run`, then the pilot `task-361` with `--max-steps 1`. The first `--dry-run` (its JSON `argv` and
+  `--- prompt ---`, `run.mjs` lines 1516–1521 at this head) must show: a step under `minor-v0.4` proposed, never "minor-v0.4 is on v1,
+  not rl-v1"; `release-planning.advance-pinned-build@release:minor-v1.0` only in "step(s) outside launch.allow" (D1 (b));
+  the line `Co-Authored-By: Claude <noreply@anthropic.com>` after "exactly as written here"; `Bash(git rebase:*)` and
+  `Bash(git stash:*)` absent before `--disallowedTools` and present after it; no `memory amend` tool; no "(directive
+  runner)", "(directive cli-only-writes)" or "(directive agent-branches)"; for an integrate step, `git merge --no-edit
+  main` and `git merge --abort`.
+- From 1.2.15 `--doctor` and a run fetch the trusted ref first: with no network they judge the home on its last copy.
+- The runner test grows from 145 subtests to about 169: every full suite and `npx jest test/lint` run it once.
+- No other open `w2` task touches `config/runner.yaml` or the common files.
+
+**Candidate findings (not fixed, not filed).**
+
+- Common files 1.2.17, `run.mjs` `releaseFiles` (line 394 at 1.2.13, unchanged by the patch): a declared `release-line:`
+  value is taken as the release-line id; a project whose field holds the version (`"v1"`, here) has every release "on v1,
+  not rl-v1" under `release_states`. Expected: map a declared version to the `rl-<version>` id the project's release-lines
+  carry, or compare both forms. Suggested severity: high for `release_states` (it disables the line), none without it.
+- Same class, `lib.statusOf` and the same regex: a `status:` or `release-line:` line with a trailing comment is not read,
+  and every release made from this repository's template has one. Expected: read the YAML value. Suggested severity:
+  high for `release_states`.
+
+### Retrospective
+
+<!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
+     reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
+     printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
+     Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
+     here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
