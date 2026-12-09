@@ -13,6 +13,10 @@ cli:
   - node
   - node_modules/wingfoil-released/dist/cli.js
 
+# task-423, dl-248's revision of 2026-12-09 (Attribution): a launched step's prompt carries the Co-Authored-By: line
+# already written, with the dna.yaml team.agents name and email of the line's agent (git-conventions §7).
+co_author: agent
+
 # dl-248 D3 "Limits": a step times out after 45 minutes; two review rejections stop the line.
 # bug-602, dl-248's revision of 2026-12-08 (approver rulings D2, D4): a lock goes stale after 120 minutes, longer
 # than the step timeout, so it outlives a launch; three errors in a row stop the line; no launch while the 1-minute
@@ -32,10 +36,12 @@ loop:
 # dl-248 D4: every launched or gated phase of release-cycle's sub-workflows is in launch.allow; a gated
 # phase is held for the approver's ruling at gate.mjs, never kept manual. The excluded phases are in
 # launch.manual: the script runner holds each one with a notice, and the approver runs and records it.
+# task-423, dl-248's revision of 2026-12-09 (What the line runs): release-planning.advance-pinned-build is in neither
+# list, so the script runner neither launches it nor opens a notice for it; the approver runs it outside the line
+# (bug-486).
 launch:
   allow:
-    # release-planning: collect-feedback launched; the rest gated
-    - release-planning.advance-pinned-build
+    # release-planning: collect-feedback launched; the rest gated, advance-pinned-build left out (above)
     - release-planning.collect-feedback
     - release-planning.define-scope
     - release-planning.triage-bugs
@@ -130,6 +136,11 @@ permissions:
       - src/
       - scripts/
       - dist/
+  # task-423, dl-248's revision of 2026-12-09 (Source and read bans): these leave the tools of every launched role
+  # and are denied to the launched CLI (git-conventions §2); deny_by_role stays unconfigured.
+  deny:
+    - Bash(git rebase:*)
+    - Bash(git stash:*)
 
 # dl-248 D3 "Placeholders": committed notices name local folders only by placeholder.
 notices:
