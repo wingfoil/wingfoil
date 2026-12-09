@@ -426,3 +426,24 @@ are unchanged (D2).
   `permissions.extra_by_role` stays unconfigured (D9).
 - **The budget.** The open point is closed provisionally: `lines.trunk.weekly_token_budget` is 50000000, the
   provisional positive budget of step 6 of the order of the run. The measured value replaces it after the pilot.
+
+**Revision (2026-12-09, approver rulings at `task-423`'s design gate).** The adopted version is `runner-1.2.17`, manifest
+digest `sha256:db8a813160323d5b2e943a3d5bab042a7cd7bf1b4b193d5aa788eb73f9fcd5ea`, replacing `runner-1.2.13`, which D1, D2
+and the revision of 2026-12-03 named. It arrives as the release patch from 1.2.13 to 1.2.17, applied by the approver
+with the script runner's `--update` (D2) on a branch of `<runner home>` and merged into the adoption task's branch, and
+`node scripts/runner/manifest.mjs --check --digest sha256:db8a813160323d5b2e943a3d5bab042a7cd7bf1b4b193d5aa788eb73f9fcd5ea`
+answers `ok`. The common files are still never edited here (D2).
+
+- **Attribution** (D3) gains `co_author: agent`: the prompt of a launched step carries the `Co-Authored-By:` line already
+  written, with the name and email of the `dna.yaml` `team.agents` entry of the line's agent (`git-conventions` §7).
+- **Source and read bans** (D3) gains `permissions.deny`: `Bash(git rebase:*)` and `Bash(git stash:*)` leave the tools of
+  every launched role and are denied to the launched CLI (`git-conventions` §2). `integration.update` stays `merge`, so
+  the integrate step's prompt tells the agent to merge the line, never to rebase.
+- **What the line runs** (D4): `release-planning.advance-pinned-build` leaves `launch.allow`. The script runner neither
+  launches it nor opens a notice for it; the approver runs it outside the line, as its manual binding already says
+  (`bug-486`). `lines.trunk.release_states` stays unset until the script runner reads this repository's release files,
+  whose `release-line:` holds the release-line's version and whose `status:` line may carry a comment.
+- 1.2.17 also names in a prompt only the directives this repository has, and no longer offers `memory amend` to a
+  launched agent. Neither needs a key.
+- **The pilot** (D14 and step 7 of the order of the run) is `task-361`, replacing `task-382`, by the approver's ruling of
+  2026-12-09; it runs after this adoption.
