@@ -41,6 +41,8 @@ the code build of `main` at `08d585e51`.
 
 ## Execution Notes
 
+- capture (2026-12-09): `bug-604` (→ `task-415`) added and submitted `draft → open`, severity proposed `high`, `reported_by` naming `F-056` at the consumer's commit `3d15433d6`. Next: the approver's triage and the task amend.
+
 ### Retrospective
 
 - None yet.
