@@ -38,6 +38,8 @@ on branch `ingest/w2-context-f056`, cut from `main` at `b70f27f74`. Memory opera
 
 ## Execution Notes
 
+- capture (2026-12-09): `dl-254` added and submitted `draft → in-discussion`, `release: "v0.4"`, three options with recommendation (c); the facts it cites were read on `main` (`src/agent/usage.ts` `messagesUsage`, `.wingfoil/agents/built-in/claude-code.yaml`, `dl-188`, `dl-253`). The approve step stays open until the ruling.
+
 ### Retrospective
 
 - None yet.
