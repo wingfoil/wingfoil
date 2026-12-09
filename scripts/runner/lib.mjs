@@ -81,7 +81,48 @@ export function readConfig(file, { read = (f) => require('node:fs').readFileSync
   const yaml = require('js-yaml');
   const base = yaml.load(read(file)) ?? {};
   const local = localConfigFile(file);
-  return exists(local) ? mergeConfig(base, yaml.load(read(local)) ?? {}) : base;
+  const config = exists(local) ? mergeConfig(base, yaml.load(read(local)) ?? {}) : base;
+  // One set of limits for every reader (1.2.15): a key left out takes its default, a value that is not a positive
+  // number too. What the file gave stays readable for --doctor, which names a value it did not take.
+  Object.defineProperty(config, 'limitsGiven', { value: config.limits ?? {}, enumerable: false });
+  config.limits = limitsOf(config);
+  return config;
+}
+
+/** The limits' defaults (1.2.15): before, a missing key disabled what it bounds (a lock never stale, no halt). */
+export const LIMIT_DEFAULTS = { lock_stale_minutes: 120, step_timeout_minutes: 45, errors_in_a_row: 3, review_rejections: 2, log_repeat_minutes: 60, usage_limit_wait_minutes: 30, usage_limit_max_minutes: 720 };
+const LIMIT_COUNTS = ['errors_in_a_row', 'review_rejections'];
+
+/** Whether a limit's value is one the runner takes: a positive number; a count is a positive integer. */
+function validLimit(key, value) {
+  const n = Number(value);
+  return value !== null && value !== '' && value !== true && Number.isFinite(n) && n > 0 && (!LIMIT_COUNTS.includes(key) || Number.isInteger(n));
+}
+
+/** The configuration's limits with their defaults (LIMIT_DEFAULTS); other keys (max_load) as they are. */
+export function limitsOf(config = {}) {
+  const given = config.limitsGiven ?? config.limits ?? {};
+  const out = { ...given };
+  for (const [key, value] of Object.entries(LIMIT_DEFAULTS)) out[key] = validLimit(key, given[key]) ? Number(given[key]) : value;
+  return out;
+}
+
+/** What --doctor says of the limits (1.2.15, B1): a value not taken, and a lock that goes stale before a step ends. */
+export function limitProblems(config = {}) {
+  const given = config.limitsGiven ?? config.limits ?? {};
+  const problems = [];
+  for (const key of Object.keys(LIMIT_DEFAULTS)) {
+    if (key in given && !validLimit(key, given[key])) problems.push(`limits.${key} is ${JSON.stringify(given[key])}: not a positive ${LIMIT_COUNTS.includes(key) ? 'integer' : 'number'}, the runner uses ${LIMIT_DEFAULTS[key]}`);
+  }
+  const limits = limitsOf(config);
+  if (limits.lock_stale_minutes <= limits.step_timeout_minutes) problems.push(`limits.lock_stale_minutes (${limits.lock_stale_minutes}) is not above limits.step_timeout_minutes (${limits.step_timeout_minutes}): a step still running would leave a lock the next run takes as stale`);
+  return problems;
+}
+
+/** The adapters a line uses with no adapter_extra_args entry (1.2.15, B1): a warning, run.mjs falls back to none. */
+export function extraArgsWarnings(config = {}) {
+  const used = new Set(Object.values(config.lines ?? {}).flatMap((l) => [...Object.values(l.tiers ?? {}), ...Object.values(l.reviewer_tiers ?? {})]));
+  return [...used].filter((a) => !config.adapter_extra_args?.[a]).map((a) => `adapter_extra_args has no entry for adapter '${a}': it runs with no extra arguments`);
 }
 
 /** The machine's own file beside a configuration file: `runner.yaml` → `runner.local.yaml`. */
@@ -173,6 +214,8 @@ export function settings(config = {}) {
     raising: config.phases?.raising ?? ['dev-loop'],
     merge: config.integration?.merge ?? 'ff',
     update: config.integration?.update ?? 'rebase',
+    // The steps before which the task's branch is brought up to date with the line's (1.2.14): none by default.
+    refreshBefore: config.integration?.refresh_before ?? [],
     scripted: (config.integration?.mode ?? 'script') === 'script',
     testCommand: config.integration?.test_command ?? ['npm', 'test'],
     taskBranch: config.integration?.task_branch ?? '{owner}/{id}',
@@ -181,12 +224,19 @@ export function settings(config = {}) {
     pushGuard: config.push_guard ?? true,
     cli: config.cli ?? ['npx', '--no-install', 'wingfoil'],
     extraTools: config.permissions?.extra ?? [],
-    // Tools for one role only (1.2.11, Benchmark): { developer: ['Bash(chmod +x:*)'], product-owner: ['WebFetch'] }.
+    // Tools for one role only (1.2.11): { developer: ['Bash(chmod +x:*)'], product-owner: ['WebFetch'] }.
     extraByRole: Object.fromEntries(Object.entries(config.permissions?.extra_by_role ?? {}).filter(([, tools]) => Array.isArray(tools)).map(([role, tools]) => [role, tools.map(String)])),
     // The roles that never edit the project's sources (paths.sources), and the paths each role may
     // not read (1.2.5): config permissions.sources_read_only and permissions.read_deny.
     sourcesReadOnly: config.permissions?.sources_read_only ?? ['reviewer', 'qa'],
     readDeny: config.permissions?.read_deny ?? {},
+    // Tools no launched role gets, or one role only (1.2.17, a project's request): added to --disallowedTools, so they also
+    // remove a tool of the runner's base list (git rebase, git stash…), and audited after a run of a CLI without lists.
+    deny: (Array.isArray(config.permissions?.deny) ? config.permissions.deny : []).map(String),
+    denyByRole: Object.fromEntries(Object.entries(config.permissions?.deny_by_role ?? {}).filter(([, tools]) => Array.isArray(tools)).map(([role, tools]) => [role, tools.map(String)])),
+    // The name in the commit trailer (1.2.17, a project's request): `self` (the default) asks the agent for its own name and
+    // model; `agent` gives the line's (or team's) agent name as it is written, for a project whose checks compare it.
+    coAuthor: config.co_author ?? 'self',
     openStates: config.needs?.open_states ?? OPEN_STATES,
     // The approver's sittings for the gates (1.2.7, R2-19): off unless the configuration names them.
     gateWindows: gateWindowsOf(config.gate_windows),
@@ -235,7 +285,68 @@ export function doctor({ version, listStatus, config, dna, adapters, workflows, 
     if (!checkout.cli && settings(config).cli[0] === 'npx') problems.push('the checkout has no node_modules/.bin/wingfoil: run npm ci there');
   }
   for (const name of cli.missing) problems.push(`the CLI '${name}' is not on the PATH`);
+  problems.push(...limitProblems(config));
   return problems;
+}
+
+/** The top-level keys of config/runner.yaml the runner and its scripts read (1.2.16, --check-config). */
+export const CONFIG_KEYS = ['adapt_workflow', 'adapter_extra_args', 'agents', 'cli', 'co_author', 'format', 'gate_windows', 'integration', 'journal', 'known_duplicates', 'launch', 'life_cycle', 'life_cycle_start', 'limits', 'line_branches', 'lines', 'live_checks', 'loop', 'network', 'notices', 'notify', 'notify_per_minute', 'opencode', 'paths', 'permissions', 'phases', 'prompt', 'push', 'push_guard', 'push_workflows', 'requests', 'role_scope', 'roles', 'schedule_minutes', 'token_weights', 'weekly_mains', 'worktree_types'];
+
+/**
+ * The configuration checked on its own (1.2.16, `run.mjs --check-config`): shape and values, with no runner home, no
+ * checkout, no WingFoil and no network, so a public repository's CI can run it. `problems` stop the runner or make it
+ * ignore a value; `warnings` are keys it does not read, and what config/runner.local.yaml usually gives.
+ */
+export function configProblems(config = {}) {
+  const problems = [];
+  const warnings = [];
+  const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const list = (v) => v === undefined || (Array.isArray(v) && v.every((x) => typeof x === 'string'));
+  const oneOf = (where, v, allowed) => { if (v !== undefined && !allowed.includes(v)) problems.push(`${where} is '${v}': one of ${allowed.join(', ')}`); };
+  for (const key of Object.keys(config)) if (!CONFIG_KEYS.includes(key)) warnings.push(`'${key}' is a key the runner does not read`);
+  if (!isObject(config.lines) || !Object.keys(config.lines).length) problems.push('lines declares no line');
+  for (const [name, entry] of Object.entries(isObject(config.lines) ? config.lines : {})) {
+    if (!isObject(entry)) { problems.push(`line '${name}' is not a mapping`); continue; }
+    for (const key of ['branch', 'agent', 'tiers']) if (entry[key] === undefined) problems.push(`line '${name}' has no '${key}'`);
+    for (const key of ['checkout', 'worktrees']) if (entry[key] === undefined) warnings.push(`line '${name}' has no '${key}' (usually in config/runner.local.yaml, which this check reads when it is there)`);
+    if (entry.tiers !== undefined && !isObject(entry.tiers)) problems.push(`line '${name}' tiers is not a mapping of tier → adapter`);
+    if (entry.not_owned !== undefined && !list(entry.not_owned)) problems.push(`line '${name}' not_owned is not a list of run ids or workflow names`);
+    if (entry.release_states !== undefined && !(list(entry.release_states) && entry.release_states.length)) problems.push(`line '${name}' release_states is not a list of release states (for example [planning, in-development, releasing])`);
+  }
+  const twins = sameBranchLines(config);
+  for (const names of twins) problems.push(`lines ${names.map((n) => `'${n}'`).join(' and ')} are on one branch: give each line its own branch`);
+  if (config.agents !== undefined && config.agents !== 'team') problems.push(`agents is '${config.agents}': leave it out, or 'team'`);
+  if (config.agents !== 'team') {
+    if (!isObject(config.roles)) problems.push('roles maps no role to a tier');
+    else for (const [role, tier] of Object.entries(config.roles)) if (typeof tier !== 'string') problems.push(`roles.${role} is not a tier name`);
+  }
+  if (config.cli !== undefined && !(Array.isArray(config.cli) && config.cli.length && config.cli.every((x) => typeof x === 'string'))) problems.push('cli is not a list of words (for example [node, node_modules/wingfoil/dist/cli.js])');
+  for (const key of ['allow', 'manual', 'optional', 'stop_before']) if (!list(config.launch?.[key])) problems.push(`launch.${key} is not a list of workflow or workflow.phase patterns`);
+  for (const key of ['integrate', 'raising']) if (!list(config.phases?.[key])) problems.push(`phases.${key} is not a list of workflow or workflow.phase patterns`);
+  if (!list(config.integration?.refresh_before)) problems.push('integration.refresh_before is not a list of patterns');
+  oneOf('integration.mode', config.integration?.mode, ['script', 'agent']);
+  oneOf('integration.update', config.integration?.update, ['rebase', 'merge']);
+  oneOf('loop.stop_on', config.loop?.stop_on, ['line', 'open', 'new']);
+  oneOf('co_author', config.co_author, ['self', 'agent']);
+  if (!list(config.permissions?.deny)) problems.push('permissions.deny is not a list of tools (for example Bash(git stash:*))');
+  const denyByRole = config.permissions?.deny_by_role;
+  if (denyByRole !== undefined && !(isObject(denyByRole) && Object.values(denyByRole).every((v) => list(v)))) problems.push('permissions.deny_by_role is not a mapping of role → list of tools');
+  // An agent integration told to rebase where git rebase is denied could only fail (1.2.17).
+  const rebaseDenied = deniesRebase(config.permissions?.deny) || Object.values(isObject(denyByRole) ? denyByRole : {}).some((v) => Array.isArray(v) && deniesRebase(v));
+  if (rebaseDenied && config.integration?.mode === 'agent' && (config.integration?.update ?? 'rebase') === 'rebase') problems.push('permissions deny git rebase, and the agent integration updates by rebase: set integration.update: merge');
+  if (!list(config.loop?.ignore_notices)) problems.push('loop.ignore_notices is not a list of key parts');
+  if (config.push !== undefined && typeof config.push !== 'boolean') problems.push('push is not true or false');
+  for (const [key, min] of [['retries', 0], ['retry_seconds', 0], ['wait_minutes', 1]]) {
+    const v = config.network?.[key];
+    if (v !== undefined && !(Number.isFinite(Number(v)) && Number(v) >= min)) problems.push(`network.${key} is '${v}': a number of at least ${min}`);
+  }
+  if (config.notify_per_minute !== undefined && !(Number.isInteger(Number(config.notify_per_minute)) && Number(config.notify_per_minute) > 0)) problems.push(`notify_per_minute is '${config.notify_per_minute}': a positive whole number`);
+  if (config.live_checks !== undefined) {
+    if (!Array.isArray(config.live_checks)) problems.push('live_checks is not a list');
+    else config.live_checks.forEach((c, i) => { if (!c?.name || !list(c.steps) || !Array.isArray(c.run) || !c.run.length) problems.push(`live_checks[${i}] needs a name, steps (a list) and run (a list of words)`); });
+  }
+  problems.push(...limitProblems(config));
+  return { problems, warnings };
 }
 
 /** Whether a step matches one of the patterns: `workflow`, `workflow.phase`, with `*` as a wildcard. */
@@ -407,7 +518,7 @@ export function safeGitEnv(env = {}) {
  * settings are the user's own and are not judged.
  */
 /**
- * What an entry unsafeGitConfig refused is, said as such (1.2.13, Benchmark via #95): a remote URL or push URL the
+ * What an entry unsafeGitConfig refused is, said as such (1.2.13): a remote URL or push URL the
  * runner does not take (a plain word as a no-push guard runs nothing), or an entry that may run a program.
  */
 export function gitConfigProblem(where, entry) {
@@ -530,9 +641,10 @@ export function homeInLines(path, config) {
  * Why the runner home cannot be trusted (N3, N4, E): the scripts do not run from it; it or the
  * scripts' folder is in a line's checkout or worktrees; its own git config runs programs; or its
  * files that decide what runs (HOME_PATHS) differ from the trusted ref. `git(args)` runs git in the
- * home: { status, stdout }.
+ * home: { status, stdout }. With `fetch` the home's copy of a remote trusted ref is fetched first
+ * (1.2.15); `onFetch` receives what fetchTrustedRef said.
  */
-export function homeTrustProblems({ config, home: runnerHome, repo, git, drift: judgeDrift = true }) {
+export function homeTrustProblems({ config, home: runnerHome, repo, git, drift: judgeDrift = true, fetch = false, onFetch = null }) {
   const problems = [];
   if (resolveReal(runnerHome) !== resolveReal(repo)) problems.push(`the scripts run from ${repo}, not from the runner home ${runnerHome}: run them from the home (paths.runner)`);
   for (const [label, path] of [['the runner home', runnerHome], ['the folder the runner runs from', repo]]) {
@@ -545,6 +657,9 @@ export function homeTrustProblems({ config, home: runnerHome, repo, git, drift: 
   // drift from the trusted ref is the caller's.
   if (!judgeDrift) return problems;
   const ref = config.paths?.trusted_ref ?? 'origin/main';
+  // 1.2.15: the home's copy of a remote trusted ref is fetched first, after its git config was judged
+  // (a fetch over ssh would run core.sshCommand), so a push from a line's checkout is seen.
+  if (fetch) onFetch?.(fetchTrustedRef({ ref, git }));
   if (git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).status !== 0) return [...problems, `the trusted ref ${ref} does not exist in the runner home ${runnerHome} (paths.trusted_ref)`];
   const status = git(['status', '--porcelain', '--untracked-files=all', '--', ...HOME_PATHS]).stdout;
   const diff = git(['diff', '--name-only', ref, 'HEAD', '--', ...HOME_PATHS]).stdout;
@@ -557,6 +672,127 @@ export function homeTrustProblems({ config, home: runnerHome, repo, git, drift: 
   if (behind) problems.push(`the runner home ${runnerHome} is behind ${ref} (clean, a fast-forward brings it level) in what decides what runs: ${list}; to bring it level: ${homeCatchUp({ home: runnerHome, ref, lock: drift.includes('package-lock.json') })}`);
   else problems.push(`the runner home ${runnerHome} differs from ${ref} in what decides what runs: ${list}`);
   return problems;
+}
+
+/**
+ * What a git that talks to a remote prints when the network, not the request, failed (1.2.15, the
+ * approver: twice in a day a loop stopped on a DNS failure for github.com). An answer from the server
+ * that refuses (access rights, a missing repository, a rejected push) is not here: retrying it changes nothing.
+ */
+export const NETWORK_ERRORS = [
+  /could not resolve host/i, /temporary failure in name resolution/i, /name or service not known/i,
+  /nodename nor servname provided/i, /network is unreachable/i, /no route to host/i, /connection timed out/i,
+  /operation timed out/i, /connection refused/i, /connection reset by peer/i, /connection closed by (remote host|[\d.:a-f]+ port)/i,
+  /kex_exchange_identification/i, /ssh_exchange_identification/i, /the remote end hung up unexpectedly/i, /early eof/i,
+  /failed to connect to/i, /could not connect to server/i, /the requested url returned error: 5\d\d/i,
+  /rpc failed/i, /gnutls_handshake\(\) failed/i, /ssl_error_syscall/i, /tls connection was non-properly terminated/i,
+];
+/** The git commands that talk to a remote. */
+export const NETWORK_GIT = ['fetch', 'push', 'ls-remote', 'pull', 'clone'];
+
+/** The git command in an argv given to git: the first word after `-C <dir>`, `-c <k=v>` and other options. */
+export function gitSubcommand(argv) {
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = String(argv[i]);
+    if (a === '-C' || a === '-c') { i += 1; continue; }
+    if (a.startsWith('-')) continue;
+    return a;
+  }
+  return null;
+}
+
+/** Whether a git run `{ status, stderr }` with this argv failed on the network (lib.NETWORK_ERRORS). */
+export function networkFailure(argv, run) {
+  if (!run || run.status === 0 || !NETWORK_GIT.includes(gitSubcommand(argv))) return false;
+  const said = String(run.stderr ?? '');
+  return NETWORK_ERRORS.some((re) => re.test(said));
+}
+
+/**
+ * The network settings (1.2.15): how many times a git that failed on the network is tried again,
+ * the wait before the first new try (doubled each time), and how long the line waits once the tries
+ * are spent, before the next run (a loop sleeps until then; it never stops on it).
+ */
+export function networkSettings(config = {}) {
+  const n = config.network ?? {};
+  const num = (v, d, min) => (Number.isFinite(Number(v)) && Number(v) >= min ? Number(v) : d);
+  return { retries: Math.floor(num(n.retries, 3, 0)), retrySeconds: num(n.retry_seconds, 15, 0), waitMinutes: num(n.wait_minutes, 5, 1) };
+}
+
+/** How many desktop notifications the runner sends at most in a minute (config `notify_per_minute`, 1.2.15). */
+export function notifySettings(config = {}) {
+  const n = Number(config.notify_per_minute);
+  return { perMinute: Number.isFinite(n) && n >= 1 ? Math.floor(n) : 5 };
+}
+
+/**
+ * Whether a desktop notification goes out (1.2.15), from the project's notification state
+ * ({ times, keys, held }): one with a `key` already sent stays quiet until the key is forgotten
+ * (a problem said once while it lasts); past `perMinute` in the last minute it is held back and
+ * counted, and the next one that goes out says how many were held. An `important` one (the end of
+ * a loop) passes the limit, never the key. Returns { send, body, state }.
+ */
+export function notifyDecision(state, { key = null, body = '', nowMs = Date.now(), perMinute = 5, important = false }) {
+  const s = { times: Array.isArray(state?.times) ? state.times.filter((t) => Number.isFinite(t) && nowMs - t < 60000) : [], keys: state?.keys && typeof state.keys === 'object' ? { ...state.keys } : {}, held: Number(state?.held) > 0 ? Number(state.held) : 0 };
+  if (key && s.keys[key]) return { send: false, body, state: s };
+  if (!important && s.times.length >= perMinute) return { send: false, body, state: { ...s, held: s.held + 1 } };
+  const out = s.held ? `${body}\n(${s.held} more notification(s) held back: past ${perMinute} a minute; the journal and the notices file have them)` : body;
+  if (key) s.keys[key] = nowMs;
+  return { send: true, body: out, state: { ...s, times: [...s.times, nowMs], held: 0 } };
+}
+
+/** The notification state without `key` (1.2.15): the problem it named is over, the next one is said again. */
+export function notifyForget(state, key) {
+  if (!state?.keys?.[key]) return state;
+  const keys = { ...state.keys };
+  delete keys[key];
+  return { ...state, keys };
+}
+
+/**
+ * The notification at the end of a --watch loop (1.2.15): why each line ended and what it launched; null
+ * when there is nothing to say (a loop that is not --watch and ended neither by a signal nor by a fault).
+ */
+export function loopEndNotice({ project, lines, watch, signal = null }) {
+  const odd = lines.some((l) => ![0, 10].includes(l.exit));
+  if (!watch && !signal && !odd) return null;
+  const head = signal ? `${project}: ${watch ? 'watch' : 'loop'} interrupted (${signal})` : `${project}: ${watch ? 'watch' : 'loop'} ended`;
+  const body = lines.map((l) => `${l.name}: ${l.why ?? 'end'}; ${l.launches} step(s) launched${[0, 10].includes(l.exit) ? '' : `; exit ${l.exit}`}`).join('\n');
+  return { title: head, body };
+}
+
+/**
+ * Runs `run()` (a git: { status, stdout, stderr }) and, while it fails on the network, runs it again
+ * up to `retries` times, `firstMs` before the first new try and twice as long before each next one.
+ * `sleep(ms)` waits; `onRetry({ attempt, ms, error })` is told before each new try. The last run is returned.
+ */
+export function withNetworkRetry(run, { argv, retries = 3, firstMs = 15000, sleep, onRetry = null }) {
+  let r = run();
+  for (let attempt = 1; attempt <= retries && networkFailure(argv, r); attempt += 1) {
+    const ms = firstMs * 2 ** (attempt - 1);
+    onRetry?.({ attempt, ms, error: String(r.stderr ?? '').trim().split('\n')[0] });
+    sleep(ms);
+    r = run();
+  }
+  return r;
+}
+
+/**
+ * Brings the home's copy of a remote trusted ref up to date before the home is judged (1.2.15, seen in a project:
+ * after a push from a line's checkout the home's `origin/main` stayed where it was, so a home behind the
+ * pushed commit looked level and the next run started with the old bindings and checks). Only the
+ * remote-tracking refs move: the home's files and HEAD are not touched. A ref that names no remote of
+ * the home (a local branch, HEAD) is left alone. `git(args)` runs git in the home: { status, stdout, stderr }.
+ */
+export function fetchTrustedRef({ ref, git }) {
+  const remote = /^([^/]+)\//.exec(String(ref ?? ''))?.[1];
+  if (!remote) return { fetched: false, remote: null, error: null };
+  const remotes = String(git(['remote']).stdout ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
+  if (!remotes.includes(remote)) return { fetched: false, remote: null, error: null };
+  const safe = SAFE_GIT_CONFIG.flatMap(([key, value]) => ['-c', `${key}=${value}`]);
+  const r = git([...safe, 'fetch', '-q', '--no-tags', remote]);
+  if (r.status === 0) return { fetched: true, remote, error: null };
+  return { fetched: false, remote, error: String(r.stderr ?? '').trim().split('\n')[0] || `git fetch ${remote} exited ${r.status}` };
 }
 
 /**
@@ -960,7 +1196,8 @@ export function launchArgs(manifest, extra, values, permissions = []) {
  * are the same text for an array of plain strings.
  */
 export function mcpValues(cli = ['npx', '--no-install', 'wingfoil']) {
-  return { mcp_command: cli[0], mcp_args: JSON.stringify([...cli.slice(1), 'mcp']) };
+  // mcp_argv (1.2.14): the whole command as one JSON array, the form opencode's `mcp.<name>.command` takes.
+  return { mcp_command: cli[0], mcp_args: JSON.stringify([...cli.slice(1), 'mcp']), mcp_argv: JSON.stringify([...cli, 'mcp']) };
 }
 
 // ---- what an agent may do ------------------------------------------------------------------------
@@ -968,9 +1205,15 @@ export function mcpValues(cli = ['npx', '--no-install', 'wingfoil']) {
 const GIT_READ = ['status', 'diff', 'log', 'show', 'ls-files', 'ls-tree', 'rev-parse', 'rev-list', 'merge-base', 'grep', 'cat-file', 'check-ignore', 'var', 'for-each-ref', 'blame'];
 const GIT_RECORD = ['add', 'commit'];
 const GIT_WRITE = ['switch', 'checkout', 'restore', 'rm', 'mv', 'branch', 'merge', 'rebase', 'tag', 'stash', 'revert', 'cherry-pick'];
-const WF_READ = ['workflow next', 'workflow status', 'workflow show', 'workflow list', 'memory search', 'memory history', 'directives list', 'agent list', 'agent show'];
-const WF_REVIEW = ['memory add', 'memory park', 'memory amend'];
-const WF_WRITE = ['memory add', 'memory submit', 'memory park', 'memory amend'];
+/**
+ * Verbs the runner allows that only a newer WingFoil has, with the release that brings them (1.2.15): `memory show`
+ * is new in 0.4. With an older CLI the agent gets "unknown command" instead of a refusal that stops a compound.
+ */
+export const WF_NEWER_VERBS = { 'memory show': '0.4.0' };
+const WF_READ = ['workflow next', 'workflow status', 'workflow show', 'workflow list', 'memory search', 'memory history', 'memory show', 'directives list', 'agent list', 'agent show'];
+// `memory amend` is not offered (1.2.17): the CLI refuses it in an agent session, so the agent only met a refusal.
+const WF_REVIEW = ['memory add', 'memory park'];
+const WF_WRITE = ['memory add', 'memory submit', 'memory park'];
 /** What no role ever runs: publishing, and the approver's verbs. */
 export const FORBIDDEN_WF = Object.freeze(['memory approve', 'memory reject', 'workflow finalize', 'workflow start', 'workflow end']);
 
@@ -981,7 +1224,7 @@ export const FORBIDDEN_WF = Object.freeze(['memory approve', 'memory reject', 'w
  * `readDeny` names. Other CLIs have no per-command allowlist: their commands are audited after the
  * run (forbiddenCommands, readScopeCommands).
  */
-export function permissionArgs({ command, role, cli, sources = [], extra = [], sourcesReadOnly = ['reviewer', 'qa'], readDeny = [], roots = [] }) {
+export function permissionArgs({ command, role, cli, sources = [], extra = [], sourcesReadOnly = ['reviewer', 'qa'], readDeny = [], roots = [], deny = [] }) {
   if (command !== 'claude') return [];
   // Read-only version checks, matched exactly (no `:*`): nothing else opens with them (1.2.0).
   const versions = versionCommands(cli).map((c) => `Bash(${c})`);
@@ -990,8 +1233,8 @@ export function permissionArgs({ command, role, cli, sources = [], extra = [], s
   const git = (verbs) => verbs.map((verb) => `Bash(git ${verb}:*)`);
   const reviewing = role === 'reviewer';
   const allow = ['Read', 'Glob', 'Grep', 'Edit', 'Write', 'Bash(npm test:*)', 'Bash(npm run:*)', ...git(GIT_READ), ...git(GIT_RECORD), ...wf(WF_READ),
-    ...wf(reviewing ? WF_REVIEW : WF_WRITE), ...(reviewing ? [] : git(GIT_WRITE)), ...versions, ...extra];
-  return ['--allowedTools', ...allow, '--disallowedTools', ...runnerDenies({ role, cli, sources, sourcesReadOnly, readDeny, roots })];
+    ...wf(reviewing ? WF_REVIEW : WF_WRITE), ...(reviewing ? [] : git(GIT_WRITE)), ...versions, ...extra].filter((tool) => !(deny ?? []).includes(tool));
+  return ['--allowedTools', ...allow, '--disallowedTools', ...runnerDenies({ role, cli, sources, sourcesReadOnly, readDeny, roots, deny })];
 }
 
 /**
@@ -1003,7 +1246,7 @@ export function permissionArgs({ command, role, cli, sources = [], extra = [], s
  * (git show, git grep, npm run): ADOPTION.md lists those limits. Each path is anchored at the worktree
  * root (`/src/**`), so a folder of the same name deeper down (test/src/) stays writable and readable.
  */
-export function runnerDenies({ role, cli, sources = [], sourcesReadOnly = ['reviewer', 'qa'], readDeny = [], roots = [] }) {
+export function runnerDenies({ role, cli, sources = [], sourcesReadOnly = ['reviewer', 'qa'], readDeny = [], roots = [], deny = [] }) {
   const forms = [...new Set([cli.join(' '), 'npx wingfoil', 'npx --no-install wingfoil'])];
   // Anchored at the worktree, where the step is launched (1.2.7): Claude Code reads a rule without a
   // leading slash at any depth, so `src/**` would also deny test/src/…. From 1.2.8 each other
@@ -1016,7 +1259,38 @@ export function runnerDenies({ role, cli, sources = [], sourcesReadOnly = ['revi
     ...forms.flatMap((form) => FORBIDDEN_WF.map((verb) => `Bash(${form} ${verb}:*)`)),
     ...RUNNER_SCRIPTS.flatMap((script) => [`Bash(node ${script}:*)`, `Bash(${script}:*)`]),
     ...((sourcesReadOnly ?? []).includes(role) ? sources.flatMap((path) => globs(path).flatMap((g) => [`Edit(${g})`, `Write(${g})`])) : []),
-    ...(readDeny ?? []).flatMap((path) => globs(path).map((g) => `Read(${g})`))];
+    ...(readDeny ?? []).flatMap((path) => globs(path).map((g) => `Read(${g})`)),
+    ...(deny ?? []).map(String)];
+}
+
+/**
+ * The commands of a run that a `permissions.deny` tool names (1.2.17): `Bash(<words>:*)` matches a command that starts
+ * with those words, `Bash(<words>)` the command exactly. The audit of a CLI with no per-command lists (Codex, opencode);
+ * Claude Code refuses them itself. Other tool rules (Edit, Read…) are not commands and are left out.
+ */
+export function deniedCommands(commands, deny) {
+  const rules = (Array.isArray(deny) ? deny : []).map((tool) => /^Bash\((.+?)(:\*)?\)$/.exec(String(tool))).filter(Boolean)
+    .map(([, words, any]) => ({ words: words.trim().split(/\s+/), any: Boolean(any) }));
+  if (!rules.length) return [];
+  const hits = (argv) => rules.some(({ words, any }) => (any ? argv.length >= words.length : argv.length === words.length) && words.every((w, i) => argv[i] === w));
+  return (commands ?? []).filter((command) => {
+    const parsed = shellCommands(command);
+    return (parsed ?? [String(command).trim().split(/\s+/)]).some(hits);
+  });
+}
+
+/** Whether the tools a role is denied take `git rebase` away (1.2.17): the integration then cannot rebase. */
+export function deniesRebase(deny) {
+  return Array.isArray(deny) && deny.some((tool) => /^Bash\(git rebase(:\*)?\)$/.test(String(tool)));
+}
+
+/**
+ * The environment a Claude launch with --add-dir needs to read the context files (CLAUDE.md…) of those folders too
+ * (1.2.15, a project's request): Claude Code loads them only from its cwd unless this variable is set. A worktree cut
+ * before the project's context files existed otherwise ran without the rules the line's checkout has.
+ */
+export function addedDirsEnv(command, argv) {
+  return command === 'claude' && addedDirs(argv).length ? { CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD: '1' } : {};
 }
 
 /** The absolute folders an agent CLI's argv adds to its reach (`--add-dir <dir>`, `--add-dir=<dir>`). */
@@ -1032,6 +1306,41 @@ export function addedDirs(argv) {
 export function sourcesTouched(files, sources) {
   const dirs = (sources ?? []).map((s) => String(s).replace(/^(?:\.\/)+/, '').replace(/^\/+|\/+$/g, '')).filter(Boolean);
   return [...new Set((files ?? []).filter((file) => file && dirs.some((dir) => file === dir || file.startsWith(`${dir}/`))))];
+}
+
+/**
+ * The paths of NUL-separated git output (1.2.14, G-4): `git log -z --name-only --format=` or
+ * `git diff -z --name-only`, verbatim. Without -z git quotes a path with a non-ASCII byte, a tab or a
+ * newline (`"src/caff\303\250.js"`), and a prefix test misses it.
+ */
+export function nulPaths(text) {
+  return String(text ?? '').split('\0').map((p) => p.replace(/^\n+/, '')).filter(Boolean);
+}
+
+/**
+ * The paths of `git status --porcelain -z` (1.2.14, G-4): `XY path`, and for a rename or a copy the
+ * entry after it is the source path, with no status.
+ */
+export function porcelainZPaths(text) {
+  const entries = String(text ?? '').split('\0');
+  const out = [];
+  for (let k = 0; k < entries.length; k += 1) {
+    const entry = entries[k];
+    if (entry.length < 4) continue;
+    out.push(entry.slice(3));
+    if (/[RC]/.test(entry.slice(0, 2)) && entries[k + 1]) { out.push(entries[k + 1]); k += 1; }
+  }
+  return out;
+}
+
+/**
+ * The stop files of a project's loops (1.2.14, B3): in the state folder, beside the ledger, where
+ * no agent writes. `stop-<line>` stops one line, `stop` every line. The checkout's
+ * `.git/wingfoil-runner.stop` an agent can create: it no longer stops anything.
+ */
+export function stopFiles(project, line = null, env = process.env) {
+  const dir = ledgerFile(project, env).replace(/\/rulings\.jsonl$/, '');
+  return { all: `${dir}/stop`, line: line ? `${dir}/stop-${String(line).replace(/[^\w.@-]+/g, '_')}` : null };
 }
 
 /**
@@ -1067,6 +1376,104 @@ export function worktreeGitArgs({ command, worktree, checkout, gitDir }) {
   return command === 'codex' && worktree !== checkout ? ['--add-dir', gitDir] : [];
 }
 
+/**
+ * The Codex features the runner turns off in every launch (1.2.14, from a project's journal): each
+ * reaches outside the sandbox and the runner's checks, with the account's credentials (apps and connectors such as
+ * codex_apps/github, plugins), a browser or the desktop, generated media, programs from the user's config (hooks),
+ * scheduled work (in_app_local_automation) or installs (skill_mcp_dependency_install). All stable and on in
+ * codex-cli 0.171.0. As `-c features.<name>=false`, which an older Codex that lacks a name accepts.
+ */
+export const CODEX_OFF_FEATURES = Object.freeze(['apps', 'plugins', 'remote_plugin', 'plugin_sharing', 'computer_use', 'browser_use', 'browser_use_external',
+  'browser_use_full_cdp_access', 'in_app_browser', 'image_generation', 'hooks', 'in_app_local_automation', 'skill_mcp_dependency_install']);
+
+/** The launch arguments that turn CODEX_OFF_FEATURES off: for Codex only. */
+export function codexFeatureArgs(command) {
+  return command === 'codex' ? CODEX_OFF_FEATURES.flatMap((name) => ['-c', `features.${name}=false`]) : [];
+}
+
+/** The words of an argv that turn one of CODEX_OFF_FEATURES back on (`--enable apps`, `-c features.apps=true`): the runner never launches it. */
+export function reenabledFeatures(argv) {
+  const words = (argv ?? []).map(String);
+  const off = (name) => CODEX_OFF_FEATURES.includes(name);
+  return words.filter((word, i) => (word === '--enable' && off(words[i + 1])) || (/^--enable=/.test(word) && off(word.slice('--enable='.length)))
+    || (/^(?:--config=)?features\.([\w-]+)\s*=\s*(?!false\b)/.test(word) && off(/features\.([\w-]+)/.exec(word)[1])));
+}
+
+/**
+ * opencode (1.2.14), only in container mode (approver, 2026-12-03). The spike of part 0 (proposals/1.2.14-opencode.md):
+ * - denying `execute` alone exposes Code Mode's catalogue (automation_create, generate_*, opencode_*): only a list
+ *   of allowed tools, everything else denied, keeps them away; a tool not offered and called anyway is refused;
+ * - a project's opencode.json or .opencode/ turns everything back on: the runner's config goes in
+ *   OPENCODE_CONFIG_CONTENT and the project's is switched off (OPENCODE_DISABLE_PROJECT_CONFIG);
+ * - private XDG folders per run: no global config, no shared state, nothing left behind.
+ */
+// The MCP resources (WingFoil 0.3.2's server has resources only: dna, workflows, next) are read through two of
+// opencode's own tools, allowed by name (e2e of 1.2.14): read-only, on the servers of the runner's config.
+export const OPENCODE_ALLOWED = Object.freeze(['read', 'glob', 'grep', 'edit', 'write', 'shell', 'opencode_list_mcp_resources', 'opencode_read_mcp_resource']);
+/** The config keys the runner owns: a project's opencode config cannot set them (plugin runs code, agent and mode carry permissions). */
+const OPENCODE_OWNED = ['permission', 'tools', 'mcp', 'plugin', 'agent', 'mode', 'instructions', 'share', 'autoupdate', 'experimental', 'server'];
+
+/**
+ * The opencode config of one launch: the project's own (runner.yaml opencode.config: providers, models; the keys the
+ * runner owns dropped), the MCP servers of the adapter's template, and the allow list: every tool denied but
+ * OPENCODE_ALLOWED and each MCP server's tools; `git push` and `npm publish` denied in the shell besides.
+ */
+export function opencodeConfig({ mcpText = '', project = {} } = {}) {
+  let mcp = {};
+  const text = String(mcpText ?? '').trim();
+  if (text) mcp = JSON.parse(text);
+  if (!mcp || typeof mcp !== 'object' || Array.isArray(mcp)) throw new Error('the adapter\'s mcp template is not a JSON object of servers');
+  const own = Object.fromEntries(Object.entries(project && typeof project === 'object' ? project : {}).filter(([key]) => !OPENCODE_OWNED.includes(key)));
+  const permission = { '*': 'deny', ...Object.fromEntries(OPENCODE_ALLOWED.map((tool) => [tool, 'allow'])), shell: { '*': 'allow', 'git push*': 'deny', 'npm publish*': 'deny' } };
+  for (const server of Object.keys(mcp)) permission[`${server}_*`] = 'allow';
+  return { ...own, permission, mcp, share: 'disabled', autoupdate: false };
+}
+
+/** The tools a launch may call: OPENCODE_ALLOWED and those of its MCP servers (`<server>_<tool>`). */
+export function opencodeAllowed(config) {
+  const servers = Object.keys(config?.mcp ?? {});
+  return (name) => OPENCODE_ALLOWED.includes(name) || servers.some((server) => String(name).startsWith(`${server}_`));
+}
+
+/** The tools a run called, or tried to, outside its allow list: each one fails the run (streamSummary's tools). */
+export function opencodeToolProblems(tools, config) {
+  const allowed = opencodeAllowed(config);
+  return Object.entries(tools ?? {}).filter(([name]) => !allowed(name)).map(([name, n]) => `${name}${n > 1 ? ` ×${n}` : ''}`);
+}
+
+/** The environment of one opencode launch: the runner's config, the project's switched off, private XDG folders under dir. */
+export function opencodeEnv(dir, config) {
+  return {
+    OPENCODE_CONFIG_CONTENT: JSON.stringify(config),
+    OPENCODE_DISABLE_PROJECT_CONFIG: '1',
+    OPENCODE_DISABLE_CLAUDE_CODE: '1',
+    OPENCODE_DISABLE_AUTOUPDATE: '1',
+    XDG_CONFIG_HOME: `${dir}/xdg-config`, XDG_DATA_HOME: `${dir}/xdg-data`, XDG_STATE_HOME: `${dir}/xdg-state`, XDG_CACHE_HOME: `${dir}/xdg-cache`,
+  };
+}
+
+/**
+ * What an opencode adapter's argv must and must not hold: `run --format json --standalone` (a private server per
+ * run, never the background service and its config); never --auto (approves what is not denied), --server (a
+ * shared server), a session of before (--continue, --session, --fork) or a worktree of opencode's own (--worktree).
+ */
+export function opencodeArgProblems(argv) {
+  const words = (argv ?? []).map(String);
+  const problems = [];
+  if (words[0] !== 'run') problems.push('the headless launch is not `opencode run`');
+  const format = words.indexOf('--format');
+  if (!(format !== -1 && words[format + 1] === 'json') && !words.includes('--format=json')) problems.push('no --format json: the runner reads the JSON events');
+  if (!words.includes('--standalone')) problems.push('no --standalone: the launch would use the background service, its config and its state');
+  const refused = words.filter((w) => /^(?:--auto|--server|--continue|-c|--session|-s|--fork|--worktree|-w)(?:=.*)?$/.test(w));
+  if (refused.length) problems.push(`${[...new Set(refused)].join(', ')}: never in a runner launch`);
+  return problems;
+}
+
+/** The MCP calls of a run to Codex's own apps (`codex_apps/<tool>` in streamSummary's mcp): none is the runner's. */
+export function appsCalls(mcp) {
+  return Object.entries(mcp ?? {}).filter(([key]) => key.startsWith('codex_apps/')).map(([key, v]) => `${key}${v.calls > 1 ? ` ×${v.calls}` : ''}`);
+}
+
 /** The runner's own arguments without an older generic allowlist from the configuration. */
 export function withoutToolLists(args) {
   const out = [];
@@ -1091,7 +1498,7 @@ export const RUNNER_SCRIPTS = Object.freeze(['scripts/runner/gate.mjs', 'scripts
 /** The programs that read a script: their `-c` argument, a heredoc or a here-string is run. */
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish']);
 /** The programs that run the command after their own options (env, xargs, timeout…). */
-const WRAPPERS = new Set(['env', 'command', 'exec', 'nohup', 'time', 'nice', 'sudo', 'xargs', 'timeout', 'stdbuf', 'builtin', 'then', 'do', 'else', 'elif', 'if', 'while', 'until', '!', '{', '}', 'setsid']);
+const WRAPPERS = new Set(['env', 'command', 'exec', 'nohup', 'time', 'nice', 'sudo', 'xargs', 'timeout', 'stdbuf', 'builtin', 'busybox', 'then', 'do', 'else', 'elif', 'if', 'while', 'until', '!', '{', '}', 'setsid']);
 /** The options of a wrapper that take the next word as their value. */
 const WRAPPER_VALUES = { nice: ['-n'], xargs: ['-I', '-i', '-n', '-P', '-L', '-d', '-E', '-s', '-a'], timeout: ['-s', '-k', '--signal', '--kill-after'], sudo: ['-u', '-g', '-C', '-D'], env: ['-u', '-C', '-S'], stdbuf: ['-i', '-o', '-e'] };
 
@@ -1173,8 +1580,9 @@ export function shellCommands(text, depth = 0) {
       let out = '';
       for (; j < src.length && src[j] !== '"'; j += 1) {
         if (src[j] === '\\' && j + 1 < src.length) { out += src[j + 1]; j += 1; continue; }
-        if (src[j] === '$' && src[j + 1] === '(') { const end = closing(j + 2); if (end === -1) return null; nested.push(src.slice(j + 2, end)); j = end; continue; }
-        if (src[j] === '`') { const end = src.indexOf('`', j + 1); if (end === -1) return null; nested.push(src.slice(j + 1, end)); j = end; continue; }
+        if (src[j] === '$' && src[j + 1] === '(') { const end = closing(j + 2); if (end === -1) return null; nested.push(src.slice(j + 2, end)); argv.expands = true; j = end; continue; }
+        if (src[j] === '`') { const end = src.indexOf('`', j + 1); if (end === -1) return null; nested.push(src.slice(j + 1, end)); argv.expands = true; j = end; continue; }
+        if (src[j] === '$' && /[A-Za-z_{0-9@*#?!-]/.test(src[j + 1] ?? '')) argv.expands = true;
         out += src[j];
       }
       if (j >= src.length) return null;
@@ -1182,8 +1590,11 @@ export function shellCommands(text, depth = 0) {
       i = j + 1;
       continue;
     }
-    if (c === '$' && src[i + 1] === '(') { const end = closing(i + 2); if (end === -1) return null; nested.push(src.slice(i + 2, end)); word = (word ?? '') + '$()'; i = end + 1; continue; }
-    if (c === '`') { const end = src.indexOf('`', i + 1); if (end === -1) return null; nested.push(src.slice(i + 1, end)); word = (word ?? '') + '``'; i = end + 1; continue; }
+    if (c === '$' && src[i + 1] === '(') { const end = closing(i + 2); if (end === -1) return null; nested.push(src.slice(i + 2, end)); argv.expands = true; word = (word ?? '') + '$()'; i = end + 1; continue; }
+    if (c === '`') { const end = src.indexOf('`', i + 1); if (end === -1) return null; nested.push(src.slice(i + 1, end)); argv.expands = true; word = (word ?? '') + '``'; i = end + 1; continue; }
+    if (c === '$' && /[A-Za-z_{0-9@*#?!-]/.test(src[i + 1] ?? '')) argv.expands = true;
+    // A process substitution, <(…) or >(…) (1.2.15, A1): its script is judged, and the word stands for a file no one reads here.
+    if ((c === '<' || c === '>') && src[i + 1] === '(' && word === null) { const end = closing(i + 2); if (end === -1) return null; nested.push(src.slice(i + 2, end)); word = PROCESS_SUBSTITUTION; i = end + 1; continue; }
     if (c === '<' && src[i + 1] === '<') {
       endWord();
       if (src[i + 2] === '<') { hereString = true; i += 3; continue; }
@@ -1208,6 +1619,10 @@ export function shellCommands(text, depth = 0) {
       const run = unwrapCommand(command);
       if (!run.length && !command.hereStrings) continue;
       const shell = SHELLS.has(base(run[0] ?? ''));
+      // A script read from a process substitution (`sh <(curl …)`), by a shell or an interpreter (1.2.15, A1).
+      if ((shell || isInterpreter(run[0])) && scriptOperand(run) === PROCESS_SUBSTITUTION) out.push(UNSEEN_SCRIPT);
+      // An interpreter reading its script from a pipe (`curl u | python3`) is a shell reading one (1.2.15, A1).
+      if (!shell && isInterpreter(run[0]) && command.pipedFrom && interpreterReadsStdin(run) && !writesItsText(unwrapCommand(command.pipedFrom), command.pipedFrom, heredocs)) out.push(UNSEEN_SCRIPT);
       if (shell) {
         const flag = run.findIndex((w, k) => k > 0 && /^-[a-zA-Z]*c[a-zA-Z]*$/.test(w));
         // `bash -c -- '<script>'`: the script follows the end of the options (1.2.6, G-1).
@@ -1219,6 +1634,10 @@ export function shellCommands(text, depth = 0) {
           const from = unwrapCommand(command.pipedFrom);
           open(from.slice(1).join(' '));
           for (const doc of heredocs) if (doc.argv === command.pipedFrom) open(doc.body);
+          // What a script-reading shell runs from a pipe is seen only when echo or printf write it, or cat
+          // a heredoc or here-string (1.2.14, G-3): `cat x | sh`, `… | base64 -d | bash` run a script no one
+          // reads here, refused as such.
+          if (readsScriptFromStdin(run) && !writesItsText(from, command.pipedFrom, heredocs)) out.push(UNSEEN_SCRIPT);
         }
       }
       if (run[0] === 'eval') { open(run.slice(1).join(' ')); continue; }
@@ -1229,6 +1648,73 @@ export function shellCommands(text, depth = 0) {
     return null;
   }
   return out;
+}
+
+/** The argv shellCommands gives for a script that a shell reads from a pipe no one sees (1.2.14, G-3). */
+const UNSEEN_SCRIPT = Object.freeze(['<a shell runs a script piped from a command whose output is not seen>']);
+/** The word a process substitution leaves in its command (1.2.15, A1). */
+const PROCESS_SUBSTITUTION = '<(…)';
+
+/** The interpreters that run a script read from standard input like a shell (1.2.15, A1). */
+const INTERPRETERS = /^(python[\d.]*|pypy[\d.]*|node|nodejs|perl[\d.]*|ruby[\d.]*|php[\d.]*|lua[\d.]*)$/;
+const isInterpreter = (word) => INTERPRETERS.test(base(word ?? ''));
+/** The options of an interpreter whose next word is code or a module: the script is seen, or not read from stdin. */
+const INTERPRETER_CODE = new Set(['-c', '-m', '-e', '-E', '-p', '-pe', '-ne', '-r', '--eval', '--print', '--run']);
+/** The options of an interpreter that take the next word as their value. */
+const INTERPRETER_VALUES = new Set(['-W', '-X', '--require', '--import', '--loader']);
+
+/** Whether an interpreter argv reads its script from standard input: no script operand, or `-`. */
+function interpreterReadsStdin(run) {
+  for (let k = 1; k < run.length; k += 1) {
+    const word = String(run[k]);
+    if (word === '-') return true;
+    if (word === '--') return run[k + 1] === undefined || run[k + 1] === '-';
+    if (INTERPRETER_CODE.has(word) || /^-[a-zA-Z]*[cme]$/.test(word) && !word.startsWith('--')) return false;
+    if (INTERPRETER_VALUES.has(word)) { k += 1; continue; }
+    if (word.startsWith('-')) continue;
+    return false;
+  }
+  return true;
+}
+
+/** The first operand of a shell or interpreter argv after its options: the script it runs, or undefined. */
+function scriptOperand(run) {
+  for (let k = 1; k < run.length; k += 1) {
+    const word = String(run[k]);
+    if (word === '--') return run[k + 1];
+    if (['-o', '+o', '-O', '+O', '--rcfile', '--init-file'].includes(word) || (isInterpreter(run[0]) && INTERPRETER_VALUES.has(word))) { k += 1; continue; }
+    if (word === '<') return run[k + 1] === PROCESS_SUBSTITUTION ? PROCESS_SUBSTITUTION : undefined;
+    if (word.startsWith('-') || word.startsWith('+')) continue;
+    return word;
+  }
+  return undefined;
+}
+
+/**
+ * Whether a shell argv (no -c: the caller opened that) takes its script from standard input: no
+ * operand, or -s. The values of -o, +o, -O, +O and --rcfile/--init-file are not operands.
+ */
+function readsScriptFromStdin(run) {
+  for (let k = 1; k < run.length; k += 1) {
+    const word = String(run[k]);
+    if (word === '--') return run[k + 1] === undefined;
+    if (['-o', '+o', '-O', '+O', '--rcfile', '--init-file'].includes(word)) { k += 1; continue; }
+    if (/^[-+][a-zA-Z]*s[a-zA-Z]*$/.test(word)) return true;
+    if (word.startsWith('-') || word.startsWith('+')) continue;
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Whether a piped command writes only text this check reads: echo or printf with no expansion in their words
+ * (1.2.15, A1: `echo $(cat x)` writes what cat reads), or cat of a heredoc or here-string.
+ */
+function writesItsText(from, argv, heredocs) {
+  const name = base(from[0] ?? '');
+  if (name === 'echo' || name === 'printf') return !argv.expands;
+  if (name === 'cat' && from.length === 1) return Boolean(argv.hereStrings?.length || heredocs.some((doc) => doc.argv === argv));
+  return false;
 }
 
 /** A command without its leading assignments and wrappers (env, xargs, timeout…): what it runs. */
@@ -1350,6 +1836,7 @@ function readsOnly(words) {
  * the runner does not know may run the command they cite.
  */
 function forbiddenArgv(argv) {
+  if (argv === UNSEEN_SCRIPT) return true;
   let words = argv;
   if (base(words[0] ?? '') === 'npx') { words = words.slice(1); while (words.length && words[0].startsWith('-')) words = words.slice(['-p', '--package'].includes(words[0]) ? 2 : 1); }
   const name = base(words[0] ?? '');
@@ -1455,7 +1942,7 @@ export function waitsForApprover(step) {
 }
 
 /**
- * Container mode (1.2.0): one project run by a caller (a benchmark harness) that acts as the approver.
+ * Container mode (1.2.0): one project run by a caller (a test harness) that acts as the approver.
  * Only the caller starts it, with --container and WINGFOIL_RUNNER_CONTAINER=1 together (the alias
  * DFD_RUNNER_CONTAINER=1 still counts); a configuration that names it is refused, so a line's
  * config/runner.yaml can never enable an automated approver.
@@ -1640,7 +2127,46 @@ export function openedNotices(entries) {
 }
 
 /**
- * The notices the --watch loop counts as open on a line (1.2.11, UI B-2): signed by the runner in the
+ * The run a launch picks up from (1.2.15, C5): the last run of the same step on the element when it ended blocked, in
+ * error or check-failed, or a review of the element that rejected it after that. Null for a first or a fresh launch.
+ */
+export function resumedRun({ records = [], step, element, line }) {
+  const ofElement = records.filter((r) => r.element === element && (!line || parseNotes(r.notes).line === line))
+    .sort((a, b) => String(parseNotes(a.notes).at).localeCompare(String(parseNotes(b.notes).at)));
+  const last = ofElement.at(-1);
+  if (!last) return null;
+  if (parseNotes(last.notes).step === step.key && ['blocked', 'error', 'check-failed'].includes(last.result)) return last.id;
+  // A run after any rejection of the element (a review, a check that returned it; 1.2.16): the restart it follows.
+  if (last.result === 'rejected' && parseNotes(last.notes).step !== step.key) return last.id;
+  return null;
+}
+
+/**
+ * Why a bound check failed, for its record and notice (1.2.16): the check's own verdict line (`reject: …`,
+ * `error: …`) and the first failing test the output names (node's TAP `not ok`, spec `✖`, vitest `FAIL`/`×`), wherever
+ * they are in stderr or stdout. Before, the first line of stderr was taken, which a test environment's own warnings
+ * (jsdom) often fill. Null when neither is found: the caller keeps its first line.
+ */
+export function checkReason({ stdout = '', stderr = '' } = {}) {
+  const lines = `${stderr ?? ''}\n${stdout ?? ''}`.split('\n').map((l) => l.replace(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g'), '').trim()).filter(Boolean);
+  const verdict = lines.find((l) => /^(reject|error): /.test(l));
+  const failing = lines.find((l) => /^(not ok \d+ - |✖ |× |FAIL\s)/.test(l) && !/^✖ failing tests:?$/.test(l));
+  const parts = [verdict, failing].filter(Boolean).map((l) => (l.length > 300 ? `${l.slice(0, 299)}…` : l));
+  return parts.length ? parts.join('; ') : null;
+}
+
+/** The live checks of a launch for its record's notes (1.2.15): `name:pass|fail:<seconds>s`, comma separated. */
+export function liveNote(results = []) {
+  return results.map((c) => `${String(c.name).replace(/[^\w.@-]+/g, '_')}:${c.ok ? 'pass' : 'fail'}:${Math.round((c.ms ?? 0) / 1000)}s`).join(',') || undefined;
+}
+
+/** The N-ids the approver ruled on a line with gate.mjs (a gate or a decision signed in the ledger, 1.2.15, C2). */
+export function ruledNoticeIds(entries, line) {
+  return new Set((entries ?? []).filter((e) => (e.kind === 'gate' || e.kind === 'decision') && e.notice && (e.line == null || e.line === line)).map((e) => e.notice));
+}
+
+/**
+ * The notices the --watch loop counts as open on a line (1.2.11, B-2): signed by the runner in the
  * ledger and neither closed by it nor ruled by gate.mjs (a decision or a gate on that N-id). The
  * checkout's notices file is not read: an agent could delete a notice there, or forge one.
  */
@@ -2069,6 +2595,23 @@ export function releaseLineOf(line) {
 }
 
 /**
+ * Whether a line leaves a run alone (1.2.15, a project's request): `lines.<name>.not_owned` lists run ids or workflow
+ * names (a long-lived ingest the runner must not touch). Such a run is neither launched nor ended by the line.
+ */
+export function notOwned(line, instance, workflow) {
+  const list = (line?.not_owned ?? []).map(String);
+  return list.includes(String(instance)) || (workflow != null && list.includes(String(workflow)));
+}
+
+/** Whether launch.allow lets the runner act on a workflow at all: a pattern naming it, or a wildcard over it (1.2.15). */
+export function workflowAllowed(patterns, workflow) {
+  return (patterns ?? []).some((pattern) => {
+    const head = String(pattern).split('.')[0];
+    return new RegExp(`^${head.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`).test(String(workflow));
+  });
+}
+
+/**
  * Whether a step belongs to this line (docs/pack-deviations.md D12; WingFoil 0.3.2 cannot filter
  * by line). One life cycle, started on the trunk and inherited by the lines through sync:
  * - in the life cycle, a step under a `release-flow` belongs to the line whose release-line holds
@@ -2078,15 +2621,43 @@ export function releaseLineOf(line) {
  *   runs a plan it inherited from the trunk, nor the trunk one merged from a line.
  * `releaseLineOfRelease(id)` names the release-line of a release element.
  */
-export function ownsStep(step, { line, lifeCycle = 'sw-life-cycle', releaseLineOfRelease, startedHere }) {
+export function ownsStep(step, { line, lifeCycle = 'sw-life-cycle', releaseLineOfRelease, startedHere, releaseStatusOf = () => null }) {
   const trail = step.trail ?? [];
   const root = trail[0]?.workflow ?? step.instanceInfo?.workflow ?? step.workflow;
+  if (notOwned(line, step.instance, root)) return false;
+  if (outsideReleaseStates(step, { line, releaseLineOfRelease, releaseStatusOf })) return false;
   if (root === lifeCycle) {
     const flow = trail.find((t) => t.workflow === 'release-flow' && t.scope?.element?.type === 'release');
     if (flow) return releaseLineOfRelease(flow.scope.element.id) === releaseLineOf(line);
     return line.name === 'trunk';
   }
   return Boolean(startedHere);
+}
+
+/** The release a step works under: its own element, or the nearest one of its trail that is a release; null if none. */
+export function stepRelease(step) {
+  const own = step?.scope?.element;
+  if (own?.type === 'release') return own.id;
+  const trail = [...(step?.trail ?? [])].reverse();
+  return trail.find((t) => t?.scope?.element?.type === 'release')?.scope.element.id ?? null;
+}
+
+/**
+ * Why a step on a release is not the line's (1.2.17, a project's request), or null: with `lines.<line>.release_states`
+ * set, a step under a release belongs to the line only when that release is on the line's release-line and its status is
+ * one of those states. A draft release, or one of another release-line, then gets no launch and no gate notice (the
+ * notice's command would record a step the project forbids on it). Unset, nothing changes.
+ */
+export function outsideReleaseStates(step, { line, releaseLineOfRelease = () => null, releaseStatusOf = () => null }) {
+  const states = line?.release_states;
+  if (!Array.isArray(states)) return null;
+  const id = stepRelease(step);
+  if (!id) return null;
+  const rl = releaseLineOfRelease(id);
+  if (rl !== releaseLineOf(line)) return `${id} is on ${rl ?? 'no release-line'}, not ${releaseLineOf(line)}`;
+  const status = releaseStatusOf(id);
+  if (!states.map(String).includes(String(status))) return `${id} is ${status ?? 'of unknown status'}, outside release_states (${states.join(', ')})`;
+  return null;
 }
 
 /**
@@ -2457,23 +3028,35 @@ export function exitLine(step, element, next) {
  * inside the task's worktree (Codex's sandbox mounts a worktree's git directory read-only).
  */
 /**
+ * ` (directive <name>)` when the project has that directive, else nothing (1.2.17, a project's note): a prompt named
+ * directives some projects lack (runner, agent-branches, cli-only-writes), and the agent met a name it could not load.
+ * `directives` is the set of the project's directive ids; null (not known) keeps every name.
+ */
+export function directiveRef(directives, name) {
+  return !directives || directives.has(name) ? ` (directive ${name})` : '';
+}
+
+/**
  * The command forms a headless session may run: no one can approve a refusal, and
  * Claude Code refuses a cd joined to git or npm and npm --prefix, while it runs the same work as a
  * cd of its own followed by the command, or git -C.
  */
 export const COMMAND_FORMS = 'Run each command as its own call, in a form a headless run may run (no one can approve a refusal): a cd alone, then the command; never cd … && git … or cd … && npm … in one command, never npm --prefix; git on another folder: a cd of its own first, never git -C.';
 
-export function integrationText({ checkout, worktree, lineBranch, branch, id, test = 'npm test', merge = 'ff' }) {
+export function integrationText({ checkout, worktree, lineBranch, branch, id, test = 'npm test', merge = 'ff', update = 'rebase', directives = null }) {
   const integration = `integration/${id}`;
+  // integration.update (1.2.17): the integration branch is brought up to date the way the project says, by rebase or by
+  // merge; before, the agent was always told to rebase, also where the project forbids it.
+  const rebase = update !== 'merge';
   return [
-    `Integrate from ${checkout}, the line's checkout, NEVER inside ${worktree}: the task's worktree git directory is read-only in your sandbox, and the merge belongs to the line (directive agent-branches). In ${checkout}, in this order:`,
+    `Integrate from ${checkout}, the line's checkout, NEVER inside ${worktree}: the task's worktree git directory is read-only in your sandbox, and the merge belongs to the line${directiveRef(directives, 'agent-branches')}. In ${checkout}, in this order:`,
     `git switch --create ${integration} ${branch}`,
-    `git rebase ${lineBranch}`,
+    rebase ? `git rebase ${lineBranch}` : `git merge --no-edit ${lineBranch}`,
     test,
     `git switch ${lineBranch}`,
     merge === 'no-ff' ? `git merge --no-ff -m "merge: ${id}" ${integration}` : `git merge --ff-only ${integration}`,
     `git branch -D ${integration}`,
-    `Leave ${branch} and its worktree as they are. On a conflict or a failing test: git rebase --abort (if a rebase is under way), git switch ${lineBranch}, git branch -D ${integration}, and answer RESULT: blocked <reason>. In every case end with ${checkout} on ${lineBranch}.`,
+    `Leave ${branch} and its worktree as they are. On a conflict or a failing test: ${rebase ? 'git rebase --abort (if a rebase is under way)' : 'git merge --abort (if a merge is under way)'}, git switch ${lineBranch}, git branch -D ${integration}, and answer RESULT: blocked <reason>. In every case end with ${checkout} on ${lineBranch}.`,
     `Memory and workflow commands: ONLY in ${checkout} (branch ${lineBranch}).`,
     COMMAND_FORMS,
   ].join('\n');
@@ -2528,11 +3111,33 @@ export function createRule(step, { raising = false } = {}) {
   return `${which} takes --workflow ${step.instance} --step ${step.key}. ${other}`;
 }
 
-export function buildPrompt({ project, step, element, line, worktree, checkout, branch, stateRef, returned = null, decided = [], exit = '', author = null, amend = null, amended = null, push = false, lineBranchNames = [], integrate = false, raising = true, sessionContext = true, runsTests = 'npm test', elementPath = null, liveResults = [], cli = 'npx wingfoil', rulings = [], decisions = [], unblocked = null, merge = 'ff', versions = [], request = null, placeholders = null }) {
+/**
+ * A phase's description, from `workflow show <workflow>` (1.2.15): what the phase asks, in the workflow's own words,
+ * on one line and at most 1200 characters. Null when the workflow or the phase has none. The frontier gives a step's
+ * actions but not its description, and a phase with a role and no actions is work to do, not a checkpoint.
+ */
+export function phaseDescription(show, phase) {
+  const wf = show?.workflow ?? show?.data?.workflow ?? show;
+  const found = (Array.isArray(wf?.phases) ? wf.phases : []).find((p) => p?.name === phase);
+  const text = typeof found?.description === 'string' ? found.description.replace(/\s+/g, ' ').trim() : '';
+  return text ? (text.length > 1200 ? `${text.slice(0, 1199)}…` : text) : null;
+}
+
+/** The Actions line of a prompt (1.2.15): a phase with a role and no actions is not called a checkpoint. */
+export function actionsLine(step, description = null) {
+  const actions = (step.actions ?? []).map((a) => a.text ?? a.token).join('; ');
+  if (actions) return `Actions: ${actions}.`;
+  if (!step.role) return 'Actions: none (a checkpoint).';
+  return description
+    ? 'Actions: none declared as WingFoil commands: the work is what the phase asks (below). Do it, then commit it.'
+    : `Actions: none declared as WingFoil commands: the work is what the phase asks. Read it with: npx wingfoil workflow show ${step.workflow} (phase ${step.phase}). Do it, then commit it.`;
+}
+
+export function buildPrompt({ project, step, element, line, worktree, checkout, branch, stateRef, returned = null, decided = [], exit = '', author = null, amend = null, amended = null, push = false, lineBranchNames = [], integrate = false, raising = true, sessionContext = true, phase = null, runsTests = 'npm test', elementPath = null, liveResults = [], cli = 'npx wingfoil', rulings = [], decisions = [], unblocked = null, merge = 'ff', versions = [], request = null, placeholders = null, coAuthor = null, directives = null, update = 'rebase' }) {
   if (amend) { exit = ''; }
   const amendText = amend
     ? [
-      `This is a red amendment (directive runner), asked by ${amend.by ?? 'the review'}: a test that red wrote contradicts ${cite(line.name, amend.decision)}.`,
+      `This is a red amendment${directiveRef(directives, 'runner')}, asked by ${amend.by ?? 'the review'}: a test that red wrote contradicts ${cite(line.name, amend.decision)}.`,
       `Amend ONLY these files, so that they test what ${cite(line.name, amend.decision)} decides: ${amend.files.join(', ')}. Read the decision first.`,
       amend.note ? `The approver's note, follow it: ${amend.note}` : '',
       returned ? `The reasons of the last ${returned.operation} (${returned.author}, ${returned.timestamp}), for context; implement nothing else they ask:\n${returned.reason}` : '',
@@ -2541,13 +3146,14 @@ export function buildPrompt({ project, step, element, line, worktree, checkout, 
     : '';
   const checks = [...(step.checks?.pre ?? []), ...(step.checks?.post ?? [])].map((c) => c.token);
   const lines = [
-    `You are launched headless by the ${project} runner (directive runner) on line '${line.name}'.`,
+    `You are launched headless by the ${project} runner${directiveRef(directives, 'runner')} on line '${line.name}'.`,
     'Do exactly one workflow step, then stop.',
     '',
     `Step: ${step.key} (workflow ${step.workflow}, phase ${step.phase}, instance ${step.instance}).`,
     `Role: ${step.role}. Element: ${element.ref}${element.status ? ` (status ${element.status})` : ''}. Cite it as ${cite(line.name, element.id)}.`,
     `Directives of your role, read them first: ${(step.directives ?? []).map((d) => d.id).join(', ') || 'none'}.`,
-    amend ? 'Actions: amend the named test files (a red amendment: not a step of the workflow\'s frontier).' : `Actions: ${(step.actions ?? []).map((a) => a.text ?? a.token).join('; ') || 'none (a checkpoint)'}.`,
+    amend ? 'Actions: amend the named test files (a red amendment: not a step of the workflow\'s frontier).' : actionsLine(step, phase),
+    !amend && phase ? `What the phase asks (${step.workflow}, ${step.phase}): ${phase}` : '',
     step.produces?.length ? `Produces: ${step.produces.map((p) => p.pattern ?? p.path ?? JSON.stringify(p)).join(', ')}.` : '',
     amend ? '' : `Read the step with: npx wingfoil workflow next ${step.instance}`,
     stateRef && sessionContext ? `Your context: the MCP resource wingfoil://session/${step.role}/${element.ref}/${stateRef}` : '',
@@ -2557,7 +3163,7 @@ export function buildPrompt({ project, step, element, line, worktree, checkout, 
     unblocked ? `The approver closed the block of this step's last run (${unblocked.id}) with: ${unblocked.how}. Follow it.` : '',
     decisions.length ? `The approver ruled on the decisions this step asked for. Follow each ruling; a rejected one names what to change before you ask again.\n${decisions.map((d) => `- ${d.question}: ${d.ruling === 'reject' ? 'REJECTED' : 'approved'} (${d.id}). ${d.reason}`).join('\n')}` : '',
     amendText,
-    returned && !amend ? `This step resumes after a ${returned.operation} by ${returned.author} (${returned.timestamp}). Its reasons, address every point before you answer:\n${returned.reason}\nWhere the reasons name a class or a structural solution, implement the solution for the whole class; a change that only handles the reproduced cases does not address the point (directive code-review).` : '',
+    returned && !amend ? `This step resumes after a ${returned.operation} by ${returned.author} (${returned.timestamp}). Its reasons, address every point before you answer:\n${returned.reason}\nWhere the reasons name a class or a structural solution, implement the solution for the whole class; a change that only handles the reproduced cases does not address the point${directiveRef(directives, 'code-review')}.` : '',
     !amend && amended
       ? returned && !amended.asked && !amended.since
         ? `Red's tests were amended after that return, at ${amended.head} (run ${amended.id}): those are red's tests now; make them pass and do not touch them. The Red amendment line of the reasons is settled.`
@@ -2574,32 +3180,34 @@ export function buildPrompt({ project, step, element, line, worktree, checkout, 
     worktree === checkout
       ? `Work in ${checkout} (branch ${line.branch}): the line's checkout, where Memory commands run.`
       : integrate
-        ? integrationText({ checkout, worktree, lineBranch: line.branch, branch, id: element.id, test: runsTests, merge })
+        ? integrationText({ checkout, worktree, lineBranch: line.branch, branch, id: element.id, test: runsTests, merge, update, directives })
         : `Code and tests: in ${worktree} (branch ${branch}), committed on that branch.\nMemory and workflow commands: ONLY in ${checkout} (branch ${line.branch}): cd there with a cd of its own, and back to ${worktree} the same way before code, tests and git.\n${COMMAND_FORMS}`,
     worktree !== checkout || integrate ? testRule(runsTests) : '',
     versions.length ? `Version checks, if the step needs them, one per call and exactly in these forms (no pipe, no cd … && before them, no other flag): ${versions.join('; ')}.` : '',
-    `Memory changes only through the pinned CLI (directive cli-only-writes); custom fields (release, kind, scope, tags, …) are written in the draft right after memory add. ${createRule(step, { raising: /^task:/.test(element.ref) && raising })}`,
+    `Memory changes only through the pinned CLI${directiveRef(directives, 'cli-only-writes')}; custom fields (release, kind, scope, tags, …) are written in the draft right after memory add. ${createRule(step, { raising: /^task:/.test(element.ref) && raising })}`,
     /^task:/.test(element.ref) && raising
       ? `If the step needs an element it cannot settle itself (another task, an adr: the task or the specification calls a choice architectural, or the work adds a dependency or changes a public contract; a decision-log; a bug: a defect outside this task), look for it first in ${checkout}: npx wingfoil memory search <keyword>. One that exists and is still open (a task not done, an adr not accepted, a decision-log not ready, a bug not resolved): add its id to the task's needs: list in its frontmatter, commit, and answer RESULT: blocked needs <id>[, <id>…]. One that is missing: raise it, npx wingfoil memory add --type <adr|decision-log|bug> --title "<the decision or the defect, nothing else>" WITHOUT --workflow and --step, write origin: ${element.id} and its Context in the draft, commit, and answer RESULT: blocked raised <id>[, <id>…]. Never a duplicate of an open element. In both cases do not move the task (no memory submit) unless this is start, which pulls it first: dev-loop holds it until each is closed. What you raise never goes in the task's needs: its own gate holds the task, and listing it there stalls the task.`
       : '',
     placeholders?.length
       ? `This machine's paths never go into text you commit (Memory bodies, notes, commit messages, docs): there write ${placeholders.map((p) => `${p.name} for ${p.path}`).join(', ')}, as the notices do. Commands you run keep the real paths.`
       : '',
-    'Your git identity is already set: commit in small commits (directive git-conventions).',
+    `Your git identity is already set: commit in small commits${directiveRef(directives, 'git-conventions')}.`,
     `Before you answer, commit everything you changed, in ${checkout} and in ${worktree === checkout ? 'it' : worktree} alike: Memory body edits (notes, Execution Notes, sections of the element) are committed too, by memory submit when the step moves the element, otherwise in a commit of their own. The runner fails a step that leaves uncommitted files, and every other transition refuses them.`,
     author
-      ? `Each commit's body cites ${cite(line.name, element.id)}, and the message ends with these two trailers, the first with your own name:\nCo-Authored-By: <your name and model> <${author.email}>\nAI-Model: ${author.model}`
+      ? coAuthor
+        ? `Each commit's body cites ${cite(line.name, element.id)}, and the message ends with these two trailers, exactly as written here:\nCo-Authored-By: ${coAuthor} <${author.email}>\nAI-Model: ${author.model}`
+        : `Each commit's body cites ${cite(line.name, element.id)}, and the message ends with these two trailers, the first with your own name:\nCo-Authored-By: <your name and model> <${author.email}>\nAI-Model: ${author.model}`
       : '',
     'Do not run workflow finalize, memory approve or memory reject, and do not push: the runner finalizes after its bound checks, and the approver approves.',
     pushText(step, { push, checkout, lines: lineBranchNames }),
     step.phase === 'review'
-      ? `Review: to accept, ${runnerSubmits(step) ? `answer completed: the runner then runs memory submit ${element.id}, so do not move the element yourself` : 'leave the element as it is and answer completed'}. To reject, in ${checkout} run npx wingfoil memory park ${element.id} --reason "<the reasons>" and answer rejected with the reasons. Name each finding's class and, when one exists, the structural solution that removes the class; look for the other cases of each class first (directive code-review). A finding inside this element's own change is recorded in the memory park --reason: the park commit is its tracked record (directive code-review), so it needs no bug. If the reject needs an adr, a decision-log, or a bug for a defect outside this element's change, raise it first (as below), cite its id in the reasons, then park and answer rejected: dev-loop holds the task until it is closed. If a finding's cause is a test red wrote that contradicts an accepted decision (an adr, a decision-log, the specification), the solution is a red amendment: add to the reasons the line Red amendment (${line.name}:<decision id>): <file>[, <file>…] naming those test files, and never ask green or refactor to change red's files.`
+      ? `Review: to accept, ${runnerSubmits(step) ? `answer completed: the runner then runs memory submit ${element.id}, so do not move the element yourself` : 'leave the element as it is and answer completed'}. To reject, in ${checkout} run npx wingfoil memory park ${element.id} --reason "<the reasons>" and answer rejected with the reasons. Name each finding's class and, when one exists, the structural solution that removes the class; look for the other cases of each class first${directiveRef(directives, 'code-review')}. A finding inside this element's own change is recorded in the memory park --reason: the park commit is its tracked record${directiveRef(directives, 'code-review')}, so it needs no bug. If the reject needs an adr, a decision-log, or a bug for a defect outside this element's change, raise it first (as below), cite its id in the reasons, then park and answer rejected: dev-loop holds the task until it is closed. If a finding's cause is a test red wrote that contradicts an accepted decision (an adr, a decision-log, the specification), the solution is a red amendment: add to the reasons the line Red amendment (${line.name}:<decision id>): <file>[, <file>…] naming those test files, and never ask green or refactor to change red's files.`
       : '',
     checks.length ? `After you, the runner runs the bound checks: ${checks.join(', ')}.` : '',
     '',
     'End your answer with exactly one line:',
     'RESULT: completed | rejected <reasons> | blocked <reason> | blocked decision <question>',
-    '(rejected: a review that does not accept the work; blocked: you cannot do the step; blocked decision: a directive or the element asks for the approver\'s ruling before you go on, so commit what you prepared and ask one question the approver can approve or reject, naming what they rule on). Before it, state the evidence of what you did (directive claim-evidence).',
+    `(rejected: a review that does not accept the work; blocked: you cannot do the step; blocked decision: a directive or the element asks for the approver's ruling before you go on, so commit what you prepared and ask one question the approver can approve or reject, naming what they rule on). Before it, state the evidence of what you did${directiveRef(directives, 'claim-evidence')}.`,
   ];
   const text = lines.filter((text, i, all) => text !== '' || (i > 0 && all[i - 1] !== '')).join('\n').trim().replaceAll('npx wingfoil', cli);
   if (!request || amend) return text;
@@ -2721,6 +3329,18 @@ export function heldFor({ needs, last, stateOf, openStates = OPEN_STATES }) {
 }
 
 /**
+ * What a blocked step raised and still waits for that no step on the frontier moves (1.2.16, D16 of a project): a
+ * `raised-*` phase that comes after the step in its workflow is never offered again, so the hold would last for good
+ * with no notice. The ids, open and on no frontier step's element; empty when every one has a step that moves it.
+ */
+export function unmovedHolds({ last, steps = [], stateOf, openStates = OPEN_STATES }) {
+  const held = last?.result === 'blocked' ? String(parseNotes(last.notes).held ?? '').split(',').filter(Boolean) : [];
+  if (!held.length) return [];
+  const moved = new Set(steps.map((s) => stepElement(s).id));
+  return waitingIds(held, stateOf, openStates).open.filter((id) => !moved.has(id));
+}
+
+/**
  * The ids in a task's needs that the task itself raised (origin): the gate over needs comes before
  * the gates over what the task raised, so such a task waits for an element no step can write.
  */
@@ -2791,6 +3411,20 @@ export function parseOutput(stdout) {
     if (o.type === 'turn.failed' || o.type === 'error') { isError = true; errorText = o.error?.message ?? o.message ?? errorText; }
     if (o.type === 'item.completed' && o.item?.type === 'agent_message') text = o.item.text ?? text;
     if (o.type === 'item.completed' && o.item?.type === 'command_execution') commands.push(o.item.command ?? '');
+    // opencode `run --format json` (1.2.14): step_finish carries each step's tokens, text the answer, tool_use
+    // the shell commands; sessionID on every line; no model. Its input excludes the cache, like Claude's.
+    if (isOpencodeEvent(o)) {
+      session = o.sessionID ?? session;
+      if (o.type === 'step_finish' && o.part?.tokens) {
+        const t = o.part.tokens;
+        add('input', t.input);
+        add('output', (Number.isSafeInteger(t.output) ? t.output : 0) + (Number.isSafeInteger(t.reasoning) ? t.reasoning : 0));
+        add('cache_read', t.cache?.read);
+        add('cache_write', t.cache?.write);
+      }
+      if (o.type === 'text' && typeof o.part?.text === 'string') text = o.part.text;
+      if (o.type === 'tool_use' && o.part?.tool === 'shell' && o.part.state?.input?.command) commands.push(String(o.part.state.input.command));
+    }
     if (typeof o.model === 'string') model = o.model;
   }
   return { tokens, model, text, session, isError, errorText, commands, parsed: objects.length > 0 };
@@ -2856,6 +3490,15 @@ export function weeklyPlanId(main, line, week) {
  */
 export const TOKEN_WEIGHTS = Object.freeze({ input: 1, output: 1, cache_write: 1.25, cache_read: 0.1 });
 
+/**
+ * A cost in dollars for a text line (1.2.14): at most 4 decimals, so a sum of floats
+ * reads 1.0578, not 1.0577798999999999; the JSON keeps the exact number. Not a number: as it is.
+ */
+export function costText(cost) {
+  const n = Number(cost);
+  return Number.isFinite(n) ? String(Number(n.toFixed(4))) : String(cost);
+}
+
 /** The weighted tokens of one run record; a field not reported counts as 0. */
 export function weightedTokens(tokens, weights = TOKEN_WEIGHTS) {
   return Object.entries(weights)
@@ -2895,14 +3538,15 @@ export function haltReason({ line, records, limits, element, resumedAt = null, r
     .sort((a, b) => String(parseNotes(a.notes).at).localeCompare(String(parseNotes(b.notes).at)));
   if (element) {
     const rejected = ofLine.filter((r) => r.element === element && r.phase === 'review' && r.result === 'rejected').length;
-    if (rejected >= limits.review_rejections) {
+    if (rejected >= (validLimit('review_rejections', limits?.review_rejections) ? Number(limits.review_rejections) : LIMIT_DEFAULTS.review_rejections)) {
       return { key: `halt-${line.name}-rejected-${element.replace(/^[a-z-]+:/, '')}`, reason: `${cite(line.name, element)} rejected ${rejected} times in review: rule it first (npx wingfoil memory history ${element.replace(/^[a-z-]+:/, '')})`, command: resume };
     }
   }
-  const tail = ofLine.slice(-limits.errors_in_a_row);
-  if (tail.length === limits.errors_in_a_row && tail.every((r) => r.result === 'error' || r.result === 'check-failed')) {
+  const inRow = validLimit('errors_in_a_row', limits?.errors_in_a_row) ? Number(limits.errors_in_a_row) : LIMIT_DEFAULTS.errors_in_a_row;
+  const tail = ofLine.slice(-inRow);
+  if (tail.length === inRow && tail.every((r) => r.result === 'error' || r.result === 'check-failed')) {
     const last = parseNotes(tail.at(-1).notes).reason ?? '';
-    return { key: `halt-${line.name}-errors`, reason: `${limits.errors_in_a_row} errors in a row, the last: ${last.replace(/_/g, ' ')}; fix the cause first (npx wingfoil agent list)`, command: resume };
+    return { key: `halt-${line.name}-errors`, reason: `${inRow} errors in a row, the last: ${last.replace(/_/g, ' ')}; fix the cause first (npx wingfoil agent list)`, command: resume };
   }
   return null;
 }
@@ -2928,6 +3572,49 @@ export function distinctViolation(records, element, distinctFrom, { session, age
   return earlier.length && !session && !newSession && earlier.some((r) => r.agent === agent && r.adapter === adapter)
     ? `cannot prove a different session from ${earlier.map((r) => r.phase).join(', ')} of ${element}`
     : null;
+}
+
+/**
+ * What the approver does about a distinct_from refusal (1.2.16, a project's report): with `agents: team` the agent and
+ * adapter come from dna.yaml team.agents, so a mapping in config/runner.yaml changes nothing.
+ */
+export function distinctUnblock({ config = {}, line, step }) {
+  if (config.agents === 'team') {
+    const other = step.role === 'reviewer' && line?.reviewer_agent ? `an agent other than the one that ran the earlier phases (line ${line.name} is reviewed by ${line.reviewer_agent})` : 'another agent entry, or one whose adapter assigns its own session';
+    return `in .wingfoil/dna.yaml team.agents give role ${step.role} to ${other}: the first entry in order that executes the role and has an adapter is the one launched (agents: team); or run ${step.key} by hand`;
+  }
+  return `map role ${step.role} of line ${line.name} to another adapter in config/runner.yaml, or run ${step.key} by hand`;
+}
+
+/**
+ * The distinct_from rules the configuration alone breaks (1.2.16, --doctor): a phase and an earlier phase it must be
+ * distinct from that go to the same agent on a reviewed line, or to the same agent and adapter with no session of
+ * their own, which the runner refuses only when the later phase is about to launch, after the earlier ones are paid.
+ * `workflows` maps a name to its phases ({ name, role, distinct_from }); `adapters` maps a name to its manifest.
+ */
+export function distinctConflicts({ config = {}, team = null, adapters = {}, workflows = {} }) {
+  const out = [];
+  for (const name of Object.keys(config.lines ?? {})) {
+    const line = { name, ...config.lines[name] };
+    const pick = (role) => { try { return pickAdapter(config, line, role, team); } catch { return null; } };
+    for (const [workflow, phases] of Object.entries(workflows)) {
+      for (const phase of phases ?? []) {
+        if (!phase?.role || !Array.isArray(phase.distinct_from)) continue;
+        const later = pick(phase.role);
+        if (!later) continue;
+        for (const earlierName of phase.distinct_from) {
+          const earlier = phases.find((p) => p?.name === earlierName);
+          const first = earlier?.role ? pick(earlier.role) : null;
+          if (!first || first.agent !== later.agent) continue;
+          const manifest = adapters[later.adapter] ?? {};
+          const ownSession = manifest.session?.id === 'assign' || manifest.session?.resume?.supported === false;
+          if (phase.role === 'reviewer' && line.reviewer_agent) out.push(`line '${name}': ${workflow}.${phase.name} (${phase.role}) and ${workflow}.${earlierName} (${earlier.role}) both go to agent ${later.agent}, and the line is reviewed by ${line.reviewer_agent}: the review would be refused`);
+          else if (first.adapter === later.adapter && !ownSession) out.push(`line '${name}': ${workflow}.${phase.name} and ${workflow}.${earlierName} go to the same agent and adapter (${later.agent}, ${later.adapter}), which assigns no session of its own: distinct_from would be refused`);
+        }
+      }
+    }
+  }
+  return out;
 }
 
 // ---- notices ------------------------------------------------------------------------------------
@@ -3189,14 +3876,14 @@ export function loopSettings(config = {}) {
  */
 export function noticeStop({ open = [], stopOn = 'line', ignore = ['failure-'], noticed = false }) {
   if (stopOn === 'new') return noticed ? 'the run opened a new notice (stop_on: new)' : null;
-  // Anywhere in the key (1.2.11, #95): gate keys start with gate-<line>-<plan>-, so real-agent-check@ sits inside.
+  // Anywhere in the key (1.2.11): gate keys start with gate-<line>-<plan>-, so real-agent-check@ sits inside.
   const live = open.filter((n) => !(ignore ?? []).some((part) => String(n.key).includes(String(part))));
   const hit = stopOn === 'open' ? live : live.filter((n) => noticeHoldsLine(n.key));
   return hit.length ? `${hit.map((n) => n.id).join(', ')} open (stop_on: ${stopOn})` : null;
 }
 
 /**
- * The warning a --watch loop prints at start when the old --stop-on-notice flag overrides loop.stop_on (1.2.12, UI);
+ * The warning a --watch loop prints at start when the old --stop-on-notice flag overrides loop.stop_on (1.2.12);
  * null when there is nothing to say.
  */
 export function stopOnNoticeWarning({ watch = false, stopOnNotice = false, stopOn = 'line', configured = false }) {
@@ -3209,9 +3896,18 @@ export function stopOnNoticeWarning({ watch = false, stopOnNotice = false, stopO
  * loop would end after this run (noticeStop), the next free step is not launched first. Null to go on.
  */
 export function stopsAfterNotice({ stopOn = null, noticed = false, open = [], ignore = ['failure-'] }) {
-  if (!stopOn || !noticed) return null;
-  return noticeStop({ open, stopOn, ignore, noticed });
+  if (!stopOn) return null;
+  if (noticed) return noticeStop({ open, stopOn, ignore, noticed });
+  // A notice already open when the run starts (1.2.15): a loop restarted with one it would stop on ends before a launch,
+  // not one step later. Only the kinds no run can close count (APPROVER_CLOSES): the others close inside a run or a step
+  // (an uncommitted file, failing pre checks), so the run goes on as before and the loop decides after it.
+  if (stopOn === 'new') return null;
+  const why = noticeStop({ open: open.filter((n) => APPROVER_CLOSES.includes(noticeKind(n.key))), stopOn, ignore });
+  return why ? `${why}, open before this run` : null;
 }
+
+/** The notice kinds only the approver closes (gate.mjs, --close, --resume): no run of the line closes them (1.2.15). */
+export const APPROVER_CLOSES = ['gate', 'decision', 'blocked', 'halt', 'security'];
 
 /**
  * The loop's next move after one run (1.2.10), a pure function. `run` is what the run left
@@ -3321,7 +4017,21 @@ export function journalCommand({ command, args = [], cwd = null, status, signal 
  * never a file's content.
  */
 /** The stream formats that name each tool call (1.2.13): only from these are tools and MCP calls counted, never 0 by default. */
-export const EVENT_STREAMS = Object.freeze(['claude-stream', 'codex-json']);
+export const EVENT_STREAMS = Object.freeze(['claude-stream', 'codex-json', 'opencode-json']);
+
+/** An event of opencode's `run --format json` (1.2.14): its own types, each with a sessionID. */
+export function isOpencodeEvent(o) {
+  return Boolean(o) && typeof o.sessionID === 'string' && ['step_start', 'step_finish', 'text', 'tool_use', 'reasoning', 'retry', 'error'].includes(o.type);
+}
+
+/**
+ * opencode's own tools (v2.4.3), as its tool_use names them: anything else with an underscore is an MCP server's,
+ * `<server>_<tool>` (1.2.14, spike part 0). Code Mode (`execute`) and its catalogue (automation_*, generate_*,
+ * opencode_*) are listed so they never read as MCP.
+ */
+export const OPENCODE_TOOLS = Object.freeze(['edit', 'glob', 'grep', 'question', 'read', 'shell', 'skill', 'subagent', 'webfetch', 'websearch', 'write', 'execute', 'todowrite', 'todoread', 'patch', 'list']);
+const opencodeOwn = (name) => OPENCODE_TOOLS.includes(name) || /^(?:automation|generate|opencode)_/.test(name);
+const opencodeMcpKey = (name) => { if (opencodeOwn(name)) return null; const at = name.indexOf('_'); return at > 0 ? `${name.slice(0, at)}/${name.slice(at + 1)}` : null; };
 
 export function streamSummary(stdout) {
   const out = { format: null, init: null, models: [], turns: null, cost_usd: null, duration_api_ms: null, tools: {}, mcp: {}, commands: [], denials: [], errors: [], events: 0 };
@@ -3384,6 +4094,25 @@ export function streamSummary(stdout) {
       }
     }
     if ((o.type === 'turn.failed' || o.type === 'error') && out.errors.length < 50) out.errors.push(String(o.error?.message ?? o.message ?? 'error').slice(0, 200));
+    if (isOpencodeEvent(o)) {
+      out.format = 'opencode-json';
+      out.init ??= { model: null, cwd: null, permission_mode: null, tools: null, mcp_servers: [], session: o.sessionID, version: null };
+      if (o.type === 'step_finish') {
+        out.turns = (out.turns ?? 0) + 1;
+        if (Number.isFinite(o.part?.cost)) out.cost_usd = (out.cost_usd ?? 0) + o.part.cost;
+      }
+      if (o.type === 'tool_use' && o.part?.tool) {
+        const name = String(o.part.tool);
+        const failed = o.part.state?.status === 'error';
+        out.tools[name] = (out.tools[name] ?? 0) + 1;
+        const key = opencodeMcpKey(name);
+        if (key) out.mcp[key] = { calls: (out.mcp[key]?.calls ?? 0) + 1, errors: (out.mcp[key]?.errors ?? 0) + (failed ? 1 : 0) };
+        if (name === 'shell' && o.part.state?.input?.command && out.commands.length < 200) out.commands.push(String(o.part.state.input.command).slice(0, 300));
+        const error = String(o.part.state?.error ?? '');
+        if (failed && /^Permission denied/i.test(error) && out.denials.length < 50) out.denials.push(name);
+        else if (failed && out.errors.length < 50) out.errors.push(`${name}: ${error.slice(0, 200)}`);
+      }
+    }
     if (typeof o.model === 'string') models.add(o.model);
   }
   out.models = [...models];

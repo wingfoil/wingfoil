@@ -1,47 +1,68 @@
 /**
- * task-422 AC 1–5 (`bug-602`; `dl-248` D3/D4; the approver's design-gate rulings D1–D3 of 2026-12-08) — the script
- * runner's own test passes against this repository's configuration, and `config/runner.yaml` declares the keys the
- * script runner reads with no default.
+ * task-422 AC 1–5 (`bug-602`; `dl-248` D3/D4; the approver's design-gate rulings D1–D3 of 2026-12-08) and task-423
+ * AC 2–6 (`dl-248`; the approver's design-gate rulings D1–D6 of 2026-12-09) — the script runner's own test passes
+ * against this repository's configuration, and `config/runner.yaml` declares the keys the script runner reads.
  *
- * - AC 1 (red-first): the script runner's own test, run with node's test runner and the TAP reporter, exits 0 and
- *   reports no `not ok` subtest. Its subtest 31 asserts that `limits.lock_stale_minutes`, `step_timeout_minutes`,
- *   `errors_in_a_row` and `review_rejections` are positive integers and that `lock_stale_minutes` outlives
- *   `step_timeout_minutes`; its subtest 35 asserts that every adapter of a line has an `adapter_extra_args` entry and
- *   that the prompt stays where the CLI reads it. Neither asserts the ruled values, which the checks below pin.
- *   The child runs with its working directory at `node_modules/wingfoil-released`, the test file given by absolute
- *   path: from there `npx wingfoil` resolves the pinned build that `config/runner.yaml`'s `cli:` names, while from the
- *   repository root it resolves this repository's own `dist/cli.js`, which jest's global setup always builds (D1).
- * - AC 2 (red-first): `limits.lock_stale_minutes` 120 and `limits.errors_in_a_row` 3 (D2), `limits.max_load` 0.8, and a
- *   comment citing `bug-602`.
- * - AC 3 (red-first): `adapter_extra_args` holds exactly the two Claude adapters, each `{position: end, args:
- *   [--add-dir, '{checkout}']}`.
- * - AC 4 (red-first): `permissions.extra` lists exactly the three ruled tools (D3: AC 4's "no permissions key" read as
- *   "no `permissions.extra`").
- * - AC 5 (red-first): the line `trunk` declares `weekly_token_budget` 50000000.
+ * - task-422 AC 1 (red-first): the script runner's own test, run with node's test runner and the TAP reporter, exits 0
+ *   and reports no `not ok` subtest. The test is spawned once, in a `beforeAll`, and every case that reads its TAP
+ *   reads that one result. Its working directory is the repository root (task-423 D3, which drops task-422's
+ *   `node_modules/wingfoil-released` workaround): from 1.2.16 the script runner's own test runs its verb-existence
+ *   subtest with `config.cli` from the project root, whatever the process's working directory, so `config/runner.yaml`'s
+ *   `cli:` (the pinned build) is what it runs. The test file is given by absolute path.
+ * - task-422 AC 2–5 (red-first): the limits, the adapters' extra arguments, `permissions.extra` and the trunk line's
+ *   weekly token budget.
+ * - task-423 AC 2 (red-first): `co_author: agent`; the trunk line's agent is a `dna.yaml` `team.agents` entry whose
+ *   name and email compose the `Co-Authored-By:` line (`git-conventions` §7); the 1.2.17 subtest on the trailer and the
+ *   directives passes.
+ * - task-423 AC 3 (red-first): `permissions.deny` is exactly `Bash(git rebase:*)` and `Bash(git stash:*)`, with no
+ *   `deny_by_role`, and `integration.update` stays `merge`; the 1.2.17 subtest on `permissions.deny` passes.
+ * - task-423 AC 4 (red-first, D1 (b)): `release-planning.advance-pinned-build` is in neither `launch.allow` nor
+ *   `launch.manual`, and `lines.trunk` declares no `release_states`.
+ * - task-423 AC 5 (red-first, D4): `run.mjs --check-config` exits 0 and answers `ok` on this repository's
+ *   configuration, with no `problem` line (warnings are not pinned: the machine's local file changes them); the 1.2.16
+ *   subtest on `--check-config` passes. The own-test part is task-422 AC 1's case.
+ * - task-423 AC 6 (characterization): the directives a 1.2.17 prompt may cite exist under `.wingfoil/directives/`, and
+ *   the three a 1.2.13 prompt cited that this repository lacks do not. That the prompt names only present directives
+ *   and offers no `memory amend` is the 1.2.17 subtest of AC 2, read from the TAP, not asserted here otherwise.
  *
- * Black-box (`testing` T3): this suite reads only `config/runner.yaml`, through js-yaml and as raw text, and the exit
- * status and TAP output of the spawned runner test; it opens, reads and imports nothing else of the script runner.
- * Deterministic: fixed paths and values, no clock. The child's environment is scrubbed of the agent markers
- * (`spec-018` §6).
+ * Black-box (`testing` T3): this suite reads `config/runner.yaml` (through js-yaml and as raw text), `.wingfoil/dna.yaml`
+ * and the file names under `.wingfoil/directives/`, and the exit status and output of the spawned runner test and of
+ * `run.mjs --check-config`; it opens, reads and imports nothing else of the script runner. The subtest titles pinned
+ * below are quoted from the 1.2.17 release, as task-423's design gives them. Deterministic: fixed paths and values, no
+ * clock, no network. Each child's environment is scrubbed of the agent markers (`spec-018` §6).
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { load } from 'js-yaml';
 
 import { withoutAgentMarkers } from '../agent-markers.cjs';
-import { spawnCapture } from '../cli/helpers/spawn-cli';
+import { spawnCapture, type SpawnedRun } from '../cli/helpers/spawn-cli';
 
 const ROOT = join(__dirname, '..', '..');
 const CONFIG_FILE = join(ROOT, 'config', 'runner.yaml');
+const DNA_FILE = join(ROOT, '.wingfoil', 'dna.yaml');
+const DIRECTIVES_DIR = join(ROOT, '.wingfoil', 'directives');
 const RUNNER_TEST = join(ROOT, 'scripts', 'runner', 'runner.test.mjs');
-const PINNED_BUILD_DIR = join(ROOT, 'node_modules', 'wingfoil-released');
+const RUN_MJS = join(ROOT, 'scripts', 'runner', 'run.mjs');
+const PINNED_STEP = 'release-planning.advance-pinned-build';
 
 /** The parts of `config/runner.yaml` this suite checks, as js-yaml reads them. */
 interface RunnerConfig {
+  readonly co_author?: unknown;
   readonly limits?: Record<string, unknown>;
   readonly adapter_extra_args?: unknown;
-  readonly permissions?: { readonly extra?: unknown };
-  readonly lines?: Record<string, { readonly weekly_token_budget?: unknown } | undefined>;
+  readonly permissions?: { readonly extra?: unknown; readonly deny?: unknown; readonly deny_by_role?: unknown };
+  readonly integration?: { readonly update?: unknown };
+  readonly launch?: { readonly allow?: unknown; readonly manual?: unknown };
+  readonly lines?: Record<
+    string,
+    { readonly weekly_token_budget?: unknown; readonly agent?: unknown; readonly release_states?: unknown } | undefined
+  >;
+}
+
+/** The part of `.wingfoil/dna.yaml` this suite checks. */
+interface Dna {
+  readonly team?: { readonly agents?: ReadonlyArray<{ readonly name?: unknown; readonly email?: unknown }> };
 }
 
 function configText(): string {
@@ -52,21 +73,51 @@ function config(): RunnerConfig {
   return load(configText()) as RunnerConfig;
 }
 
-describe('task-422 AC 1 — the script runner\'s own test (bug-602, D1)', () => {
-  it(
-    "the script runner's own test passes against this repository's configuration",
-    () => {
-      const run = spawnCapture(process.execPath, ['--test', '--test-reporter=tap', RUNNER_TEST], {
-        cwd: PINNED_BUILD_DIR,
-        env: withoutAgentMarkers(process.env),
-        timeout: 280_000,
-      });
-      const failing = run.stdout.split('\n').filter((line) => /^not ok \d+ - /.test(line));
-      expect(failing).toEqual([]);
-      expect(run.status).toBe(0);
-    },
-    300_000,
-  );
+/** The `.md` file names under `dir`, at any depth, without the extension. */
+function directiveNames(dir: string): string[] {
+  const names: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) names.push(...directiveNames(join(dir, entry.name)));
+    else if (entry.name.endsWith('.md')) names.push(entry.name.slice(0, -'.md'.length));
+  }
+  return names.sort();
+}
+
+/** The one run of the script runner's own test, or the error that kept it from ending with an exit status. */
+let runnerTest: SpawnedRun | Error;
+
+beforeAll(() => {
+  try {
+    runnerTest = spawnCapture(process.execPath, ['--test', '--test-reporter=tap', RUNNER_TEST], {
+      cwd: ROOT,
+      env: withoutAgentMarkers(process.env),
+      timeout: 280_000,
+    });
+  } catch (error) {
+    runnerTest = error instanceof Error ? error : new Error(String(error));
+  }
+}, 300_000);
+
+/** The run of the script runner's own test; rethrows what kept it from an exit status. */
+function ownTest(): SpawnedRun {
+  if (runnerTest instanceof Error) throw runnerTest;
+  return runnerTest;
+}
+
+/** The TAP result lines (`ok …` / `not ok …`) of the own test's top-level subtest titled exactly `title`. */
+function subtestResults(title: string): string[] {
+  return ownTest()
+    .stdout.split('\n')
+    .filter((line) => /^(not )?ok \d+ - /.test(line) && line.replace(/^(not )?ok \d+ - /, '') === title);
+}
+
+describe('task-422 AC 1 — the script runner\'s own test (bug-602, D1; task-423 D3)', () => {
+  it("the script runner's own test passes against this repository's configuration", () => {
+    const run = ownTest();
+    const failing = run.stdout.split('\n').filter((line) => /^not ok \d+ - /.test(line));
+    expect(failing).toEqual([]);
+    expect(run.status).toBe(0);
+  });
 });
 
 describe('task-422 AC 2 — the limits config/runner.yaml declares (bug-602, D2)', () => {
@@ -105,5 +156,81 @@ describe('task-422 AC 4 — the extra tools (bug-602, D3)', () => {
 describe('task-422 AC 5 — the trunk line\'s weekly token budget (bug-602)', () => {
   it("config/runner.yaml sets the trunk line's weekly token budget to 50000000", () => {
     expect(config().lines?.trunk?.weekly_token_budget).toBe(50000000);
+  });
+});
+
+describe('task-423 AC 2 — the co-author line of a launched step (R2, dl-248)', () => {
+  it('red-first: config/runner.yaml sets co_author: agent', () => {
+    expect(config().co_author).toBe('agent');
+  });
+
+  it("characterization: the trunk line's agent is a dna.yaml team.agents entry with an email, so its trailer reads Co-Authored-By: Claude <noreply@anthropic.com>", () => {
+    const agent = config().lines?.trunk?.agent;
+    const entry = ((load(readFileSync(DNA_FILE, 'utf8')) as Dna).team?.agents ?? []).find((a) => a.name === agent);
+    expect(entry?.email).toBe('noreply@anthropic.com');
+    expect(`Co-Authored-By: ${String(entry?.name)} <${String(entry?.email)}>`).toBe('Co-Authored-By: Claude <noreply@anthropic.com>');
+  });
+
+  it("red-first: the 1.2.17 runner test's trailer subtest passes", () => {
+    expect(subtestResults('1.2.17: the agent name in the trailer, and directives named only when the project has them')).toEqual([
+      expect.stringMatching(/^ok \d+ - /),
+    ]);
+  });
+});
+
+describe('task-423 AC 3 — the denied git commands (R3, dl-248)', () => {
+  it('red-first: config/runner.yaml denies exactly git rebase and git stash', () => {
+    expect(config().permissions?.deny).toEqual(['Bash(git rebase:*)', 'Bash(git stash:*)']);
+  });
+
+  it('characterization: config/runner.yaml sets no permissions.deny_by_role, and integration.update stays merge', () => {
+    expect(config().permissions?.deny_by_role).toBeUndefined();
+    expect(config().integration?.update).toBe('merge');
+  });
+
+  it("red-first: the 1.2.17 runner test's deny subtest passes", () => {
+    expect(subtestResults('1.2.17: permissions.deny takes base tools away, and the integration follows integration.update')).toEqual([
+      expect.stringMatching(/^ok \d+ - /),
+    ]);
+  });
+});
+
+describe('task-423 AC 4 — the pinned-build step left out of the line (R1, D1 (b), bug-486)', () => {
+  it('red-first: release-planning.advance-pinned-build is outside launch.allow and launch.manual', () => {
+    expect(config().launch?.allow).not.toContain(PINNED_STEP);
+    expect(config().launch?.manual).not.toContain(PINNED_STEP);
+  });
+
+  it('characterization: lines.trunk declares no release_states', () => {
+    expect(config().lines?.trunk).toBeDefined();
+    expect(config().lines?.trunk?.release_states).toBeUndefined();
+  });
+});
+
+describe('task-423 AC 5 — --check-config on this repository\'s configuration (D4)', () => {
+  it("red-first: run.mjs --check-config answers ok on this repository's configuration", () => {
+    const run = spawnCapture(process.execPath, [RUN_MJS, '--check-config'], {
+      cwd: ROOT,
+      env: withoutAgentMarkers(process.env),
+      timeout: 60_000,
+    });
+    // The whole run is the received value, so a failure shows its stdout and stderr beside the status.
+    expect(run).toEqual(expect.objectContaining({ status: 0 }));
+    expect(run.stdout).toMatch(/^runner: .*config\/runner\.yaml: ok\b/m);
+    expect(run.stdout.split('\n').filter((line) => /^problem\b/.test(line))).toEqual([]);
+  });
+
+  it("red-first: the 1.2.16 runner test's --check-config subtest passes", () => {
+    expect(subtestResults('1.2.16: --check-config checks the configuration with no home, checkout or network')).toEqual([
+      expect.stringMatching(/^ok \d+ - /),
+    ]);
+  });
+});
+
+describe('task-423 AC 6 — the directives a launched step may cite (R4)', () => {
+  it('characterization: the directives a 1.2.17 prompt may cite: git-conventions, code-review and claim-evidence exist, runner, agent-branches and cli-only-writes do not', () => {
+    const names = directiveNames(DIRECTIVES_DIR);
+    expect(names).toEqual(expect.arrayContaining(['git-conventions', 'code-review', 'claim-evidence']));
+    for (const absent of ['runner', 'agent-branches', 'cli-only-writes']) expect(names).not.toContain(absent);
   });
 });
