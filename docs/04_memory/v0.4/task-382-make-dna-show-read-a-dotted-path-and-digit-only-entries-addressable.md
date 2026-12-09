@@ -29,8 +29,10 @@ without the spaces inside its brackets.
 
 1. (red-first) `dna show` reads every path the write verbs address, with `dl-083`'s quoting, so `stacks.technologies."Node.js".version` reads back
    what `dna update` wrote (`bug-111`).
-2. (red-first) A quoted segment reaches an all-digit name, or `dl-083` records digits as a second reserved shape; the design gate rules which (`bug-101`).
-3. (red-first) A test fails when a DNA path is split anywhere but `splitDnaPath` (`bug-102`).
+2. (red-first) A quoted segment of digits alone reaches the entry of that name; a bare one is still refused as an index
+   (`bug-101`; approver ruling of 2026-12-09 at the design gate, D1 (A)).
+3. (characterization) A `test/lint/` gate, written by `tester` from the architect's allowlist, fails when a DNA path is split
+   anywhere but `splitDnaPath` (`bug-102`; approver ruling of 2026-12-09 at the design gate, D3 (a)).
 4. (red-first) After a `wingfoil` write, the `version:` line of a versioned configuration file says nothing false about the value it carries
    (`bug-543`).
 5. (red-first) An entry field holding a flow list keeps the bracket spacing of the line it replaces (`bug-544`).
