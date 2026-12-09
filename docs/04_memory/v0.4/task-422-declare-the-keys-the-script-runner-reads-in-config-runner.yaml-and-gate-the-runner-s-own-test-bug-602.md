@@ -92,6 +92,450 @@ All five checks below are in one new jest file, `test/lint/runner-own-test.test.
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-08)
+
+**Inputs read at head `51ad7286d`.** `dl-248` (`ready`): D2, D3, D4, D7, D9, D13, "Open: the line's first weekly token
+budget", and its two Revisions of 2026-12-03. `dl-252` (`ready`): Decision (a). `dl-170` (`ready`): Decision 1–4, and Q1's
+amendment of 2026-12-05 (`task-386`, `dl-250` (b)). `bug-602` (`in-progress`). The `depends_on` task `task-385` (`done`):
+its green's key-by-key map of `config/runner.yaml` against D3/D4, and its decisions: the reference keys outside D3/D4
+are deferred, and the budget stays `null`. Its review finding 1 is `bug-602`. The plan `dev-loop-rel-v0.4-plan`,
+Rulings W2. `dev-loop.yaml` 2.8: `red` is `tester`'s. This task changes no `src/`, no `.wingfoil/` file and no workflow.
+So there is no `check:mcp` proof and no phase or step list to re-pin.
+
+**What the script runner reads, checked in the common files** (read here by the architect. `tester` does not read them):
+
+- `scripts/runner/run.mjs` lines 334, 349 and 982 pass `ctx.config.limits.lock_stale_minutes` with no default.
+  `gate.mjs` line 67 defaults it to 120.
+- `scripts/runner/lib.mjs` lines 2902–2903 use `limits.errors_in_a_row` with no default.
+- `run.mjs` line 1406 calls `lib.loadTooHigh(loadavg()[0], cpus().length, config.limits?.max_load)`. `lib.mjs` line 341
+  holds a launch while `load / cpus > max`, so `0.8` is a load per core.
+- `run.mjs` line 1501 falls back to `{ position: 'end', args: [] }` when `adapter_extra_args` has no entry.
+- `lib.mjs` line 183 reads `extraTools: config.permissions?.extra ?? []`. `permissionArgs` (line 992) appends those
+  tools to the `--allowedTools` of every role.
+- `lib.mjs` line 217 has `doctor()` report a line whose `weekly_token_budget` is not a positive integer.
+- `lib.mjs` lines 80–85: `readConfig` merges `config/runner.local.yaml` over `config/runner.yaml` when the local file
+  exists.
+
+**What `scripts/runner/runner.test.mjs` asserts about this repository's configuration.** Each item is quoted from the
+file at this head:
+
+- Subtest 31, "the configuration: trunk and lines, push off, the limits" (lines 325–337). For each of
+  `['lock_stale_minutes', 'step_timeout_minutes', 'errors_in_a_row', 'review_rejections']` it asserts
+  `Number.isInteger(config.limits[key]) && config.limits[key] > 0`. It also asserts
+  `config.limits.lock_stale_minutes > config.limits.step_timeout_minutes` ("a lock outlives a launch"). It does **not**
+  assert the values 120 or 3.
+- Subtest 35, "every adapter of a line has its extra arguments, and the prompt stays where the CLI reads it" (lines
+  378–396). For every adapter of every line's tiers it asserts `config.adapter_extra_args[name]` exists. It builds the
+  argv with `lib.launchArgs` and asserts that no `{placeholder}` is left. For a non-Codex adapter it asserts that the
+  argument after `-p` is the prompt and that `--add-dir` comes after the prompt. It does **not** assert that the two
+  entries are exact, or that no other adapter is listed.
+- No subtest reads this repository's `limits.max_load`, `permissions` or `weekly_token_budget`. Checked with
+  `grep -n 'config\.\(permissions\|limits\|lines\|adapter_extra_args\)\|weekly_token_budget\|max_load'
+  scripts/runner/runner.test.mjs`. The budget hits (lines 442–444 and 2034–2037) use synthetic configurations.
+- Subtest 5, "every WingFoil verb the runner allows or denies exists in the pinned CLI" (lines 61–74), runs
+  `spawnSync('npx', ['--no-install', 'wingfoil', group, '--help'], { encoding: 'utf8' })` in the process's cwd, for the
+  4 groups `workflow`, `memory`, `directives` and `agent`.
+
+**Clean clone (supervision's conditions, AC 1).** A `git clone --local` of head `51ad7286d` under the design's scratch
+directory, then `npm ci` and nothing else. There is no `dist/`, and `ls config/runner.local.yaml` says "No such file or
+directory". The command ran in the clone, under the heavy-gate slot script:
+
+```
+PATH=<dir with stub claude/codex/gemini/opencode that log and exit 127>:/usr/local/bin:/usr/bin:/bin \
+  unshare -r -n strace -f -qq -e trace=execve -o nodist.strace node --test scripts/runner/runner.test.mjs
+```
+
+- `unshare -n` leaves only the loopback interface: no network.
+- The stubs shadow the two agent CLIs on this machine (`command -v claude codex` → the stubs). Their log stayed empty,
+  and the strace shows no `claude` or `codex` exec.
+
+The result was `rc=1`, `# tests 145`, `# pass 143`, `# fail 2`, `# duration_ms 11456`. The two failures:
+
+- `not ok 31 - the configuration: trunk and lines, push off, the limits`, with `error: 'lock_stale_minutes'`;
+- `not ok 35 - every adapter of a line has its extra arguments, and the prompt stays where the CLI reads it`, with
+  `error: "Cannot read properties of undefined (reading 'claude-opus')"`.
+
+Why 143 subtests pass without the local file: lines 17–18 build each line as
+`lib.lineConfig({ lines: { [name]: { checkout: '.', worktrees: '.', ...config.lines[name] } } }, name)`. Placeholder
+checkouts stand in for the paths `config/runner.local.yaml` would give.
+
+**Processes.** The strace of that run counted 169 successful execs: git 120, node 25, mkdir 7, sh 5, npx 4, wingfoil 4,
+chmod 2, stat 1, ln 1. There was no agent CLI and no network client. This confirms the orchestrator's count on `main`
+`7c44e8fd7` exactly.
+
+Its runtime varies with load:
+
+| Run | `duration_ms` |
+|---|---|
+| Clean clone, under strace | 11456 to 20821 |
+| Clean clone, a busy machine | 43003 |
+| Jest prototype (below) | 27042 to 28175 |
+| Orchestrator's run | 28809 |
+
+**What the run depends on outside the clone.** A second clean run had `TMPDIR` in scratch and traced writes
+(`-e trace=execve,openat,mkdir,mkdirat,renameat2,unlinkat,symlinkat`). Outside the clone, the child writes only:
+
+- under `os.tmpdir()`: its `mkdtemp` folders. They are removed, and only `node-compile-cache` was left;
+- the npx cache: `~/.npm/_npx/<hash>/`, from subtest 5;
+- npm's logs: `~/.npm/_logs/`, from subtest 5.
+
+Subtest 5 is the only one that depends on the home directory, through the npx cache. The git subtests pass their
+identity with `-c user.name=… -c user.email=…`, so jest's git isolation does not change them. Under the jest prototype,
+the child inherited `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_NOSYSTEM` and `XDG_CONFIG_HOME`, and the result was the same
+143/2. Subtest "1.2.3: the state folder…" (line 1795) sets `HOME` to a temporary folder inside the child only.
+
+**Which `wingfoil` subtest 5 runs.** This repository's package is named `wingfoil`, so `npx --no-install wingfoil`
+first resolves the project's own package. It writes `~/.npm/_npx/<hash of the tree's path>/package.json` as
+`{"dependencies":{"wingfoil":"file:<tree>"}}`, and that entry's `.bin/wingfoil` links to `<tree>/dist/cli.js`. A
+throwaway `npm_config_cache` in scratch showed that file:
+`"wingfoil": "file:../../../../../../task-422"`, `.bin/wingfoil -> ../wingfoil/dist/cli.js`. What runs depends on
+whether `dist/` exists:
+
+- **No `dist/`:** the link is not made, and `sh -c "wingfoil" …` finds `node_modules/.bin/wingfoil`, the pinned build.
+  The strace of the clean-clone run shows `…/clone/node_modules/.bin/wingfoil` four times, and
+  `npx --no-install wingfoil --version` printed `0.3.2 (6de2e13c0…)`, the `v0.3.2` tag.
+- **With `dist/`** (`npm run build` in the clone, through the slot script): the strace shows
+  `~/.npm/_npx/5a6c1014f7f0b857/node_modules/.bin/wingfoil` four times, which is the code build. In the task worktree,
+  `npx --no-install wingfoil --version` printed `0.3.2 (51ad7286d…)`, its own build.
+
+Every jest run builds `dist/` in `test/global-setup.cjs`, so under jest subtest 5 always checks this tree's code build,
+not the pinned build its title names. The cache entry is keyed by the tree's path (`5a6c1014…` for the clone,
+`8d545c8c…` for the worktree), so one tree does not read another tree's build. Prepending `node_modules/.bin` to `PATH`
+was not reliable: in the worktree it printed the pinned build's sha once, and the code build's sha three times
+afterwards, in the worktree and in the clone. The way that resolves the pinned build every time is cwd
+`node_modules/wingfoil-released` with the test file given by absolute path. With that, the cache entry links to
+`…/node_modules/wingfoil-released/dist/cli.js` (`readlink -f`), and the strace shows the four execs there (D1).
+
+**Agent markers.** No subtest reads a marker: `runner.test.mjs` never names one, and `AGENT_MARKERS` (`lib.mjs` line
+1850) is read only by `gate.mjs` and `run.mjs`, which the test does not spawn. It spawns only
+`scripts/checks/red-tests-untouched.mjs`, `scripts/checks/commit-trailers.mjs` and `scripts/runner/journal.mjs`, and
+none of them names a marker (`grep -n 'CLAUDE_CODE_CHILD\|WINGFOIL_AGENT\b\|CODEX_SANDBOX' scripts/runner/*.mjs
+scripts/lib/*.mjs scripts/checks/*.mjs`). Every clean run above ran in a shell that carries `CLAUDE_CODE_CHILD_SESSION`
+and `CLAUDECODE`, and gave the same 143/2 as the orchestrator's measure. The jest global setup already drops the three
+markers of `test/agent-markers.cjs`. The test still builds the child's environment from
+`withoutAgentMarkers(process.env)` (`spec-018` §6), which is harmless and consistent.
+
+**Jest prototype.** The prototype was a scratch file in the clone only, not in this worktree:
+`spawnCapture(process.execPath, ['--test', '--test-reporter=tap', <abs runner.test.mjs>], { cwd, env:
+withoutAgentMarkers(process.env), timeout: 280_000 })`, with a jest timeout of 300 000. It ran as
+`npx jest test/lint/zz-scratch-runner-proto.test.ts --maxWorkers=2`:
+
+- at the head's configuration, with cwd at the root: `status=1`, 143/2. Jest printed the two `not ok` lines in the
+  diff, and reported `Tests: 1 failed`, `Time: 28.418 s`;
+- with the ruled values written into the clone's `config/runner.yaml`:
+  - cwd at the root: `status=0`, `# pass 145`, `# fail 0`, `duration_ms 28175`;
+  - cwd at `node_modules/wingfoil-released`: `status=0`, `# pass 145`, `duration_ms 20339`.
+
+So the ruled values make subtests 31 and 35 pass and change nothing else. The direct clean-clone run with the ruled
+values gave the same: `rc=0`, 145/145.
+
+**How the jest test runs it (`dl-170`).** One `it` in one file, so jest runs it once per suite run, in one worker, never
+in two workers at once. It runs inside the full suite and inside `npx jest test/lint`, adding about 30 s of one worker.
+No npm script is added: AC 6 keeps `package.json` out of scope, although the common test's header line 3 says
+"Run: npm run test:runner". The `it` takes a jest timeout of 300 000 ms, and the child a `timeout` of 280 000 ms, so a
+hang ends as a named failure. That is about ten times the measured 28 s, which covers the 43 s seen on a loaded
+machine. The child is not a heavy gate by `dl-170` Decision 1 (the full suite, coverage, the production build): inside
+`npm test` it runs under that run's slot, and a targeted run of the file is a targeted run. It needs no gate of its
+own. Two worktrees' suites can run it at the same time: each child uses its own `mkdtemp` folders, and its own npx
+cache entry, keyed by path. The script runner's integrate step runs `npm test` (`integration.test_command` defaults to
+`['npm', 'test']`, `lib.mjs` line 177), so the test runs there too.
+
+**Per-AC classification and what `tester` pins.** There is one new file, `test/lint/runner-own-test.test.ts`, and one
+`it` per check. It reads only `config/runner.yaml`, with js-yaml (`yaml.load(readFileSync(join(ROOT,
+'config/runner.yaml'), 'utf8'))`), and the exit status and TAP of the spawned runner test. It uses
+`test/cli/helpers/spawn-cli.ts`'s `spawnCapture` and `test/agent-markers.cjs`'s `withoutAgentMarkers`. It never reads
+`scripts/`.
+
+| AC | Class | `it` title (claims no more than its assertion) | Observable, interface, fixture |
+|---|---|---|---|
+| 1 | red-first | "the script runner's own test passes against this repository's configuration" | `spawnCapture(process.execPath, ['--test', '--test-reporter=tap', join(ROOT, 'scripts/runner/runner.test.mjs')], { cwd: <D1>, env: withoutAgentMarkers(process.env), timeout: 280_000 })`. First, the list of stdout lines matching `/^not ok \d+ - /` is expected `toEqual([])`, so that a failure names the failing subtests. Then `status` is `toBe(0)`. Jest timeout `300_000`. The red today, copied from the clean-clone run: `not ok 31 - the configuration: trunk and lines, push off, the limits` and `not ok 35 - every adapter of a line has its extra arguments, and the prompt stays where the CLI reads it`, `# pass 143`, `# fail 2`. The reporter is explicit, because Node picks `spec` on a TTY. |
+| 2 | red-first | "config/runner.yaml declares limits.max_load: 0.8" | `config.limits.max_load` `toBe(0.8)`. Today it is `undefined`. Plus D2's `it`s if ruled. |
+| 3 | red-first | "adapter_extra_args holds exactly claude-opus and claude-sonnet, each {position: end, args: [--add-dir, '{checkout}']}" | `config.adapter_extra_args` `toEqual({ 'claude-opus': { position: 'end', args: ['--add-dir', '{checkout}'] }, 'claude-sonnet': { position: 'end', args: ['--add-dir', '{checkout}'] } })`. Today it is `undefined`. |
+| 4 | red-first | "permissions.extra lists exactly Bash(npm ci:*), Bash(node --test:*) and Bash(node scripts/checks/:*)" | `config.permissions.extra` `toEqual(['Bash(npm ci:*)', 'Bash(node --test:*)', 'Bash(node scripts/checks/:*)'])`, in the ruling's order. The exact list excludes `npx tsc`. Today it is `undefined` (D3). |
+| 5 | red-first | "lines.trunk.weekly_token_budget is 50000000" | `config.lines.trunk.weekly_token_budget` `toBe(50000000)`. Today it is `null`. |
+| 6 | documentation | (no new `it`) | Checked at review: `git diff --name-only main...HEAD` lists only `config/runner.yaml`, `test/lint/runner-own-test.test.ts` and this task file. The `dl-248` amendment lands on `main` by the approver's `memory amend` (`dl-252`). `test/lint/runner-common-files.test.ts`, the manifest digest pin, stays green. |
+
+Every red is genuine: no key exists today, and the runner test fails on exactly the two subtests the keys fix. The
+header comment of the file states AC 1's cwd choice (D1) and what subtests 31 and 35 assert, in the words above.
+
+**Green (one step, size S, fits R5's 45 minutes).** `config/runner.yaml` only:
+
+- `limits` gains `lock_stale_minutes: 120`, `errors_in_a_row: 3` and `max_load: 0.8`;
+- `permissions` gains `extra:` with the three tools, **inside the existing mapping**. The file already has
+  `permissions.sources_read_only` and `permissions.read_deny` (lines 111–120), and a second top-level `permissions:`
+  makes js-yaml throw `duplicated mapping key`;
+- `lines.trunk.weekly_token_budget` becomes `50000000`;
+- a top-level `adapter_extra_args` holds the two entries, with `'{checkout}'` quoted (unquoted, YAML reads it as a
+  flow mapping).
+
+Each comment cites `bug-602` and the approver's ruling of 2026-12-08 (D2, D3, D4, D5). Same class, in the touched file:
+the `lines` comment ("weekly_token_budget is dl-248's open point: the approver sets a provisional positive value before
+the pilot") is reworded to the provisional value and the measured one after the pilot. Green proof: the new file passes,
+`node --test scripts/runner/runner.test.mjs` passes 145/145, and `npx jest test/lint --maxWorkers=2` is green.
+
+**Files and versions.**
+
+- `config/runner.yaml` carries no `version:`, only the script runner's `format: 1`. `doc-versioning` applies "where a
+  document declares a version", so there is no bump.
+- `test/lint/runner-own-test.test.ts` is new (`red`, `tester`).
+- This task file.
+- `dl-248`, as a pending amendment.
+
+No docs-parity or allowlist test reads the new file or the new keys. The tests that read the script runner's files
+(`grep -rln 'runner.yaml\|scripts/runner\|runner.local' test/`):
+
+- `test/lint/runner-common-files.test.ts` pins that `config/runner.yaml` is tracked and that the manifest digest holds.
+  No key, comment or line;
+- `test/directives/wingfoil-cli-runner.test.ts` pins the directive's text, which names the `cli:` path. Not the
+  configuration file;
+- `test/docs/dl-248-runner-adoption-docs.test.ts` pins that `AGENTS.md`'s map names `config/runner.yaml`.
+
+None pins a key, a comment or a line of `config/runner.yaml`, and none must change.
+`npx jest test/lint/runner-common-files.test.ts test/docs/dl-248-runner-adoption-docs.test.ts
+test/directives/wingfoil-cli-runner.test.ts --maxWorkers=2` in the worktree gave `Tests: 38 passed, 38 total`.
+`test/docs/name-resolvability.test.ts` scans tech-specs, ADRs and the SARD only, not decision-logs. So the `dl-248`
+amendment needs no allowlist entry.
+
+**`dl-248` D3/D4 against the added keys** (`dl-252` (a) for where the amendment is committed):
+
+| Key | D3/D4 at this head |
+|---|---|
+| `limits.lock_stale_minutes` | Silent. D3 "Limits" names only the 45-minute step timeout, two review rejections and `stop_on: line`. |
+| `limits.errors_in_a_row` | Silent, as above. |
+| `limits.max_load` | Silent. D13 mentions "the script runner's load limit adds to that lock" with no key and no value, and does not contradict it. |
+| `adapter_extra_args` | Silent. D2 and D3 name the two adapters and their tiers, not their arguments. |
+| `permissions.extra` | Silent. D3 "Source and read bans" names `sources_read_only` and `read_deny`. D9 names only `permissions.extra_by_role` ("Nothing is configured there now"), which stays unconfigured. No contradiction. |
+| `weekly_token_budget` | Named, as the open point. "Open: the line's first weekly token budget" and the order of the run's step 6 say the approver sets a provisional positive value in `config/runner.yaml` before the pilot. 50000000 fills it. No contradiction. |
+
+Exhaustiveness: D3 ("What `config/runner.yaml` says") with D7 (`cli:`) names every setting the file holds, except
+`format: 1`, the script runner's file-format marker (D4). The added keys fall outside it, so the amendment is prepared
+as a Revision paragraph appended to `dl-248`'s Actions, after the two Revisions of 2026-12-03, as those were.
+
+### Pending amendments (approver)
+
+- `dl-248-adopt-the-script-runner-before-wave-w2-its-files-its-directive-section-the-tester-role-and-the-reject-syncs`:
+  the Revision (2026-12-08) paragraph, left uncommitted in this worktree (17 added lines, nothing else changed). By
+  `dl-252` (a) it is committed on `main`: the approver copies the edit into the line's checkout and runs
+  `memory amend` there. This branch then drops its copy and takes `main` before `red`. Proposed `--reason`:
+  `Record the approver's rulings D2 to D5 of 2026-12-08 for task-422 (bug-602): D3 now names limits.lock_stale_minutes 120, limits.errors_in_a_row 3, limits.max_load 0.8, the two Claude adapters' adapter_extra_args and permissions.extra, and the open point's provisional weekly_token_budget of 50000000; the common files are unchanged.`
+- While the amendment is uncommitted here, `test/cli/workflow-unbound-none.integration.test.ts` fails in this worktree
+  with `W_UNCOMMITTED_INPUTS` (`bug-534` class). It is not a defect of this task.
+
+**Decisions for the approver** (each with a recommendation):
+
+- **D1 — which `wingfoil` the runner test's subtest 5 runs under jest.**
+  - (a) Build first: already always true under jest, because the global setup builds `dist/`. It proves that this
+    tree's code build has the verbs, not the pinned build the title names.
+  - (b) Prepend `node_modules/.bin` to the child's `PATH`: measured as unreliable (pinned once, code build three times).
+  - (c) `npm_config_cache` in a scratch folder: npx still links `file:<tree>`, so the code build runs. It proves only
+    that no other tree's entry is read.
+  - (d) cwd `node_modules/wingfoil-released`, with the runner test by absolute path: npx links the pinned build's own
+    package, and the run gives 145/145 with the ruled values. It proves what the title says, and matches `cli:` (D7).
+
+  **Recommended: (d)**, with the reason in the file's header comment.
+- **D2 — AC 2's values are not asserted by subtest 31.** It asserts positive integers and `lock_stale_minutes >
+  step_timeout_minutes`, not 120 and 3. **Recommended:** two more `it`s in the same file, "config/runner.yaml declares
+  limits.lock_stale_minutes: 120" and "config/runner.yaml declares limits.errors_in_a_row: 3". Also one `it` reading the
+  raw text, "config/runner.yaml carries a comment citing bug-602", for AC 2's "with a comment citing bug-602". Without
+  them the ruled values are unpinned. AC 2's sentence "The first two are asserted by AC 1's run" is read as "their
+  presence and order are".
+- **D3 — AC 4's "today config/runner.yaml has no permissions key" is inaccurate.** `permissions.sources_read_only` and
+  `permissions.read_deny` exist (lines 111–120). **Recommended:** read it as "no `permissions.extra`". The `it` asserts
+  only `permissions.extra`, and green adds it inside the existing mapping. No AC amendment.
+- **D4 — the `dl-248` amendment.** D3/D4 are silent on five keys and leave the budget open. D3 with D7 names every
+  setting except `format`. **Recommended:** treat D3 as exhaustive in substance and record the prepared Revision. The
+  alternative is no amendment, leaving `dl-248` naming fewer keys than the file holds.
+- **D5 — the local file.** `readConfig` merges `config/runner.local.yaml` when it exists. In a checkout that has one
+  (the line's checkout), the new jest test checks the merged configuration. **Recommended:** accept, and keep the local
+  file to machine paths, as `dl-248` D2 says.
+
+**Risks for the other open tasks.**
+
+- The pilot `task-382` is next on this configuration, through `--doctor`, `--dry-run` and the pilot. `doctor()`'s
+  budget check needs the positive integer this task sets.
+- Nothing else reads `config/runner.yaml`: there is no hit in `src/` or `scripts/*.cjs`, no hit in CI workflows, and
+  only the three tests above. No open `w2` task changes it.
+- Every later full suite and `npx jest test/lint` gains about 30 s of one worker.
+- The npx cache under `~/.npm/_npx` is shared by every tree on the machine, with one entry per tree path.
+
+**Candidate finding (common files; not fixed or filed here).**
+
+- `scripts/runner/runner.test.mjs` line 69 runs `npx --no-install wingfoil <group> --help` in the process's cwd. In a
+  project whose own package is named `wingfoil` (this one), npx resolves the project's own `dist/cli.js` when it exists,
+  and the pinned `node_modules/.bin/wingfoil` only when it does not.
+  - Expected: the subtest runs the configured `cli:`, or the pinned build its title names.
+  - It also ignores the spawn's status, so a failing `npx` reads as "does not exist".
+  - Suggested severity: low. The common files are adopted as-is (`dl-248` D2), and this repository's fix is D1.
+
+### red (tester, 2026-12-08)
+
+**Head and contract.** Started at `560f62918` (`git rev-list --count HEAD..main` → `0`, so `main`, with the `dl-248`
+amendment and the design record, was already merged). Contract: the design above and the approver's design-gate
+rulings D1 to D6 (the `Reason:` of the design record on `main`). Node `v22.21.0` (`node --version`). Black box
+(`testing` T3): nothing under the script runner's common files or the sources was opened; the expected values come from
+the ACs, the rulings and the design's recorded runs.
+
+**File.** One new file, `test/lint/runner-own-test.test.ts`, one `it` per check. It reads `config/runner.yaml` through
+js-yaml (`load`) and as raw text, and the exit status and TAP stdout of the spawned runner test. The spawn is D1's:
+`spawnCapture(process.execPath, ['--test', '--test-reporter=tap', <absolute path of the runner test>], { cwd:
+<root>/node_modules/wingfoil-released, env: withoutAgentMarkers(process.env), timeout: 280_000 })`, jest timeout
+300 000 ms. The header comment says why the cwd is the pinned build's package. Red commit: `7597c22fe`.
+
+**Per AC (all red-first, as the design classifies them).**
+
+| AC | `it` | First failing assertion, from `npx jest test/lint/runner-own-test.test.ts --maxWorkers=2` |
+|---|---|---|
+| 1 | "the script runner's own test passes against this repository's configuration" | `expect(received).toEqual(expected)`: received the `not ok` lines `not ok 31 - the configuration: trunk and lines, push off, the limits`, `not ok 35 - every adapter of a line has its extra arguments, and the prompt stays where the CLI reads it` and `not ok 117 - 1.2.8: a clean home only behind the trusted ref is told apart, with the command that brings it level` (see the deviation below) |
+| 2 | "config/runner.yaml declares limits.lock_stale_minutes: 120" | `Expected: 120`, `Received: undefined` |
+| 2 | "config/runner.yaml declares limits.errors_in_a_row: 3" | `Expected: 3`, `Received: undefined` |
+| 2 | "config/runner.yaml declares limits.max_load: 0.8" | `Expected: 0.8`, `Received: undefined` |
+| 2 | "config/runner.yaml has a comment line citing bug-602" | `Expected pattern: /^\s*#.*bug-602/m` against the file's current text |
+| 3 | "config/runner.yaml gives the two Claude adapters their extra arguments" | `toEqual` the two exact entries, `Received: undefined` |
+| 4 | "config/runner.yaml lists exactly three extra tools" | `toEqual(['Bash(npm ci:*)', 'Bash(node --test:*)', 'Bash(node scripts/checks/:*)'])`, `Received: undefined` (D3) |
+| 5 | "config/runner.yaml sets the trunk line's weekly token budget to 50000000" | `Expected: 50000000`, `Received: null` |
+| 6 | documentation, no `it` | checked at review (`git diff --name-only main...HEAD`) |
+
+No `it` passed on its first run. The run printed `Tests: 8 failed, 0 passed, 8 total`, twice in the worktree, and the
+same in a `git clone --local` of `560f62918` under the tester's scratch folder after `npm ci`, with the file copied in.
+
+**Deviation from the expected red (AC 1).** The design's clean-clone run and its jest prototype failed on subtests 31
+and 35 only (143 pass, 2 fail). This red's run fails on a third, subtest 117, in the worktree and in the scratch clone
+alike, so it does not depend on the worktree's `.git` file. The runs here were made with the task's PATH shim in front of
+`PATH`, whose `git` refuses, with exit 126, a command naming the sources or the script runner's folders, and the child
+inherits it. The same shim makes `test/lint/runner-common-files.test.ts`'s "none of the machine files is tracked" fail
+here with `Expected: 0`, `Received: 126` on its `git ls-files` (below), before and after this change. Subtest 117's
+cause was not read (black box), and the shim was not bypassed. So the extra failure is very likely the shim, but that
+is not proven here: green, or a run without the shim, must show `not ok` on 31 and 35 only before the configuration
+change, and none after.
+
+**Runs.**
+- `npx jest test/lint/runner-common-files.test.ts test/docs/dl-248-runner-adoption-docs.test.ts
+  test/directives/wingfoil-cli-runner.test.ts --maxWorkers=2`, before and after adding the file: `Tests: 1 failed, 37
+  passed, 38 total` both times. The one failure is the shim's exit 126 above. The design's run without the shim gave
+  38/38.
+- `npx tsc --noEmit -p tsconfig.json`: exit 0.
+- `npx jest test/lint --maxWorkers=2`: `Tests: 9 failed, 172 passed, 181 total`. The failures are this file's 8 and the
+  shim's one in `runner-common-files.test.ts`. `lint-clean` and `typecheck-clean` pass.
+- `npx jest test/validation/secret-scan.test.ts --maxWorkers=2`: `Tests: 0 failed, 85 passed, 85 total`.
+- The invisible-character grep on the new file: no hit (exit 1).
+- Every jest run used `--noStackTrace --json --outputFile=<scratch>` and a summary script, so no code frame was read.
+
+### green (developer, 2026-12-08)
+
+**Head and contract.** Started at `af7e0423c` (`git rev-list --count HEAD..main` → `0`). Contract: the design above, the
+approver's design-gate rulings D1 to D6 (the `Reason:` of the design record on `main`, `9aff22e4f`), `dl-248`'s Revision
+of 2026-12-08 (`959854271`) and the red commit `7597c22fe`. Node `v22.21.0` (`node --version`); `command -v git` →
+`/usr/bin/git`; the task's PATH shim first on `PATH`, with no T3 guard on it in this phase.
+
+**Green commit `3923b9e9d`** (`git log --oneline -1` → `3923b9e9d fix(runner): task-422 — config/runner.yaml declares the
+limits, the Claude adapters' extra arguments, the extra tools and the line's budget (bug-602)`). `git show --stat
+3923b9e9d` → `config/runner.yaml | 28 +++++++++++++++++++++++++---`, the only file. One step (size S). The changes:
+
+- `limits` gains `lock_stale_minutes: 120`, `errors_in_a_row: 3` and `max_load: 0.8`, after the two existing keys;
+- `permissions` gains `extra:` with `Bash(npm ci:*)`, `Bash(node --test:*)` and `Bash(node scripts/checks/:*)`, inside
+  the existing mapping (one `permissions:` key: `grep -c '^permissions:' config/runner.yaml` → `1`);
+- `lines.trunk.weekly_token_budget` becomes `50000000`, replacing `null`;
+- a top-level `adapter_extra_args` holds `claude-opus` and `claude-sonnet`, each `position: end`,
+  `args: [--add-dir, '{checkout}']`, with `'{checkout}'` quoted;
+- each new key carries a comment line citing `bug-602` and `dl-248`'s revision of 2026-12-08 with the ruling (D2 to D5);
+  the `lines` comment on the open point is reworded to the provisional value and the measured one after the pilot. No
+  comment names a local path. No other key changed (`git show 3923b9e9d` adds only the lines above and rewrites the two
+  lines of the `lines` comment).
+
+Parsed with js-yaml (`node -e` loading the file with `js-yaml`): `limits` →
+`{"step_timeout_minutes":45,"review_rejections":2,"lock_stale_minutes":120,"errors_in_a_row":3,"max_load":0.8}`,
+`adapter_extra_args` → the two exact entries, `permissions.extra` → the three tools in the ruling's order,
+`lines.trunk.weekly_token_budget` → `50000000`.
+
+**red → green.**
+
+- Before the change, `npx jest test/lint/runner-own-test.test.ts --maxWorkers=2` → `Tests: 8 failed, 8 total`. The spawned
+  runner test's `not ok` lines in AC 1's diff were exactly `not ok 31 - the configuration: trunk and lines, push off, the
+  limits` and `not ok 35 - every adapter of a line has its extra arguments, and the prompt stays where the CLI reads it`.
+  The red's third failure, subtest 117, did not appear: this run had no git guard on `PATH` (`command -v git` →
+  `/usr/bin/git`), which confirms the red's reading that subtest 117 came from the shim's `git`.
+- After the change, the same command → `Tests: 8 passed, 8 total` (`Time: 8.48 s`), with no `not ok` line in its output
+  (`grep -cE 'not ok [0-9]+ - '` → `0`).
+- The runner test alone, as D1 runs it (cwd `node_modules/wingfoil-released`, `node --test --test-reporter=tap <absolute
+  path of scripts/runner/runner.test.mjs>`) → exit 0, `# tests 145`, `# pass 145`, `# fail 0`, `# duration_ms 8750`.
+- The three existing suites, `npx jest test/lint/runner-common-files.test.ts test/docs/dl-248-runner-adoption-docs.test.ts
+  test/directives/wingfoil-cli-runner.test.ts --maxWorkers=2` → `Test Suites: 3 passed, 3 total`, `Tests: 38 passed, 38
+  total`.
+
+### refactor (developer, 2026-12-08)
+
+Nothing to refactor: the change is six keys of one configuration file, and no commit was made in this phase. Base:
+`git rev-list --count HEAD..main` → `0`, no merge. T4: `git log --first-parent --no-merges --format=%h 7597c22fe..HEAD --
+test/lint/runner-own-test.test.ts` → no output.
+
+Gates, at head `3923b9e9d`, each heavy one after the slot script, `--maxWorkers=2`, one jest at a time:
+
+- `npm run build` → exit 0.
+- `npm test -- --maxWorkers=2` → `Test Suites: 818 passed, 818 total`, `Tests: 15063 passed, 15063 total`,
+  `Time: 1279.244 s`, exit 0. The new test ran inside it.
+- `npm run test:coverage -- --maxWorkers=2` → exit 0, the same `818`/`15063` all passed; `All files | 99.15 | 97.28 |
+  98.86 | 99.57`. Covered/total from `coverage/coverage-summary.json`: statements 14986/15114, branches 9536/9802,
+  functions 2973/3007, lines 12401/12454, equal to the `cee1bb05c` baseline on all four totals (D6: this task changes no
+  `src/`). The one source change between `cee1bb05c` and the merge base `5a481dcac` is `src/workflow/schema.ts` (`git diff
+  --stat cee1bb05c 5a481dcac -- src` → that file, `task-385`'s `4637ba33a`); it measures lines 53/53, statements 62/62,
+  functions 14/14, branches 31/32.
+- `npm run typecheck` (both `tsc --noEmit` configs) → exit 0.
+- `npm run -s lint` → exit 0, no output. `npm run -s docs:api` → exit 0, no output.
+- The governance check, `npm run -s check:governance -- --base origin/main` held by the slot script → exit 0, `gated: 0
+  findings`, `history: 0 findings`.
+- `config/runner.yaml` declares no `version:` (`grep -c '^version:' config/runner.yaml` → `0`), so no bump. No CLI, help
+  or `docs/` change, so no parity document to update.
+
+### self-review (developer, 2026-12-08)
+
+Against `code-review`, at head `3923b9e9d`:
+
+- AC 1: the runner's own test passes 145/145 (green above); the jest `it` passes.
+- AC 2: `lock_stale_minutes` 120 (greater than `step_timeout_minutes` 45), `errors_in_a_row` 3 and `max_load` 0.8, with a
+  comment line citing `bug-602` (`grep -n '^#.*bug-602' config/runner.yaml` → four lines: the limits, the extra tools,
+  the budget and the adapters); the four `it`s pass.
+- AC 3: `adapter_extra_args` holds exactly the two entries; the `it` passes. AC 4: `permissions.extra` is exactly the
+  three tools, no `npx tsc` (`grep -c 'npx tsc' config/runner.yaml` → `1`, the comment saying it is left out, no list
+  item). AC 5: the budget is `50000000`; the `it` passes.
+- AC 6: `git diff --name-only main...HEAD` → `config/runner.yaml`, `test/lint/runner-own-test.test.ts` and this task file;
+  `git diff --name-only af7e0423c HEAD -- scripts/` → no output; `test/lint/runner-common-files.test.ts` passed (38/38
+  above, and in the full suite). `dl-248` was amended on `main` at `959854271`.
+- Out of scope kept: no `notify`, no `schedule_minutes` key, and no `config/runner.local.yaml` in the diff
+  (`git diff --name-only main...HEAD` above). On the added lines of `config/runner.yaml`, `grep -nE
+  'notify|schedule_minutes|runner.local.yaml'` → one hit, the reworded `lines` comment, whose first words "are in
+  config/runner.local.yaml" were already on the line before the change.
+- The invisible-character grep on `config/runner.yaml` before the commit → no hit (exit 1).
+
+### Pending amendments (approver)
+
+None: this phase edited no element past its first state. `bug-602`'s retrospective line is below, for the approver's amend
+at submit.
+
+### review (reviewer, 2026-12-08)
+
+The orchestrator committed this section from the reviewer's report. It leaves out the claim block and the PATH-guard lines, and names the slot script, the gate directory and the `cee1bb05c` coverage baseline without their paths.
+
+**Review of `ba9589c1f`.** The reviewer made no commits and left the worktree clean (`git status --short` printed nothing at the start and at the end). Gate lines: worktree `npm run build` exit 0, worktree `npm test` exit 0; `npm run test:coverage` exit 0 on a clean clone at the same head, so the worktree's trace holds no coverage hold of the review. Every heavy run went through the slot script, with the task's plain PATH shim (`command -v git` → `/usr/bin/git`, no T3 guard). No step was skipped.
+
+**Verdict: APPROVE.** 0 blockers, 0 should-fix-in-task, 0 follow-ups. Two candidate findings lie outside the task's files and are not filed:
+
+1. From the repository root, the build that `npx --no-install wingfoil` runs depends on the state of the npx cache (`--version` named the pinned build with the default cache, this tree's build with a fresh `npm_config_cache`); from `node_modules/wingfoil-released` it named the pinned build in both cases. D1 is the right choice. It is the same class as the design's candidate on the script runner's test, already routed.
+2. The comment of `.wingfoil/agents/custom/claude-opus.yaml` and `claude-sonnet.yaml` (lines 4–5) says `adapter_extra_args` supplies `--allowedTools`, which the script runner takes from its permission arguments together with `permissions.extra`; `bug-602`'s Actual Behavior repeats that wording. Those files are adopted as-is (`dl-248` D2); information only.
+
+**Claims checked (all held):**
+- **AC 6:** `git diff --name-only main...HEAD` lists `config/runner.yaml`, `test/lint/runner-own-test.test.ts` and the task file only; `git diff --name-only af7e0423c HEAD -- scripts/ src/` is empty.
+- **The values:** parsed with js-yaml, `limits` holds 45, 2, 120, 3 and 0.8; `adapter_extra_args` holds exactly `claude-opus` and `claude-sonnet`, each `{position: end, args: [--add-dir, '{checkout}']}`; `permissions.extra` holds the three ruled tools inside the one `permissions:` key; `weekly_token_budget` is 50000000. No `notify`, no `schedule_minutes`, no key the script runner defaults when absent. Four comment lines cite `bug-602` and `dl-248`'s revision; no `version:` key, so no bump.
+- **T4:** `git log --first-parent --no-merges --format=%h 7597c22fe..HEAD -- test/lint/runner-own-test.test.ts` printed nothing.
+- **T1:** AC 1's title is exact; eight `it`s, none claiming more than its assertion; the spawn uses cwd `node_modules/wingfoil-released`, the absolute path, `withoutAgentMarkers`, a 280000 ms spawn timeout and a 300000 ms jest timeout, and the header says why.
+- **Runs:** `npx jest test/lint/runner-own-test.test.ts --maxWorkers=2` → `Tests: 8 passed, 8 total`; the runner test from `node_modules/wingfoil-released` → `# tests 145`, `# pass 145`, `# fail 0`; the three existing suites → `Tests: 38 passed, 38 total`; full suite → 818/818 suites, 15063/15063 tests.
+- **Coverage (D6):** every total equal to the `cee1bb05c` baseline (statements 14986/15114, branches 9536/9802, functions 2973/3007, lines 12401/12454), with `src/workflow/schema.ts` at 62/62, 31/32, 14/14 and 53/53.
+- **Governance:** 0 gated and 0 history findings. The developer's phase report: `no mismatch`.
+- **Records on `main`:** the green and refactor records, the submit and `bug-602`'s sync each carry the agent pair once and no `Approver:` line; the two records carry the Phase/Instance/Element trailers; the submit and the sync change only their status lines; the approver's amend of `bug-602` has an `Approver:` line, no agent trailer, and is +1/−1, and its entry's claims hold at the head. The pinned `workflow next` lists `dev-loop.review` as ready.
+- **Notes:** every phase only adds lines, and none cites a queue id or a path outside the repository.
+- **`bug-602`:** its Expected Behavior is met for the part this task owns. The step before the pilot (the runner's test and `--doctor`) stays the approver's and is now possible: `doctor()` requires a positive integer budget, which 50000000 is.
+
+**Opinion on the developer's choices:** `max_load` as its own `it` (AC 2 asks for it), the reworded `lines` comment, and no refactor commit are all sound.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -99,3 +543,12 @@ All five checks below are in one new jest file, `test/lint/runner-own-test.test.
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- task-422: the red's third failure (subtest 117) came from the PATH shim's `git` guard, not from this repository: without
+  the guard the red run failed on subtests 31 and 35 only (`npx jest test/lint/runner-own-test.test.ts --maxWorkers=2` →
+  `Tests: 8 failed`, `not ok 31`, `not ok 35`). A spawned test inherits the guard, so a red run that spawns git tools
+  should say which guard was on `PATH`.
+- For `bug-602`: fixed by `task-422`'s `3923b9e9d`: `config/runner.yaml` declares `limits.lock_stale_minutes` 120,
+  `limits.errors_in_a_row` 3, `limits.max_load` 0.8, the two Claude adapters' `adapter_extra_args`, `permissions.extra`
+  and the budget 50000000; the runner's own test passes 145/145 and `test/lint/runner-own-test.test.ts` now runs it in
+  every full suite (`Tests: 15063 passed, 15063 total`).
