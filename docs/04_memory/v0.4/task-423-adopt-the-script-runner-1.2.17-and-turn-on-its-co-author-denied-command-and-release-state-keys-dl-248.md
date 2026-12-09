@@ -425,6 +425,95 @@ prints a failure's output alone, and running the runner test by hand is outside 
 (1.2.13 form, `dist/` built, cwd root) it is this tree's build, `0.3.2 (e6fcfc0d4…)`. Green re-checks it after the
 update's merge, without the guard.
 
+### green (developer, 2026-12-09)
+
+**Start.** Branch head `2c559e578`, `git rev-list --count HEAD..main` → `0`; `node --version` → `v22.21.0`;
+`command -v git` → `/usr/bin/git`. The task's PATH shim was on `PATH`, with no T3 read guard. Contract: the design, the
+approver's design-gate rulings (the `Reason:` of `106beb185`: D1 (b), D2 to D6 as recommended), AC 4 as amended, and
+`dl-248`'s Revision of 2026-12-09, which names every value set below.
+
+The approver's `--update` ran once and created `runner-update-1.2.17` at `d3d021b09` on `origin/main` `8d4d4fba2`. The approver's wrapper script then stopped at its own post-check, a locale-dependent sort of the same seven file names, after `--update` had succeeded. Its remaining checks were re-run read-only on the runner home: the parent, the seven common files, the manifest digest `sha256:db8a813160323d5b2e943a3d5bab042a7cd7bf1b4b193d5aa788eb73f9fcd5ea`, `VERSION` 1.2.17, no trailers, and the home unchanged. The orchestrator merged the branch as `800878ed1` and `main` as `2c559e578`; at that head the manifest check answered `ok` and six of red's nine failing tests passed.
+
+**Red before the change**, at `2c559e578`: `npx jest test/lint/runner-common-files.test.ts test/lint/runner-own-test.test.ts
+--maxWorkers=2` → `Test Suites: 1 failed, 1 passed, 2 total`, `Tests: 3 failed, 24 passed, 27 total`. The three (from
+`--verbose`): AC 2 "red-first: config/runner.yaml sets co_author: agent", AC 3 "red-first: config/runner.yaml denies
+exactly git rebase and git stash", AC 4 "red-first: release-planning.advance-pinned-build is outside launch.allow and
+launch.manual".
+
+**The change** (commit `76ebcc820`, `config/runner.yaml` and `AGENTS.md` only):
+
+- `config/runner.yaml`: a top-level `co_author: agent` after `cli:`; `deny:` with exactly `Bash(git rebase:*)` and
+  `Bash(git stash:*)` inside the existing `permissions:` mapping, no `deny_by_role`; `release-planning.advance-pinned-build`
+  removed from `launch.allow`, not added to `launch.manual`, the `release-planning` comment above the list reworded
+  ("the rest gated, advance-pinned-build left out (above)") and the section comment extended to say why. Each change
+  carries a comment citing `task-423` and `dl-248`'s revision of 2026-12-09. No `release_states`; `integration.update`
+  stays `merge`; no other key changed. Parsed with js-yaml (`node -e …`): `co_author` → `agent`, `permissions.deny` →
+  `["Bash(git rebase:*)","Bash(git stash:*)"]`, `launch.allow` includes the step → `false`, `lines.trunk.release_states`
+  → `undefined`, `integration.update` → `merge`.
+- `AGENTS.md` §2, the common-files row: `runner-1.2.13` → `runner-1.2.17`. The rest of the row stays true at 1.2.17:
+  `eslint.config.js` still ignores `scripts/runner/**`, `scripts/checks/**`, `scripts/lib/**` (lines 15–17), and 1.2.17
+  arrived as the maintainers' patch applied by `--update`. `grep -n '1\.2\.1[0-9]' AGENTS.md` → only line 71, `runner-1.2.17`.
+
+**Green after the change:**
+
+- The two red files → `Test Suites: 2 passed, 2 total`, `Tests: 27 passed, 27 total`.
+- The four runner suites (`test/lint/runner-common-files.test.ts test/lint/runner-own-test.test.ts
+  test/docs/dl-248-runner-adoption-docs.test.ts test/directives/wingfoil-cli-runner.test.ts`) → `Test Suites: 4 passed,
+  4 total`, `Tests: 57 passed, 57 total`.
+- `node --test --test-reporter=tap scripts/runner/runner.test.mjs`, from the repository root under the slot script, the
+  shell's agent marker (`CLAUDE_CODE_CHILD_SESSION`) left set → `# tests 169`, `# pass 169`, `# fail 0`, and
+  `ok 5 - every WingFoil verb the runner allows or denies exists in the pinned CLI`. The CLI it ran is `config.cli`, the
+  pinned build: the subtest spawns `lib.settings(config).cli` with `cwd` the project root (`runner.test.mjs` lines 62–66,
+  read), `config/runner.yaml` `cli:` is `node node_modules/wingfoil-released/dist/cli.js`, and that command run from the
+  root prints `0.3.2 (6de2e13c004bbf419acfa7dc4d98d5a7468cd693)`, the `v0.3.2` tag. Same result as the jest run, where
+  the markers are stripped: nothing marker-dependent.
+- `node scripts/runner/run.mjs --check-config` from the root → two `warning  line 'trunk' has no 'checkout' / 'worktrees'
+  …` lines, then `runner: …/config/runner.yaml: ok (2 warning(s))`, exit 0, as the design read it (no
+  `config/runner.local.yaml` in this worktree). Same as the jest case: nothing marker-dependent.
+
+### refactor (developer, 2026-12-09)
+
+No refactor change: the diff is three keys and their comments plus one version string. Gates, each under the slot script
+(the heavy ones through their npm scripts, which take the heavy-gate lock), the task's PATH shim on `PATH`:
+
+- `npm run build` → exit 0.
+- `npm test -- --maxWorkers=2` → `Test Suites: 818 passed, 818 total`, `Tests: 15074 passed, 15074 total`, exit 0.
+- `npm run test:coverage -- --maxWorkers=2` → `818 passed`, `15074 passed`, exit 0; totals from
+  `coverage/coverage-summary.json`: lines 12401/12454 (99.57 %), statements 14986/15114 (99.15 %), functions 2973/3007
+  (98.86 %), branches 9536/9802 (97.28 %), all four equal to the `cee1bb05c` baseline (its `sha256sum -c` → OK);
+  `src/workflow/schema.ts` 53/53, 62/62, 14/14, 31/32, equal to the baseline. No `src/` change in this task.
+- `npm run typecheck` → exit 0 (both tsc configs). `npm run -s lint` → exit 0. `npm run -s docs:api` → exit 0.
+- `npm run -s check:governance -- --base origin/main` → `gated: 0 findings`, `history: 0 findings`, exit 0.
+- The document-parity suites ran inside the full suite (`test/docs/`), all green. No CLI, help or `docs/cli-reference.md`
+  change.
+- Versions: `grep -n '^version:' config/runner.yaml AGENTS.md` → no hit (exit 1): neither file has a `version:` key, so
+  no doc-versioning bump.
+
+### self-review (developer, 2026-12-09)
+
+- AC 1: green before this phase (the update's merge); still green (`runner-common-files.test.ts` in the 27/27 run). No
+  common file changed by this phase: `git diff --name-only 2c559e578 HEAD` → `AGENTS.md`, `config/runner.yaml` (plus this
+  file once the notes are committed).
+- AC 2, AC 3, AC 4: the three red-first cases pass (27/27), and the 1.2.17 trailer, deny and `--check-config` subtests
+  pass in the same run. AC 4's positive case: `launch.allow` still lists the other nine `release-planning` phases
+  (`grep -c '^    - release-planning\.' config/runner.yaml` → 9).
+- AC 5: the runner's own test 169/169 from the root, `--check-config` ok (above).
+- AC 6: characterization case green; the prompt part rides on the 1.2.17 trailer subtest, as red's notes say.
+- AC 7: `AGENTS.md` names `runner-1.2.17`; `wingfoil-cli` §6 names no version (design D6, unchanged); `dl-248`'s
+  Revision of 2026-12-09 is already on `main` (`a8c4feb60`).
+- Scope: only `config/runner.yaml`, `AGENTS.md` and this file. No `notify`, `schedule_minutes`, defaulted key or
+  `config/runner.local.yaml` added (`git diff 2c559e578 HEAD -- config/runner.yaml` adds only the three keys and
+  comments, removes one list entry and rewords one comment).
+- Invisible-character grep on the changed files before each commit → no hit.
+- T4: `git log --first-parent --no-merges --format=%h c0d7db878..HEAD -- test/lint/runner-common-files.test.ts
+  test/lint/runner-own-test.test.ts` → empty. The same command from the red record, `203d4fe74..HEAD`, lists only
+  `c0d7db878`, the red commit itself (on the first-parent line after the merge base that the record's merge brought in),
+  no commit of this phase.
+
+### Pending amendments (approver)
+
+None from green and refactor. The design's `dl-248` amendment is already recorded on `main` (`a8c4feb60`).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -432,3 +521,5 @@ update's merge, without the guard.
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- green and refactor: the heavy-gate slot waits dominated the phase (the runner test waited behind a load of about 14.6, `uptime`; the full suite took `Time: 1558.455 s`); no rework.
