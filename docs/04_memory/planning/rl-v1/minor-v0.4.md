@@ -8,7 +8,7 @@ pillar: "P5"
 features: [P1.14, P4.18, P4.19, P4.20, P4.21, P5.1.1, P5.1.4, P5.1.5, P5.2.3]
 requirements: "docs/03_backlog/04_backlog/by-release/v0.4.json"
 release-line: "v1"
-backlog_committed: 90   # optional — set at release-planning's commit-backlog: the count of the release's tasks then (dl-100 §2); the growth threshold's baseline (memory.yaml `release.growth_threshold`)
+backlog_committed: 91   # optional — set at release-planning's commit-backlog: the count of the release's tasks then (dl-100 §2); the growth threshold's baseline (memory.yaml `release.growth_threshold`)
 waves: [w0, w1, w2]          # optional — the release's wave keys, e.g. [w0] (dl-100 §1 (a)); a non-empty list fixed at commit-backlog; each later wave is appended at the previous wave's re-plan (every listed wave runs at once)
 tmpl_version: 260703
 ---
@@ -100,6 +100,14 @@ to 90.
 | Task | From | Admitted at | Count vs backlog_committed |
 |---|---|---|---|
 | `task-422` (1 task, `fix`, `wave: w2`, exempt from the fix share) | `bug-602`, a follow-up of `task-385`'s review | during `w2`, by the approver's ruling of 2026-12-08 | 90 task files carry `release: "v0.4"` (`grep -lE '^release: "v0\.4"' docs/04_memory/v0.4/task-*.md \| wc -l`), against the new baseline 90 |
+
+Recorded during `w2`, before its re-plan checkpoint, by the approver's ruling of 2026-12-09: a task that adopts the
+script runner 1.2.17 and turns on its co-author, denied-command and release-state keys, run before the pilot
+`task-361`. `backlog_committed` moves from 90 to 91.
+
+| Task | From | Admitted at | Count vs backlog_committed |
+|---|---|---|---|
+| `task-423` (1 task, `feature`, `wave: w2`, exempt from the fix share) | `dl-248` D1, D2; the four defects of the script runner 1.2.13 that the `--dry-run` after `task-422` showed | during `w2`, by the approver's ruling of 2026-12-09 | 91 task files carry `release: "v0.4"` (`grep -lE '^release: "v0\.4"' docs/04_memory/v0.4/task-*.md \| wc -l`), against the new baseline 91 |
 
 ## Execution Notes
 
