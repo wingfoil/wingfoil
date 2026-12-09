@@ -49,6 +49,7 @@ Memory operations run on the code build of `main` at `d69d4a4b9`; the pinned bui
 
 - start (2026-12-03): `workflow start decision-log-ingest --element task:task-385 --set phase=rel-v0.4-w2-adapter-output --set scope=rl-v1/rel-v0.4` → `5a9521498`.
 - capture (2026-12-03): `dl-253` added (`d8d275ae8`) and submitted `draft → in-discussion` (`025bcb645`), `release: "v0.4"`, context `dev-loop-green`, three options with recommendation (b); the facts it cites were read on `main` at `0484e8d5e` (`.wingfoil/agents/built-in/claude-code.yaml`, `src/agent/manifest.ts` lines 88–97, `src/agent/launch.ts` lines 515–560, `test/storage/builtin-adapters-usage.test.ts` lines 51–53, `spec-016` §2.2, §2.6, §2.8). The approve step stays open until the ratification.
+- ratify (2026-12-09): the approver ruled option (b); `dl-253` `in-discussion → ready` by `b70f27f74`. The approve step is complete; the plan ends.
 
 ### Retrospective
 
