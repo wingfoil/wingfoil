@@ -42,6 +42,7 @@ the code build of `main` at `08d585e51`.
 ## Execution Notes
 
 - capture (2026-12-09): `bug-604` (→ `task-415`) added and submitted `draft → open`, severity proposed `high`, `reported_by` naming `F-056` at the consumer's commit `3d15433d6`. Next: the approver's triage and the task amend.
+- triage and tie (2026-12-09): the approver triaged `bug-604` high (`cc99b40d8`) and amended `task-415` with it and its AC 7 (`37ccc6816`); `bug-604` assigned `v0.4` and synced `triaged → planned`. The run is complete.
 
 ### Retrospective
 
