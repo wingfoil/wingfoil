@@ -285,7 +285,7 @@ describe('buildProgram — command tree derivation (spec-006 §4, spec-008 §1)'
   it('registers a declared positional under its own name, optional and variadic to Commander (task-120)', async () => {
     const program = await buildFixtureProgram();
     const dnaShow = program.commands.find((c) => c.name() === 'dna')?.commands.find((c) => c.name() === 'show');
-    expect(dnaShow?.registeredArguments.map((argument) => argument.name())).toEqual(['section']);
+    expect(dnaShow?.registeredArguments.map((argument) => argument.name())).toEqual(['path']);
     // Parsing is unchanged by the name: Commander still accepts any number of operands and never
     // refuses a missing one — core does (task-120 AC 4).
     expect(dnaShow?.registeredArguments[0]?.variadic).toBe(true);

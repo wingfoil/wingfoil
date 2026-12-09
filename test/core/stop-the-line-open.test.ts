@@ -8,7 +8,7 @@
  *
  * - **AC 1 (red-first).** `open` excludes `done` and `deprecated`, and only them (`draft` and `pending`
  *   stay open, as `dl-133` §3 counts them); the line comment names the ruling; `memory.yaml` is 2.9 or
- *   later with a history entry naming this task.
+ *   later (its version comment holds no history since task-382, `bug-543`).
  * - **AC 2.** The check token names `memory.yaml task.stop_the_line` and carries no task status
  *   (characterization: true since task-221); no line of `dev-loop.yaml` defines what an open task is,
  *   so the definition has one home (red-first: the v1.6 header restated it).
@@ -90,11 +90,10 @@ describe('AC 1 — `task.stop_the_line.open` excludes `deprecated` as well as `d
     expect(line).toMatch(/task-275/);
   });
 
-  // "At least" (bug-314): a later writer of memory.yaml bumps it again; the history keeps this entry.
-  it('memory.yaml is version 2.9 or later, its history naming task-275', () => {
+  // "At least" (bug-314): a later writer of memory.yaml bumps it again; its history is the git log (task-382, bug-543).
+  it('memory.yaml is version 2.9 or later', () => {
     const { version } = taskTypeAtHead();
     expect(version).toBeGreaterThanOrEqual(2.9);
-    expect(atHead(MEMORY_FILE)).toMatch(/^version: \d+\.\d+ +# .*2\.8 -> 2\.9 at task-275/m);
   });
 });
 
