@@ -1,7 +1,7 @@
 # CLI Commands Reference — WingFoil
 
-**Version:** 3.3
-**Date:** 2026-11-30  
+**Version:** 3.4
+**Date:** 2026-12-10  
 **Status:** Approved
 
 ---
@@ -84,7 +84,7 @@ decomposition, and `dl-082` fixed the spelling.
 | `wingfoil dna add <path> --value <value> [--entry-<field> <value> ...] [--force]` | Add an entry to a DNA collection, or a value to a list | All | 0a, 6 | `--value` is the new entry's `name` when `<path>` ends at a collection — `dna add stacks.technologies --value TypeScript --entry-category language`. One `--entry-<field>` per field the entry schema declares; the `entry-` prefix keeps that derived namespace disjoint from the global flags (`spec-008` §9) |
 | `wingfoil dna update <path> [--value <value>] [--entry-<field> <value> ...] [--force]` | Update an existing entry or leaf, addressed by name | All | 0a, 6 | Entries are addressed by `name`, never by index (`dl-081`) — `dna update stacks.technologies.TypeScript --entry-version 5.9`. Reaches a nested field of a named entry directly: `dna update modules.core.path --value src/core` |
 | `wingfoil dna remove <path> [--value <value>] [--force]` | Remove an entry from a DNA collection, or a value from a list | All | 0a, 6 | `<path>` names the entry (`<collection>.<name>`), or the list `--value`'s values are removed from — `dna remove paths.docs --value README.md`. Refused when `<path>` or the named entry does not resolve |
-| `wingfoil dna show [<section>]` | Query and display project DNA | Casey, All | 3, 5 | Show the full DNA, or one **top-level** section as a positional: `project`, `modules`, `stacks`, `team`, `paths`. Not a dotted path — `dna show stacks.technologies` is refused (exit `1`) |
+| `wingfoil dna show [<path>]` | Query and display project DNA | Casey, All | 3, 5 | Show the full DNA, or the value at one dotted path, quoted as the write verbs take it — `dna show 'stacks.technologies."Node.js".version'`. A path that reaches nothing is refused (exit `1`) |
 | `wingfoil dna infer [--confirm]` | Auto-scan codebase and propose DNA structure | Morgan, Alex | 0b | *Not built* (`spec-006`: planned). Infers modules from directory structure, languages/frameworks from files. Requires human review/approval before updating DNA |
 | `wingfoil paths [<category>] [--list]` | Query project resource paths by category | All | 0a, 0b, 5 | Reads from DNA `paths:` section. Categories: sources, tests, docs, config, governance, runs, health, and a category of your own declared in DNA `paths:` is answered too (`task-312`) — `runs` is the agent run log's one directory (`spec-016` §4.1, `task-138`). `--list` is accepted for the planned drill-down view and does not change the output yet |
 
@@ -103,7 +103,7 @@ decomposition, and `dl-082` fixed the spelling.
 | `--value` | string/array | The new entry's **identity** when `<path>` ends at a collection; the new **value** when it ends at a leaf. Comma-separated where the field is a list of values | User input (flag) | Validated against DNA schema | `.wingfoil/dna.yaml` |
 | `--entry-<field>` | string/array | One option per field the entry schema declares — `--entry-description`, `--entry-path`, `--entry-category`, `--entry-version`, `--entry-notes`, `--entry-phase`, `--entry-email`, `--entry-roles`, `--entry-executes_as`, `--entry-approval_authority`, `--entry-adapter`, `--entry-human_only`. Accepted by `add` and `update` | User input (flag) | The `entry-` prefix is required; it keeps this derived namespace disjoint from the global flags (`spec-008` §9). `--entry-adapter` names a `team.agents` entry's adapter (`task-138`) | `.wingfoil/dna.yaml` entry fields |
 | `--force` | flag | On `set`, `add`, `update`, `remove`: authorizes rewriting the whole `dna.yaml` when the in-place edit cannot express the change | User specifies via flag | Without it that case is refused; with it the success carries a warning (`spec-008` §12) | `.wingfoil/dna.yaml` |
-| `[<section>]` | enum | **Positional** on `dna show`: one top-level DNA key — `project`, `modules`, `stacks`, `team`, `paths` | User specifies, or omits to show all | Matches top-level keys in YAML; a dotted path is refused | `.wingfoil/dna.yaml` |
+| `[<path>]` | path | **Positional** on `dna show`: the write verbs' `<path>` above, the same grammar (`spec-008` §9), read rather than written; a top-level key is its one-segment case | User specifies, or omits to show all | Walked through the document as read; a path that reaches nothing is refused (exit `1`) | `.wingfoil/dna.yaml` |
 | `category` | enum | Positional `[<category>]`: resource path category on `paths`: sources, tests, docs, config, governance, runs, health, or a category of your own declared in DNA `paths:` (`task-312`) | User specifies, or omits for the whole map | Defined in DNA `paths:` section; `runs` holds exactly one directory | `.wingfoil/dna.yaml` under `paths:` |
 | `--confirm` | flag | On `dna infer` (*Not built*); skip confirmation and accept proposed DNA | User specifies via flag | If set, auto-confirms inferred values without prompting | N/A (affects execution flow) |
 | `--list` | flag | Drill-down on `paths` (e.g., `paths sources --list`) | User specifies via flag | Accepted; the expanded view is planned and does not change the output yet | N/A (affects query output only) |
@@ -290,7 +290,7 @@ Every command accepts these, except `--dry-run`, which only the commands that ch
 - **Positional vs. option:** a parameter is **positional** when it identifies the target of the command, and an
   **option** when it names an attribute of the action (`dl-082-cli-parameter-shape`)
     - Notation: a required positional is written `<angle>` and an optional one `[<brackets>]`, with the names
-      `--help` uses — `memory approve <id>`, `workflow end [<ref>]`, `dna show [<section>]` — as
+      `--help` uses — `memory approve <id>`, `workflow end [<ref>]`, `dna show [<path>]` — as
       `spec-008-cli-grammar`, `spec-016` and `spec-017` write them. Every command row above follows it, and the
       parameter tables name positionals the same way (two rows keep
       the name a guard pins: Pillar 2's `category`, which `test/docs/x-cli-cmds.test.ts` reads, and Pillar 3's `ROLE`,
@@ -415,6 +415,11 @@ Every command accepts these, except `--dry-run`, which only the commands that ch
 ---
 
 ## Revision history
+
+**Version 3.4 (2026-12-10) — dna show reads a dotted path, per task-382 (bug-111, D2; spec-008 §9).** Three
+rows change: Pillar 2's `dna show` row is respelled `dna show [<path>]` and reads the value at one dotted path; the
+Pillar 2 parameters table's `[<section>]` row becomes `[<path>]`, the write verbs' path read by `dna show`; and the
+notation example of *Command-Line Syntax Conventions* names `dna show [<path>]`.
 
 **Version 3.3 (2026-11-30) — `memory show`, `memory types` and `memory validate`, per `task-372` (`dl-200`, W1-R5;
 `spec-008` §12).** Pillar 1 gains the three read rows, marked *Not built* until the task ships them; the parameters table
