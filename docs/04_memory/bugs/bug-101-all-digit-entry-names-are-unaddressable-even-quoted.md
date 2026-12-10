@@ -21,7 +21,9 @@ character. Every other character is ordinary too." That is not true of digits.
 `/^\d+$/` guard then cannot tell `0` from `"0"`. So an entry whose `name` is `0` — schema-legal, since
 `uniquelyNamed` constrains duplicates and nothing constrains characters — is refused with
 *"entries of 'stacks.technologies' are addressed by name, not by index"*, identically quoted or bare.
-There is no spelling that reaches it.
+No path spelling reaches it. Correction (`task-382`'s design, measured): the `--value` identity form does —
+`dna update stacks.technologies --value 0 --entry-category y` exited 0 and rewrote the entry — so the sentence
+held for paths only.
 
 ## Steps to Reproduce
 
@@ -67,3 +69,7 @@ rather than asserted the way `bug-091`'s original claim was.
 - triage (2026-09-24): **low**. No current data is unreachable and the failure is a refusal, not a
   corruption. Filed because `dl-083` is `ready` and currently says something about quoted segments
   that is false, which a reader will rely on.
+
+### Retrospective
+
+- Fixed by `task-382` (`3eee36b43`): `parseDnaPath` keeps a per-segment quoted flag and the index guard refuses only a bare all-digit segment, so `"0"` names an entry, by the approver's design-gate ruling D1 (A); `test/cli/dna-show-paths.integration.test.ts` (AC 2) reaches an entry named `0` through the quoted form and keeps the bare form an index refusal. The bug's "no spelling reaches it" was half true: before the fix the `--value` identity form reached the entry (`dna update stacks.technologies --value 0 --entry-category y`, exit 0), measured at the design and corrected in the Summary above.
