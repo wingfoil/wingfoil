@@ -29,7 +29,9 @@ export {
 // `splitDnaPath` (task-099, `dl-083-dotted-entry-names-in-paths`) is the pillar's path parser: the one
 // place a dotted path is split, and therefore the one definition of the quoted-segment rule that makes
 // an entry named `Node.js` addressable. `isValidKeyPath` is that parser reduced to a boolean, and
-// `quoteDnaSegment` is its inverse, used where a refusal echoes part of a path.
+// `quoteDnaSegment` is its inverse, used where a refusal echoes part of a path (it quotes a name with a dot
+// or of digits alone, task-382). `parseDnaPath`, the same parser with each segment's quoted flag, stays inside
+// the pillar: only `./path`'s index guard reads the flags.
 export { isValidKeyPath, quoteDnaSegment, splitDnaPath, DNA_KEY_ALIASES } from './set';
 export type { DnaPathSplit } from './set';
 

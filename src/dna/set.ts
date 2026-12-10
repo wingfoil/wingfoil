@@ -14,7 +14,9 @@
 /**
  * The first-segment alias `dna show` resolves: `tech_stack` -> `stacks`, the BDD-compatibility alias
  * spec-002-dna-yaml-schema's Consequences describe (the schema renamed the BDD's `tech_stack` wording
- * to `stacks`), so `dna show tech_stack` still reads the `stacks` subtree.
+ * to `stacks`), so `dna show tech_stack` still reads the `stacks` subtree, and `dna show tech_stack.<path>`
+ * reads below it (task-382). The `wingfoil://dna/{section}` Resource does not apply it (`spec-008` §9: the
+ * alias is the command's alone).
  *
  * **READ side only, since task-093** (`bug-084-dna-key-alias-writes-unschemad-keys`). It used to be
  * applied on the write path too, and there it was a trap: `stacks` replaced a fixed-key `tech_stack`
@@ -57,9 +59,9 @@ export const ALL_DIGITS = /^\d+$/;
 
 /**
  * Parse a dotted DNA key path into its segments — the ONE place a path is split, shared by
- * {@link isValidKeyPath} and `resolveDnaPath` (`./path.ts`). It replaced three copies of
- * `keyPath.split('.')` (the third was task-063's text setter, removed by task-312), which is why the
- * quoting rule below has one definition rather than several chances to disagree.
+ * {@link isValidKeyPath} and, through {@link parseDnaPath}, `resolveDnaPath` and `readDnaPath` (`./path.ts`).
+ * It replaced three copies of `keyPath.split('.')` (the third was task-063's text setter, removed by
+ * task-312), which is why the quoting rule below has one definition rather than several chances to disagree.
  *
  * **The grammar** (`dl-083-dotted-entry-names-in-paths`, ratified; it exists because
  * `dl-081-dna-mutation-surface-shape` made an entry's `name` the key it is addressed by, and

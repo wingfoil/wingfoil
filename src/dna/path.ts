@@ -1,5 +1,6 @@
 /**
- * Schema-driven DNA path resolution — the single traversal every DNA **write** goes through
+ * Schema-driven DNA path resolution — the single traversal every DNA **write** goes through, beside the one
+ * document read `dna show` and the DNA Resource make
  * (`dna set`, and `dna add|remove|update` since task-093-dna-mutation-surface-add-remove-update).
  *
  * It exists because the previous traversal had no notion of the schema at all: `setDnaValue` walked a
@@ -28,8 +29,12 @@
  *   (`dl-083-dotted-entry-names-in-paths`, task-099). `stacks.technologies."Node.js".version`
  *   addresses the entry named `Node.js` — a name this repository's own `dna.yaml` carries, along with
  *   `Commander.js` (and, until task-256, `AI agent (Claude/Cursor/etc.)`), which is why the alternative
- *   of forbidding dots in `name` was declined. The grammar lives in `splitDnaPath` (`./set.ts`); this module is one
- *   of its three callers and adds nothing to it.
+ *   of forbidding dots in `name` was declined. The grammar lives in `splitDnaPath` (`./set.ts`); this module reads it
+ *   through `parseDnaPath`, the same parser with each segment's quoted flag, and adds nothing to it but the
+ *   index guard, which refuses a segment of digits alone only when it is bare (`spec-008` §9, task-382).
+ * - **It also holds the one read** (`readDnaPath`, task-382, `bug-111`): `dna show <path>` and the
+ *   `wingfoil://dna/{section}` Resource walk a path through the document as read, with the same parser, entry
+ *   match and index guard as the writes.
  * - **The schema is the only source of truth.** The traversal reads `DnaYaml` itself (Zod v4 exposes
  *   `def.shape` / `def.element` / `def.innerType`, and does so through `.passthrough()` and
  *   `.superRefine()` alike), never a hand-written field table, so the write surface cannot drift from
