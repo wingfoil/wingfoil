@@ -470,6 +470,173 @@ file → no match (exit 1).
 
 **T4's file set** is now e553abbec's ten files plus this commit's file, the same `test/cli/program.test.ts`.
 
+### green (developer, 2026-12-09)
+
+**Base and guard.** Branch at `52e64fc84` (the orchestrator's merge of `main`), `git rev-list --count HEAD..main` → `0`
+at the start of green, of G3 and of the X_cli-cmds fix; no merge of `main` by the developer. PATH guard through the
+task's PATH shim: `wingfoil --version` and `node dist/cli.js --version` → `0.3.2 (e553abbec…)` at the start, `0.3.2
+(adcadb723…)` at the G3 restart; `node --version` → `v22.21.0`. Contract: the design above with the gate rulings D1 (A),
+D2 (a) with the operand renamed `path`, D3 (a), D4 (a), D5 (keep `{section}`); the amended `spec-008` §9 and `spec-004`
+§2.1; the red `e553abbec`. Green touched no test file (T4, below).
+
+**G1 — the grammar (AC 2, AC 5), `3eee36b43`.** `src/dna/set.ts`: `parseDnaPath`, the one parser body, returns the
+segments and a parallel list of quoted flags; `splitDnaPath` is `parseDnaPath` reduced to `{ ok, segments }`;
+`quoteDnaSegment` quotes a name made of digits alone (`ALL_DIGITS`, shared with the guard) as it quotes a dotted one.
+`src/dna/path.ts`: the index guard of `resolveDnaPath` refuses a segment of digits alone only when it is bare
+(`isIndexSegment`), the entry match is one helper (`entriesNamed`), the index and ambiguity refusals one helper each.
+`src/dna/edit.ts`: `editSetScalar` renders a list written over a flow list with `renderFlow` and the old value's
+`/\[\s/`, as `rewriteFlow` does.
+- **Departure from the design's wording (accepted for review by the orchestrator, 2026-12-10):** the design put the
+  quoted flags on `splitDnaPath`'s own result. Doing so failed 5 tests of `test/dna/path-quoting.test.ts`, which compare
+  that result with `toEqual({ ok: true, segments })` (first run: received an extra `"quoted": [false]`), and prompt and
+  T4 keep that file unchanged; so the flags live on the sibling `parseDnaPath`, exported from `set.ts` but not from
+  `src/dna/index.ts`. One parser, no new `split('.')`.
+- Run: `npx jest test/cli/dna-show-paths.integration.test.ts test/cli/dna-entry-flow-list.integration.test.ts
+  test/dna/path.test.ts test/dna/path-quoting.test.ts test/dna/set.test.ts test/dna/edit.test.ts --maxWorkers=2` →
+  `Tests: 6 failed, 116 passed, 122 total`: the five AC 1 `it`s and AC 2's first `it`, whose read half waits for G2
+  (`-t 'AC 2'` → `Tests: 1 failed, 5 skipped, 1 passed, 7 total`, failing at line 160, the `dna show` step, after the
+  quoted `dna update` of line 158 exits 0); AC 2's re-quote `it`, AC 5 and the four existing dna suites pass.
+
+**G2 — the read (AC 1, AC 6), `adcadb723`.** `readDnaPath(dna, path, aliases = {})` in `src/dna/path.ts`: the write
+verbs' parser and quoting, walked through the document as read; the schema decides only whether an array is a
+collection or a list of values, and an array it does not declare is a collection when every element is a mapping.
+Refusals: `no DNA key named '<path>'` (absent), the parser's messages (malformed), the "addressed by name, not by index"
+message (bare index), the ambiguity message. `dnaShowFn` (`src/core/index.ts`) calls it with `DNA_KEY_ALIASES`, so
+`tech_stack` reads `stacks` on this command alone; absent → `NOT_FOUND`, the others → `VALIDATION`, all exit 1. Its
+positional is renamed `path`, with the design's description. `templateVariable` moved from `src/mcp/registrar.ts` to
+`src/mcp/read-only.ts` (exported, shared); `wingfoil://dna/{section}` decodes its variable with it and calls
+`readDnaPath` (re-exported through `src/core`, the only module `src/mcp` imports) without the alias; a refusal is
+`resource not found: dna/<decoded path>` with the CLI's message as `error.data.details`.
+- **Departure (accepted for review by the orchestrator, 2026-12-10):** the operation description changed from "print
+  dna.yaml, or one top-level section of it" to "print dna.yaml, or the value at one dotted path in it": the old sentence
+  became false, and `test/docs/cli-reference.test.ts` makes the entry's first sentence the `--help` description.
+- Run: `npx jest test/cli/dna-show-paths.integration.test.ts test/mcp/dna-resource-paths.test.ts
+  test/cli/program.test.ts test/core/dna-show.test.ts test/mcp/read-only-resources.test.ts --maxWorkers=2` → `Tests: 1
+  failed, 95 passed, 96 total`: AC 1 (5), AC 2 (2), AC 6 (3), `dna-show` and `read-only-resources` pass; the failure was
+  `test/cli/program.test.ts:288`, below. `npx tsc --noEmit -p tsconfig.json` → exit 0.
+- **STOP on a red pin, and the re-red.** `program.test.ts:288` asserted `['path']` on the `dna show` of the file's
+  synthetic `FIXTURE_MODULES`, whose line 72 declares `positional: { name: 'section', … }`: no `src/` change could pass
+  it (received `["section"]`). Reported; the approver ruled option (a) on 2026-12-10, a tester re-red of that file only:
+  `50842dfa4` (line 288 back to `['section']`, plus a black-box `it` asserting `dna show --help` ends `[path]`) and the
+  notes `4933bc0be`. After it, `npx jest test/cli/program.test.ts --maxWorkers=2` → `Tests: 55 passed, 55 total`.
+- **AC 6's gap, checked by hand** (no test change, T4): a scratch `init --template Scrum` project with `custom:\n  key:
+  v` appended and committed, read with the code build and through `registerReadOnlyResources`
+  (`dist/mcp/read-only-resources.js`) over the SDK's in-memory transport: `dna show custom.key --format json` → `"v"`,
+  exit 0; `wingfoil://dna/custom.key` → `"v"`; `wingfoil://dna/tech_stack` → `MCP error -32603: resource not found:
+  dna/tech_stack {"details":[{"detail":"no DNA key named 'tech_stack'"}]}`, so the alias is not served; `dna show
+  tech_stack` still prints the `stacks` subtree, exit 0.
+
+**G3 — the version comments and the docs (AC 4), `40a918ecf`.** The `version:` comments of `.wingfoil/dna.yaml`,
+`roles.yaml`, `workflows.yaml` and `memory.yaml` become D4 (a)'s sentence ("… its history is the file's git log, never
+this comment (bug-543)"), `dna.yaml` and `memory.yaml` keeping their `format:` sentence and `memory.yaml`'s "after 1.9
+comes 2.0, never 1.10" rule moved to the comment line above `version:`; raised once each by hand: dna 2.8 → 2.9, roles
+2.2 → 2.3, workflows 1.6 → 1.7, memory 3.6 → 3.7 (the only `version:` changes; none of the four has a date field).
+`docs/cli-reference.md`'s `dna show` entry names `<path>`, opens with the `--help` description, and states the reads
+and refusals; its console example `22.14+` was printed by the code build on the scratch project above.
+`P2.2-dna-show.feature` gains four scenarios (a dotted path, a quoted entry field, a quoted all-digit name against a bare
+index, a path that reaches nothing); scenario 1's "output includes the sections" step is unchanged.
+- Runs: `npx jest test/lint/version-comment-history.test.ts test/lint/dna-path-splitter.test.ts
+  test/agent/repository-agent-roles.test.ts test/directives/coordinator.test.ts test/directives/standing-approvals.test.ts
+  test/core/stop-the-line-open.test.ts test/cli/config-version-raise.integration.test.ts
+  test/validation/config-version-raise.test.ts --maxWorkers=2` → `Tests: 89 passed, 89 total`; `npx jest
+  test/docs/name-resolvability.test.ts test/docs/mcp-surface-parity.test.ts test/docs/command-surface-specs.test.ts
+  test/docs/exit-codes-parity.test.ts test/docs/spec-008-section-6.test.ts test/docs/cli-reference.test.ts
+  test/docs/bdd-dna-sections.test.ts --maxWorkers=2` → `Tests: 47 passed, 47 total` (`cli-reference` and
+  `bdd-dna-sections` included); `npx jest test/lint --maxWorkers=2` → `Tests: 199 passed, 199 total`.
+- `.wingfoil/` checked on the pinned build (`npm run -s wingfoil --`, `0.3.2 (6de2e13c0…)`): `dna show version` → `2.9`;
+  `directives list`, `workflow list`, `workflow show dev-loop`, `paths sources` → exit 0 each.
+
+**The X_cli-cmds fix, `b2502444c`** (scope STOP, then the approver's ruling of 2026-12-10: fix it in this task). The
+first coverage run failed `test/docs/x-cli-cmds.test.ts` alone ("87 (dna show): wingfoil dna show [<section>] —
+expected [<path>]"); `docs/01_vision/X_cli-cmds.md` was not in the design's files. Changed: 3.3 → 3.4, date
+2026-12-10, a 3.4 revision entry; the Pillar 2 `dna show` row → `dna show [<path>]`; the parameters row `[<section>]`
+(type `enum`) → `[<path>]`, type `path` as the write verbs' `<path>` row, stated as that same grammar read by
+`dna show`; the notation example → `dna show [<path>]`; the historical 1.x entries untouched. `grep -n "top-level\|dna
+show"` on the file leaves no present-tense claim that `dna show` takes only a top-level key (line 70 describes the
+file's top-level keys, lines 531–587 are revision history). `npx jest test/docs/x-cli-cmds.test.ts
+test/docs/cli-reference.test.ts --maxWorkers=2` → `Tests: 20 passed, 20 total`.
+
+**The vision index, `65d537d5f`** (scope STOP, then the approver's ruling of 2026-12-10: the index update is part of the
+X_cli-cmds correction). The first full suite after `b2502444c` failed `test/docs/vision-index.test.ts` alone (4 tests,
+the same findings: version 3.3 → 3.4, date 2026-11-30 → 2026-12-10, lines 589 → 594, range `L417–589` → `L417–594`).
+`docs/01_vision/00_index.md`: row `X_cli-cmds.md` → 3.4, 2026-12-10, 594; the block's Revision-history range →
+`L417–594`, every other range of the block checked against `grep -n "^## \|^### " docs/01_vision/X_cli-cmds.md`
+(unchanged); `**Last indexed:**` → 2026-12-10; no `version:` to bump. `npx jest test/docs/vision-index.test.ts
+test/docs/x-cli-cmds.test.ts --maxWorkers=2` → `Tests: 29 passed, 29 total`.
+
+### refactor (developer, 2026-12-10)
+
+**Commit `0028f411d`.** The module notes of `src/dna/path.ts`, `set.ts` and `index.ts` name `parseDnaPath` and
+`readDnaPath`, and that the `tech_stack` alias is the read command's alone. `test/dna/read-path.test.ts` (new, 10 tests)
+is the **developer's own unit test file, added in refactor for coverage, not a red file** (testing T4 allows new files;
+accepted by supervision): in-process, since the integration reds reach the code only through `dist/cli.js`, it covers
+every `readDnaPath` refusal kind, the alias, the schema's and the data's collection decision, the ambiguity refusal,
+the `dnaShow` codes (NOT_FOUND / VALIDATION, all exit 1) and `set-scalar`'s flow spacing.
+
+**Same-class sweep.** Every DNA path read or write goes through the one parser: `dnaShowFn` and the Resource through
+`readDnaPath`, the writes through `resolveDnaPath`, both on `parseDnaPath`; `dnaPathPositional` and `isValidKeyPath`
+on `splitDnaPath`, itself `parseDnaPath` (`npx jest test/lint/dna-path-splitter.test.ts` passes: no new `split('.')`).
+Every refusal prefix goes through `prefixOf` → `quoteDnaSegment`, which re-quotes an all-digit name; `src/dna/mutate.ts`
+echoes `target.path` as given or `collectionPath` from `prefixOf`.
+
+**Gates** (heavy ones after `waitslot.sh`, `--maxWorkers=2`, foreground):
+- `npm run build` → exit 0 (three times: `0028f411d`, `b2502444c`, `65d537d5f`); `npm run typecheck` → exit 0 (at
+  `0028f411d`, after the lock's one wait line "heavy gate typecheck: waiting for the 1-minute load average 12.92 to fall to
+  the 12 cores (dl-170)"); `npm run -s lint` → exit 0; `npm run -s docs:api` → exit 0.
+- At `65d537d5f`: `npm test -- --maxWorkers=2` → exit 0, `Test Suites: 824 passed, 824 total`, `Tests: 15121 passed,
+  15121 total`; `npm run test:coverage -- --maxWorkers=2` → exit 0, the same counts, `All files | 99.15 | 97.29 | 98.87 |
+  99.57` (statements, branches, functions, lines). Earlier runs: coverage at `0028f411d` → 1 failed (`x-cli-cmds`, fixed
+  by `b2502444c`); `npm test` at `b2502444c` → 4 failed (`vision-index`, fixed by `65d537d5f`).
+- Coverage against the baseline of `cee1bb05c` (`sha256sum -c coverage-summary.json.sha256` → `OK`; a compare
+  script comparing the two `coverage-summary.json` files; the same figures at `0028f411d` and `65d537d5f`): statements 14986/15114 → 15036/15164 (99.15), branches
+  9536/9802 → 9578/9844 (97.29), functions 2973/3007 → 2980/3014 (98.87), lines 12401/12454 → 12439/12492 (99.57),
+  uncovered +0 on each. Per file, lines / branches, before → after, uncovered +0 everywhere: `src/dna/path.ts`
+  109/109 → 139/139, 89/94 → 123/128; `src/dna/set.ts` 42/42 → 49/49, 42/44 → 46/48; `src/dna/edit.ts` 231/231 →
+  232/232, 193/201 → 197/205; `src/core/index.ts` 793/796 → 792/795, 469/480 → 469/480; `src/mcp/dna-resource.ts`
+  21/21 → 21/21, 2/2 → 2/2; `src/mcp/registrar.ts` 35/35 → 31/31, 14/14 → 14/14; `src/mcp/read-only.ts` 32/32 →
+  37/37, 18/18 → 18/18.
+- `npm run -s check:governance -- --base origin/main` (after `waitslot.sh`) → exit 0: "gated: 0 findings", "history: 0
+  findings".
+- No pending amendment in the tree, so no `bug-534` failure.
+
+**T4.** `git log --first-parent --no-merges --format=%h e553abbec..HEAD -- test` → `0028f411d`, `50842dfa4` (the
+developer's new `test/dna/read-path.test.ts`; the tester's re-red); `git log --first-parent --no-merges --format=%h
+e553abbec..HEAD -- <the ten files of e553abbec>` → `50842dfa4` only. `git log --first-parent --no-merges --format=%h
+aa679692f..HEAD -- <the same ten files>` → `50842dfa4`, `e553abbec` (the red commit itself, reached on this branch's
+first-parent line before the orchestrator's merge of the red record): no developer commit.
+
+**Merge order.** `src/core/index.ts` re-exports `readDnaPath` / `DnaPathRead`, and `src/mcp/read-only.ts` exports
+`templateVariable` (moved from `src/mcp/registrar.ts`): later `w2` tasks editing those files (W2-08, W2-12, W2-13,
+W2-21) find both.
+
+**Left to `user-docs`** (top-level-only `dna show` still described): `README.md:105`, `docs/user-guide.md:131` and
+`:899`, `docs/agents.md:108` and `:268`.
+
+### self-review (developer, 2026-12-10)
+
+Against `code-review`, at head `65d537d5f` (the code and docs head; these notes follow it):
+- AC 1: `dna show` reads every path the write verbs address — the AC 1 `describe` passes (5 `it`s), with the round trip
+  of `dna set` / `dna update --value` (G2 run above). Met.
+- AC 2: a quoted all-digit segment reaches the entry, a bare one is refused as an index, and the refusal's prefix
+  re-quotes it — the AC 2 `describe` passes (2 `it`s). Met.
+- AC 3: `test/lint/dna-path-splitter.test.ts` passes, no split added outside `splitDnaPath`'s parser. Met
+  (characterization).
+- AC 4: the four `version:` comments name no revision — `test/lint/version-comment-history.test.ts` passes (5 tests,
+  89-test run above); the raise keeping the comment byte for byte stays pinned by the two config-version-raise suites.
+  Met.
+- AC 5: `test/cli/dna-entry-flow-list.integration.test.ts` passes. Met.
+- AC 6: `test/mcp/dna-resource-paths.test.ts` passes (3 `it`s), and the hand check covers `custom.key` (served) and
+  `tech_stack` (not served). Met.
+- Absence claims with their positive case: "the Resource does not serve `tech_stack`" next to "`dna show tech_stack`
+  does" (hand check); "no new `split('.')`" next to the splitter gate's own synthetic positive.
+- Findings: none open. The two departures (parseDnaPath, the operation description) are recorded in green above.
+
+### Pending amendments (approver)
+
+None from green or refactor. Owed at submit and carried by the orchestrator: the `### Retrospective` of `bug-101`,
+`bug-102` and `bug-111`, and the correction of `bug-101`'s "There is no spelling that reaches it" (`dna update
+stacks.technologies --value 0 --entry-category y` reached the entry before this task, as the design measured).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -477,3 +644,15 @@ file → no match (exit 1).
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+- Red pin on a synthetic fixture: `test/cli/program.test.ts:288` asserted the renamed operand on the file's own
+  `FIXTURE_MODULES` (line 72 `section`), which no `src/` change can move; green stopped, the approver ruled a tester
+  re-red (`50842dfa4`). Proposal: when a red changes an assertion on a renamed name, the red check names the registry the
+  assertion reads (`CORE_MODULES` or a fixture).
+- The design's "Files to touch" missed two documents the operand rename makes stale, each caught only by the full
+  suite and each a scope STOP and ruling: `docs/01_vision/X_cli-cmds.md` (`test/docs/x-cli-cmds.test.ts`) and
+  `docs/01_vision/00_index.md` (`test/docs/vision-index.test.ts`). Proposal: a design that renames an operand greps
+  `docs/` for the old spelling (`grep -rn "dna show \[<section>\]" docs`) and lists every hit, with the index that
+  mirrors a changed vision file.
+- The design put the quoted flags on `splitDnaPath`'s result, which `test/dna/path-quoting.test.ts` pins with `toEqual`;
+  green used a sibling parser instead (accepted for review). Proposal: a design that widens a result type runs a grep
+  for `toEqual(` on it.
