@@ -242,10 +242,12 @@ function unknownField(path: string, segments: readonly string[], depth: number):
  * - a path that tries to descend through a value or through a list of values;
  * - an index where an entry `name` is expected (`dl-081`: indices are not the addressing form);
  * - an entry `name` the collection does not carry, or carries more than once. The second is
- *   unreachable through any CLI/MCP path once `DnaYaml`'s per-collection uniqueness refinement is in
- *   force (a duplicate-bearing document no longer loads), and is kept because this function is a pure
- *   helper that can be handed any object — including, in a test, one that never went through the
- *   loader.
+ *   unreachable through this function from any CLI/MCP path once `DnaYaml`'s per-collection uniqueness
+ *   refinement is in force (a duplicate-bearing declared collection no longer loads, and this function
+ *   refuses every segment the schema does not declare), and is kept because it is a pure helper that can
+ *   be handed any object — including, in a test, one that never went through the loader. The read,
+ *   `readDnaPath`, does reach it: it walks keys the schema does not declare, where the refinement does not
+ *   apply (`dna show extra.twice.d` on an undeclared list holding two entries named `d`, task-382).
  *
  * A **declared but absent** node is not a refusal: it resolves with `exists: false`, which is what lets
  * `dna set project.license --value MIT` fill an optional section the document happens to omit. That is the
@@ -338,7 +340,11 @@ export function resolveDnaPath(dna: unknown, keyPath: string, schemaRoot: z.ZodT
   return { ok: true, target: base };
 }
 
-/** The refusal of an entry name its collection carries more than once (unreachable through the loader, see above). */
+/**
+ * The refusal of an entry name its collection carries more than once: unreachable for a declared collection
+ * (the loader's uniqueness refinement) and so for every write; reachable on read, below a key the schema does
+ * not declare (see `resolveDnaPath`'s note above).
+ */
 function ambiguousEntry(keyPath: string, segments: readonly string[], depth: number, count: number): { readonly ok: false; readonly message: string } {
   return {
     ok: false,
