@@ -42,6 +42,7 @@ code build at `08d585e51`; the pinned build is `npm run -s wingfoil -- --version
 
 - start (2026-12-10): `workflow start bug-ingest --element task:task-382 --set phase=rel-v0.4-w2-382-dna-unknown-field --set scope=rl-v1/rel-v0.4` → `8f9d53389`.
 - capture (2026-12-10): `bug-605` added (`8f379a644`) and submitted `draft → open` (`b4d93defe`), `low` proposed, `release-origin: "v0.4"`; its repro was run on the code of `main` at `44ff2dbcd` and on the pinned build `0.3.2 (6de2e13c0)`. The triage step stays open.
+- triage (approver, 2026-12-10): `bug-605` `open → triaged` (`7e7440aa9`), `low`, for `v0.4`; release assigned on this branch (`bf80088bf`). Its fix task is filed at the re-plan of wave `w2`. The run is complete.
 
 ### Retrospective
 
