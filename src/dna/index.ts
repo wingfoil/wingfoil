@@ -29,7 +29,9 @@ export {
 // `splitDnaPath` (task-099, `dl-083-dotted-entry-names-in-paths`) is the pillar's path parser: the one
 // place a dotted path is split, and therefore the one definition of the quoted-segment rule that makes
 // an entry named `Node.js` addressable. `isValidKeyPath` is that parser reduced to a boolean, and
-// `quoteDnaSegment` is its inverse, used where a refusal echoes part of a path.
+// `quoteDnaSegment` is its inverse, used where a refusal echoes part of a path (it quotes a name with a dot
+// or of digits alone, task-382). `parseDnaPath`, the same parser with each segment's quoted flag, stays inside
+// the pillar: only `./path`'s index guard reads the flags.
 export { isValidKeyPath, quoteDnaSegment, splitDnaPath, DNA_KEY_ALIASES } from './set';
 export type { DnaPathSplit } from './set';
 
@@ -40,13 +42,14 @@ export type { DnaPathSplit } from './set';
 // for any segment it could not descend into, which is the mechanism `bug-084` filed.
 export {
   resolveDnaPath,
+  readDnaPath,
   dnaCollectionPaths,
   dnaEntryOptionNames,
   DNA_ENTRY_OPTION_PREFIX,
   dnaEntryOptionName,
   dnaEntryFieldOfOption,
 } from './path';
-export type { DnaEntryField, DnaFieldKind, DnaPathResolution, DnaPathTarget, DnaTargetKind } from './path';
+export type { DnaEntryField, DnaFieldKind, DnaPathRead, DnaPathResolution, DnaPathTarget, DnaTargetKind } from './path';
 
 export { applyDnaMutation } from './mutate';
 export type { DnaMutationRequest, DnaMutationResult, DnaMutationVerb } from './mutate';

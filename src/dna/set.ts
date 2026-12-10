@@ -14,7 +14,9 @@
 /**
  * The first-segment alias `dna show` resolves: `tech_stack` -> `stacks`, the BDD-compatibility alias
  * spec-002-dna-yaml-schema's Consequences describe (the schema renamed the BDD's `tech_stack` wording
- * to `stacks`), so `dna show tech_stack` still reads the `stacks` subtree.
+ * to `stacks`), so `dna show tech_stack` still reads the `stacks` subtree, and `dna show tech_stack.<path>`
+ * reads below it (task-382). The `wingfoil://dna/{section}` Resource does not apply it (`spec-008` §9: the
+ * alias is the command's alone).
  *
  * **READ side only, since task-093** (`bug-084-dna-key-alias-writes-unschemad-keys`). It used to be
  * applied on the write path too, and there it was a trap: `stacks` replaced a fixed-key `tech_stack`
@@ -32,14 +34,34 @@ export type DnaPathSplit =
   | { readonly ok: true; readonly segments: readonly string[] }
   | { readonly ok: false; readonly message: string };
 
+/**
+ * {@link DnaPathSplit} with the quoted flags: `quoted` runs parallel to `segments` (same length, same order),
+ * and `quoted[i]` says whether segment `i` was written between `"` delimiters ({@link parseDnaPath}).
+ *
+ * Only one reader needs the flags — the index guard of `resolveDnaPath` and `readDnaPath` (`./path.ts`), which
+ * refuses a segment of digits alone as an index when it is **bare** and takes it as a name when it is quoted
+ * (`spec-008` §9, task-382, `bug-101`). They travel in a separate list, on a separate result, so that
+ * `splitDnaPath`'s result and every existing reader of `segments` stay exactly as they were.
+ */
+export type DnaPathParse =
+  | { readonly ok: true; readonly segments: readonly string[]; readonly quoted: readonly boolean[] }
+  | { readonly ok: false; readonly message: string };
+
 /** The delimiter that opens and closes a quoted path segment (`dl-083`). */
 const QUOTE = '"';
 
 /**
+ * A segment of digits alone: the shape a **bare** segment is refused as (an index, `dl-081`), and that a
+ * quoted one is a name (`spec-008` §9, task-382). Shared by the index guard (`./path.ts`) and
+ * {@link quoteDnaSegment}, so the shape refused and the shape re-quoted cannot drift apart.
+ */
+export const ALL_DIGITS = /^\d+$/;
+
+/**
  * Parse a dotted DNA key path into its segments — the ONE place a path is split, shared by
- * {@link isValidKeyPath} and `resolveDnaPath` (`./path.ts`). It replaced three copies of
- * `keyPath.split('.')` (the third was task-063's text setter, removed by task-312), which is why the
- * quoting rule below has one definition rather than several chances to disagree.
+ * {@link isValidKeyPath} and, through {@link parseDnaPath}, `resolveDnaPath` and `readDnaPath` (`./path.ts`).
+ * It replaced three copies of `keyPath.split('.')` (the third was task-063's text setter, removed by
+ * task-312), which is why the quoting rule below has one definition rather than several chances to disagree.
  *
  * **The grammar** (`dl-083-dotted-entry-names-in-paths`, ratified; it exists because
  * `dl-081-dna-mutation-surface-shape` made an entry's `name` the key it is addressed by, and
@@ -88,16 +110,28 @@ const QUOTE = '"';
  * so the caller owns turning a refusal into that exit code.
  */
 export function splitDnaPath(keyPath: string): DnaPathSplit {
-  const malformed: DnaPathSplit = { ok: false, message: `invalid key path: '${keyPath}'` };
+  const parsed = parseDnaPath(keyPath);
+  return parsed.ok ? { ok: true, segments: parsed.segments } : parsed;
+}
+
+/**
+ * {@link splitDnaPath} with each segment's quoted flag ({@link DnaPathParse}): the one parser body, which
+ * `splitDnaPath` reduces to its segments. The grammar and the three refusals are `splitDnaPath`'s, word for
+ * word; the flags add only what the delimiters said before they were dropped (task-382).
+ */
+export function parseDnaPath(keyPath: string): DnaPathParse {
+  const malformed: DnaPathParse = { ok: false, message: `invalid key path: '${keyPath}'` };
   const segments: string[] = [];
+  const quoted: boolean[] = [];
   let index = 0;
 
   for (;;) {
     let segment: string;
     /** Index of the `.` that ended this segment, or `-1` when the segment ran to the end of the path. */
     let dot: number;
+    const isQuoted = keyPath[index] === QUOTE;
 
-    if (keyPath[index] === QUOTE) {
+    if (isQuoted) {
       const close = keyPath.indexOf(QUOTE, index + 1);
       if (close < 0) {
         return {
@@ -117,14 +151,15 @@ export function splitDnaPath(keyPath: string): DnaPathSplit {
 
     if (segment.length === 0) return malformed;
     segments.push(segment);
+    quoted.push(isQuoted);
     // A `.` always opens another segment — `team.` owes one, and it is the empty one refused above.
-    if (dot < 0) return { ok: true, segments };
+    if (dot < 0) return { ok: true, segments, quoted };
     index = dot + 1;
   }
 }
 
 /** The refusal for a `"` that cannot be a delimiter: the NAME has no spelling, not the path. */
-function unaddressable(keyPath: string): DnaPathSplit {
+function unaddressable(keyPath: string): DnaPathParse {
   return {
     ok: false,
     message:
@@ -134,10 +169,16 @@ function unaddressable(keyPath: string): DnaPathSplit {
 }
 
 /**
- * The path spelling of one segment: quoted when its name contains a `.`, bare otherwise. Used wherever
- * a refusal echoes part of a path, so the reported prefix can be pasted back into a command — without
- * it `stacks.technologies.Node.js` would be reported for the entry named `Node.js`, and that re-splits
- * into four segments and names a different node.
+ * The path spelling of one segment: quoted when its name contains a `.` or is made of digits alone, bare
+ * otherwise. Used wherever a refusal echoes part of a path, so the reported prefix can be pasted back into
+ * a command — without it `stacks.technologies.Node.js` would be reported for the entry named `Node.js`,
+ * and that re-splits into four segments and names a different node; and `stacks.technologies.0` would be
+ * reported for the entry named `0`, which a bare spelling refuses as an index (`spec-008` §9, task-382,
+ * `bug-101`).
+ *
+ * A bare all-digit segment never reaches a reported prefix: where an entry name is expected it is refused
+ * on the spot, and no section declares a key of digits alone, so a prefix holding one always came from a
+ * quoted segment, which this re-quotes.
  *
  * **It is the inverse of {@link splitDnaPath} on the segments `splitDnaPath` produces — not on every
  * string**, and the difference is worth stating precisely rather than calling it "the inverse".
@@ -155,7 +196,7 @@ function unaddressable(keyPath: string): DnaPathSplit {
  * what is written instead is this note and the `"`-free precondition it rests on.
  */
 export function quoteDnaSegment(name: string): string {
-  return name.includes('.') ? `${QUOTE}${name}${QUOTE}` : name;
+  return name.includes('.') || ALL_DIGITS.test(name) ? `${QUOTE}${name}${QUOTE}` : name;
 }
 
 /**

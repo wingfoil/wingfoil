@@ -24,6 +24,7 @@ import {
   dnaEntryFieldOfOption,
   dnaEntryOptionName,
   dnaEntryOptionNames,
+  readDnaPath,
   resolveDnaPath,
 } from '../dna/path';
 import { DNA_KEY_ALIASES, splitDnaPath } from '../dna/set';
@@ -594,29 +595,28 @@ const pathsFn: CoreFn<unknown, PathsShowResult | Paths> = async (params) => {
 };
 
 /**
- * `dna show [section]` (P2.2-implement-dna-show, task-026): resolves `ParamsContext.positional`
- * (`core/registry.ts` — the generic CLI-positional seam this task adds) as an optional DNA section
- * name. No `positional` -> the whole parsed `DnaYaml` (unchanged behavior, what the MCP
- * `wingfoil://dna/show` Resource serves, since the positional is optional and a Resource carries only a
- * required one — see `ParamsContext.positional`'s own doc comment). `tech_stack` resolves as a BDD-compatibility alias
- * for `stacks` (spec-002-dna-yaml-schema Consequences: the schema renamed the BDD's `tech_stack`
- * wording). An unknown section is a domain `NOT_FOUND` (`CoreResult.error`, exit `1` via
- * `exit-code.ts` — never a thrown exception and never exit `2`, since a read-only command can only
- * exit `0`/`1` per spec-005-cli-command-contract §1), with the exact P2.2 message
- * `no DNA key named '<section>'`. The `tech_stack`→`stacks` alias is the shared `DNA_KEY_ALIASES`
- * (`src/dna/set.ts`) — the single source of truth `dna set` uses too, so read and write stay symmetric.
+ * `dna show [path]` (P2.2-implement-dna-show, task-026; a dotted path since task-382, `bug-111`): resolves
+ * `ParamsContext.positional` (`core/registry.ts` — the generic CLI-positional seam) as an optional dotted DNA path,
+ * the `<path>` the write verbs take (`spec-008` §9 "Reading a path"). No `positional` -> the whole parsed `DnaYaml`
+ * (unchanged behavior, what the mechanical `wingfoil://dna/show` Resource serves, since the positional is optional and
+ * a Resource carries only a required one — see `ParamsContext.positional`'s own doc comment).
+ *
+ * A path is read by `readDnaPath` (`src/dna/path.ts`), the one read the `wingfoil://dna/{section}` Resource makes too:
+ * the value at the path, whatever its kind, walked through the document as read. Its first segment `tech_stack` reads
+ * `stacks` (spec-002-dna-yaml-schema Consequences), on this command alone: the alias is the shared `DNA_KEY_ALIASES`
+ * (`src/dna/set.ts`), passed here and nowhere else. Every refusal is a `CoreResult.error` at exit `1`, never a thrown
+ * exception and never exit `2` (a read-only command reports a malformed query at `1`, spec-005-cli-command-contract
+ * §1): a path that reaches nothing is `NOT_FOUND` with the P2.2 message `no DNA key named '<path>'`; a path that does
+ * not parse, a bare index and an ambiguous entry name are `VALIDATION` with the write verbs' messages.
  */
 const dnaShowFn: CoreFn<unknown, unknown> = async (params) => {
-  const { root, positional: section } = params as RootParams & { positional?: string };
+  const { root, positional: path } = params as RootParams & { positional?: string };
   const loaded: CoreResult<DnaYaml> = loadConfigOrError(root, () => loadDnaYaml(root));
-  if (!loaded.ok || section === undefined) return loaded;
+  if (!loaded.ok || path === undefined) return loaded;
 
-  const key = DNA_KEY_ALIASES[section] ?? section;
-  const dna = loaded.value as Record<string, unknown>;
-  if (!(key in dna)) {
-    return coreErr({ code: 'NOT_FOUND', message: `no DNA key named '${section}'` });
-  }
-  return coreOk(dna[key]);
+  const read = readDnaPath(loaded.value, path, DNA_KEY_ALIASES);
+  if (!read.ok) return coreErr({ code: read.reason === 'absent' ? 'NOT_FOUND' : 'VALIDATION', message: read.message });
+  return coreOk(read.value);
 };
 
 /**
@@ -956,6 +956,10 @@ const dnaUpdateFn: CoreFn<unknown, { key: string; value?: string }> = async (par
  * unchanged (`spec-006` §1: the pillar is a leaf, and `src/core` is what both adapters import).
  */
 export { DNA_ENTRY_OPTION_PREFIX, dnaEntryOptionName, dnaEntryFieldOfOption } from '../dna/path';
+// `readDnaPath` (task-382): the one read of a dotted DNA path, re-exported for the `wingfoil://dna/{section}` Resource
+// (`src/mcp/dna-resource.ts`), which reaches the pillars through core alone.
+export { readDnaPath } from '../dna/path';
+export type { DnaPathRead } from '../dna/path';
 
 /**
  * The options the DNA verbs declare beside their positional `<path>`: `--value` on all four, plus —
@@ -3170,8 +3174,8 @@ export const CORE_MODULES: readonly CoreModule[] = [
       dnaShow: {
         name: 'dnaShow',
         mutates: false,
-        description: 'print dna.yaml, or one top-level section of it',
-        positional: { name: 'section', description: 'a top-level key: project, modules, stacks, team or paths (omit it for the whole file)' },
+        description: 'print dna.yaml, or the value at one dotted path in it',
+        positional: { name: 'path', description: 'a dotted path into dna.yaml, as the write verbs take it (double-quote a segment holding a dot or made of digits alone); omit it for the whole file' },
         example: 'wingfoil dna show project',
         fn: dnaShowFn,
       },

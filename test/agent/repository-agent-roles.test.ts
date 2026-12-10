@@ -61,7 +61,7 @@ describe('task-292 AC 2 — the Claude agent executes as facilitator (committed 
  * task-340 AC 5 (red-first; `dl-202` item 1, `spec-002` § "Role binding" Human-only roles, approver rulings D1 (A)
  * and D3) — this repository's committed `dna.yaml` marks `approver`, `product-owner` and `tech-lead` human-only (the
  * roles a person executes), no other role, and raises its `version:` (the `dna update` verb writes, `dl-174`; the pin
- * is "≥" plus the history entry naming task-340, bug-314). `Claude`'s `executes_as` is unchanged (AC 2 (T1) above).
+ * is "≥", bug-314; the version comment holds no history since task-382, bug-543). `Claude`'s `executes_as` is unchanged (AC 2 (T1) above).
  */
 describe('task-340 AC 5 — the committed dna.yaml declares the human-only roles', () => {
   it('approver, product-owner and tech-lead carry human_only: true; no other role declares it true', () => {
@@ -78,12 +78,11 @@ describe('task-340 AC 5 — the committed dna.yaml declares the human-only roles
     expect(claude!.executes_as.filter((role) => marked.has(role))).toEqual([]);
   });
 
-  it('`version:` is 2.2 or later, and its history comment names task-340', () => {
+  it('`version:` is 2.2 or later', () => {
     const raw = git(REPO_ROOT, ['show', 'HEAD:.wingfoil/dna.yaml']);
     const match = /^version: "?(\d+\.\d+)"?(.*)$/m.exec(raw);
     expect(match).not.toBeNull();
     expect(Number(match![1])).toBeGreaterThanOrEqual(2.2);
-    expect(match![2]).toContain('task-340');
   });
 });
 
@@ -98,8 +97,8 @@ function versionNumber(raw: string): number {
  * task-341 AC 1 (red-first; `dl-203` Q3 (a) and D2, `spec-002` § "Role binding" The coordinator role, approver ruling
  * D1 (a) of 2026-11-16) — this repository's committed `dna.yaml` declares `coordinator` as an ordinary role: one
  * `team.roles` entry with a description and no `human_only: true`, executed by the `Claude` agent (its `executes_as`
- * is pinned by task-292's T1 above), and raises its `version:` (two `dna` verb writes, `dl-174`; the pin is "≥" plus
- * the history comment naming task-341, bug-314).
+ * is pinned by task-292's T1 above), and raises its `version:` (two `dna` verb writes, `dl-174`; the pin is "≥", bug-314;
+ * the version comment holds no history since task-382, bug-543).
  */
 describe('task-341 AC 1 — the committed dna.yaml declares the coordinator role (dl-203 Q3 (a))', () => {
   it('team.roles holds exactly one coordinator entry, with a non-empty description and not human-only', () => {
@@ -128,12 +127,11 @@ describe('task-341 AC 1 — the committed dna.yaml declares the coordinator role
     expect(picked.ok).toBe(true);
   });
 
-  it('`version:` is 2.5 or later, and its history comment names task-341', () => {
+  it('`version:` is 2.5 or later', () => {
     const raw = git(REPO_ROOT, ['show', 'HEAD:.wingfoil/dna.yaml']);
     const match = /^version: ("?\d+\.\d+"?)(.*)$/m.exec(raw);
     expect(match).not.toBeNull();
     expect(versionNumber(match![1] ?? '')).toBeGreaterThanOrEqual(2005);
-    expect(match![2]).toContain('task-341');
   });
 });
 
@@ -142,9 +140,8 @@ describe('task-341 AC 1 — the committed dna.yaml declares the coordinator role
  * repository's committed `dna.yaml` declares `tester` as an ordinary role: one `team.roles` entry with a description and
  * no `human_only: true`, executed by the `Claude` agent (its `executes_as` is pinned by task-292's T1 above), and raises
  * its `version:` (two `dna` verb writes, `dl-174`); `roles.yaml` binds `tester` to `testing` and `determinism` (two
- * `directive assign` writes). Both pins are "≥" plus the history comment naming task-385 (`bug-314`): `dna.yaml`'s
- * comment is a cumulative list, `roles.yaml`'s newest clause comes before its first `(prev `. Committed files, as above
- * (`git show HEAD:`).
+ * `directive assign` writes). Both pins are "≥" (`bug-314`); the version comments hold no history since task-382
+ * (`bug-543`). Committed files, as above (`git show HEAD:`).
  */
 describe('task-385 AC 4 — the committed dna.yaml declares the tester role, roles.yaml binds it (dl-248 D6)', () => {
   it('team.roles holds exactly one tester entry, with a non-empty description and not human-only', () => {
@@ -173,23 +170,19 @@ describe('task-385 AC 4 — the committed dna.yaml declares the tester role, rol
     expect(picked.ok).toBe(true);
   });
 
-  it('dna.yaml `version:` is 2.8 or later, and its history comment names task-385', () => {
+  it('dna.yaml `version:` is 2.8 or later', () => {
     const raw = git(REPO_ROOT, ['show', 'HEAD:.wingfoil/dna.yaml']);
     const match = /^version: ("?\d+\.\d+"?)(.*)$/m.exec(raw);
     expect(match).not.toBeNull();
     expect(versionNumber(match![1] ?? '')).toBeGreaterThanOrEqual(2008);
-    expect(match![2]).toContain('task-385');
   });
 
-  it('roles.yaml binds tester to testing and determinism, at 2.2 or later, its newest clause naming task-385', () => {
+  it('roles.yaml binds tester to testing and determinism, at 2.2 or later', () => {
     const raw = git(REPO_ROOT, ['show', 'HEAD:.wingfoil/roles.yaml']);
     const roles = loadYaml(raw) as { assignments: Record<string, readonly string[]> };
     expect(roles.assignments['tester']).toEqual(['testing', 'determinism']);
     const match = /^version: ("?\d+\.\d+"?)(.*)$/m.exec(raw);
     expect(match).not.toBeNull();
     expect(versionNumber(match![1] ?? '')).toBeGreaterThanOrEqual(2002);
-    const comment = match![2] ?? '';
-    const cut = comment.indexOf('(prev ');
-    expect(cut < 0 ? comment : comment.slice(0, cut)).toContain('task-385');
   });
 });

@@ -45,7 +45,7 @@
 #
 # `tester` loads `testing` and `determinism` (dl-248 D6, task-385): it runs `dev-loop`'s `red`, writing a task's
 # acceptance tests black-box from its criteria and the approved tech-specs. `command-baseline` is not bound.
-version: 2.2                      # 2.2 tester: [testing, determinism] (task-385, dl-248 D6; two directive assign writes, one raise each, dl-174) (prev 2.0 coordinator: [coordinator] (task-341) (prev 1.9 approver: [code-review, standing-approvals] (task-343) (prev 1.8 approver: [code-review], facilitator: [traceability] (task-215))))
+version: 2.3                      # [AUTHORING] content revision (WingFoil convention, dl-047): every wingfoil write raises it by one tenth in its own commit (dl-174), a hand edit once per branch (doc-versioning); its history is the file's git log, never this comment (bug-543)
 
 assignments:
   developer:

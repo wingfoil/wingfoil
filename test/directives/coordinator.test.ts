@@ -5,7 +5,7 @@
  * `roles.yaml`.
  *
  * Pins are substrings of whitespace-flattened text (task-276), the sentences C1–C3 the design fixes for green to write
- * verbatim; version pins are "≥" plus the version line naming the task (bug-314).
+ * verbatim; version pins are "≥" (bug-314); the version line names no task since task-382 (bug-543).
  *
  * - AC 1 (red-first) is pinned in `test/agent/repository-agent-roles.test.ts` (the committed `dna.yaml`).
  * - AC 2 (red-first): the file, its frontmatter, `## 1. What the coordinator decides` (C1 and `dl-203` D2's three
@@ -202,11 +202,10 @@ describe('task-341 AC 4 — roles.yaml binds coordinator to the coordinator dire
     expect(roles.global ?? []).not.toContain(ID);
   });
 
-  it('red-first: roles.yaml is at 2.0 or later and its version line names task-341', () => {
+  it('red-first: roles.yaml is at 2.0 or later', () => {
     const version = /^version: (\S+)(.*)$/m.exec(rolesText());
     expect(version).not.toBeNull();
     expect(versionNumber(version![1] ?? '')).toBeGreaterThanOrEqual(2000);
-    expect(version![2]).toContain('task-341');
   });
 });
 

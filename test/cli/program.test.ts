@@ -29,10 +29,12 @@
  * behaviour has dedicated suites (`./init-command.test.ts`, `./mcp-command.test.ts`), and running the
  * real ones here would write to a repo / open a real stdio MCP transport.
  *
- * Nothing here spawns a process and nothing reads the wall clock, so
- * `test/core/latency-budget-placement.test.ts` (bug-011) is satisfied by construction.
+ * Nothing here reads the wall clock, so `test/core/latency-budget-placement.test.ts` (bug-011) is
+ * satisfied by construction. One test spawns the compiled CLI through `./helpers/spawn-cli`: the
+ * real `dna show --help`, which pins the real positional name the synthetic registry cannot (task-382).
  */
-import { readFileSync } from 'fs';
+import { mkdtempSync, readFileSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
 import { join } from 'path';
 
 import { DeferredExit } from '../../src/cli/exit';
@@ -52,6 +54,8 @@ jest.mock('../../src/cli/mcp-command', () => ({
 
 import { runInit, createReadlinePrompt } from '../../src/cli/init-command';
 import { runMcp } from '../../src/cli/mcp-command';
+
+import { runCliEntry } from './helpers/spawn-cli';
 
 const PKG_VERSION = (
   JSON.parse(readFileSync(join(__dirname, '..', '..', 'package.json'), 'utf-8')) as { version: string }
@@ -290,6 +294,19 @@ describe('buildProgram — command tree derivation (spec-006 §4, spec-008 §1)'
     // refuses a missing one — core does (task-120 AC 4).
     expect(dnaShow?.registeredArguments[0]?.variadic).toBe(true);
     expect(dnaShow?.registeredArguments[0]?.required).toBe(false);
+  });
+
+  it('red-first: the real dna show names its operand path in --help (D2)', () => {
+    // Black-box: the compiled CLI, not the synthetic registry above (task-382 D2, the re-red of
+    // 2026-12-10). `--help` needs no project, so a bare scratch directory is the cwd.
+    const scratch = mkdtempSync(join(tmpdir(), 'wf-dna-show-help-'));
+    try {
+      const run = runCliEntry(scratch, ['dna', 'show', '--help']);
+      expect(run.status).toBe(0);
+      expect(run.stdout).toContain('Usage: wingfoil dna show [options] [path]\n');
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
   });
 
   it('registers no argument for a command that declares no positional, and lets an operand reach the registrar\'s refusal (task-120, task-129)', async () => {

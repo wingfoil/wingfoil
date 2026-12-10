@@ -101,6 +101,23 @@ export function warningDetails(warnings: readonly string[]): ErrorDetail[] {
 }
 
 /**
+ * The template variable `name` of a read, percent-decoded (task-364 design D8: a run id travels as one encoded
+ * segment). The SDK types a variable `string | string[]`; a simple `{name}` is always one string. Malformed
+ * encoding is a failed read naming the parameter: `invalid argument: <name> must be percent-encoded`. Shared by the
+ * core-derived Resource templates (`./registrar.ts`) and `wingfoil://dna/{section}` (`./dna-resource.ts`, task-382),
+ * so every template variable is decoded by one rule.
+ */
+export function templateVariable(variables: Readonly<Record<string, string | string[]>>, name: string): string {
+  // The SDK matched the template, so the variable is present; `String` of a one-string value is the value.
+  const text = String(variables[name]);
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    throw readRefusalError(`invalid argument: ${name} must be percent-encoded`, []);
+  }
+}
+
+/**
  * The `ReadResourceResult` shape every JSON-bodied Resource in `memory-resource.ts` (collection
  * listing), `dna-resource.ts`, and `workflow-resource.ts` returns — one `contents[]` entry,
  * `mimeType: 'application/json'`, `value` serialized as its `text`. Factored here purely to avoid

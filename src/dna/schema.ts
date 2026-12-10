@@ -25,9 +25,11 @@ import { attributionEmailIssue, isBlankIdentityName, type AttributionEmailIssue 
  * one match".
  *
  * This is the refinement, and it is the stronger of the two: it makes the ambiguity *unreachable*
- * rather than *handled*, so no verb needs a two-match branch that nothing could exercise, and it
- * protects the readers that are not verbs either — `resolveRoleHolders` (`./roles.ts`), the directive
- * role bindings, and every future lookup by name. It follows the precedent `spec-002` already sets
+ * rather than *handled* in every collection the schema declares, so no verb needs a two-match branch that
+ * nothing could exercise, and it protects the readers of those collections that are not verbs either —
+ * `resolveRoleHolders` (`./roles.ts`), the directive role bindings, and every future lookup by name in a
+ * declared collection. A list the schema does not declare is not refined: `dna show` reads such a list and
+ * refuses an ambiguous name there (`readDnaPath`, `./path.ts`, task-382). It follows the precedent `spec-002` already sets
  * with `Team`'s referential `superRefine`: a same-document integrity rule that makes a violating file
  * fail to load, rather than a rule each consumer re-checks.
  *

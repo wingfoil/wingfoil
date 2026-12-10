@@ -1,5 +1,6 @@
 /**
- * Schema-driven DNA path resolution — the single traversal every DNA **write** goes through
+ * Schema-driven DNA path resolution — the single traversal every DNA **write** goes through, beside the one
+ * document read `dna show` and the DNA Resource make
  * (`dna set`, and `dna add|remove|update` since task-093-dna-mutation-surface-add-remove-update).
  *
  * It exists because the previous traversal had no notion of the schema at all: `setDnaValue` walked a
@@ -28,8 +29,12 @@
  *   (`dl-083-dotted-entry-names-in-paths`, task-099). `stacks.technologies."Node.js".version`
  *   addresses the entry named `Node.js` — a name this repository's own `dna.yaml` carries, along with
  *   `Commander.js` (and, until task-256, `AI agent (Claude/Cursor/etc.)`), which is why the alternative
- *   of forbidding dots in `name` was declined. The grammar lives in `splitDnaPath` (`./set.ts`); this module is one
- *   of its three callers and adds nothing to it.
+ *   of forbidding dots in `name` was declined. The grammar lives in `splitDnaPath` (`./set.ts`); this module reads it
+ *   through `parseDnaPath`, the same parser with each segment's quoted flag, and adds nothing to it but the
+ *   index guard, which refuses a segment of digits alone only when it is bare (`spec-008` §9, task-382).
+ * - **It also holds the one read** (`readDnaPath`, task-382, `bug-111`): `dna show <path>` and the
+ *   `wingfoil://dna/{section}` Resource walk a path through the document as read, with the same parser, entry
+ *   match and index guard as the writes.
  * - **The schema is the only source of truth.** The traversal reads `DnaYaml` itself (Zod v4 exposes
  *   `def.shape` / `def.element` / `def.innerType`, and does so through `.passthrough()` and
  *   `.superRefine()` alike), never a hand-written field table, so the write surface cannot drift from
@@ -41,7 +46,7 @@
 import type { z } from 'zod';
 
 import { DnaYaml } from './schema';
-import { quoteDnaSegment, splitDnaPath } from './set';
+import { ALL_DIGITS, parseDnaPath, quoteDnaSegment } from './set';
 
 /**
  * The prefix every schema-derived entry-field option carries: `--entry-<field>`, spelled with the
@@ -237,10 +242,12 @@ function unknownField(path: string, segments: readonly string[], depth: number):
  * - a path that tries to descend through a value or through a list of values;
  * - an index where an entry `name` is expected (`dl-081`: indices are not the addressing form);
  * - an entry `name` the collection does not carry, or carries more than once. The second is
- *   unreachable through any CLI/MCP path once `DnaYaml`'s per-collection uniqueness refinement is in
- *   force (a duplicate-bearing document no longer loads), and is kept because this function is a pure
- *   helper that can be handed any object — including, in a test, one that never went through the
- *   loader.
+ *   unreachable through this function from any CLI/MCP path once `DnaYaml`'s per-collection uniqueness
+ *   refinement is in force (a duplicate-bearing declared collection no longer loads, and this function
+ *   refuses every segment the schema does not declare), and is kept because it is a pure helper that can
+ *   be handed any object — including, in a test, one that never went through the loader. The read,
+ *   `readDnaPath`, does reach it: it walks keys the schema does not declare, where the refinement does not
+ *   apply (`dna show extra.twice.d` on an undeclared list holding two entries named `d`, task-382).
  *
  * A **declared but absent** node is not a refusal: it resolves with `exists: false`, which is what lets
  * `dna set project.license --value MIT` fill an optional section the document happens to omit. That is the
@@ -254,11 +261,11 @@ function unknownField(path: string, segments: readonly string[], depth: number):
  * nothing exercises.
  */
 export function resolveDnaPath(dna: unknown, keyPath: string, schemaRoot: z.ZodType = DnaYaml): DnaPathResolution {
-  const split = splitDnaPath(keyPath);
+  const split = parseDnaPath(keyPath);
   if (!split.ok) {
     return { ok: false, message: split.message };
   }
-  const segments = split.segments;
+  const { segments, quoted } = split;
 
   let schema = schemaRoot as unknown as SchemaNode;
   let value: unknown = dna;
@@ -289,25 +296,12 @@ export function resolveDnaPath(dna: unknown, keyPath: string, schemaRoot: z.ZodT
           message: `unknown DNA field '${keyPath}': '${prefixOf(segments, depth)}' is a list of values, with nothing to address below it`,
         };
       }
-      if (/^\d+$/.test(segment)) {
-        return {
-          ok: false,
-          message: `unknown DNA field '${keyPath}': entries of '${prefixOf(segments, depth)}' are addressed by name, not by index`,
-        };
-      }
-      const entries = Array.isArray(value) ? value : [];
-      const matches = entries
-        .map((entry, index) => ({ entry, index }))
-        .filter(({ entry }) => isRecord(entry) && entry.name === segment);
+      if (isIndexSegment(segment, quoted[depth]!)) return indexRefusal(keyPath, segments, depth);
+      const matches = entriesNamed(value, segment);
       if (matches.length === 0) {
         return { ok: false, message: `no entry named '${segment}' in '${prefixOf(segments, depth)}' (path '${keyPath}')` };
       }
-      if (matches.length > 1) {
-        return {
-          ok: false,
-          message: `'${prefixOf(segments, depth)}' carries ${matches.length} entries named '${segment}' — the name is ambiguous (path '${keyPath}')`,
-        };
-      }
+      if (matches.length > 1) return ambiguousEntry(keyPath, segments, depth, matches.length);
       collectionPath = prefixOf(segments, depth);
       entryFields = entryFieldsOf(node.def.element);
       entryIndex = matches[0]!.index;
@@ -344,6 +338,123 @@ export function resolveDnaPath(dna: unknown, keyPath: string, schemaRoot: z.ZodT
     return { ok: true, target: { ...base, entryFields: entryFieldsOf(unwrap(schema).def.element!) } };
   }
   return { ok: true, target: base };
+}
+
+/**
+ * The refusal of an entry name its collection carries more than once: unreachable for a declared collection
+ * (the loader's uniqueness refinement) and so for every write; reachable on read, below a key the schema does
+ * not declare (see `resolveDnaPath`'s note above).
+ */
+function ambiguousEntry(keyPath: string, segments: readonly string[], depth: number, count: number): { readonly ok: false; readonly message: string } {
+  return {
+    ok: false,
+    message: `'${prefixOf(segments, depth)}' carries ${count} entries named '${segments[depth]}' — the name is ambiguous (path '${keyPath}')`,
+  };
+}
+
+/** What {@link readDnaPath} found: the value at the path, or why there is none and the message the caller reports. */
+export type DnaPathRead =
+  | { readonly ok: true; readonly value: unknown }
+  | {
+      readonly ok: false;
+      /**
+       * `malformed`: the path does not parse (`splitDnaPath`'s three refusals); `index`: a bare segment of digits
+       * alone where an entry name is expected; `ambiguous`: an entry name carried twice; `absent`: the path reaches
+       * nothing — `no DNA key named '<path>'`.
+       */
+      readonly reason: 'malformed' | 'index' | 'ambiguous' | 'absent';
+      readonly message: string;
+    };
+
+/**
+ * Read the value at `keyPath` in `dna`, a document as loaded — the one read `dna show <path>` and the
+ * `wingfoil://dna/{section}` Resource make (`spec-008` §9 "Reading a path", `spec-004` §2.1; task-382, `bug-111`).
+ *
+ * The path is parsed by the write verbs' parser ({@link parseDnaPath}, quoting included) and walked through the
+ * **document**, not the schema: a key the file carries is readable whether or not `spec-002` declares it (the read
+ * half of `dl-081`'s rule: unknown keys are accepted on read, refused on write). The schema is consulted for one
+ * question only — whether an array is a collection, addressed by entry name, or a list of values, which has nothing
+ * below it; an array the schema does not declare is a collection when every element is a mapping. Below a
+ * collection the entry match and the index guard are {@link resolveDnaPath}'s: a quoted segment is a name, digits
+ * alone included, and a bare one of digits alone is refused as an index.
+ *
+ * `aliases` maps a first segment to the key it reads (`dna show` passes `DNA_KEY_ALIASES`, so `tech_stack` reads
+ * `stacks` on that command alone, `spec-008` §9); every message names the path as given.
+ *
+ * Pure and deterministic (REQ-SYS-07): the document is never mutated.
+ */
+export function readDnaPath(
+  dna: unknown,
+  keyPath: string,
+  aliases: Readonly<Record<string, string>> = {},
+  schemaRoot: z.ZodType = DnaYaml,
+): DnaPathRead {
+  const split = parseDnaPath(keyPath);
+  if (!split.ok) return { ok: false, reason: 'malformed', message: split.message };
+  const { segments, quoted } = split;
+  const absent: DnaPathRead = { ok: false, reason: 'absent', message: `no DNA key named '${keyPath}'` };
+
+  let schema: SchemaNode | undefined = schemaRoot as unknown as SchemaNode;
+  let value: unknown = dna;
+  for (let depth = 0; depth < segments.length; depth += 1) {
+    const segment = depth === 0 ? (aliases[segments[0]!] ?? segments[0]!) : segments[depth]!;
+    const node: SchemaNode | undefined = schema === undefined ? undefined : unwrap(schema);
+
+    if (isRecord(value)) {
+      if (!Object.prototype.hasOwnProperty.call(value, segment)) return absent;
+      value = value[segment];
+      schema = node?.def.type === 'object' ? node.def.shape?.[segment] : undefined;
+      continue;
+    }
+
+    if (Array.isArray(value) && isCollection(value, node)) {
+      if (isIndexSegment(segment, quoted[depth]!)) return { reason: 'index', ...indexRefusal(keyPath, segments, depth) };
+      const matches = entriesNamed(value, segment);
+      if (matches.length === 0) return absent;
+      if (matches.length > 1) return { reason: 'ambiguous', ...ambiguousEntry(keyPath, segments, depth, matches.length) };
+      value = matches[0]!.entry;
+      schema = node?.def.element;
+      continue;
+    }
+
+    // A single value, or a list of values: nothing below it.
+    return absent;
+  }
+  return { ok: true, value };
+}
+
+/** Whether an array is addressed by entry name: as the schema declares it, else when every element is a mapping. */
+function isCollection(value: readonly unknown[], node: SchemaNode | undefined): boolean {
+  if (node?.def.type === 'array' && node.def.element !== undefined) return unwrap(node.def.element).def.type === 'object';
+  return value.every(isRecord);
+}
+
+/**
+ * Whether a segment, where an entry name is expected, is an index rather than a name: digits alone, written
+ * **bare**. Quoted, the same digits are a name (`spec-008` §9, task-382, `bug-101`): which of the two a path
+ * means is decided by its spelling, never by the data, so adding an entry named `0` later changes what no
+ * existing path means (`dl-083`'s reason for declining index addressing).
+ */
+function isIndexSegment(segment: string, quoted: boolean): boolean {
+  return !quoted && ALL_DIGITS.test(segment);
+}
+
+/** The refusal of a bare index where an entry name is expected (`dl-081`): the write verbs and `dna show` alike. */
+function indexRefusal(keyPath: string, segments: readonly string[], depth: number): { readonly ok: false; readonly message: string } {
+  return {
+    ok: false,
+    message: `unknown DNA field '${keyPath}': entries of '${prefixOf(segments, depth)}' are addressed by name, not by index`,
+  };
+}
+
+/** The entries of a collection value whose `name` is `name`, with their indices — the one entry match. */
+function entriesNamed(collection: unknown, name: string): ReadonlyArray<{ readonly entry: Record<string, unknown>; readonly index: number }> {
+  const entries = Array.isArray(collection) ? collection : [];
+  const out: Array<{ entry: Record<string, unknown>; index: number }> = [];
+  entries.forEach((entry, index) => {
+    if (isRecord(entry) && entry.name === name) out.push({ entry, index });
+  });
+  return out;
 }
 
 /** Whether `value` is a plain object we can read a key from (not null, not an array). */

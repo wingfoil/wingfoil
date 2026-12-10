@@ -4,7 +4,7 @@
  * command the approver runs; the directive is bound to `approver` only.
  *
  * Pins are substrings of whitespace-flattened text (task-276) or the line shapes the design fixes; version pins are
- * "≥" plus the version line naming the task (bug-314). A "block" is the text from a rule heading (`### SA-<nn> — …`)
+ * "≥" (bug-314); the version line names no task since task-382 (bug-543). A "block" is the text from a rule heading (`### SA-<nn> — …`)
  * to the next line starting `### ` or `## `.
  *
  * - AC 1 (red-first): the file, its frontmatter, `## 4. The rules`, and each block's Status, Gate, Evidence and
@@ -230,11 +230,10 @@ describe('task-343 AC 2 — bound to the approver only; no rule lets an agent ru
     expect(roles.global ?? []).not.toContain(ID);
   });
 
-  it('red-first: roles.yaml is at 1.9 or later and its version line names task-343', () => {
+  it('red-first: roles.yaml is at 1.9 or later', () => {
     const version = /^version: (\S+)(.*)$/m.exec(rolesText());
     expect(version).not.toBeNull();
     expect(versionNumber(version![1] ?? '')).toBeGreaterThanOrEqual(1009);
-    expect(version![2]).toContain('task-343');
   });
 
   it('red-first: the directive states sentence S1', () => {

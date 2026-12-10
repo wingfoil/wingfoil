@@ -281,7 +281,9 @@ function deepEqual(a: unknown, b: unknown): boolean {
  *
  * A key holding a block scalar (`>-`, `|`) is rewritten as a one-line key and its continuation lines
  * are dropped: those lines ARE the old value, so removing them is the edit, not a loss (task-193,
- * `bug-019`). An inline comment on the key line is kept, as for any other rewrite.
+ * `bug-019`). An inline comment on the key line is kept, as for any other rewrite. A list written over a
+ * flow list keeps that line's bracket spacing ({@link renderFlow}); a key with no line to replace is
+ * written in `js-yaml`'s form.
  */
 function editSetScalar(lines: string[], path: readonly DnaTextStep[], value: unknown): string[] | undefined {
   const scalar = renderInline(value);
@@ -303,7 +305,10 @@ function editSetScalar(lines: string[], path: readonly DnaTextStep[], value: unk
   }
   // A value that continues past its own line (a nested block) has no one-line edit.
   if (region.end > existing.line + 1) return undefined;
-  lines[existing.line] = rewriteKeyLine(lines[existing.line]!, existing, scalar);
+  // A flow list replacing a flow list keeps the line's bracket spacing (task-382, `bug-544`), as
+  // `rewriteFlow` does for the list path: `[ a ]` and `[ ]` stay spaced, `[a]` and `[]` tight.
+  const rendered = Array.isArray(value) && currentValue.startsWith('[') ? renderFlow(value, /\[\s/.test(currentValue)) : scalar;
+  lines[existing.line] = rewriteKeyLine(lines[existing.line]!, existing, rendered);
   return lines;
 }
 
