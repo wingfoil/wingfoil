@@ -440,6 +440,36 @@ with `''`, and the rerun above is clean on that gate. Invisible-character grep o
 `npx jest test/validation/secret-scan.test.ts --maxWorkers=2` → `Tests: 0 failed, 85 passed, 85 total`. No full suite
 (`bug-534`: not a gate in a worktree; targeted runs only).
 
+### re-red (tester, 2026-12-10)
+
+**Why.** Red's change at `test/cli/program.test.ts:288` (e553abbec) asserted `['path']` on the registered arguments
+of `dna show` in the file's own synthetic `FIXTURE_MODULES`, whose declaration names the positional `section`: no
+source change could satisfy it, so it was a red error, and the real positional name was pinned nowhere. The approver's
+ruling of 2026-12-10, option (a), with supervision's change: revert the fixture pin and pin the real name black-box.
+
+**What changed** (`test/cli/program.test.ts` only, commit 50842dfa4):
+- "registers a declared positional under its own name, optional and variadic to Commander (task-120)": `['path']` →
+  `['section']`, as before e553abbec. That test is about Commander's wiring of the fixture, not the real name.
+- New, **red-first**: "red-first: the real dna show names its operand path in --help (D2)". It runs the compiled CLI
+  through `runCliEntry` (`test/cli/helpers/spawn-cli.ts`) in a scratch directory, `dna show --help`, and asserts exit
+  0 and that stdout contains `Usage: wingfoil dna show [options] [path]`. It imports nothing from `src/` and calls
+  none of the file's existing `src/` imports: only `runCliEntry` and node's `fs`/`os`/`path`. The header sentence
+  "Nothing here spawns a process" now names this one spawn.
+
+**Red at the red base.** A detached scratch worktree at 9469c7190, the edited file copied in, `node_modules`
+symlinked, `npm run build`, then `npx jest test/cli/program.test.ts --maxWorkers=2` → `Tests: 1 failed, 54 passed,
+55 total`; the one failure is the new test (received `Usage: wingfoil dna show [options] [section]`), the fixture
+test passes. The scratch worktree was removed (`git worktree remove --force`), and `git worktree list` no longer
+lists it.
+
+**At the head** (adcadb723 plus the commit above): `npm run build`, then `npx jest test/cli/program.test.ts
+--maxWorkers=2` → `Tests: 55 passed, 55 total`. `npx tsc --noEmit -p tsconfig.json` → exit 0. `npx jest test/lint
+--maxWorkers=2` → `Tests: 4 failed, 195 passed, 199 total`, the four failures AC 4's per-file tests in
+`test/lint/version-comment-history.test.ts` (G3 has not run), nothing else failing. Invisible-character grep on the
+file → no match (exit 1).
+
+**T4's file set** is now e553abbec's ten files plus this commit's file, the same `test/cli/program.test.ts`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
