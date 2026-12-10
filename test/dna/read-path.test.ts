@@ -34,7 +34,7 @@ const DOC = {
 };
 
 describe('parseDnaPath — splitDnaPath with the quoted flags (task-382)', () => {
-  it('flags each quoted segment, and splitDnaPath keeps its own result shape', () => {
+  it('characterization: flags each quoted segment, and splitDnaPath keeps its own result shape', () => {
     expect(parseDnaPath('stacks.technologies."0".category')).toEqual({
       ok: true,
       segments: ['stacks', 'technologies', '0', 'category'],
@@ -44,7 +44,7 @@ describe('parseDnaPath — splitDnaPath with the quoted flags (task-382)', () =>
     expect(parseDnaPath('a..b')).toEqual({ ok: false, message: "invalid key path: 'a..b'" });
   });
 
-  it('quoteDnaSegment quotes a name of digits alone, and it re-parses to that quoted name', () => {
+  it('characterization: quoteDnaSegment quotes a name of digits alone, and it re-parses to that quoted name', () => {
     expect(quoteDnaSegment('0')).toBe('"0"');
     expect(quoteDnaSegment('a0')).toBe('a0');
     expect(parseDnaPath(quoteDnaSegment('42'))).toEqual({ ok: true, segments: ['42'], quoted: [true] });
@@ -52,7 +52,7 @@ describe('parseDnaPath — splitDnaPath with the quoted flags (task-382)', () =>
 });
 
 describe('readDnaPath — the one document read (task-382, bug-111)', () => {
-  it('reads a scalar, an entry, a collection, a section and the whole path through a quoted all-digit name', () => {
+  it('characterization: reads a nested scalar, the entry named by the quoted all-digit "0", a collection, a section and a top-level scalar', () => {
     expect(readDnaPath(DOC, 'stacks.technologies."Node.js".version')).toEqual({ ok: true, value: '22.14+' });
     expect(readDnaPath(DOC, 'stacks.technologies."0"')).toEqual({ ok: true, value: { name: '0', category: 'probe' } });
     expect(readDnaPath(DOC, 'stacks.technologies')).toEqual({ ok: true, value: DOC.stacks.technologies });
@@ -60,12 +60,12 @@ describe('readDnaPath — the one document read (task-382, bug-111)', () => {
     expect(readDnaPath(DOC, 'version')).toEqual({ ok: true, value: 1 });
   });
 
-  it('applies a first-segment alias only when one is passed, and names the path as given', () => {
+  it('characterization: applies a first-segment alias only when one is passed, and names the path as given', () => {
     expect(readDnaPath(DOC, 'tech_stack.technologies."0".category', DNA_KEY_ALIASES)).toEqual({ ok: true, value: 'probe' });
     expect(readDnaPath(DOC, 'tech_stack')).toEqual({ ok: false, reason: 'absent', message: "no DNA key named 'tech_stack'" });
   });
 
-  it('refuses: absent key, absent entry, below a value, below a list of values, malformed, bare index', () => {
+  it('characterization: refuses: absent key, absent entry, below a value, below a list of values, malformed, bare index', () => {
     const absent = (path: string) => ({ ok: false, reason: 'absent', message: `no DNA key named '${path}'` });
     expect(readDnaPath(DOC, 'project.license')).toEqual(absent('project.license'));
     expect(readDnaPath(DOC, 'stacks.technologies.Nope')).toEqual(absent('stacks.technologies.Nope'));
@@ -84,7 +84,7 @@ describe('readDnaPath — the one document read (task-382, bug-111)', () => {
     });
   });
 
-  it('decides an undeclared array by its data: mappings are a collection, values are not, an empty one is a collection', () => {
+  it('characterization: decides an undeclared array by its data: mappings are a collection, values are not, an empty one is a collection', () => {
     expect(readDnaPath(DOC, 'custom.entries.x.v')).toEqual({ ok: true, value: 1 });
     expect(readDnaPath(DOC, 'custom.list.a')).toEqual({ ok: false, reason: 'absent', message: "no DNA key named 'custom.list.a'" });
     expect(readDnaPath(DOC, 'custom.empty.0')).toMatchObject({ ok: false, reason: 'index' });
@@ -95,7 +95,7 @@ describe('readDnaPath — the one document read (task-382, bug-111)', () => {
     });
   });
 
-  it('takes the schema it is handed: a declared list of objects is a collection even when empty', () => {
+  it('characterization: takes the schema it is handed: a declared list of objects is a collection even when empty', () => {
     const schema = z.object({ items: z.array(z.object({ name: z.string() })), tags: z.array(z.string()) });
     expect(readDnaPath({ items: [], tags: [] }, 'items.1', {}, schema)).toMatchObject({ ok: false, reason: 'index' });
     expect(readDnaPath({ items: [], tags: [] }, 'tags.1', {}, schema)).toMatchObject({ ok: false, reason: 'absent' });
@@ -120,7 +120,7 @@ describe('CORE_MODULES dna.dnaShow — refusal codes (task-382)', () => {
     return CORE_MODULES.find((module) => module.name === 'dna')!.operations.dnaShow!.fn;
   }
 
-  it('a path that reaches nothing is NOT_FOUND, a malformed path and a bare index are VALIDATION, all exit 1', async () => {
+  it('characterization: a path that reaches nothing is NOT_FOUND, a malformed path and a bare index are VALIDATION, all exit 1', async () => {
     const absent = await dnaShow()({ root: repo, positional: 'project.license' });
     const malformed = await dnaShow()({ root: repo, positional: 'a..b' });
     const index = await dnaShow()({ root: repo, positional: 'stacks.technologies.0' });
@@ -136,7 +136,7 @@ describe('applyDnaEditInText set-scalar — a list over a flow list keeps its br
     return applyDnaEditInText(text, { kind: 'set-scalar', path: [{ key: 'a' }, { key: 'tags' }], value }, { a: { tags: value } });
   };
 
-  it('[ a ] and [ ] stay spaced, [a] and [] stay tight, an empty list is []', () => {
+  it('characterization: [ a ] and [ ] stay spaced, [a] and [] stay tight, an empty list is []', () => {
     expect([run('[ x ]', ['p', 'q']), run('[ ]', ['p']), run('[x]', ['p', 'q']), run('[]', ['p']), run('[ x ]', [])]).toEqual([
       'a:\n  tags: [ p, q ] # note\n',
       'a:\n  tags: [ p ] # note\n',
@@ -146,7 +146,7 @@ describe('applyDnaEditInText set-scalar — a list over a flow list keeps its br
     ]);
   });
 
-  it('a list over a plain scalar is written in js-yaml\'s form', () => {
+  it('characterization: a list over a plain scalar is written in js-yaml\'s form', () => {
     expect(run('x', ['p', 'q'])).toBe('a:\n  tags: [p, q] # note\n');
   });
 });
