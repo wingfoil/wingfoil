@@ -56,3 +56,7 @@ nothing checks. One is about prose asserting facts; this one is about code prese
 - triage (2026-09-24): **low**. No defect exists today — the fact holds, verified on `main` after the
   merge. Filed so the invariant has an owner before someone adds the fourth splitter, which is the
   only moment at which it becomes expensive.
+
+### Retrospective
+
+- Fixed by `task-382`: the gate `test/lint/dna-path-splitter.test.ts` (AC 3, red `e553abbec`, by the approver's design-gate ruling D3 (a)) fails any DNA path split outside `splitDnaPath`, and green's `3eee36b43` keeps `splitDnaPath` the one splitter, now the segments of the new sibling `parseDnaPath`. The invariant held when the task started: the design's grep found no DNA path split outside `splitDnaPath`, so the gate pins it rather than repairing it.
