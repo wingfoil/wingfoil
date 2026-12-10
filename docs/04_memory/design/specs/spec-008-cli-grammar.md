@@ -856,6 +856,10 @@ the whole file, as before. What it prints, and when it refuses:
   with `no DNA key named '<path>'`, the path as given, at exit `1`; a bare segment of digits alone
   where an entry name is expected is refused, at exit `1`, with the write verbs' "addressed by name,
   not by index" message;
+- an entry name its list carries more than once is refused, at exit `1`, with
+  `'<list path>' carries <n> entries named '<name>' — the name is ambiguous (path '<path>')`; only a key
+  the schema does not declare can reach it, since a declared collection's names are unique once the file
+  loads;
 - a path the rules above cannot parse — an empty segment, an unterminated quote, a `"` no delimiter can
   account for — is refused with the same message the write verbs print, at exit `1` and not `2`: a
   read-only command reports a malformed query at exit `1` (`spec-005` §1).
@@ -1939,3 +1943,11 @@ refused, and a quoted one is a name, so `dl-083`'s "every other character is ord
 first rule and quoting rules say so. The write verbs' grammar is otherwise unchanged; `dna show` with no operand and
 with a top-level key prints what it printed. Edited in place without a supersede or a state change (`dl-047`), pending
 the approver's `memory amend` at `task-382`'s design gate.
+
+**Revision (2026-12-10, `task-382-make-dna-show-read-a-dotted-path-and-digit-only-entries-addressable`, review) — §9's
+`dna show` refusals name the ambiguous entry name.** The review of `task-382` found that `dna show` also refuses an
+entry name its list carries more than once, a refusal the paragraph above did not list: a declared collection cannot
+carry one (its names are unique once the file loads), but a list under a key the schema does not declare is read as
+the document holds it, and `dna show extra.twice.d` on two entries named `d` exits `1` with the ambiguity message. The
+approver ruled on 2026-12-10 that §9 names it rather than the code dropping it. Edited in place without a supersede or
+a state change (`dl-047`), by the approver's `memory amend`.
