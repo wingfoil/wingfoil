@@ -69,3 +69,7 @@ read semantics and the refusals, not the parsing.
   plus `--format json` gets a user anywhere. The cost is a surface that contradicts its own sibling.
 - Raised by `task-099`, which measured it while implementing the write-side quoting. Recorded in
   `dl-083`'s Correction as "filed separately"; this is that filing.
+
+### Retrospective
+
+- Fixed by `task-382` (`adcadb723`): `dna show [path]` and `wingfoil://dna/{section}` read every dotted path the write verbs address, with spec-008 section 9's grammar and refusals, by the approver's design-gate rulings D2 (a) and D5; `test/cli/dna-show-paths.integration.test.ts` (AC 1) and `test/mcp/dna-resource-paths.test.ts` (AC 6) pass. The operand rename to `path` made two documents stale that the design did not list, `docs/01_vision/X_cli-cmds.md` and the vision index, each found only by the full suite and fixed in the task by ruling (`b2502444c`, `65d537d5f`). Proposal: a design that renames an operand greps `docs/` for the old spelling. The user-facing pages that still describe a top-level-only `dna show` are left to user-docs.
