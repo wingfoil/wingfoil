@@ -384,24 +384,32 @@ same one commit, and a warning on stderr names what was not kept:
 
 ### `wingfoil dna show`
 
-Print `dna.yaml`, or one top-level section of it.
+Print dna.yaml, or the value at one dotted path in it.
 
 ```
-wingfoil dna show [<section>]
+wingfoil dna show [<path>]
 ```
 
-`<section>` is a top-level key: `project`, `modules`, `stacks`, `team`, `paths`. Deeper paths are not
-accepted here — `dna show team.members` fails with `error: no DNA key named 'team.members'`.
+`<path>` is the dotted path the write verbs take, with the same quoting: a top-level key (`project`,
+`modules`, `stacks`, `team`, `paths`) or anything below it — a field (`project.methodology`), a collection
+(`stacks.technologies`), an entry or one of its fields (`'stacks.technologies."Node.js".version'`). Double-quote
+a segment that holds a dot or is made of digits alone; a bare segment of digits alone is an index and is refused.
+The value is printed whatever its kind: a section or an entry as a mapping, a collection or a list as a list, a
+single value as itself. A key `dna.yaml` carries but the schema does not declare is readable too. The first segment
+`tech_stack` reads `stacks`. Omit `<path>` for the whole file.
 
 ```console
 $ wingfoil dna show project
 name: My Project
 description: ""
 methodology: Scrum
+$ wingfoil dna show 'stacks.technologies."Node.js".version'
+22.14+
 ```
 
 - **Commit:** none.
-- **Errors:** unknown section → exit `1`.
+- **Errors:** a path that reaches nothing → `error: no DNA key named '<path>'`, exit `1`; a path that does not
+  parse, or a bare index where an entry name is expected → the write verbs' message, exit `1`.
 
 ### `wingfoil dna set`
 
