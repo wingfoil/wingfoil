@@ -637,6 +637,72 @@ None from green or refactor. Owed at submit and carried by the orchestrator: the
 `bug-102` and `bug-111`, and the correction of `bug-101`'s "There is no spelling that reaches it" (`dna update
 stacks.technologies --value 0 --entry-category y` reached the entry before this task, as the design measured).
 
+### review fixes (developer, 2026-12-10)
+
+**Verdict and base.** The independent review of head `468fc374e` returned APPROVE WITH FIXES: 0 blockers, three fixes
+in the task, three candidate follow-ups. The orchestrator then merged `main` (merge `7e67d8c00`, the approver's amends
+of `bug-101`, `bug-102`, `bug-111`). At the start: the task's PATH shim answered `wingfoil --version` and `node
+dist/cli.js --version` with `0.3.2 (468fc374e…)`; `git rev-list --count HEAD..main` → `0`; `git status --short` →
+empty.
+
+**The three findings, each with its commit.**
+- Finding 1 — the ambiguity comments over-claimed: `daf38dec4` (comments only, `src/dna/path.ts`, `src/dna/schema.ts`;
+  `git diff -U0` showed no changed line that is not a comment). `resolveDnaPath`'s refusal note, `ambiguousEntry`'s doc
+  comment and `DnaYaml`'s uniqueness note now say the ambiguity is unreachable for a declared collection and so for every
+  write, and reachable on read below a key the schema does not declare (the review's repro: an undeclared `extra.twice`
+  holding two entries named `d`, `dna show extra.twice.d` → exit 1 with the ambiguity message; `test/dna/read-path.test.ts`
+  reaches it with `custom.twice.d`).
+  `grep -rn -i "unreachable" src/dna` after the fix, each hit judged:
+  - `src/dna/schema.ts:27` — the refinement makes the ambiguity unreachable "in every collection the schema declares":
+    true, narrowed by this fix.
+  - `src/dna/path.ts:245` — unreachable "through this function" (`resolveDnaPath`) from any CLI/MCP path: true, the
+    function refuses every undeclared segment; narrowed by this fix.
+  - `src/dna/path.ts:344` — `ambiguousEntry`: unreachable for a declared collection and every write, reachable on read:
+    true, narrowed by this fix.
+  - `src/dna/set.ts:190` and `:195` — `quoteDnaSegment`'s inverse gap is unreachable at `prefixOf` because every segment
+    comes from `parseDnaPath` and holds no `"`: still true (`readDnaPath`'s refusals call `prefixOf` on the same parsed
+    segments), unaffected.
+- Finding 2 — `test/dna/read-path.test.ts`'s titles carried no class, and one over-claimed: `2955a1abb`. The ten titles
+  start with `characterization:`; the first `readDnaPath` title names its five reads, only the entry read going through
+  the quoted all-digit `"0"`. No assertion changed (`git diff` touched only the ten `it(` lines).
+- Finding 3 — a sixth stale line for `user-docs`, recorded below; no file edited.
+
+**The approver's rulings on the three candidates (2026-12-10).**
+- Candidate 4: an approver amend of `spec-008` §9 naming the ambiguous-entry refusal, prepared by the orchestrator
+  before the approve. Not this phase's.
+- Candidate 5: a bug filed through `bug-ingest` by the orchestrator, outside this task.
+- Candidate 6: a test in the task. `test/mcp/dna-resource-details.test.ts` (new, the developer's own, not a red file):
+  `9f0c45c97`. Against `spec-004` §2.1 as amended (`f2e261291`; read on `main`: "A path that reaches nothing, or does
+  not parse, is "resource not found" (§2.2), `resource not found: dna/<path>` with the decoded path, and the CLI's
+  refusal message as its `error.data.details` (§4.3 item 4)"), through `connectReadOnlyClient`'s in-memory transport,
+  two `characterization:` `it`s: `wingfoil://dna/tech_stack` → `data: { details: [{ detail: "no DNA key named
+  'tech_stack'" }] }`; `wingfoil://dna/stacks.%22technologies` → details equal to the `error` that `dna show
+  'stacks."technologies' --format json` writes on stderr (read from the CLI in the test, not typed). The
+  percent-encoding refusal is not pinned (§2.1 names no details for it). No approver-gated verb runs, so the only marker
+  scrub is `test/global-setup.cjs`'s, through `test/agent-markers.cjs`. A first run parsed the CLI's stdout and failed
+  with `SyntaxError: Unexpected end of JSON input`; the `--format json` refusal is on stderr (checked by hand on a
+  scratch project: stdout empty, stderr `{"error":"invalid key path: …"}`), and the test now reads it there.
+
+**Left to `user-docs`, completing the list at lines 287 and 612 above:** `docs/user-guide.md:681` (`| Resource template
+| wingfoil://dna/{section} | one top-level section |`) still describes the Resource as one top-level section.
+
+**Runs.**
+- `npx jest test/dna/read-path.test.ts test/mcp/dna-resource-details.test.ts test/mcp/dna-resource-paths.test.ts
+  test/cli/dna-show-paths.integration.test.ts --maxWorkers=2` → `Test Suites: 4 passed, 4 total`, `Tests: 22 passed, 22
+  total`. `npx jest test/mcp/dna-resource-details.test.ts test/lint/no-fabricated-stderr.test.ts --maxWorkers=2` → `Tests:
+  6 passed, 6 total`; `npm run -s lint` → exit 0; `npx tsc --noEmit -p tsconfig.json` → exit 0.
+- After `waitslot.sh`, at `9f0c45c97`: `npm run -s build` → exit 0; `npm test -- --maxWorkers=2` → exit 0, `Test
+  Suites: 825 passed, 825 total`, `Tests: 15126 passed, 15126 total`; `npm run test:coverage -- --maxWorkers=2` → exit 0,
+  the same counts, `All files | 99.15 | 97.29 | 98.87 | 99.57`; against the baseline of `cee1bb05c` the totals
+  (statements 15036/15164, branches 9578/9844, functions 2980/3014, lines 12439/12492) and the seven `src` files are
+  the figures recorded at refactor, uncovered +0 on each, unchanged since `0028f411d` (no code line changed);
+  `npm run -s check:governance -- --base origin/main` → exit 0, "gated: 0 findings", "history: 0 findings".
+
+**T4.** `git log --first-parent --no-merges --format=%h e553abbec..HEAD -- <the ten files of e553abbec>` → `50842dfa4`
+alone. `git log --first-parent --no-merges --format=%h e553abbec..HEAD -- test` → `9f0c45c97`, `2955a1abb`,
+`0028f411d`, `50842dfa4` (the developer's two review-fix test commits, the refactor's coverage file, the tester's
+re-red).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
