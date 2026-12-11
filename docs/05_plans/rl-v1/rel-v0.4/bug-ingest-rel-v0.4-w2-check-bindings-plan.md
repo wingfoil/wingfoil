@@ -43,6 +43,7 @@ build at `08d585e51`; the pinned build is `npm run -s wingfoil -- --version` →
 
 - start (2026-12-11): `workflow start bug-ingest --element task:task-423 --set phase=rel-v0.4-w2-check-bindings --set scope=rl-v1/rel-v0.4` → `a0b725079`.
 - capture (2026-12-11): `bug-606` added (`c983eb96b`) and submitted `draft → open` (`12ee48058`), `medium` proposed, `release-origin: "v0.4"`; its facts were read on `main` at `01d1fb427` (`bindings.yaml`, the notice of `a7f364bfb`, the designs of `task-385` and `task-423`). The triage step stays open.
+- triage (approver, 2026-12-11): `bug-606` `open → triaged` (`d553d44c9`), `medium`, for `v0.4`; release assigned on this branch (`474eb274c`). The 1.2.20 adoption task, filed at the mid-`w2` checkpoint, will hold it in its `bug:` list (approver ruling 2026-12-11). The run is complete.
 
 ### Retrospective
 
