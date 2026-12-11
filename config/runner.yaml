@@ -96,6 +96,23 @@ launch:
     - release-publishing.staging-rehearsal
     - release-publishing.publish
 
+# task-424, dl-248's revision of 2026-12-11: the workflow whose releases the line owns is release-cycle.
+release_workflows: [release-cycle]
+
+# task-424, dl-248's revision of 2026-12-11 (the manual checks): the approver confirms these manual checks before the
+# launch, as the design gate ruled; every other manual check of a launched phase is attested in the agent's answer.
+manual_checks:
+  hold:
+    - stop-the-line.clear
+    - growth.clear
+    - spec-review.passed
+    - waves.declared
+    - phase-branch-merged-to-integration-branch
+    - "all tasks where tags=[{release.version}] are status"
+    - "all bugs where tags=[{release.version}] are status"
+    - proposals.disposed
+    - proposals.outcome-chosen
+
 # dl-248 D3 "Integration", after dl-242: dev-loop.done is the integrate phase, launched for an agent;
 # the task branch is merged with --no-ff and brought up to date by merge.
 phases:
