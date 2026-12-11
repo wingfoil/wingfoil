@@ -630,9 +630,18 @@ approver's; then the approver's re-plan record, written on `main` after this pla
 
 #### W2.2 — mid-wave checkpoint (Rulings W2 — mid-wave checkpoint)
 
-- The checkpoint's filing and amends, in W2-R15's order; then the 1.2.20 adoption task through `dev-loop`, the approver's
+- The checkpoint's filing and amends, in W2-R15's order; then the adoption task through `dev-loop`, the approver's
   checks, and the pilot `task-388`. The line resumes with the rest of the order. `w2`'s closing phases follow its last
   task.
+- **Filed, 2026-12-11.**
+  - `bug-606` was captured and triaged `medium` for `v0.4` on its ingest branch, merged at `135f33aec`.
+  - `dl-254` was approved (c) at `b094eb819`, and its ingest plan ended at `69a321727`.
+  - `task-424` (the adoption, holding `bug-606`), `task-425` (`dl-253`) and `task-426` (`dl-254`) were added and
+    submitted, then approved into `backlog` at `803a1b997`, `6216c72a4` and `b28ea772e`.
+  - `task-400` was amended with `bug-605` at `06951a14d`, and `minor-v0.4` at `296bb7ed6` (`backlog_committed` 94).
+  - `bug-606` and `bug-605` were moved `triaged → planned` by sync (the bug machine's waiting edge, no approve), at
+    `a0242e5b2` and `fe9ae5157`.
+  - Next: the push, then the update to the newest release of the script runner (W2-R9), applied in `task-424`.
 
 ### Close-out (per wave)
 
