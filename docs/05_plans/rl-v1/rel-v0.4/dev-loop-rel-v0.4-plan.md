@@ -446,6 +446,22 @@ The approver ruled W2-R11, W2-R12 and W2-R13's `dl-254` point and moved the targ
 - **W2-R15 — growth.** Three tasks are added: the adoption, and the tasks of `dl-253` and `dl-254`. `backlog_committed`
   moves from 91 to 94, and `waves` stays `[w0, w1, w2]`. The approver's `memory amend` of `minor-v0.4` records them by
   id in `## Scope changes`, after the orchestrator's adds.
+- **W2-R16 — the adoption waits for the script runner 1.2.23 (approver, 2026-12-11, at `task-424`'s design).** 1.2.22,
+  the target the body amend `3729bd0ef` set, lists each manual check by its bare name, but at a launch it looks a
+  check's binding and its hold up by the check's whole text, arguments included (`stop-the-line.clear(rule: …)`), so 35
+  of the 45 manual checks and 7 bound ones would read as unbound, and no configuration avoids it. The approver ruled:
+  - D1 (b): the fix is asked for in 1.2.23, and `task-424` is amended to it before `red`; the 1.2.22 update branch is
+    not merged;
+  - D2: AC 5's table as the design proposes, 11 rows held (9 tokens) and 34 attested; no `post` check is held, and
+    `gate.slot-free`, `tech-spec.approved` and `frontmatter.required` (also as `commit-backlog`'s `pre` check) are
+    attested;
+  - D3 (a): `task-423` D1 (b) stays, with no `release_states` and `release-planning.advance-pinned-build` off the line;
+  - D4: AC 3's jest test is kept; D5: `limits.step_timeout_phases` is ruled before the line's first launched
+    `refactor`; D6: `wingfoil-cli` §6 is unchanged;
+  - nothing else starts meanwhile: `task-387` stays behind the pilot, and the order below holds.
+
+  The design is checked again against 1.2.23 before the gate's record; a change to the listing or to how a hold matches
+  brings the table back to the approver.
 
 **Order in the one line from the checkpoint:**
 1. the 1.2.20 adoption task;
@@ -642,6 +658,9 @@ approver's; then the approver's re-plan record, written on `main` after this pla
   - `bug-606` and `bug-605` were moved `triaged → planned` by sync (the bug machine's waiting edge, no approve), at
     `a0242e5b2` and `fe9ae5157`.
   - Next: the push, then the update to the newest release of the script runner (W2-R9), applied in `task-424`.
+- **The adoption, 2026-12-11.** `task-424`'s body was amended to 1.2.22 at `3729bd0ef`; it was started at `a5cda0d00`
+  with `bug-606`'s sync at `ac9b2b038`. Its design (`f0658f5eb` on the task's branch) found the launch defect of W2-R16;
+  the task waits at its design gate for 1.2.23.
 
 ### Close-out (per wave)
 

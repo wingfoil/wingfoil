@@ -447,3 +447,33 @@ answers `ok`. The common files are still never edited here (D2).
   launched agent. Neither needs a key.
 - **The pilot** (D14 and step 7 of the order of the run) is `task-361`, replacing `task-382`, by the approver's ruling of
   2026-12-09; it runs after this adoption.
+
+**Revision (2026-12-11, approver rulings at `task-424`'s design gate).** The adopted version is `runner-1.2.23`, manifest
+digest `sha256:2596052c4829ec43159cdddd503667ab9755c581002768e3739956c0404d5c77`, replacing `runner-1.2.17`, which the
+revision of 2026-12-09 named. It arrives as the release patch from 1.2.17 to 1.2.23, applied by the approver with the
+script runner's `--update` (D2) on a branch of `<runner home>` and merged into the adoption task's branch, and
+`node scripts/runner/manifest.mjs --check --digest sha256:2596052c4829ec43159cdddd503667ab9755c581002768e3739956c0404d5c77`
+answers `ok`. The common files are still never edited here (D2). The gate ruled out 1.2.22: at launch it looked a check
+written with arguments up by its full text, so such a check was unbound and no hold could name it.
+
+- **What the line runs** (D4) gains `release_workflows: [release-cycle]`, the workflow under which a step belongs to
+  the line of its release's release-line. 1.2.18 reads this repository's release files (a `release-line:` holding the
+  version, a `status:` line with a trailing comment), so `release_states` could now be set; it stays unset, and
+  `release-planning.advance-pinned-build` stays outside `launch.allow` and `launch.manual`, as the revision of
+  2026-12-09 left them.
+- **Manual checks** (D4). From 1.2.19 the script runner reads a `manual: true` check binding as a binding: the launched
+  agent attests the check with a `Manual check <token>: …` line before its result, or, when `manual_checks.hold` names
+  the token, the approver confirms it at the script runner's gate before the launch. `manual_checks.hold` names
+  `stop-the-line.clear`, `growth.clear`, `spec-review.passed`, `waves.declared`,
+  `phase-branch-merged-to-integration-branch`, `all tasks where tags=[{release.version}] are status`,
+  `all bugs where tags=[{release.version}] are status`, `proposals.disposed` and `proposals.outcome-chosen`: the
+  checks that guard a launch and the approval-shaped ones. A hold names a token, so it holds the check in every launched
+  phase that carries it, whatever its arguments: from 1.2.23 the script runner cuts a check to its token name when it
+  reads `workflow status`, for the binding, the hold, the attestation line and the record. A `post` check is never
+  held, and its person's confirmation is the phase's approval gate or a later one. Every other manual check of a
+  launched phase is attested.
+- The keys 1.2.19 to 1.2.23 add with a default (`fallback_adapters`, `fallback_agents`, `co_author`'s `emails`,
+  `limits.step_timeout_phases`, `log_width`) stay unset; `loop.stop_on` stays `line`, and `integration.update` stays
+  `merge`, now also the default under `merge: no-ff`. `role_scope`, whose shape 1.2.23 checks, is unchanged.
+- **The pilot** (D14 and step 7 of the order of the run) is `task-388`, with `--max-steps 1`, replacing `task-361`, by
+  the approver's ruling at the mid-`w2` checkpoint (W2-R11); it runs after this adoption.
