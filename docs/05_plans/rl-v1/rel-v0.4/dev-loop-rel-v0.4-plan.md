@@ -409,6 +409,12 @@ The approver ruled W2-R11, W2-R12 and W2-R13's `dl-254` point and moved the targ
 
   One acceptance criterion asserts the manual checks that `--check-config` lists: their count (45 at filing) and none
   unbound. After the merge the approver runs `--check-config`, `--doctor` and `--dry-run`.
+  The task is `task-424`, filed for 1.2.20. On 2026-12-11 the approver moved the target to the newest release available
+  when `task-424` starts: 1.2.21 (digest `sha256:d2e166c4d2ce213c0c367aec4d6bf2c702cce7deec40d6d0901f6ecbdf8ab6d3`,
+  released 2026-12-11), or 1.2.22 if it is released by then. The approver amends `task-424`'s body (the version, the
+  digest, AC 1 and AC 8) before its `start`. Its title keeps "1.2.20", because a task id is not renamed.
+- **W2-R14 addendum (approver, 2026-12-11).** The bug W2-R14 files is `bug-606`, triaged `medium` for `v0.4`. It is in
+  `task-424`'s `bug:` list: the manual-check listing AC is its fix.
 - **W2-R10 — the manual checks, ruled at the adoption's design gate**, with no decision-log first. The design
   gives one table of every manual check, with its token, its phase, pre or post, and whether it is held or attested:
   - **held:** the approver confirms the check before the launch (`manual_checks.hold`);
