@@ -20,12 +20,13 @@ tmpl_version: 261012   # Original template version
 
 ## Description
 
-Adopt version 1.2.20 of the script runner in wave `w2`, before the pilot `task-388` (W2-R11 of the dev-loop plan,
-mid-`w2` checkpoint). This repository carries `runner-1.2.17` (`task-423`). The first launch after `task-423` started
-no step: 1.2.17 read every `manual: true` check binding of `.wingfoil/workflows/bindings.yaml` as unbound, and every
-`dev-loop` phase carries one (`bug-606`).
+Adopt version 1.2.22 of the script runner in wave `w2`, before the pilot `task-388` (W2-R11 of the dev-loop plan,
+mid-`w2` checkpoint). The id and the title name 1.2.20, the newest release when the task was filed; the target is
+the newest release when the task starts (W2-R9), 1.2.22. This repository carries `runner-1.2.17` (`task-423`). The
+first launch after `task-423` started no step: 1.2.17 read every `manual: true` check binding of
+`.wingfoil/workflows/bindings.yaml` as unbound, and every `dev-loop` phase carries one (`bug-606`).
 
-1.2.20 was released by the script runner's maintainers on 2026-12-10 and carries 1.2.18 and 1.2.19:
+1.2.22 was released by the script runner's maintainers on 2026-12-11 and carries 1.2.18 to 1.2.21:
 
 - 1.2.18 reads the release-line and status forms this repository writes, and adds `release_workflows`, whose default
   `[release-flow]` names a workflow this repository does not have;
@@ -34,12 +35,17 @@ no step: 1.2.17 read every `manual: true` check binding of `.wingfoil/workflows/
   before the launch. `--doctor` and `--check-config` list the manual checks of the launched phases, and report an
   unbound check as a problem;
 - 1.2.20 reads `needs` as a key, adds `loop.stop_on: none`, `fallback_adapters` and per-entry co-author emails, and
-  makes `--dry-run` say how far the line is behind its origin.
+  makes `--dry-run` say how far the line is behind its origin;
+- 1.2.21 adds `fallback_agents`, and warns about a launched phase whose `produces:` paths all exist already (the
+  `align-agent-docs` warning, `task-413`);
+- 1.2.22 adds `limits.step_timeout_phases`, defaults `integration.update` to `merge` under `merge: no-ff`, closes a
+  line notice whose cause is gone, keeps a red test file's line-only edits from failing `red-tests-untouched`, and
+  reads `RESULT: blocked amend <why>`.
 
 ## Acceptance Criteria
 
-1. (red-first) The common files are `runner-1.2.20`, applied with the script runner's own `--update` and the digest
-   the release announced (`sha256:3df5f84622f9d07d085b4b6b8fe7645ef314cb1f25ee13d90a30a7ae5189c654`). The manifest
+1. (red-first) The common files are `runner-1.2.22`, applied with the script runner's own `--update` and the digest
+   the release announced (`sha256:e4233182f457fd472d0ef027c7f8e1d27937475a3f920f9f61af9c5766866c78`). The manifest
    check of `test/lint/runner-common-files.test.ts` pins the new version and digest. That pin is red against 1.2.17
    before the update and green after it. No common file is edited by hand (`dl-248` D2).
 2. (red-first) `config/runner.yaml` sets `release_workflows: [release-cycle]`, the workflow whose releases the line
@@ -59,7 +65,7 @@ no step: 1.2.17 read every `manual: true` check binding of `.wingfoil/workflows/
 7. (characterization) The script runner's own test, run by `test/lint/runner-own-test.test.ts`, passes against this
    repository's configuration, and `--check-config` answers ok with no warning about a key the script runner does not
    read.
-8. (documentation) The texts that name the runner version say `runner-1.2.20`: `AGENTS.md` §2, and `wingfoil-cli` §6
+8. (documentation) The texts that name the runner version say `runner-1.2.22`: `AGENTS.md` §2, and `wingfoil-cli` §6
    where it names one. Every doc-versioning bump the edit needs is made.
 
 ## Implementation Notes
@@ -72,12 +78,12 @@ no step: 1.2.17 read every `manual: true` check binding of `.wingfoil/workflows/
   pilot `task-388` with `--max-steps 1`.
 - **Out of scope:**
   - `config/runner.local.yaml`, this machine's paths, never committed;
-  - every key 1.2.20 defaults when absent (`loop.stop_on`, `fallback_adapters`, the co-author email map), unless the
-    design rules one in;
+  - every key 1.2.20 to 1.2.22 default when absent (`loop.stop_on`, `fallback_adapters`, the co-author email map,
+    `fallback_agents`, `limits.step_timeout_phases`), unless the design rules one in;
   - any hand edit of a common file (`dl-248` D2);
   - binding a manual check to a command (`task-407`, `task-410`, `task-416`).
 - **Design inputs for the architect:**
-  - what the 1.2.17 → 1.2.20 patch changes, read from the script runner's changelog and the patch itself;
+  - what the 1.2.17 → 1.2.22 patch changes, read from the script runner's changelog and the patch itself;
   - which tests pin the 1.2.17 manifest and its digest;
   - the manual checks `--check-config` and `--doctor` list for this repository, phase by phase, for AC 5's table;
   - how a held `pre` check and an attested one each reach the run record, and what a `post` check left to the
