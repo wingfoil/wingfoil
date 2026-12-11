@@ -578,7 +578,7 @@ test('the prompt: one step, where to work, the review verbs, the RESULT line', (
   assert.match(prompt, /What you raise never goes in the task's needs/);
   assert.match(prompt, /npx wingfoil memory search <keyword>/);
   assert.match(prompt, /add its id to the task's needs: list in its frontmatter, commit, and answer RESULT: blocked needs <id>/);
-  assert.match(prompt, /RESULT: completed \| rejected <reasons> \| blocked <reason> \| blocked decision <question>$/m);
+  assert.match(prompt, /RESULT: completed \| rejected <reasons> \| blocked <reason> \| blocked decision <question> \| blocked amend <why>$/m);
   assert.ok(!/\n\n\n/.test(prompt));
 });
 
@@ -839,7 +839,7 @@ test('a step that waits for what a task needs is neither launched nor taken for 
 test('a step resumed after a park or a reject is told why; every step how it completes', () => {
   const park = { operation: 'park', from: 'in-review', to: 'in-progress', author: 'codex <noreply@openai.com>', timestamp: '2026-11-13T10:25:13+01:00', reason: '1) the ADRs' };
   const submit = { operation: 'submit', from: 'in-progress', to: 'in-review', author: 'claude', timestamp: 't', reason: null };
-  const reject = { operation: 'reject', from: 'pending', to: 'draft', author: 'Roberto', timestamp: 't2', reason: 'too vague' };
+  const reject = { operation: 'reject', from: 'pending', to: 'draft', author: 'approver', timestamp: 't2', reason: 'too vague' };
   assert.deepEqual(lib.lastReturn([submit, park]), { operation: 'park', author: park.author, timestamp: park.timestamp, reason: '1) the ADRs' });
   assert.equal(lib.lastReturn([park, submit]), null);
   assert.equal(lib.lastReturn([submit, park, { operation: 'amend', from: 'in-progress', to: 'in-progress' }]).operation, 'park');
@@ -1610,7 +1610,9 @@ const PRIVATE_NAMES = new Set(['fe834ac698103381', '1a44543665876690', 'b6af304d
   '6a3d31bd225981ea', 'fae210602946bb4e', '7c276e0612a6b10a', 'f28fe7806dc37e21', '12b084f0586a7422', 'b985bbe89997abf6', 'ade9639b35a16cad',
   'd6c7bf939e6631f4', '339f8a9a920485fa', '9e63bb65814fb330', '5a9bc7d3ccb69e49',
   // 1.2.2: the private sessions' prefixes and one word of the method.
-  '96a3ca7265aa7ca0', '420fe2fb95d27826', 'a7a1b3dea893a6ab', '7575f3c04414942c', '5a0c3ad32548542c', 'd179b28cc8927b72']);
+  '96a3ca7265aa7ca0', '420fe2fb95d27826', 'a7a1b3dea893a6ab', '7575f3c04414942c', '5a0c3ad32548542c', 'd179b28cc8927b72',
+  // 1.2.20: a person's first name, found in a test datum by an adopting project.
+  '72534c4a93ddc043']);
 const nameHash = (word) => createHash('sha256').update(word).digest('hex').slice(0, 16);
 function namedProjects(text, hashes = PRIVATE_NAMES) {
   const found = [];
@@ -2819,7 +2821,7 @@ test('1.2.17: permissions.deny takes base tools away, and the integration follow
   assert.match(text, /git merge --abort \(if a merge is under way\)/);
   assert.match(lib.integrationText({ checkout: '/c', worktree: '/w', lineBranch: 'main', branch: 'task/x', id: 'task-1-x' }), /\ngit rebase main\n/);
   const run = readFileSync(new URL('run.mjs', import.meta.url), 'utf8');
-  assert.match(run, /update: ctx\.set\.update \}\);/);
+  assert.match(run, /update: ctx\.set\.update, minutes: /);
   assert.match(run, /lib\.deniedCommands\(out\.commands, access\.deny\)/);
   const config = (extra) => ({ lines: { trunk: { branch: 'main', agent: 'Claude', tiers: {} } }, roles: {}, ...extra });
   assert.deepEqual(lib.configProblems(config({ permissions: { deny } , integration: { mode: 'agent' } })).problems, ['permissions deny git rebase, and the agent integration updates by rebase: set integration.update: merge']);
@@ -2850,4 +2852,662 @@ test('1.2.17: release_states keeps a line off releases outside its active states
   const run = readFileSync(new URL('run.mjs', import.meta.url), 'utf8');
   assert.equal((run.match(/releaseStatusOf: owner\.releaseStatusOf, startedHere/g) ?? []).length, 3, 'every ownsStep call knows the release statuses');
   assert.match(run, /step\(s\) left alone by release_states/);
+});
+
+test('1.2.18: a release-line declared by version, a trailing comment, and the release workflow by config', () => {
+  // 1. The release-line as the template writes it: the version of the release-line, under the folder of its id.
+  const release = '---\nid: patch-v0.3.1\nstatus: released          # auto-set by wingfoil\nrelease-line: "v1"     # REQUIRED — version of the parent release-line\nscope: "a # b"\nkind: ""               # REQUIRED\n---\n\n## Scope\n';
+  assert.equal(lib.frontmatterValue(release, 'release-line'), 'v1');
+  assert.equal(lib.releaseLineId(lib.frontmatterValue(release, 'release-line'), 'rl-v1'), 'rl-v1');
+  assert.equal(lib.releaseLineId('rl-trunk', 'rl-other'), 'rl-trunk', 'an id is kept');
+  assert.equal(lib.releaseLineId(null, 'rl-trunk'), 'rl-trunk', 'nothing declared: the folder');
+  // 2. A trailing comment is not part of the value; a quoted # is.
+  assert.equal(lib.statusOf(release), 'released');
+  assert.equal(lib.scopeOf(release), 'a # b');
+  assert.equal(lib.frontmatterValue(release, 'kind'), null, 'an empty value with a comment is empty');
+  assert.equal(lib.statusOf('---\nstatus: in-development\n---\n'), 'in-development');
+  assert.equal(lib.statusOf('---\nstatus: not one word\n---\n'), null);
+  assert.equal(lib.statusOf('no frontmatter\nstatus: released\n'), null);
+  const run = readFileSync(new URL('run.mjs', import.meta.url), 'utf8');
+  assert.match(run, /lib\.releaseLineId\(lib\.frontmatterValue\(text, 'release-line'\), basename\(dirname\(file\)\)\)/);
+  // With both, release_states sees the release on the line's release-line and in its state.
+  const line = { name: 'trunk', release_line: 'rl-v1', release_states: ['released'] };
+  const step = { key: 'x@release:patch-v0.3.1', workflow: 'release-cycle', phase: 'ship', instance: 'r1', scope: { element: { type: 'release', id: 'patch-v0.3.1' } }, trail: [] };
+  assert.equal(lib.outsideReleaseStates(step, { line, releaseLineOfRelease: () => lib.releaseLineId('v1', 'rl-v1'), releaseStatusOf: () => lib.statusOf(release) }), null);
+  // 3. The release workflow comes from config `release_workflows` (default release-flow).
+  const lines = { 'minor-v0.4': 'rl-v1', 'minor-v2.0': 'rl-v2' };
+  const under = (workflow, id) => ({ key: `release-planning.a@release:${id}`, workflow: 'release-planning', phase: 'a', instance: 'i', scope: { element: { type: 'release', id } }, trail: [{ workflow: 'sw-life-cycle' }, { workflow, scope: { element: { type: 'release', id } } }] });
+  const opts = (name, rl, extra = {}) => ({ line: { name, release_line: rl }, releaseLineOfRelease: (id) => lines[id], startedHere: false, ...extra });
+  assert.equal(lib.ownsStep(under('release-cycle', 'minor-v2.0'), opts('trunk', 'rl-v1')), true, 'default: release-cycle is not a release workflow, the trunk owns it');
+  assert.equal(lib.ownsStep(under('release-cycle', 'minor-v2.0'), opts('trunk', 'rl-v1', { releaseWorkflows: ['release-cycle'] })), false);
+  assert.equal(lib.ownsStep(under('release-cycle', 'minor-v2.0'), opts('v2', 'rl-v2', { releaseWorkflows: ['release-cycle'] })), true);
+  assert.equal(lib.ownsStep(under('release-flow', 'minor-v2.0'), opts('v2', 'rl-v2')), true, 'release-flow as before');
+  assert.equal((run.match(/releaseWorkflows: (ctx\.)?config\.release_workflows \?\? \['release-flow'\]/g) ?? []).length, 3, 'every ownsStep call reads release_workflows');
+  const config = (value) => ({ lines: { trunk: { branch: 'main', agent: 'Claude', tiers: {} } }, roles: {}, release_workflows: value });
+  assert.deepEqual(lib.configProblems(config(['release-cycle'])).problems, []);
+  assert.deepEqual(lib.configProblems(config(['release-cycle'])).warnings.filter((w) => /release_workflows/.test(w)), []);
+  assert.match(lib.configProblems(config('release-cycle')).problems[0], /release_workflows is not a list/);
+  assert.match(lib.configProblems(config([])).problems[0], /release_workflows is not a list/);
+});
+
+test('1.2.19: long element ids are cut in the printed log, commands and paths stay whole', () => {
+  const id = 'task-116-lockfile-at-the-fixed-versions-npm-audit-names-and-backlog-tools-that-read-the-v0.3.2-planning';
+  assert.equal(lib.shortIds(`backlog-item.red@task:${id} skipped for task:${id}`), 'backlog-item.red@task:task-116-lockfile-at-the-fixed… skipped for task:task-116-lockfile-at-the-fixed…');
+  assert.equal(lib.shortIds(`notice N-093: decision (run ${id}/build/1): Do`), 'notice N-093: decision (run task-116-lockfile-at-the-fixed…/build/1): Do', 'a run id');
+  for (const short of ['minor-v0.4', 'patch-v0.3.1', 'rl-v1', 'dl-004', 'N-018', 'task-098-phase-branch-v0.3.2', 'sprint-003/sprint-planning/2']) assert.equal(lib.shortIds(`x ${short} y`), `x ${short} y`);
+  for (const line of [`  → cd /x && node scripts/runner/gate.mjs N-079 --reason 'Approved a@task:${id}'`, `left docs/tasks/${id}.md`, `left ${id}.md`]) assert.equal(lib.shortIds(line), line, 'a command or a path');
+  assert.ok(lib.shortIds(`work-item.review@task:${id} → reviewer`).includes('task-116-lockfile-at-the-fixed…'), 'inside a step mark');
+  assert.ok([...lib.shortIds(id).replace('…', '')].length < lib.LOG_ID_MAX);
+  assert.equal(lib.shortIds(id, 0), id, 'max 0: whole');
+  const run = readFileSync(new URL('run.mjs', import.meta.url), 'utf8');
+  assert.match(run, /lib\.renderLabels\(lib\.fitLine\(lib\.shortIds\(part\), room\), COLOUR\)/, 'on screen');
+  assert.match(run, /JOURNAL\?\.log\.push\(`\$\{stamp\} \$\{lib\.renderLabels\(part\)\}`\)/, 'the journal keeps the line whole');
+});
+
+test('1.2.19: a manual check is a binding: the agent confirms it, or the approver when manual_checks.hold names it', () => {
+  assert.equal(lib.checkBindingKind({ run: ['node', 'x.js'] }), 'run');
+  assert.equal(lib.checkBindingKind({ manual: true }), 'manual');
+  assert.equal(lib.checkBindingKind(undefined), 'unbound');
+  assert.equal(lib.checkBindingKind({ manual: false }), 'unbound');
+  assert.equal(lib.checkTokenName('stop-the-line.clear(rule: memory.yaml task.stop_the_line)'), 'stop-the-line.clear');
+  assert.equal(lib.checkTokenName('frontmatter.required: [title, scope]'), 'frontmatter.required');
+  assert.equal(lib.tokenMatches(['spec-review.*'], 'spec-review.passed'), true);
+  assert.equal(lib.tokenMatches(['growth.clear'], 'stop-the-line.clear'), false);
+  // The agent's confirmation, one line per check, after something past the colon.
+  const answer = 'Done.\nManual check stop-the-line.clear: 2 fix tasks of 12 open, under max_share.\n- Manual check `growth.clear`: 14 tasks, committed 12, under +25 %.\nRESULT: completed';
+  assert.equal(lib.manualAttested(answer, 'stop-the-line.clear'), true);
+  assert.equal(lib.manualAttested(answer, 'growth.clear'), true);
+  assert.equal(lib.manualAttested('Manual check growth.clear:\nRESULT: completed', 'growth.clear'), false, 'nothing after the colon');
+  assert.equal(lib.manualAttested('Manual check growth-clear: yes', 'growth.clear'), false, 'the dot is a dot');
+  // The approver's confirmation: the last ruling on the key, used once.
+  const step = { key: 'dev-loop.start@task:task-1', instance: 'd1' };
+  const key = lib.confirmKey('trunk', step);
+  assert.equal(key, 'confirm-trunk-d1-dev-loop.start@task:task-1');
+  const ledger = [{ kind: 'confirm', key, notice: 'N-1', ruling: 'reject', reason: 'not yet' }, { kind: 'confirm', key, notice: 'N-2', ruling: 'approve', reason: 'checked' }, { kind: 'confirm', key: 'other', notice: 'N-3', ruling: 'approve' }];
+  assert.equal(lib.confirmationOf(ledger, key).notice, 'N-2');
+  assert.equal(lib.confirmationOf(ledger, key, new Set(['N-2'])), null, 'one confirmation, one launch');
+  assert.equal(lib.confirmationOf(ledger.slice(0, 1), key).ruling, 'reject');
+  assert.deepEqual([...lib.ruledNoticeIds(ledger, 'trunk')].sort(), ['N-1', 'N-2', 'N-3']);
+  assert.deepEqual(lib.loopOpenNotices([{ kind: 'notice', key, notice: 'N-2' }, { kind: 'confirm', key, notice: 'N-2', ruling: 'approve' }], 'trunk'), []);
+  // The prompt: the manual checks are the agent's to confirm, the bound ones the runner's; the confirmed ones are said.
+  const base = { project: 'p', element: { ref: 'task:task-1', id: 'task-1' }, line: { name: 'trunk', branch: 'main' }, worktree: '/c', checkout: '/c', branch: 'main', step: { key: 'dev-loop.start', workflow: 'dev-loop', phase: 'start', instance: 'd1', role: 'developer', checks: { pre: [{ token: 'stop-the-line.clear' }, { token: 'growth.clear' }], post: [{ token: 'lint.clean' }] } } };
+  const prompt = lib.buildPrompt({ ...base, manual: ['stop-the-line.clear'], confirmed: ['growth.clear'] });
+  assert.match(prompt, /the runner runs the bound checks: lint\.clean\./);
+  assert.match(prompt, /These checks have no command, so you apply them yourself: stop-the-line\.clear\..*Manual check <token>: <what you looked at and what you found>/);
+  assert.match(prompt, /The approver confirmed these manual checks before your launch: growth\.clear\./);
+  assert.doesNotMatch(lib.buildPrompt(base), /Manual check|apply them yourself|approver confirmed these/, 'none manual: as before');
+  // The configuration and its settings.
+  const config = (manual) => ({ lines: { trunk: { branch: 'main', agent: 'Claude', tiers: {} } }, roles: {}, manual_checks: manual });
+  assert.deepEqual(lib.configProblems(config({ hold: ['spec-review.*'] })).problems, []);
+  assert.deepEqual(lib.configProblems(config({ hold: ['x'] })).warnings.filter((w) => /manual_checks/.test(w)), []);
+  assert.match(lib.configProblems(config(['x'])).problems[0], /manual_checks is not a mapping with hold/);
+  assert.match(lib.configProblems(config({ hold: 'x' })).problems[0], /manual_checks is not a mapping with hold/);
+  assert.deepEqual(lib.settings(config({ hold: ['a.*'] })).manualHold, ['a.*']);
+  assert.deepEqual(lib.settings({}).manualHold, []);
+  // The report for --doctor and --check-config: the launched phases' checks with no run.
+  const workflows = { 'dev-loop': [{ name: 'start', checks: { pre: ['stop-the-line.clear(rule: x)', 'growth.clear(rule: y)'] } }, { name: 'green', checks: { post: ['tests.passing', 'spec-review.passed'] } }], other: [{ name: 'x', checks: { pre: ['gone.check'] } }] };
+  const bindings = { 'stop-the-line.clear': { manual: true }, 'growth.clear': { manual: true }, 'tests.passing': { run: ['npm', 'test'] } };
+  const rows = lib.checkBindingReport({ workflows, bindings, allow: ['dev-loop'], hold: ['growth.*'] });
+  assert.deepEqual(rows.map((r) => `${r.workflow}.${r.phase}/${r.when}/${r.token}/${r.kind}`), ['dev-loop.start/pre/stop-the-line.clear/manual', 'dev-loop.start/pre/growth.clear/manual-hold', 'dev-loop.green/post/spec-review.passed/unbound']);
+  assert.equal(lib.checkBindingReport({ workflows, bindings }).length, 4, 'no launch.allow: every phase');
+  assert.match(lib.checkBindingLine(rows[2]), /^dev-loop\.green post check spec-review\.passed: not bound: it fails the step$/);
+  // Where the runner uses it.
+  const run = readFileSync(new URL('run.mjs', import.meta.url), 'utf8');
+  assert.match(run, /if \(lib\.checkBindingKind\(binding\) === 'manual'\)/, 'runChecks reads manual');
+  assert.match(run, /waits for the approver to confirm its manual checks/);
+  assert.match(run, /\.\.\.attestPre\], worktree\.path, element, \{ base, model: expected, role: step\.role, coAuthorEmail: [^}]*\}, \{ answer: String\(out\.text \?\? ''\)/);
+  assert.match(run, /confirmed: confirmation\?\.notice/, 'the record names the confirmation it used');
+  assert.match(run, /lib\.checkBindingReport\(/g);
+  const gate = readFileSync(new URL('gate.mjs', import.meta.url), 'utf8');
+  assert.match(gate, /ledger\(\{ kind: 'confirm', notice: id, key: entry\.key, ruling:/);
+});
+
+test('1.2.19: printed log lines fit in log_width (120), commands stay whole', () => {
+  const long = `notice N-073: blocked (run sprint-003/sprint-planning/2): waiting for the approval of ${'x '.repeat(80)}end`;
+  const cut = lib.fitLine(long, 60);
+  assert.equal([...cut].length, 60);
+  assert.ok(cut.endsWith('…'));
+  assert.equal(lib.fitLine('short line', 60), 'short line');
+  assert.equal(lib.fitLine('a'.repeat(60), 60), 'a'.repeat(60), 'exactly the width: whole');
+  assert.equal([...lib.fitLine('a'.repeat(61), 60)].length, 60);
+  const command = `  → cd /tmp/x && node scripts/runner/gate.mjs --line trunk N-079 --reason '${'y'.repeat(200)}'`;
+  assert.equal(lib.fitLine(command, 60), command, 'a command to copy');
+  assert.equal(lib.fitLine(long, 0), long, 'width 0: whole');
+  // The marks count for nothing, and one the cut leaves open is closed.
+  const marked = `${lib.stepLabel('dev-loop.green@task:task-1')} ${'z'.repeat(100)}`;
+  const fitted = lib.fitLine(marked, 40);
+  assert.equal([...lib.renderLabels(fitted)].length, 40);
+  const inside = lib.fitLine(lib.stepLabel('w'.repeat(100)), 20);
+  assert.ok(inside.endsWith('…\uE001'), 'the open mark is closed');
+  assert.equal(lib.renderLabels(inside, true), `\u001b[1m${'w'.repeat(19)}…\u001b[0m`);
+  assert.equal(lib.settings({}).logWidth, 120);
+  assert.equal(lib.settings({ log_width: 0 }).logWidth, 0);
+  const config = (w) => ({ lines: { trunk: { branch: 'main', agent: 'Claude', tiers: {} } }, roles: {}, log_width: w });
+  assert.deepEqual(lib.configProblems(config(160)).problems, []);
+  assert.deepEqual(lib.configProblems(config(0)).problems, []);
+  assert.match(lib.configProblems(config(20)).problems[0], /log_width is '20'/);
+  assert.match(lib.configProblems(config('wide')).problems[0], /log_width is 'wide'/);
+});
+
+// ---- 1.2.20 -----------------------------------------------------------------------------------------
+
+const promptBase = () => ({ project: 'p', element: { ref: 'task:task-1-x', id: 'task-1-x', type: 'task' }, line: { name: 'trunk', branch: 'main' }, worktree: '/c', checkout: '/c', branch: 'main',
+  step: { key: 'dev-loop.green', workflow: 'dev-loop', phase: 'green', instance: 'd1', role: 'developer', actions: [] } });
+
+test('1.2.20: loop.stop_on none waits on a halt and on a notice that holds the line, and goes on after the ruling', () => {
+  const base = { watch: true, launches: 0, maxSteps: 0, startedMs: 0, nowMs: 1000, maxHours: 12, pollMinutes: 5 };
+  // As before with the other values: a halt ends the loop.
+  assert.deepEqual(lib.watchNext({ ...base, stopOn: 'line', run: { exit: 11, wait: 'line' } }), { action: 'end', ms: 0, why: 'the line is halted: it needs --resume', exit: 11 });
+  assert.equal(lib.watchNext({ ...base, stopOn: 'line', run: { exit: 10, wait: 'line' } }).exit, 13);
+  // none: the loop sleeps a poll and looks again, even right after the run that opened the halt.
+  assert.deepEqual(lib.watchNext({ ...base, stopOn: 'none', run: { exit: 11, wait: 'line', noticed: true } }), { action: 'sleep', ms: 300000, why: 'approver', exit: 0 });
+  assert.deepEqual(lib.watchNext({ ...base, stopOn: 'none', run: { exit: 10, wait: 'line' } }), { action: 'sleep', ms: 300000, why: 'approver', exit: 0 });
+  // After the --resume the next run launches, and the loop goes on.
+  assert.equal(lib.watchNext({ ...base, stopOn: 'none', run: { exit: 0, launched: { step: 'a' } } }).action, 'again');
+  // The limits and the stop file still end it; outside --watch (until-idle) a halt still ends.
+  assert.equal(lib.watchNext({ ...base, stopOn: 'none', nowMs: 13 * 3600000, run: { exit: 11, wait: 'line' } }).why, '--max-hours 12 reached');
+  assert.equal(lib.watchNext({ ...base, stopOn: 'none', stopAsked: true, run: { exit: 11 } }).why, 'stop asked (stop file)');
+  assert.equal(lib.watchNext({ ...base, watch: false, stopOn: 'none', run: { exit: 11 } }).exit, 11);
+  // No notice ends a none loop, and a child never stops after its own notice.
+  const open = [{ id: 'N-1', key: 'halt-trunk-errors' }, { id: 'N-2', key: 'gate-trunk-x' }];
+  assert.equal(lib.noticeStop({ open, stopOn: 'none', noticed: true }), null);
+  assert.equal(lib.stopsAfterNotice({ stopOn: 'none', noticed: true, open }), null);
+  assert.equal(lib.loopSettings({ loop: { stop_on: 'none' } }).stopOn, 'none');
+  const config = (stopOn) => ({ lines: { trunk: { branch: 'main', agent: 'Claude', tiers: {} } }, roles: {}, loop: { stop_on: stopOn } });
+  assert.deepEqual(lib.configProblems(config('none')).problems, []);
+  assert.match(lib.configProblems(config('never')).problems[0], /one of line, open, new, none/);
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /quickReruns: l\.quick, stopOn \}\)/);
+  assert.match(run, /'line', 'none'\]\.includes\(process\.env\.WINGFOIL_RUNNER_LOOP_STOP_ON\)/);
+});
+
+test('1.2.20: needs is a key the runner reads, checked for its shape', () => {
+  const config = (needs) => ({ lines: { trunk: { branch: 'main', agent: 'Claude', tiers: {} } }, roles: {}, needs });
+  const ok = lib.configProblems(config({ open_states: ['draft', 'backlog'] }));
+  assert.deepEqual([ok.problems, ok.warnings.filter((w) => /needs/.test(w))], [[], []]);
+  assert.match(lib.configProblems(config({ open_states: 'draft' })).problems[0], /needs is not a mapping with open_states/);
+  assert.deepEqual(lib.settings(config({ open_states: ['x'] })).openStates, ['x']);
+  // 1.2.21: the per-type map of 1.2.7 is accepted too (1.2.20 refused it).
+  assert.deepEqual(lib.configProblems(config({ open_states: { content: ['draft', 'in-review'], default: ['draft'] } })).problems, []);
+  assert.match(lib.configProblems(config({ open_states: { content: 'draft' } })).problems[0], /needs is not a mapping with open_states/);
+  assert.match(lib.configProblems(config({ open_states: {} })).problems[0], /needs is not a mapping with open_states/);
+});
+
+test('1.2.20: the co-author email comes from co_author.emails, by agent entry then adapter, and the check accepts it', () => {
+  const emails = { 'Claude Opus': 'noreply@anthropic.com', 'codex-sol': 'noreply@openai.com' };
+  assert.equal(lib.coAuthorEmail(emails, { agent: 'Claude Opus', adapter: 'claude', email: 'dev@users.noreply.github.com' }), 'noreply@anthropic.com');
+  assert.equal(lib.coAuthorEmail(emails, { agent: 'Codex', adapter: 'codex-sol', email: 'dev@x' }), 'noreply@openai.com');
+  assert.equal(lib.coAuthorEmail(emails, { agent: 'Other', adapter: 'other', email: 'dev@x' }), 'dev@x');
+  assert.equal(lib.coAuthorEmail({}, { agent: 'Claude Opus', email: 'dev@x' }), 'dev@x');
+  const config = (co) => ({ lines: { trunk: { branch: 'main', agent: 'Claude', tiers: {} } }, roles: {}, co_author: co });
+  assert.deepEqual(lib.configProblems(config({ mode: 'agent', emails })).problems, []);
+  assert.deepEqual(lib.configProblems(config('agent')).problems, []);
+  assert.match(lib.configProblems(config({ mode: 'vendor' })).problems[0], /co_author\.mode is 'vendor'/);
+  assert.match(lib.configProblems(config({ mode: 'agent', emails: { Codex: 'not an email' } })).problems[0], /co_author\.emails is not a mapping/);
+  assert.match(lib.configProblems(config({ mode: 'agent', email: {} })).warnings.join('\n'), /'co_author\.email' is a key the runner does not read/);
+  assert.equal(lib.settings(config({ mode: 'agent', emails })).coAuthor, 'agent');
+  assert.deepEqual(lib.settings(config({ emails })).coAuthorEmails, emails);
+  assert.equal(lib.settings(config({ emails })).coAuthor, 'self');
+  assert.equal(lib.settings(config('agent')).coAuthor, 'agent');
+  // The prompt gives the vendor's email; the check gets it as CO_AUTHOR_EMAIL.
+  const prompt = lib.buildPrompt({ ...promptBase(), coAuthor: 'Codex', author: { email: 'noreply@openai.com', model: 'gpt-x' } });
+  assert.match(prompt, /Co-Authored-By: Codex <noreply@openai\.com>\nAI-Model: gpt-x/);
+  assert.equal(lib.checkEnv({ line: { name: 'trunk', checkout: '/c', branch: 'main' }, element: { id: 'x', ref: 'task:x' }, coAuthorEmail: 'noreply@openai.com' }).WINGFOIL_RUNNER_CO_AUTHOR_EMAIL, 'noreply@openai.com');
+  const repo = mkdtempSync(join(tmpdir(), 'runner-trailers-'));
+  const env = { ...withoutRunnerEnv(), GIT_AUTHOR_NAME: 'Codex', GIT_AUTHOR_EMAIL: 'dev@users.noreply.github.com', GIT_COMMITTER_NAME: 'Codex', GIT_COMMITTER_EMAIL: 'dev@users.noreply.github.com' };
+  const git = (...args) => execFileSync('git', ['-C', repo, ...args], { env, encoding: 'utf8' }).trim();
+  const check = (base, extra = {}) => spawnSync('node', [new URL('scripts/checks/commit-trailers.mjs', root).pathname], { cwd: repo, encoding: 'utf8',
+    env: { ...env, WINGFOIL_RUNNER_BASE: base, WINGFOIL_RUNNER_LINE_BRANCH: 'main', WINGFOIL_RUNNER_MODEL: 'gpt-x', WINGFOIL_RUNNER_LINE: 'trunk', WINGFOIL_ELEMENT: 'task-1-x', ...extra } });
+  try {
+    git('init', '-q', '-b', 'main');
+    git('commit', '-q', '--allow-empty', '-m', 'chore: base');
+    git('checkout', '-q', '-b', 'task');
+    const base = git('rev-parse', 'HEAD');
+    git('commit', '-q', '--allow-empty', '-m', 'feat: x\n\nFor trunk:task-1-x.\n\nCo-Authored-By: Codex <noreply@openai.com>\nAI-Model: gpt-x');
+    assert.equal(check(base, { WINGFOIL_RUNNER_CO_AUTHOR_EMAIL: 'noreply@openai.com' }).status, 0);
+    const without = check(base);
+    assert.equal(without.status, 1, 'without the map the author email is still asked');
+    assert.match(without.stderr, /lacks a Co-Authored-By trailer with <dev@users\.noreply\.github\.com>/);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /coAuthorEmail: trailerEmail === identity\.email \? null : trailerEmail/);
+  assert.match(run, /author: \{ email: trailerEmail, model/);
+});
+
+test('1.2.20: a step that creates a new element of its own type instead of revising its own is blocked', () => {
+  const element = { type: 'decision-log', id: 'dl-007-adopt-the-runner', ref: 'decision-log:dl-007-adopt-the-runner' };
+  const step = { key: 'governance-evolution.propose', actions: [{ token: 'memory.add', text: 'memory.add (type: decision-log)' }] };
+  const reject = { operation: 'reject', author: 'approver', timestamp: 't', reason: 'too vague' };
+  assert.match(lib.duplicateCreated({ element, step, added: ['dl-008-adopt-the-runner'] }), /^created decision-log:dl-008-adopt-the-runner instead of revising decision-log:dl-007-adopt-the-runner \(same slug\)/);
+  assert.match(lib.duplicateCreated({ element, step, returned: reject, added: ['dl-008-other'] }), /after the reject/);
+  assert.equal(lib.duplicateCreated({ element, step, added: ['dl-008-other'] }), null, 'not returned, another slug: a new element may be its work');
+  assert.equal(lib.duplicateCreated({ element, step, returned: reject, added: [] }), null);
+  assert.equal(lib.duplicateCreated({ element, step, returned: reject, added: [element.id] }), null, 'its own file is not a new element');
+  const task = { type: 'task', id: 'task-9-x', ref: 'task:task-9-x' };
+  assert.equal(lib.duplicateCreated({ element: task, step: { key: 'dev-loop.green', actions: [] }, returned: reject, added: ['task-10-y'] }), null, 'a task raised by a step that adds no task');
+  assert.ok(lib.revisesOwnType(step, element));
+  assert.ok(!lib.revisesOwnType({ actions: [] }, element));
+  const prompt = lib.buildPrompt({ ...promptBase(), step: { ...promptBase().step, ...step, instance: 'ge-1' }, element, returned: reject });
+  assert.match(prompt, /Revise dl-007-adopt-the-runner itself, in place: never add a new decision-log for it/);
+  assert.doesNotMatch(lib.buildPrompt({ ...promptBase(), step: { ...promptBase().step, ...step, instance: 'ge-1' }, element }), /Revise dl-007/);
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /'--diff-filter=A', checkoutBase, 'HEAD', '--', folder\]/);
+  assert.match(run, /if \(duplicate\) \{ result = 'blocked'; reason = duplicate; \}/);
+});
+
+test('1.2.20: an adapter at its usage limit hands the step to its fallback, same agent entry', () => {
+  const fallbacks = { 'codex-sol': 'codex-terra' };
+  const until = (map) => (name) => map[name] ?? 0;
+  assert.deepEqual(lib.adapterAtLimit('codex-sol', fallbacks, until({}), 1000), { adapter: 'codex-sol', fallback: null, held: 0 });
+  assert.deepEqual(lib.adapterAtLimit('codex-sol', fallbacks, until({ 'codex-sol': 5000 }), 1000), { adapter: 'codex-terra', fallback: 'codex-sol', held: 0 });
+  assert.deepEqual(lib.adapterAtLimit('codex-sol', fallbacks, until({ 'codex-sol': 5000, 'codex-terra': 3000 }), 1000), { adapter: 'codex-sol', fallback: null, held: 3000 });
+  assert.deepEqual(lib.adapterAtLimit('claude', fallbacks, until({ claude: 5000 }), 1000), { adapter: 'claude', fallback: null, held: 5000 }, 'no fallback: waits as before');
+  assert.deepEqual(lib.adapterAtLimit('codex-sol', fallbacks, until({ 'codex-sol': 500 }), 1000).adapter, 'codex-sol', 'a hold in the past is over: back to the primary');
+  // The hold is kept by adapter when the pair shares a CLI; by CLI otherwise, as before.
+  assert.equal(lib.limitKey('codex-sol', 'codex', fallbacks), 'adapter-codex-sol');
+  assert.equal(lib.limitKey('codex-terra', 'codex', fallbacks), 'adapter-codex-terra');
+  assert.equal(lib.limitKey('claude', 'claude', fallbacks), 'claude');
+  const config = (f) => ({ lines: { trunk: { branch: 'main', agent: 'Claude', tiers: {} } }, roles: {}, fallback_adapters: f });
+  assert.deepEqual(lib.configProblems(config(fallbacks)).problems, []);
+  assert.match(lib.configProblems(config(['codex-terra'])).problems[0], /fallback_adapters is not a mapping/);
+  assert.match(lib.configProblems(config({ 'codex-sol': 'codex-sol' })).problems[0], /names the adapter itself/);
+  assert.deepEqual(lib.settings(config(fallbacks)).fallbackAdapters, fallbacks);
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /lib\.agentAtLimit\(picked, \{[^\n]*fallbackAdapters: fallbacks/, "1.2.21: through agentAtLimit, which calls adapterAtLimit first");
+  assert.match(run, /limitFile\(ctx, lib\.limitKey\(adapter, manifest\.command, fallbacks\)\)/);
+  assert.match(run, /fallback: atLimit\.fallback \?\? undefined/);
+  const lib2 = readFileSync(new URL('scripts/runner/lib.mjs', root), 'utf8');
+  assert.match(lib2, /fallback_adapters\.\$\{from\}: adapter '\$\{to\}' is missing or has no launch\.headless profile/);
+});
+
+test('1.2.20: a review the runner submitted, now waiting for the approver, is not finalized', () => {
+  const review = { key: 'task-flow.review', instance: 'i', role: 'approver', agentRole: false, awaiting: { kind: 'approval', recordNeeded: false, elements: [{ id: 'task-1' }] } };
+  assert.equal(lib.afterRunStep({ next: review, more: [] }, 'task-flow.review'), 'approver');
+  assert.equal(lib.afterRunStep({ next: { key: 'task-flow.green', instance: 'i', role: 'developer', agentRole: true, awaiting: null } }, 'task-flow.green'), 'finalize');
+  assert.equal(lib.afterRunStep({ next: { key: 'task-flow.done', instance: 'i', role: 'developer', awaiting: null }, more: [] }, 'task-flow.review'), null, 'closed by its evidence');
+  assert.equal(lib.afterRunStep(null, 'x'), null);
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /const closing = lib\.afterRunStep\(next, step\.key\);/);
+  assert.match(run, /if \(closing === 'finalize'\) \{\n\s+const fin = wingfoil\(line\.checkout, \['workflow', 'finalize'/);
+});
+
+test('1.2.20: the reason of a failed command is its error line, not a WingFoil warning before it', () => {
+  const lines = ['warning: dna.yaml: unknown field(s) ignored: team.roles[3].human_only', '  continued', "error: phase 'task-flow.review' completes from its evidence: state", 'hint: x'];
+  assert.equal(lib.errorLine(lines), "error: phase 'task-flow.review' completes from its evidence: state");
+  assert.equal(lib.errorLine(['warning: a', '  b', 'something failed']), 'something failed');
+  assert.equal(lib.errorLine(['warning: only']), 'warning: only');
+  assert.equal(lib.errorLine([]), null);
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /return lib\.errorLine\(lines\(run\.stderr\)\) \?\? lib\.errorLine\(lines\(run\.stdout\)\) \?\? '';/);
+});
+
+test('1.2.20: an allowed workflow with no open run is named in the log, with the command that starts it', () => {
+  assert.deepEqual(lib.unstartedWorkflows(['task-flow.*', 'weekly-plan.*', 'sw-life-cycle.*', 'gov-*'], ['sw-life-cycle'], ['weekly-plan', 'adapt', 'sw-life-cycle']), ['task-flow']);
+  assert.deepEqual(lib.unstartedWorkflows(['task-flow.*', 'task-flow.review'], ['task-flow'], []), []);
+  assert.deepEqual(lib.unstartedWorkflows(undefined, [], []), []);
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /the runner starts no element's workflow, start one with \\`wingfoil workflow start \$\{idle\[0\]\} --element <type>:<id>\\`/);
+});
+
+test('1.2.20: a dry run fetches origin without moving the checkout, and says how far behind it is', () => {
+  assert.equal(lib.dryRunBehindLine(0, 'main'), null);
+  assert.equal(lib.dryRunBehindLine(3, 'line-a'), 'the line is 3 commit(s) behind origin/line-a: the dry run reads the checkout as it is (a run merges it first)');
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /\} else dryRunBehind\(ctx\);/);
+  const body = run.slice(run.indexOf('function dryRunBehind(ctx)'), run.indexOf('function runOnce(ctx)'));
+  assert.match(body, /netSh\(\['-C', line\.checkout, 'fetch', '-q', 'origin'\]\)/);
+  assert.doesNotMatch(body, /'merge'|'reset'|'checkout'|'pull'/, 'a dry run never moves the checkout');
+});
+
+test('1.2.20: only a run that met a usage limit is marked limit=1, so the other errors still halt the line', () => {
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /limit: usageLimited \? 1 : undefined/);
+  assert.doesNotMatch(run, /limit: atLimit \?/, 'atLimit is the adapter choice, always an object');
+  const line = { name: 'trunk' };
+  const errors = [1, 2, 3].map((n) => ({ element: 'task:t', phase: 'green', result: 'error', notes: lib.formatNotes({ line: 'trunk', at: `2026-12-10T10:0${n}:00Z`, reason: 'boom' }) }));
+  assert.ok(lib.haltReason({ line, records: errors, limits: { errors_in_a_row: 3 } }), 'three errors in a row halt');
+  const limited = errors.map((r) => ({ ...r, notes: `${r.notes} limit=1` }));
+  assert.equal(lib.haltReason({ line, records: limited, limits: { errors_in_a_row: 3 } }), null, 'usage limits never halt');
+});
+
+test('1.2.21: an entry at its usage limit hands the step to the entry fallback_agents names', () => {
+  const team = { agents: [
+    { name: 'Codex', adapter: 'codex-sol', executes_as: ['tester', 'qa', 'reviewer'] },
+    { name: 'Claude Opus', adapter: 'claude', executes_as: ['developer', 'tester', 'qa', 'reviewer'] },
+    { name: 'Partial', adapter: 'claude', executes_as: ['developer'] },
+  ] };
+  const at = (map) => (name) => map[name] ?? 0;
+  const base = { role: 'reviewer', team, fallbackAgents: { Codex: 'Claude Opus' }, nowMs: 1000 };
+  const codex = { agent: 'Codex', adapter: 'codex-sol' };
+  assert.deepEqual(lib.agentAtLimit(codex, { ...base, heldUntil: at({}) }), { agent: 'Codex', adapter: 'codex-sol', fallback: null, standIn: null, until: 0, held: 0, why: null });
+  assert.deepEqual(lib.agentAtLimit(codex, { ...base, heldUntil: at({ 'codex-sol': 9000 }) }), { agent: 'Claude Opus', adapter: 'claude', fallback: null, standIn: 'Codex', until: 9000, held: 0, why: null });
+  const both = lib.agentAtLimit(codex, { ...base, heldUntil: at({ 'codex-sol': 9000, claude: 5000 }) });
+  assert.equal(both.held, 5000, 'waits for whichever limit ends first');
+  assert.equal(both.agent, 'Codex');
+  assert.match(both.why, /and so is its stand-in Claude Opus/);
+  assert.match(lib.agentAtLimit(codex, { ...base, fallbackAgents: { Codex: 'Partial' }, heldUntil: at({ 'codex-sol': 9000 }) }).why, /does not execute as reviewer/);
+  assert.equal(lib.agentAtLimit(codex, { ...base, fallbackAgents: {}, heldUntil: at({ 'codex-sol': 9000 }) }).held, 9000, 'no key: waits as before');
+  // An adapter stand-in (1.2.20) comes first, under the same entry.
+  assert.deepEqual(lib.agentAtLimit(codex, { ...base, fallbackAdapters: { 'codex-sol': 'codex-terra' }, heldUntil: at({ 'codex-sol': 9000 }) }).agent, 'Codex');
+  // distinct_from: the stand-in never reviews what it wrote.
+  const records = [{ element: 'task:t', phase: 'green', result: 'completed', agent: 'Claude Opus' }];
+  assert.match(lib.standInConflict(records, 'task:t', ['green'], 'Claude Opus'), /Claude Opus already ran green of task:t/);
+  assert.equal(lib.standInConflict(records, 'task:t', ['green'], 'Codex'), null);
+  assert.equal(lib.standInConflict(records, 'task:t', [], 'Claude Opus'), null);
+});
+
+test('1.2.21: fallback_agents is checked: a mapping, agents team, no self, no chains; --doctor checks the entries', () => {
+  const check = (config) => lib.configProblems(config).problems.filter((p) => p.startsWith('fallback_agents'));
+  assert.deepEqual(check({ agents: 'team', fallback_agents: { Codex: 'Claude Opus' } }), []);
+  assert.match(check({ fallback_agents: { Codex: 'Claude Opus' } }).join(), /needs agents: team/);
+  assert.match(check({ agents: 'team', fallback_agents: { Codex: 'Codex' } }).join(), /names the entry itself/);
+  assert.match(check({ agents: 'team', fallback_agents: { Codex: 'Claude Opus', 'Claude Opus': 'Gemini' } }).join(), /has a stand-in of its own \(no chains\)/);
+  assert.match(check({ agents: 'team', fallback_agents: ['x'] }).join(), /is not a mapping/);
+  assert.ok(lib.CONFIG_KEYS.includes('fallback_agents'));
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /const atLimit = lib\.agentAtLimit\(picked, \{ role: step\.role, team: ctx\.team, fallbackAgents: ctx\.set\.fallbackAgents/);
+  assert.match(run, /const conflict = lib\.standInConflict\(records, element\.ref, step\.distinctFrom, agent\);\n\s+if \(conflict\) return waitForLimit/);
+  assert.match(run, /stands_in: atLimit\.standIn \?\? undefined/);
+  const lib2 = readFileSync(new URL('scripts/runner/lib.mjs', root), 'utf8');
+  assert.match(lib2, /does not execute as \$\{missing\.join\(', '\)\}, which '\$\{from\}' does/);
+});
+
+test('1.2.21: a launched phase whose produces already exist is said by --doctor and --check-config', () => {
+  const workflows = {
+    'governance-evolution': [
+      { name: 'rule', produces: [] },
+      { name: 'apply', produces: ['.wingfoil/', 'AGENTS.md', 'automation/'] },
+    ],
+    'decision-log-ingest': [{ name: 'draft', produces: ['docs/memory/decision-log/{id}.md'] }],
+    'strategy-planning': [{ name: 'plan', produces: ['strategy/', 'editorial/calendar.md'] }],
+  };
+  const files = ['.wingfoil/dna.yaml', 'AGENTS.md', 'automation/run.sh', 'strategy/a.md'];
+  const exists = (path) => lib.producesInTree(files, path);
+  const rows = lib.preexistingProduces({ workflows, allow: [], exists });
+  assert.deepEqual(rows, [{ workflow: 'governance-evolution', phase: 'apply', paths: ['.wingfoil/', 'AGENTS.md', 'automation/'] }], 'a token is left out, a missing file is not met');
+  assert.deepEqual(lib.preexistingProduces({ workflows, allow: ['governance-evolution.rule'], exists }), [], 'a phase outside launch.allow is not said');
+  assert.equal(lib.producesInTree(files, 'automation/'), true);
+  assert.equal(lib.producesInTree(files, 'docs/'), false);
+  assert.equal(lib.producesInTree(files, 'AGENTS'), false, 'a plain path matches whole');
+  assert.match(lib.preexistingProducesLine(rows[0]), /^governance-evolution\.apply produces \.wingfoil\/, AGENTS\.md, automation\/, which already exist: .*never launches it/);
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /lib\.preexistingProduces\(\{ workflows: phasesOf, allow: set\.allow, exists: \(path\) => lib\.producesInTree\(tree, path\) \}\)/, '--doctor reads the checkout at HEAD');
+  assert.match(run, /lib\.preexistingProduces\(\{ workflows: phases, allow: set\.allow, exists: there \}\)\) warnings\.push/, '--check-config warns');
+});
+
+test('1.2.22: the trunk owns a start on the first parent of origin/<branch>, and says an open run no line owns', () => {
+  // HEAD: m (merge, first parent l2) ← l2 ← l1 ← b; origin/main: o2 (the start, made on main) ← o1 ← b.
+  const starts = lib.trunkStarts('m\nl2\nl1\nb\n', 'o2\no1\nb\n');
+  assert.equal(starts.has('o2'), true, 'a run started on origin came in by the second parent of the merge');
+  assert.equal(starts.has('l2'), true);
+  assert.deepEqual([...lib.trunkStarts('m\nb\n')], ['m', 'b'], 'no origin ref: the first parent of HEAD as before');
+  const line = { name: 'trunk', not_owned: ['plan-9'] };
+  const open = [
+    { instance: { id: 'plan-1', workflow: 'governance-evolution', startCommit: 'x1' } },
+    { instance: { id: 'plan-2', workflow: 'governance-evolution', startCommit: 'o2' } },
+    { instance: { id: 'plan-3', workflow: 'sw-life-cycle', startCommit: 'x3' } },
+    { instance: { id: 'plan-4', workflow: 'inbox-triage', startCommit: 'x4' } },
+    { instance: { id: 'plan-9', workflow: 'governance-evolution', startCommit: 'x9' } },
+    { instance: { id: 'plan-5', workflow: 'governance-evolution', startCommit: 'gone' } },
+  ];
+  const rows = lib.unownedRuns({ open, allow: ['governance-evolution.assess', 'sw-life-cycle'], line, skip: ['sw-life-cycle', 'release-flow'], startedHere: (id) => id === 'plan-2', reached: (c) => c !== 'gone' });
+  assert.deepEqual(rows, [{ id: 'plan-1', workflow: 'governance-evolution', start: 'x1' }], 'owned, life cycle, outside launch.allow, not_owned and unreached runs are left out');
+  assert.match(lib.unownedRunsLine(rows, 'main'), /^open run\(s\) no line owns: plan-1 \(governance-evolution, started at x1\): .*origin\/main; park it/);
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /lib\.trunkStarts\(git\(line\.checkout, \['rev-list', '--first-parent', 'HEAD'\]\), originRef \? git\(line\.checkout, \['rev-list', '--first-parent', originRef\]\) : ''\)/);
+  assert.match(run, /const originRef = line\.name === 'trunk' \? \[`refs\/remotes\/origin\/\$\{line\.branch\}`\]/);
+  assert.match(run, /if \(orphans\.length\) log\(ctx, lib\.unownedRunsLine\(orphans, line\.branch\)\)/);
+});
+
+test('1.2.22: red-tests-untouched takes the line\'s own edit to a red test file, merged in, as not the task\'s', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'runner-red-line-'));
+  const memory = mkdtempSync(join(tmpdir(), 'runner-red-line-memory-'));
+  const env = { ...withoutRunnerEnv(), GIT_AUTHOR_NAME: 'claude', GIT_AUTHOR_EMAIL: 'noreply@anthropic.com', GIT_COMMITTER_NAME: 'claude', GIT_COMMITTER_EMAIL: 'noreply@anthropic.com' };
+  const git = (...args) => execFileSync('git', ['-C', repo, ...args], { env, encoding: 'utf8' }).trim();
+  const write = (file, text) => { execFileSync('mkdir', ['-p', join(repo, file, '..')]); writeFileSync(join(repo, file), text); };
+  const record = (stateRef, head) => JSON.stringify({ id: 'task-1-x/red/1', element: 'task:task-1-x', workflow: 'dev-loop', phase: 'red', role: 'qa', mode: 'fresh', agent: 'claude', adapter: 'a', agent_version: 'v', model: 'm', session: 's', tokens: { input: 1, output: 1, cache_read: 0, cache_write: 0 }, wingfoil: 'w', state_ref: stateRef, duration_ms: 1, exit_status: 0, result: 'completed', notes: `line=trunk head=${head}` });
+  const check = () => spawnSync('node', [new URL('scripts/checks/red-tests-untouched.mjs', root).pathname], { cwd: repo, encoding: 'utf8',
+    env: { ...env, WINGFOIL_RUNNER_CHECKOUT: memory, WINGFOIL_RUNNER_LINE_BRANCH: 'main', WINGFOIL_ELEMENT: 'task-1-x' } });
+  const lines = (n) => Array.from({ length: n }, (_, i) => `line ${i}`).join('\n') + '\n';
+  try {
+    git('init', '-q', '-b', 'main');
+    write('test/shared.test.mjs', lines(20));
+    git('add', '.'); git('commit', '-q', '-m', 'chore: base');
+    const base = git('rev-parse', 'HEAD');
+    git('checkout', '-q', '-b', 'task');
+    // red edits the end of the shared test file.
+    write('test/shared.test.mjs', lines(20).replace('line 19', 'red 19'));
+    git('add', '.'); git('commit', '-q', '-m', 'test: red');
+    const head = git('rev-parse', 'HEAD');
+    execFileSync('mkdir', ['-p', join(memory, 'docs/runs')]); writeFileSync(join(memory, 'docs/runs/task-1-x.jsonl'), record(base, head) + '\n');
+    // Another task's integrated commit edits the start of the same file on the line; the task merges the line.
+    git('checkout', '-q', 'main');
+    write('test/shared.test.mjs', lines(20).replace('line 0', 'other 0'));
+    git('add', '.'); git('commit', '-q', '-m', 'test: another task');
+    git('checkout', '-q', 'task');
+    git('merge', '-q', '--no-edit', 'main');
+    const ok = check();
+    assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+    assert.match(ok.stdout, /1 changed only by main's own edits, merged in/);
+    // The task's own edit still fails, even next to the line's.
+    write('test/shared.test.mjs', readFileSync(join(repo, 'test/shared.test.mjs'), 'utf8').replace('red 19', 'green 19'));
+    const bad = check();
+    assert.notEqual(bad.status, 0);
+    assert.match(bad.stdout + bad.stderr, /test\/shared\.test\.mjs, written by red, changed since/);
+  } finally { rmSync(repo, { recursive: true, force: true }); rmSync(memory, { recursive: true, force: true }); }
+});
+
+test('1.2.22: line notices whose cause is gone close by themselves, a signalled run leaves no lock, the load is read last', () => {
+  assert.equal(lib.uncommittedElement('uncommitted-trunk-task-12-x/green/3', 'trunk'), 'task-12-x');
+  assert.equal(lib.uncommittedElement('uncommitted-twin-task-12-x/green/3', 'trunk'), null, 'another line\'s notice');
+  assert.equal(lib.uncommittedElement('lock-trunk-2026', 'trunk'), null);
+  assert.deepEqual(lib.lockOf('{"pid":42,"started":"2026-12-11T10:00:00.000Z"}'), { pid: 42, started: '2026-12-11T10:00:00.000Z' });
+  assert.equal(lib.lockOf('not json'), null);
+  assert.equal(lib.lockOf('{"pid":"42"}'), null);
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /pruneWorktrees\(ctx\);\n\s+if \(!DRY\) closeGoneCauses\(ctx\);/, 'before anything holds the line');
+  assert.match(run, /closeNotices\(ctx, lib\.openNoticeKeys\(text, `lock-\$\{line\.name\}-`\), 'the lock is gone: this run holds the line\\'s lock'\)/);
+  assert.match(run, /return !uncommittedAfter\(ctx, worktree && existsSync\(worktree\) \? worktree : null\)\.length;/);
+  assert.match(run, /if \(\(signal \|\| code >= 128\) && checkout\) releaseChildLock\(checkout, child\.pid\);/);
+  assert.match(run, /if \(lib\.lockOf\(readFileSync\(file, 'utf8'\)\)\?\.pid === pid\) rmSync\(file, \{ force: true \}\);/, 'only the lock of that run');
+  const attempt = run.slice(run.indexOf('function attempt(chosen)'));
+  assert.ok(attempt.indexOf('lib.haltReason(') < attempt.indexOf('lib.loadTooHigh('), 'the halt is read before the load');
+  assert.ok(attempt.indexOf("'needs push on'") < attempt.indexOf('lib.loadTooHigh('), 'and a held step too');
+});
+
+test('1.2.22: integration.update defaults to merge with merge no-ff, and rebase with no-ff is warned', () => {
+  assert.equal(lib.integrationUpdate({}), 'rebase');
+  assert.equal(lib.integrationUpdate({ integration: { merge: 'no-ff' } }), 'merge');
+  assert.equal(lib.integrationUpdate({ integration: { merge: 'no-ff', update: 'rebase' } }), 'rebase', 'what is set wins');
+  assert.equal(lib.settings({ integration: { merge: 'no-ff' } }).update, 'merge');
+  const warned = (integration) => lib.configProblems({ integration }).warnings.filter((w) => w.startsWith('integration.update is rebase'));
+  assert.equal(warned({ merge: 'no-ff', update: 'rebase' }).length, 1);
+  assert.deepEqual(warned({ merge: 'no-ff' }), []);
+  assert.deepEqual(warned({ merge: 'ff', update: 'rebase' }), []);
+});
+
+test('1.2.22: a step\'s time limit by phase, said in the prompt', () => {
+  const limits = lib.limitsOf({ limits: { step_timeout_phases: { 'dev-loop.green': 90, 'build-*.*': 60 } } });
+  assert.equal(lib.stepTimeout(limits, { workflow: 'dev-loop', phase: 'green' }), 90);
+  assert.equal(lib.stepTimeout(limits, { workflow: 'build-web', phase: 'compile' }), 60);
+  assert.equal(lib.stepTimeout(limits, { workflow: 'dev-loop', phase: 'red' }), 45, 'the default limit otherwise');
+  assert.deepEqual(lib.limitProblems({ limits: { step_timeout_phases: { 'dev-loop.green': 90 } } }), []);
+  assert.match(lib.limitProblems({ limits: { step_timeout_phases: { 'dev-loop.green': 'long' } } }).join(), /not a positive number/);
+  assert.match(lib.limitProblems({ limits: { step_timeout_phases: { 'dev-loop.green': 150 } } }).join(), /lock_stale_minutes \(120\) is not above limits\.step_timeout_phases\.dev-loop\.green \(150\)/);
+  assert.match(lib.limitProblems({ limits: { step_timeout_phases: ['x'] } }).join(), /not a mapping/);
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /const minutes = lib\.stepTimeout\(config\.limits, step\);/);
+  assert.match(run, /minutes: lib\.stepTimeout\(config\.limits, step\), interrupted: /, 'a scripted step reads no prompt; and scripted is declared after the prompt');
+  assert.ok(run.indexOf('const prompt = lib.buildPrompt(') < run.indexOf('const scripted = ctx.set.scripted'), 'the prompt comes first: it may not read scripted');
+  const lib2 = readFileSync(new URL('scripts/runner/lib.mjs', root), 'utf8');
+  assert.match(lib2, /minutes \? `This step has \$\{minutes\} minutes: then it is stopped, and what is not committed is set aside, not kept\. Commit each part as soon as it works\.` : ''/);
+});
+
+test('1.2.22: gate.mjs --wait leaves a mark the loop reads, and takes the lock when the step ends', () => {
+  const file = lib.gateWaitFile('proj', 'trunk', { WINGFOIL_RUNNER_STATE: '/tmp/x' });
+  assert.equal(file, lib.stopFiles('proj', 'trunk', { WINGFOIL_RUNNER_STATE: '/tmp/x' }).line.replace(/stop-trunk$/, 'gate-wait-trunk'), 'beside the stop files');
+  const mark = JSON.stringify({ pid: 7, started: new Date(1000).toISOString() });
+  assert.equal(lib.gateWaitHolds(mark, { nowMs: 2000, staleMinutes: 120, alive: () => true }), true);
+  assert.equal(lib.gateWaitHolds(mark, { nowMs: 2000, staleMinutes: 120, alive: () => false }), false, 'a gate gone holds nothing');
+  assert.equal(lib.gateWaitHolds(mark, { nowMs: 1000 + 121 * 60000, staleMinutes: 120, alive: () => true }), false, 'nor a mark older than the limit');
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /if \(gateWaiting\(l\.name, config\)\) \{[^\n]*continue; \}\n\s+l\.gateSaid = false;\n\s+l\.running = true;/, 'checked right before a run starts');
+  const gate = readFileSync(new URL('scripts/runner/gate.mjs', root), 'utf8');
+  assert.match(gate, /if \(!locked && WAIT && !CONTAINER\) \{/);
+  assert.match(gate, /while \(!locked && Date\.now\(\) < until\) \{/);
+  assert.match(gate, /if \(!locked\) stop\(`a run of line \$\{lineName\} is in progress: try again when it ends\$\{WAIT \? '' : ', or add --wait'\}`\);/);
+});
+
+test('1.2.22: blocked amend leaves the element\'s file for gate.mjs --amend, on a notice that holds the line', () => {
+  assert.equal(lib.amendProposal('amend the decision-log is ruled; its scope gains reporting'), 'the decision-log is ruled; its scope gains reporting');
+  assert.equal(lib.amendProposal('amend: scope'), 'scope');
+  assert.equal(lib.amendProposal('decision may I widen it?'), null);
+  assert.equal(lib.amendProposal('the tests fail'), null);
+  assert.equal(lib.parseAmendment('amend the scope'), null, 'not a red amendment request');
+  assert.equal(lib.amendLeftOnly(['checkout:docs/memory/decision-log/dl-7-x.md'], 'docs/memory/decision-log/dl-7-x.md'), true);
+  assert.equal(lib.amendLeftOnly(['checkout:docs/memory/decision-log/dl-7-x.md', 'checkout:notes.md'], 'docs/memory/decision-log/dl-7-x.md'), false, 'nothing else');
+  assert.equal(lib.amendLeftOnly(['worktree:docs/memory/decision-log/dl-7-x.md'], 'docs/memory/decision-log/dl-7-x.md'), false, 'in the line\'s checkout, where gate.mjs reads it');
+  assert.equal(lib.amendLeftOnly([], 'x.md'), false);
+  assert.equal(lib.noticeHoldsLine('amend-trunk-dl-7-x/propose/1'), true, 'the checkout is not clean meanwhile');
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /if \(uncommitted\.length && !amendOnly\) \{/);
+  assert.match(run, /!ask && !amendOnly\) notice\(ctx, \{ key: `blocked-/);
+  assert.match(run, /gate\.mjs --line \$\{lib\.shellWord\(line\.name\)\} --element \$\{lib\.shellWord\(element\.id\)\} --amend --reason/);
+  assert.match(run, /if \(amends\.length && !uncommittedAfter\(ctx, null\)\.length\) closeNotices\(ctx, amends, 'the amendment was committed or dropped'\);/);
+  const lib2 = readFileSync(new URL('scripts/runner/lib.mjs', root), 'utf8');
+  assert.match(lib2, /blocked decision <question> \| blocked amend <why>/);
+});
+
+test('1.2.23: a check written with arguments is the check by its name at launch, as --check-config lists it', () => {
+  const status = { open: [{ instance: { id: 'dev-loop-t1', workflow: 'dev-loop' }, frontier: [{ key: 'dev-loop.green', phase: 'green', role: 'dev',
+    checks: { pre: [{ token: 'ready-check(scope: the task)' }], post: [{ token: 'tests-green' }, { token: 'design-read(doc: the design notes)' }, { token: 'tests.coverage(min: 80)', binding: { argv: ['x'] } }] } }] }] };
+  const [step] = lib.frontier(status).steps;
+  assert.deepEqual(step.checks.pre.map((c) => c.token), ['ready-check']);
+  assert.deepEqual(step.checks.post.map((c) => c.token), ['tests-green', 'design-read', 'tests.coverage']);
+  assert.equal(step.checks.post[2].text, 'tests.coverage(min: 80)', 'the whole text stays');
+  assert.deepEqual(step.checks.post[2].binding, { argv: ['x'] }, 'what the status says of the check stays');
+  // The three cases: bound by the name, held by the name, attested by the name.
+  const bindings = { 'ready-check': { manual: true }, 'design-read': { manual: true }, 'tests.coverage': { run: ['node', 'x.mjs'] } };
+  assert.ok(step.checks.post.every((c) => c.token === 'tests-green' || bindings[c.token]));
+  assert.equal(lib.checkBindingKind(bindings[step.checks.pre[0].token]), 'manual');
+  assert.ok(lib.tokenMatches(['ready-check'], step.checks.pre[0].token));
+  assert.ok(lib.manualAttested('Manual check design-read: looked at the notes', step.checks.post[1].token));
+  // A step with no checks stays as it was; plain strings are read too.
+  assert.equal(lib.frontier({ open: [{ instance: { id: 'i' }, frontier: [{ key: 'w.p' }] }] }).steps[0].checks, undefined);
+  assert.deepEqual(lib.cutChecks({ post: ['memory.add(kind: note)'] }).post, [{ token: 'memory.add', text: 'memory.add(kind: note)' }]);
+  // A red amendment reads red's checks from the workflow file, with their arguments.
+  const amended = lib.amendmentStep({ key: 'dev-loop.green@1' }, { checks: ['tests-red', 'stop-the-line.clear(rule: a fix task is never blocked)'], bindings: { 'stop-the-line.clear': { run: ['s'], severity: 'reject' } } });
+  assert.deepEqual(amended.checks.post, [{ token: 'stop-the-line.clear', text: 'stop-the-line.clear(rule: a fix task is never blocked)', binding: { argv: ['s'], severity: 'reject' } }]);
+  // One place cuts the names: every launch site reads the steps lib.frontier gives.
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.ok(!/\.frontier\b(?!\()/.test(run.replace(/lib\.frontier\(/g, '')), 'run.mjs reads no frontier but through lib.frontier');
+});
+
+test('1.2.23: the hint on unstarted workflows leaves out what the life cycle reaches through include', () => {
+  const phases = { 'sw-life-cycle': [{ name: 'a', include: 'release-line-cycle' }, { name: 'b', include: 'end-of-life' }, { name: 'c' }],
+    'release-line-cycle': [{ include: 'release-cycle' }], 'release-cycle': [{ include: 'sw-life-cycle' }] };
+  assert.deepEqual(lib.includedWorkflows('sw-life-cycle', (n) => phases[n] ?? null), ['sw-life-cycle', 'release-line-cycle', 'end-of-life', 'release-cycle']);
+  assert.deepEqual(lib.includedWorkflows('none', () => null), ['none']);
+  const self = lib.includedWorkflows('sw-life-cycle', (n) => phases[n] ?? null);
+  assert.deepEqual(lib.unstartedWorkflows(['dev-loop', 'release-cycle.*', 'end-of-life'], [], self), ['dev-loop']);
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /\.\.\.lib\.includedWorkflows\(cycle, \(name\) => workflowPhases\(line\.checkout, name\)\)/);
+});
+
+test('1.2.23: --check-config reads the shape of role_scope, and doctor its roles', () => {
+  const base = { lines: { trunk: { branch: 'main', agent: 'Claude', tiers: {}, checkout: '.', worktrees: '.' } }, roles: { dev: 'expert' } };
+  const problems = (role_scope) => lib.configProblems({ ...base, role_scope }).problems;
+  assert.deepEqual(problems({ reviewer: { allow: ['docs/'], mode: 'reject' }, qa: { allow: ['docs/', 'test/'], mode: 'report' }, dev: { allow: ['src/'] } }), []);
+  assert.ok(problems({ qa: { allow: ['docs/'], mode: 'reprot' } }).some((p) => /role_scope\.qa\.mode is 'reprot': one of reject, report/.test(p)));
+  assert.ok(problems({ qa: { allow: 'docs/' } }).some((p) => /role_scope\.qa\.allow is not a list of paths/.test(p)));
+  assert.ok(problems({ qa: { allow: [] } }).some((p) => /role_scope\.qa\.allow/.test(p)));
+  assert.ok(problems({ qa: ['docs/'] }).some((p) => /role_scope\.qa is not a mapping/.test(p)));
+  assert.ok(problems(['qa']).some((p) => /role_scope is not a mapping/.test(p)));
+  assert.ok(lib.configProblems({ ...base, role_scope: { qa: { allow: ['d/'], modes: 'report' } } }).warnings.some((w) => /role_scope\.qa\.modes/.test(w)));
+  const lib2 = readFileSync(new URL('scripts/runner/lib.mjs', root), 'utf8');
+  assert.match(lib2, /if \(!teamRoles\.includes\(role\)\) problems\.push\(`role_scope\.\$\{role\}: '\$\{role\}' is not a role of the team/);
+});
+
+test('1.2.23: waits and the loop\'s own lines in light grey on screen; a notice\'s reason on a line of its own under it', () => {
+  assert.equal(lib.noticeDetail('two lines\n  of reason'), '\n  -> "two lines of reason"');
+  const grey = lib.greyText(`a ${lib.renderLabels(lib.stepLabel('dev-loop.green'), true)} waits`);
+  assert.ok(grey.startsWith(lib.GREY) && grey.endsWith('\u001b[0m'));
+  assert.ok(grey.includes(`\u001b[0m${lib.GREY} waits`), 'after a bold label the line goes back to grey');
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /for \(const part of String\(message\)\.split\('\\n'\)\)/);
+  assert.match(run, /grey && COLOUR \? lib\.greyText\(text\) : text/, 'grey only in a terminal: a journal or a log file stays plain');
+  assert.match(run, /log\(ctx, `\$\{lib\.verbLabel\('notice'\)\} \$\{label\}:\$\{lib\.noticeDetail\(reason\)\}`\)/);
+  assert.match(run, /waitLine\(ctx, `\$\{label\} open:\$\{lib\.noticeDetail\(reason\)\}`\)/);
+  for (const what of ['loop ends: ', 'loop starts (--watch', 'say(l.name, text, { grey: true })', 'tries again every']) {
+    const at = run.indexOf(what);
+    assert.ok(at > 0 && run.slice(at, run.indexOf('\n', at)).includes('{ grey: true }'), `${what} is grey`);
+  }
+  assert.ok(!/[^t]print\(ctx, line\)/.test(run), 'every wait line goes through printWait');
+});
+
+test('1.2.23: an agent whose login failed halts the line on the first error, with how to log in for a loop', () => {
+  const said = 'exit 1: Failed to authenticate: this login reached its time limit and cannot be renewed';
+  assert.ok(lib.authFailure(said));
+  assert.ok(lib.authFailure('API Error: 401 {"type":"error","error":{"type":"authentication_error"}}'));
+  assert.ok(lib.authFailure('Invalid API key · Please run /login'));
+  assert.ok(!lib.authFailure("You've hit your usage limit. Try again in 10 minutes."));
+  assert.ok(!lib.authFailure('timed out after 45 minutes'));
+  assert.ok(!lib.usageLimit(said), 'a login that reached its time limit is not a usage limit');
+  const record = (at, result, reason) => ({ element: 'task:t', phase: 'green', result, notes: lib.formatNotes({ line: 'l', at, reason }) });
+  const halt = lib.haltReason({ line: { name: 'l' }, records: [record('1', 'completed', ''), record('2', 'error', said)], limits: { errors_in_a_row: 3 }, repo: '/r' });
+  assert.equal(halt.key, 'halt-l-auth');
+  assert.match(halt.reason, /login failed .*claude setup-token.*CLAUDE_CODE_OAUTH_TOKEN.*--resume/);
+  assert.match(halt.command, /--line l --resume$/);
+  // After the approver's --resume the old error halts no more; another error than a login waits for errors_in_a_row.
+  assert.equal(lib.haltReason({ line: { name: 'l' }, records: [record('1', 'error', said)], limits: { errors_in_a_row: 3 }, resumedAt: '2' }), null);
+  assert.equal(lib.haltReason({ line: { name: 'l' }, records: [record('1', 'error', 'exit 1: boom')], limits: { errors_in_a_row: 3 } }), null);
+});
+
+test('1.2.23: the prompt of a step names the stash an interrupted run left in its worktree', () => {
+  const list = 'stash@{0}\tOn task-7: wingfoil-runner interrupted 2026-12-11T10:00:00.000Z\nstash@{1}\tOn task-7: my own\nstash@{2}\tOn task-7: wingfoil-runner interrupted 2026-12-10T09:00:00.000Z\n';
+  const stashes = lib.interruptedStashes(list);
+  assert.deepEqual(stashes, [{ ref: 'stash@{0}', at: '2026-12-11T10:00:00.000Z' }, { ref: 'stash@{2}', at: '2026-12-10T09:00:00.000Z' }]);
+  assert.deepEqual(lib.interruptedStashes(''), []);
+  const note = lib.interruptedNote(stashes);
+  assert.match(note, /git stash show -p stash@\{0\}/);
+  assert.match(note, /git stash pop stash@\{0\}/);
+  assert.match(note, /if not, leave the stash as it is/);
+  assert.equal(lib.interruptedNote([]), '');
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /interrupted: worktree\.path === line\.checkout \? \[\] : lib\.interruptedStashes\(sh\('git', \['-C', worktree\.path, 'stash', 'list', '--format=%gd%x09%s'\]\)\.stdout\)/);
+  const lib2 = readFileSync(new URL('scripts/runner/lib.mjs', root), 'utf8');
+  assert.match(lib2, /interruptedNote\(interrupted\),/);
+});
+
+test('1.2.23: a home behind only in the project version is brought level by the runner; behind in more, a loop waits', () => {
+  const pkg = (version, extra = {}) => JSON.stringify({ name: 'p', version, dependencies: { a: '1.0.0' }, ...extra }, null, 2);
+  const lock = (version, a = '1.0.0') => JSON.stringify({ name: 'p', version, lockfileVersion: 3, packages: { '': { name: 'p', version, dependencies: { a } }, 'node_modules/a': { version: a } } }, null, 2);
+  assert.ok(lib.versionOnlyChange('package.json', pkg('0.0.0'), pkg('0.0.1')));
+  assert.ok(lib.versionOnlyChange('package-lock.json', lock('0.0.0'), lock('0.0.1')));
+  assert.ok(!lib.versionOnlyChange('package.json', pkg('0.0.0'), pkg('0.0.1', { scripts: { postinstall: 'x' } })), 'a script is more than the version');
+  assert.ok(!lib.versionOnlyChange('package-lock.json', lock('0.0.0'), lock('0.0.1', '1.0.1')), 'a dependency moved');
+  assert.ok(!lib.versionOnlyChange('package.json', 'not json', pkg('0.0.1')));
+  assert.ok(!lib.versionOnlyChange('config/runner.yaml', '{}', '{}'), 'only the two files');
+  // In a real repository: HEAD behind a commit that moves the version only, then one that also moves a dependency.
+  const dir = mkdtempSync(join(tmpdir(), 'rt-ver-'));
+  const g = (...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
+  try {
+    g('init', '-q', '-b', 'main');
+    writeFileSync(join(dir, 'package.json'), pkg('0.0.0')); writeFileSync(join(dir, 'package-lock.json'), lock('0.0.0'));
+    g('add', '-A'); g('commit', '-qm', 'one'); const head = g('rev-parse', 'HEAD').trim();
+    writeFileSync(join(dir, 'package.json'), pkg('0.0.1')); writeFileSync(join(dir, 'package-lock.json'), lock('0.0.1'));
+    g('commit', '-qam', 'release'); const release = g('rev-parse', 'HEAD').trim();
+    writeFileSync(join(dir, 'package-lock.json'), lock('0.0.1', '2.0.0')); g('commit', '-qam', 'deps'); const deps = g('rev-parse', 'HEAD').trim();
+    const show = (rev, file) => { try { return g('show', `${rev === 'HEAD' ? head : rev}:${file}`); } catch { return null; } };
+    assert.ok(lib.versionOnlyCatchUp(['package.json', 'package-lock.json'], show, release));
+    assert.ok(!lib.versionOnlyCatchUp(['package.json', 'package-lock.json'], show, deps));
+    assert.ok(!lib.versionOnlyCatchUp([], show, release), 'nothing to bring level');
+    assert.ok(!lib.versionOnlyCatchUp(['package.json', 'scripts/runner/run.mjs'], show, release), 'the runner itself is never brought level by the runner');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
+  assert.match(run, /const caught = problems\.length && !CONTAINER && !DRY \? releaseCatchUp\(config\) : null;/);
+  assert.match(run, /if \(g\(\['status', '--porcelain', '--untracked-files=all', '--', \.\.\.lib\.HOME_PATHS\]\)\.stdout\.trim\(\)\) return null;/, 'a home with changes of its own is never moved');
+  assert.match(run, /if \(g\(\['merge-base', '--is-ancestor', 'HEAD', ref\]\)\.status !== 0\) return null;/);
+  assert.match(run, /if \(behindOnly && LOOP_CHILD\) \{/);
+  assert.match(run, /process\.exit\(10\);\n {6}\}\n {6}process\.exit\(2\);/, 'a home that differs still stops');
 });
