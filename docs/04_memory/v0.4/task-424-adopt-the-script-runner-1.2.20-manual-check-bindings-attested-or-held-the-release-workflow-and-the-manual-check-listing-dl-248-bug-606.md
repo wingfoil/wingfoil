@@ -105,6 +105,313 @@ first launch after `task-423` started no step: 1.2.17 read every `manual: true` 
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-11)
+
+**Inputs read at head `ac9b2b038`.** `dl-248` (`ready`): D1–D4, D7, D13, D14 and its four Revisions (2026-12-03 twice,
+2026-12-08, 2026-12-09; the last one, `a8c4feb60`, is the base this design builds on). `dl-252` (`ready`): Decision (a).
+`dl-170` (`ready`): Decision 1–4 and the cap amended 2026-12-05 (`task-386`). `bug-486` (`closed`). `bug-606`
+(`in-progress`). `task-413` and `task-416` (`backlog`). `wingfoil-cli` 1.9 §6; `git-conventions` 3.3 §2, §7, §9;
+`dev-loop.yaml` 2.8 (`red` is `tester`'s). The `depends_on` task `task-423` (`done`): design, red, green, refactor,
+self-review, review and its D1–D6 as ruled. The plan `dev-loop-rel-v0.4-plan`, Rulings W2 and the mid-wave checkpoint
+(W2-R9 to W2-R15, the W2-R14 addendum). The release patch from 1.2.17 to 1.2.22, the script runner's changelog
+(1.2.18 to 1.2.22), its adoption notes for 1.2.18 to 1.2.22 and its table of what it does for WingFoil, read only.
+The task's PATH shim was on `PATH`, `node --version` → `v22.21.0`.
+
+**The update branch, checked without applying it here.** `git merge-base --is-ancestor 9e5f100cd ac9b2b038` → true, and
+`git diff --stat 9e5f100cd ac9b2b038 -- scripts/runner scripts/checks scripts/lib` is empty: the eight files the update
+commit changes are untouched on this side, so its merge is clean. In a `git clone --local` of this head under a scratch
+folder, `git fetch <runner home> runner-update-1.2.22` gave `972017703` `chore(runner): update to runner 1.2.22`, parent
+`9e5f100cd`, no trailer, exactly the eight files (`git show --stat`: `scripts/checks/commit-trailers.mjs`,
+`scripts/checks/red-tests-untouched.mjs`, `scripts/runner/MANIFEST.sha256`, `VERSION`, `gate.mjs`, `lib.mjs`, `run.mjs`,
+`runner.test.mjs`). The release patch applied to `9e5f100cd` in that clone gives the same tree as `972017703` under
+`scripts/` (`git apply` then `git diff --quiet FETCH_HEAD -- scripts` → exit 0). Merged there (`--no-ff`, scratch
+only): `node scripts/runner/manifest.mjs --check --digest sha256:e4233182f457fd472d0ef027c7f8e1d27937475a3f920f9f61af9c5766866c78`
+→ exit 0, `ok: runner 1.2.22, the 14 common files match the manifest, 4 machine file(s) left out: …` and
+`ok: manifest sha256 e4233182f457fd472d0ef027c7f8e1d27937475a3f920f9f61af9c5766866c78`.
+
+`task-423`'s answers hold for `972017703`: it is a non-`wf()` commit with no `Approver:` line, no `WingFoil-*` trailer
+and no `Co-Authored-By:` line, so no rule of `git-conventions` §9 (3.3, unchanged since `task-423`) judges it; T4's
+`git log --first-parent --no-merges <red>..HEAD -- <red's files>` does not see it (off the first-parent line, the merge
+excluded) and it touches no test file; it is the orchestrator's step between `red` and `green`, so `green`'s report
+starts at the merge's head and claims neither commit. `test/lint/runner-common-files.test.ts` still reads the common
+files only through the spawned manifest check and the manifest's hash.
+
+**What 1.2.18 to 1.2.22 add to `config/runner.yaml`** (release patch line numbers; `lib.mjs` hunks unless named):
+
+| Key | Patch lines | Absent | `--check-config` | `--doctor` | Here today |
+|---|---|---|---|---|---|
+| `release_workflows` (1.2.18) | 319 (`CONFIG_KEYS`), 373, 513–553 (`ownsStep`), `run.mjs` 1110, 1206, 1226, 1453; test 1613 | `[release-flow]` | problem unless a non-empty list | nothing | absent: no line (AC 2 adds it) |
+| `manual_checks.hold` (1.2.19) | 291, 319, 372, 805–825 (`checkBindingReport`), 861–862, `run.mjs` 1308–1320, 1461–1467, 1480–1487; test 1663 | `[]`: every manual check attested | problem unless `{hold: [patterns]}`; one warning per manual or unbound check of a launched phase | one `info` line per manual check, a problem per unbound one | absent: 45 "agent confirms" warnings (below) |
+| `needs` (1.2.20, map form 1.2.21) | 319, 351–352; test 1780 | `open_states` default | problem unless a list or a type map | nothing | absent |
+| `loop.stop_on: none` (1.2.20) | 341–343, 958–959, 983–988; test 1753 | `line` | problem unless `line`/`open`/`new`/`none` | nothing | `line`, kept |
+| `fallback_adapters` (1.2.20) | 286, 300, 319, 353–358; test 1854 | `{}` | problem unless adapter → adapter, not itself | problem if the stand-in has no headless profile | absent |
+| `co_author: {mode, emails}` (1.2.20) | 284, 345–348, 731–738; test 1792 | the author's email | problem if an email is malformed; a warning per other key | nothing | `agent` (short form), kept |
+| `fallback_agents` (1.2.21) | 289, 305–309, 319, 360–369; tests 1929, 1955 | `{}` | problem unless `agents: team`, no self, no chain | problem unless both entries and the roles match | absent |
+| `limits.step_timeout_phases` (1.2.22) | 240–262; test 2085 | every step on `step_timeout_minutes` (45) | problem if not positive or not below `lock_stale_minutes` (120) | same (`limitProblems`) | absent |
+| `integration.update` default (1.2.22) | 272, 330–336, 380–383; test 2074 | `merge` under `merge: no-ff`, else `rebase` | warning if `rebase` with `no-ff` | nothing | `merge`, explicit, kept |
+| `log_width` (1.2.19) | 290, 319, 371; test 1721 | 120 | problem unless 0 or ≥ 60 | nothing | absent |
+| produces already there (1.2.21) | 837–858, `run.mjs` 1470–1471, 1489–1493; test 1971 | — | one warning per launched phase whose plain `produces:` all exist | same, on the checkout's HEAD | two warnings (AC 7) |
+
+What 1.2.22 changes for a task's own run: `red-tests-untouched` (patch lines 41–90; test 2018) passes a red test file
+that is red's version plus only the line's own edits merged in since (a three-way merge), and fails any other edit as
+before; a step may answer `RESULT: blocked amend <why>` leaving only its element's Memory file uncommitted, which opens
+an `amend-…` notice for `gate.mjs --element <id> --amend` (patch lines 671–690, 1431; test 2117); a stale-lock or
+uncommitted-files notice of the line closes itself once its cause is gone (`closeGoneCauses`, 1166–1188; test 2056);
+`gate.mjs --wait` waits for the running step instead of refusing (gate.mjs 135–181; test 2102). The prompt also states
+the step's time limit (1331, 1357). `role_scope` is already in the shape 1.2.23 will check: `allow` is a list for
+`reviewer`, `qa` and `tester` (`config/runner.yaml` lines 174–194).
+
+**The manual checks at 1.2.22, read without applying the patch.** In the scratch clone above (merged, `node_modules`
+linked to this worktree's, no `config/runner.local.yaml`): `node scripts/runner/run.mjs --check-config` → exit 0 in
+0.385 s, 50 lines, the last `runner: …/config/runner.yaml: ok (49 warning(s))`: two `line 'trunk' has no 'checkout' /
+'worktrees'` warnings, 45 lines `<workflow>.<phase> <pre|post> check <token>: manual: the agent confirms it in its
+answer`, none `not bound: it fails the step`, no `problem` line, and two produces warnings (AC 7). The same command in
+this worktree at 1.2.17 → exit 0, the two `trunk` warnings and `ok (2 warning(s))`: no check is listed. `--doctor` was
+not run: it needs `paths.runner` from a local file and fetches the trusted ref from `origin` first (since 1.2.15).
+
+**Finding: 1.2.22 still reads 35 of the 45 manual checks as unbound at launch** (decision D1). The listing cuts a check
+to its token name (`checkTokenName`, the text before the first `(` or `:`, patch line 702) before it looks up the
+binding (`checkBindingReport`, line 818), but the launch does not: `runOnce` (`run.mjs` line 1707 at 1.2.22) and
+`runChecks` (line 776) look up `bindings[check.token]`, and `check.token` is the whole text `workflow status` gives.
+Read from `npm run -s wingfoil -- workflow status --format json` at this head: the token of `dev-loop.start@task:task-388-…`
+is `stop-the-line.clear(rule: memory.yaml task.stop_the_line; a fix task is never blocked)`. Run through 1.2.22's own
+`checkBindingKind`, that token's binding is `unbound` while its cut name's is `manual`, the same for `growth.clear(…)`.
+35 of the 45 rows carry arguments (marked † below), and so do 7 `run` checks of launched phases (`tests.coverage(min:
+80)` twice, `retrospective.present(…)`, `on-integration-branch(…)`, `staging-rehearsal-passed(…)`,
+`evidence-only-since-candidate(…)`, `governance-check-passed(…)`). So the pilot's `dev-loop.start` fails its pre checks
+with `stop-the-line.clear(…): not bound; growth.clear(…): not bound`, the notice `bug-606` quotes, while `--check-config`
+and `--doctor` call both checks manual; a hold pattern `stop-the-line.clear` would not match the whole text either
+(`tokenMatches`, line 707). The 1.2.19 subtest (patch line 1663) checks the listing with an argument and the prompt
+with bare tokens only.
+
+**AC 5's table** (proposed; the approver rules it, W2-R10). Rows in `--check-config`'s order. A hold names a token
+(`tokenMatches` over the token), so it holds that token in every launched phase; a held `post` check would be confirmed
+before the work it checks (the changelog of 1.2.19: a `post` check stays with the workflow's gates), so no `post` row is
+held. "→ run" marks the 7 rows `task-416` binds (its single `frontmatter.required` binding); after it the listing has 38.
+
+| # | Phase | When | Token | Proposed | Reason |
+|---|---|---|---|---|---|
+| 1 | dev-loop.start | pre | stop-the-line.clear † | held | guards the launch; an agent would certify its own start (W2-R10) |
+| 2 | dev-loop.start | pre | growth.clear † | held | as row 1 |
+| 3 | dev-loop.design | post | frontmatter.required † | attested, → run | post; the design gate confirms it |
+| 4 | dev-loop.design | post | tech-spec.approved | attested | post: it reads an approval the approver records at the gate; a hold would confirm it before the spec exists (D2 (iii)) |
+| 5 | dev-loop.design | post | depends_on.acknowledged † | attested | the architect's reading; the design gate |
+| 6 | dev-loop.design | post | acceptance-criteria.consistent † | attested | the architect's reading (`dl-102` §4); the design gate |
+| 7 | dev-loop.design | post | pinned-build.reads † | attested | the architect's reading; the design gate |
+| 8 | dev-loop.red | post | tests.exist | attested | post; the review gate |
+| 9 | dev-loop.red | post | tests.failing † | attested | post, `tester`'s red run; the review gate |
+| 10 | dev-loop.green | pre | gate.slot-free † | attested | the lock inside the npm scripts and `limits.max_load` enforce it; a confirmation before the launch cannot see the lock when the gate runs (D2 (ii)) |
+| 11 | dev-loop.green | post | tests.unchanged † | attested | post, T4; the review gate |
+| 12 | dev-loop.refactor | pre | gate.slot-free † | attested | as row 10 |
+| 13 | dev-loop.refactor | post | tests.unchanged † | attested | as row 11 |
+| 14 | dev-loop.review | pre | claims.rerun † | attested | the reviewer's own work in the step, not a launch condition; the review gate |
+| 15 | dev-loop.review | pre | rereview.previous-reject † | attested | as row 14 |
+| 16 | dev-loop.review | pre | gate.slot-free † | attested | as row 10 |
+| 17 | release-health.measure | post | every catalogue metric has a value or an explicit not-measurable reason | attested | post; `release-health` is not a gate (`dl-089`), so the attestation is its only record |
+| 18 | release-health.compare | post | every regressed metric and every breached floor has a finding | attested | as row 17 |
+| 19 | release-health.propose | post | every finding is tracked by an element or carries an RH proposal in the report's Proposals section | attested | as row 17 |
+| 20 | release-planning.collect-feedback | post | feedback-notes.recorded † | attested | post; `commit-backlog`'s gate |
+| 21 | release-planning.collect-feedback | post | feedback-notes.restated † | attested | as row 20 |
+| 22 | release-planning.define-scope | post | frontmatter.required † | attested, → run | as row 20 |
+| 23 | release-planning.define-scope | post | change-proposals.swept † | attested | as row 20 |
+| 24 | release-planning.reconcile-governance | post | ready-decision-logs.covered † | attested | post; the phase's gate |
+| 25 | release-planning.record-adrs | pre | spec-review.passed | held | guards the launch; a reviewer's judgement no agent may assert about its own work (`dl-090` Q6) |
+| 26 | release-planning.record-adrs | post | frontmatter.required † | attested, → run | post; the phase's gate |
+| 27 | release-planning.identify-specs | pre | spec-review.passed | held | as row 25 |
+| 28 | release-planning.identify-specs | post | frontmatter.required † | attested, → run | as row 26 |
+| 29 | release-planning.build-backlog | post | frontmatter.required † | attested, → run | post; `commit-backlog`'s gate |
+| 30 | release-planning.build-backlog | post | acceptance-criteria.consistent † | attested | as row 29 |
+| 31 | release-planning.build-backlog | post | task.wave.declared † | attested | as row 29 |
+| 32 | release-planning.commit-backlog | pre | frontmatter.required † | attested, → run | guards the launch, but a hold of the token holds rows 3, 22, 26, 28, 29 and 42 too; the phase is gated (D2 (iv)) |
+| 33 | release-planning.commit-backlog | pre | waves.declared † | held | guards the launch; the token is used only here |
+| 34 | release-publishing.tag | pre | phase-branch-merged-to-integration-branch | held | guards the tag |
+| 35 | release-submit.pre-release-checks | pre | all tasks where tags=[{release.version}] are status † | held | guards the launch |
+| 36 | release-submit.pre-release-checks | pre | all bugs where tags=[{release.version}] are status † | held | guards the launch |
+| 37 | retrospective.explore | post | secondary-sources.listed † | attested | post; `retrospective.approve`'s gate |
+| 38 | retrospective.collect-feedback | post | feedback-notes.recorded † | attested | as row 37 |
+| 39 | retrospective.collect-feedback | post | feedback-notes.restated † | attested | as row 37 |
+| 40 | retrospective.additional-points | pre | proposals.disposed † | held | approval-shaped: the approver's step and disposition |
+| 41 | retrospective.additional-points | pre | proposals.outcome-chosen † | held | approval-shaped |
+| 42 | retrospective.capture | post | frontmatter.required † | attested, → run | as row 37 |
+| 43 | user-docs.check-implementation-complete | pre | all tasks where tags=[{release.version}] are status † | held | guards the launch (row 35's token) |
+| 44 | user-docs.align-user-docs | post | user-facing docs aligned with the release's shipped CLI/feature surface | attested | post; the phase's gate |
+| 45 | user-docs.align-user-docs | post | demo.rendered | attested | post; the phase's gate |
+
+Held: 11 rows, 9 tokens (`manual_checks.hold`, in this order: `stop-the-line.clear`, `growth.clear`, `spec-review.passed`,
+`waves.declared`, `phase-branch-merged-to-integration-branch`, `all tasks where tags=[{release.version}] are status`,
+`all bugs where tags=[{release.version}] are status`, `proposals.disposed`, `proposals.outcome-chosen`). Attested: 34.
+With that list in the scratch clone's `config/runner.yaml`, `--check-config` → exit 0, `ok (49 warning(s))`, 11 lines
+`manual, in manual_checks.hold: the approver confirms it before the launch` (exactly rows 1, 2, 25, 27, 33–36, 40, 41,
+43), 34 `manual: the agent confirms it`, no `not bound`, no `does not read`; the runner's own test there → `# tests 193`,
+`# pass 193`, `# fail 0`.
+
+How each reaches the run record (release patch, `run.mjs`): a held check makes the runner open a `confirm` notice ("…
+waits for the approver to confirm its manual checks: …", 1308–1320); the approver's `gate.mjs` closes it in a commit
+`docs(notices): <N-id> confirmed by the approver: <reason>` and signs a `confirm` entry in the ledger (gate.mjs 224–240);
+one confirmation lets one launch through, and the record names it (`confirmed=<N-id>`) with the check as
+`<token>:confirmed`. An attested check is in the prompt ("apply them yourself"), and after the run the runner looks for
+a line `Manual check <token>: <what it looked at>` in the answer, for `pre` and `post` checks alike (`attestPre`): with
+it the record says `<token>:attested`, without it the step is `check-failed`. A `post` check left to the workflow gates
+means: in a gated phase (design, review, reconcile-governance, record-adrs, identify-specs, commit-backlog, the docs
+phases) the approver reads it at that phase's gate; in red, green and refactor at the review gate; in collect-feedback,
+define-scope and build-backlog at commit-backlog's; in the retrospective at its approve; release-health has no gate.
+
+**AC 6 under 1.2.18** (decision D3). 1.2.18's readers, run over `docs/04_memory/planning/rl-v1/*.md` with
+`releaseLineId(frontmatterValue(text, 'release-line'), 'rl-v1')` and `statusOf`: all eight releases on `rl-v1`, with
+their real states (`minor-v1.0` `planning`, `minor-v0.4` `in-development`, the six others `released`). `workflow status`
+at this head gives one frontier step under `minor-v1.0`, `release-planning.advance-pinned-build@release:minor-v1.0`, trail
+`sw-life-cycle` › `release-line-cycle` › `release-cycle:minor-v1.0` › `release-planning`. With `release_workflows:
+[release-cycle]`, `ownsStep` gives the step to the line of `minor-v1.0`'s release-line, `rl-v1`, which is the trunk's;
+without the key the trunk owns every life-cycle step. With one line, the key changes no ownership; the step stays
+held `left-out` by `launch.allow`. The key changes only the skip list of the 1.2.22 "open run(s) no line owns" line.
+
+**AC 7's two produces warnings** (the scratch run above, verbatim but shortened at `…`): `agent-docs.align-agent-docs
+produces AGENTS.md, CLAUDE.md, .wingfoil/README.md, .wingfoil/WORKFLOW.md, which already exist: WingFoil counts the
+phase complete as soon as it is reached and the runner never launches it; …` and `user-docs.align-user-docs produces
+README.md, docs/user-guide.md, docs/cli-reference.md, docs/examples/, CHANGELOG.md, … docs/case-study.md, which already
+exist: …`. Both are `task-413`'s (its `bug-295` names both phases). Neither is a warning about a key: no line of either
+run says `is a key the runner does not read`, so AC 7's "no warning about a key the script runner does not read" holds
+with them. AC 7's jest case asserts that, and not "no warning".
+
+**The pins of 1.2.17.** `grep -rn '1\.2\.17\|db8a8131' test/ AGENTS.md .wingfoil/ docs/ --include=*.ts --include=*.md`
+outside Memory history: `test/lint/runner-common-files.test.ts` lines 5–6, 10 (header), 30 (`DIGEST_HEX`), 43 (describe
+title), 44, 48, 52 (case titles and `ok: runner 1.2.17`); `test/lint/runner-own-test.test.ts` lines 15, 18, 24, 26, 31
+(header), 174–175, 191–192, 231 (the subtest titles `1.2.17: …` and an AC 6 title); `AGENTS.md` line 71. In Memory: `dl-248`
+(its 2026-12-09 Revision) and `minor-v0.4`'s scope row for `task-423`, both history, unchanged. The 1.2.17 and 1.2.16
+subtest titles `runner-own-test.test.ts` pins all survive in the 1.2.22 `runner.test.mjs` (no `-test(` line in the
+patch; each title counted once with `grep -c -F` in the merged clone), so they stay: they name the version that added the
+subtest. No test pins a common file's content. `.wingfoil/` names no runner version. Red re-pins
+`runner-common-files.test.ts` first (AC 1).
+
+**Per-AC classification and what `tester` pins.** Files: `test/lint/runner-common-files.test.ts` (AC 1) and
+`test/lint/runner-own-test.test.ts` (AC 2, 3, 4, 7). Black box: the subtest titles and the `--check-config` line forms
+below are quoted from the release (patch lines 861–862, 1480–1496); `tester` reads no file under `scripts/`.
+
+| AC | Class | Cases (titles state no more than they assert) | Observable, interface, fixture |
+|---|---|---|---|
+| 1 | red-first | "red-first: the manifest check answers ok for runner 1.2.22's digest (exit 0)"; "red-first: the manifest file hashes to runner 1.2.22's digest" | `DIGEST_HEX = 'e4233182f457fd472d0ef027c7f8e1d27937475a3f920f9f61af9c5766866c78'`; spawned `manifest.mjs --check --digest`: status 0, stdout contains `ok: runner 1.2.22` and `ok: manifest sha256 e4233182…6c78`. Red today (this worktree): exit 1, stderr `manifest sha256 db8a813160323d5b2e943a3d5bab042a7cd7bf1b4b193d5aa788eb73f9fcd5ea, not e4233182f457fd472d0ef027c7f8e1d27937475a3f920f9f61af9c5766866c78`. Header ("re-pinned by task-424 AC 1") and describe title say `runner-1.2.22`. |
+| 2 | red-first | "red-first: config/runner.yaml sets release_workflows: [release-cycle]"; "red-first: the 1.2.18 runner test's release-workflow subtest passes" | `config().release_workflows` `toEqual(['release-cycle'])` (today `undefined`); one `ok` TAP line titled `1.2.18: a release-line declared by version, a trailing comment, and the release workflow by config` (today none). |
+| 3 | red-first | "red-first: --check-config lists the 45 manual checks of the launched phases, and no unbound check"; "red-first: the 1.2.19 runner test's manual-check subtest passes" | `run.mjs --check-config` spawned once for the file (`process.execPath`, the absolute path, `cwd` the root, `env: withoutAgentMarkers(process.env)`, timeout 60 000), shared by every `--check-config` case. Rows: lines matching `^warning  (\S+) (pre\|post) check (.+): (manual: the agent confirms it in its answer\|manual, in manual_checks\.hold: the approver confirms it before the launch\|not bound: it fails the step)$`. The sorted `<phase> <when> <token>` triples equal a fixture of 45, copied from the scratch run quoted above (rows 1–45 of AC 5's table), so a change of the count shows as a diff; no `not bound` row; status 0. TAP: one `ok` line titled `1.2.19: a manual check is a binding: the agent confirms it, or the approver when manual_checks.hold names it`. Red today: 0 rows (1.2.17 prints only the two `trunk` warnings and `ok (2 warning(s))`), the right reason: 1.2.17 lists no check (`bug-606`). |
+| 4 | red-first | "red-first: config/runner.yaml holds exactly the manual checks the design gate ruled held"; "red-first: --check-config marks exactly those rows as held" | `config().manual_checks` `toEqual({ hold: [<the ruled list>] })` (today `undefined`); the rows whose kind is `manual, in manual_checks.hold` are exactly the ruled rows (11 under D2's recommendation), every other row `manual: the agent confirms it`. Red today, and still red after the update's merge (45 attested, 0 held) until green. |
+| 5 | design | none | This table, ruled at the gate; AC 3 and AC 4's fixtures follow the ruling. |
+| 6 | characterization | `task-423`'s two AC 4 cases, unchanged | `launch.allow` and `launch.manual` do not contain `release-planning.advance-pinned-build`; `lines.trunk.release_states` is `undefined`. Both pass today. Under a D3 ruling that sets `release_states`, the second is re-pinned to the ruled set, plus `minor-v1.0`'s `status` outside it and the TAP line `1.2.17: release_states keeps a line off releases outside its active states`. |
+| 7 | characterization | `task-422`'s AC 1 case and `task-423`'s AC 5 case, unchanged; new "characterization: --check-config prints no warning about a key the script runner does not read" | No stdout line matches `/is a key the runner does not read/`. Passes today and after (both new keys are in 1.2.22's `CONFIG_KEYS`). Warnings are otherwise not pinned: a local file changes the `trunk` ones, `task-413` the produces ones. |
+| 8 | documentation | none | Review: `git grep -n 'runner-1\.2\.' -- AGENTS.md` → only `runner-1.2.22`. |
+
+The `--check-config` spawn is deterministic: it reads `config/runner.yaml` (and `config/runner.local.yaml` when present,
+which changes only the `trunk` warnings), `.wingfoil/workflows/*.yaml` and `bindings.yaml`, and whether the produces
+paths exist; no clock, no network, no home, no git. About 0.4 s. AC 3's count moves only with `bindings.yaml`, a
+launched phase's checks or `launch.allow`, and the task that moves it re-pins the fixture.
+
+**Green: one step after the update's merge** (R5, M). `config/runner.yaml` gains a top-level `release_workflows:
+[release-cycle]` and `manual_checks: { hold: [<the ruled list>] }` (YAML-quoted where a token holds `[`, `{` or spaces),
+each with a comment citing `task-424` and `dl-248`'s Revision of 2026-12-11; `AGENTS.md` line 71 says `runner-1.2.22`.
+Proof: the two test files pass; `node --test --test-reporter=tap scripts/runner/runner.test.mjs` from the root → 193 of
+193 (the scratch clone's figure, with and without the two keys); `run.mjs --check-config` → `ok (49 warning(s))` without
+a local file; `npx jest test/lint --maxWorkers=2` green.
+
+**Files and versions.** Red (`tester`): `test/lint/runner-common-files.test.ts`, `test/lint/runner-own-test.test.ts`. The
+approver's update commit, merged by the orchestrator: the eight common files. Green: `config/runner.yaml`, `AGENTS.md`.
+`grep -n '^version' AGENTS.md config/runner.yaml` → no hit, and a decision-log has no `version:`: no doc-versioning bump.
+`wingfoil-cli` §6 names no runner version (read whole): unchanged (D6). `dl-248`: the approver's amend, prepared
+uncommitted below. No `src/` file (`git diff --name-only ac9b2b038 HEAD -- src` → empty), no `.wingfoil/` file and no
+workflow: no `check:mcp` proof, no phase or step list to re-pin, no coverage baseline applies.
+
+**Existing tests run.** `grep -rln 'runner\.yaml\|scripts/runner\|runner\.local\|runner-1\.' test/` → the four files below
+(the wider grep with `bindings.yaml` adds 46 files that read the bindings, which this task does not change).
+`npx jest test/lint/runner-common-files.test.ts test/lint/runner-own-test.test.ts test/docs/dl-248-runner-adoption-docs.test.ts
+test/directives/wingfoil-cli-runner.test.ts --maxWorkers=2` in this worktree → `Test Suites: 4 passed, 4 total`, `Tests:
+57 passed, 57 total`, `Time: 5.197 s`. The runner's own test at 1.2.22 in the scratch clone, under the slot script →
+`# tests 193`, `# pass 193`, `# fail 0`.
+
+### Pending amendments (approver)
+
+- `dl-248-adopt-the-script-runner-before-wave-w2-its-files-its-directive-section-the-tester-role-and-the-reject-syncs`:
+  the Revision (2026-12-11) paragraph, left uncommitted in this worktree (27 added lines, nothing else changed;
+  `git diff --stat`). Its manual-checks bullet follows D2's recommendation and its release bullet D3's; another ruling
+  replaces those bullets, and D1 (b) replaces the version and the digest. By `dl-252` (a) it is committed on `main`: the
+  approver copies the edit into the line's checkout and runs `memory amend` there; this branch then drops its copy and
+  takes `main` before `red`. Proposed `--reason`:
+  `Record the approver's rulings at task-424's design gate: the script runner is runner-1.2.22 (digest sha256:e4233182f457fd472d0ef027c7f8e1d27937475a3f920f9f61af9c5766866c78), applied with its --update; config/runner.yaml adds release_workflows: [release-cycle] and manual_checks.hold for the manual checks the gate ruled held, every other manual check being attested by the launched agent; release_states stays unset and release-planning.advance-pinned-build stays outside the line; the pilot is task-388; the common files are not edited here.`
+- While it is uncommitted here, `test/cli/workflow-unbound-none.integration.test.ts` fails in this worktree with
+  `W_UNCOMMITTED_INPUTS` (`bug-534` class).
+
+**Decisions for the approver** (each with a recommendation):
+
+- **D1 — 1.2.22 cannot launch a phase whose checks carry arguments** (the finding above): `bug-606`'s notice recurs at
+  the first launch, while the checks run before it say "manual".
+  - (a) Adopt 1.2.22 as filed, `bug-606` kept in `bug:`: the task closes a bug whose symptom the pilot will meet again.
+  - (b) Ask the runner's maintainers to cut the token name at launch too (`runOnce`, `runChecks`, `skipOptional`, the
+    hold match, the attestation line and the prompt), with 1.2.23 (which will also check `role_scope`'s shape), and
+    retarget this task to it before `red`, by the same body amend W2-R9 used (the version and the digest in the
+    Description, AC 1 and AC 8). Everything else in this design stands, provided 1.2.23 adds no key.
+  - (c) Adopt 1.2.22 now and drop `bug-606` from `bug:` by amend; `bug-606` follows the adoption of the fixed version.
+    The pilot waits for that version either way.
+
+  **Recommended: (b)**: the task exists to let the pilot launch, and 1.2.22 does not.
+- **D2 — AC 5's table** (above). **Recommended: as proposed**, 11 rows held (9 tokens), 34 attested, with these four
+  points ruled explicitly:
+  - (i) no `post` check is held (a hold confirms before the launch);
+  - (ii) `gate.slot-free` attested, against the "a check that guards a launch is held" rule: a hold asks the approver
+    for three confirmations per task, and they cannot see the lock state when the gate runs;
+  - (iii) `tech-spec.approved` attested, though approval-shaped: it is a `post` check reading the approver's own
+    approval;
+  - (iv) `frontmatter.required` attested also as `commit-backlog`'s `pre` check: a hold is per token and would hold six
+    `post` rows; the phase is gated, and `task-416` makes the check `run`.
+- **D3 — AC 6.** 1.2.18 reads this repository's release files, and `release_workflows: [release-cycle]` changes no
+  ownership on one line (above).
+  - (a) Keep `task-423` D1 (b): no `release_states`; `advance-pinned-build` left out. Once the approver records it for
+    `minor-v1.0`, that release's `release-planning` reaches the line as `dl-248` D4 says.
+  - (b) Set `release_states: [in-development, releasing, released]` now (`task-423` D2 (b)): `minor-v1.0` stays off
+    the line while it is `planning`, and every later minor's `release-planning` becomes the approver's.
+
+  **Recommended: (a)**: no step under `minor-v1.0` but the left-out one is on the frontier today, and the pilot runs
+  under `minor-v0.4` either way.
+- **D4 — AC 3's jest test.** It is deterministic, needs no local file and no network, costs about 0.4 s, and is red at
+  1.2.17 for the right reason. **Recommended: keep**, with the 45 triples as the fixture.
+- **D5 — `limits.step_timeout_phases`.** It is out of scope by the task's Implementation Notes. `task-423`'s refactor
+  ran a full suite of `Time: 1558.455 s` before its coverage run, so a launched refactor or review may pass 45 minutes.
+  **Recommended: leave it out here**, and rule it before the line's first refactor launch.
+- **D6 — `wingfoil-cli` §6.** It names no version, so AC 8 does not change it; the manual checks' rule lives in
+  `dl-248`'s Revision. **Recommended: no change in this task.**
+
+**Risks.**
+
+- After the merge (the approver's): `main` pushed, `<runner home>` fast-forwarded to `origin/main`, then `--check-config`,
+  `--doctor`, `--dry-run`, then the pilot `task-388` with `--max-steps 1`. The first dry run must show: no step under
+  `minor-v1.0` launched or noticed (`advance-pinned-build` among the steps outside `launch.allow`); for
+  `dev-loop.start@task:task-388-…` the hold notice of D2's ruling ("waits for the approver to confirm its manual checks:
+  stop-the-line.clear, growth.clear"), not `stop-the-line.clear(…): not bound` (that line means D1's defect is still
+  there); the line `Co-Authored-By: Claude <noreply@anthropic.com>`; `Bash(git rebase:*)` and `Bash(git stash:*)` after
+  `--disallowedTools`; for an integrate step `git merge --no-edit main` and `git merge --abort`; no "the line is N
+  commit(s) behind origin/main" line.
+- 1.2.20 logs, once, "no open run of release-planning, dev-loop, wave: … start one with `wingfoil workflow start
+  release-planning --element …`" when nothing is launchable: these are sub-workflows of `sw-life-cycle`, never started
+  by hand here (candidate finding 2).
+- `task-416` (W2-34) binds `frontmatter.required` with `run`: AC 3's fixture loses rows 3, 22, 26, 28, 29, 32 and 42
+  (45 → 38), so its red re-pins `runner-own-test.test.ts`; its check text carries arguments, so D1's defect also hits it
+  at launch. `task-407` (W2-31) and `task-410` (W2-32) touch `bindings.yaml`'s manual entries or their wording: any
+  change to a manual binding of a launched phase re-pins the fixture. All three read AC 5's table as ruled (W2-R14).
+- `task-388` (the pilot) runs only after this task and D1's version. `task-387` (W2-02) adds the latency pass to a
+  workflow gate: a new manual check in a launched phase would move the count. `task-425` and `task-426` change the
+  built-in adapter, not `config/runner.yaml` or the two custom adapters the line uses. No other open task touches the
+  common files or `config/runner.yaml`.
+- `task-413` owns the two produces warnings; until it lands, `agent-docs.align-agent-docs` and `user-docs.align-user-docs`
+  are never launched by the line.
+
+**Candidate findings (not fixed, not filed).**
+
+1. Common files 1.2.22, `run.mjs` `runOnce` (line 1707) and `runChecks` (line 776), and `skipOptional` (line 744): a check
+   is looked up by `check.token`, the whole check text `workflow status` gives (`stop-the-line.clear(rule: …)`), not by
+   its token name; `--check-config` and `--doctor` cut the name first (`checkBindingReport`). Command: `npm run -s
+   wingfoil -- workflow status --format json` (the token above) and 1.2.22's `checkBindingKind` on both forms
+   (`unbound` / `manual`). Expected: the launch cuts the name as the listing does, for the binding, the hold match, the
+   attestation line and the prompt. Suggested severity: high (35 of 45 manual checks and 7 `run` checks of the launched
+   phases fail at launch).
+2. Common files 1.2.20, `run.mjs` line 1436 (`unstartedWorkflows`): with nothing to launch, the log names the
+   sub-workflows of the life cycle as workflows to start by hand, because only open instances count as started.
+   Expected: leave out the workflows reached through `life_cycle`. Suggested severity: low.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
