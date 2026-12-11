@@ -419,6 +419,71 @@ test/directives/wingfoil-cli-runner.test.ts --maxWorkers=2` in this worktree →
    sub-workflows of the life cycle as workflows to start by hand, because only open instances count as started.
    Expected: leave out the workflows reached through `life_cycle`. Suggested severity: low.
 
+### red (tester, 2026-12-12)
+
+**Contract.** The design above and the approver's design-gate rulings (the `Reason:` of the design record `5af1bae11`):
+D1 (b) moves the target to `runner-1.2.23` (digest `sha256:2596052c4829ec43159cdddd503667ab9755c581002768e3739956c0404d5c77`),
+so every 1.2.22 of the design's per-AC table reads 1.2.23 here; D2 rules AC 5's table as proposed (9 held tokens, 11
+held rows, 34 attested); D3 (a) keeps AC 6's two `task-423` cases unchanged; D4 keeps AC 3's jest test with the 45 rows
+as its fixture. Head at start `87fe1eeb2`; `git rev-list --count HEAD..main` → `0`. The task's PATH shim (with the T3
+guard) was on `PATH` for every command of this phase; `node --version` → `v22.21.0`. No file under `src/` or `scripts/`
+was opened; no command named either tree, and the guard refused none.
+
+**Files (T4's set).** `test/lint/runner-common-files.test.ts` (AC 1) and `test/lint/runner-own-test.test.ts` (AC 2, 3,
+4, 6, 7). Red commit `560a771d4`.
+
+**What changed.**
+
+- `runner-common-files.test.ts`: `DIGEST_HEX` is 1.2.23's digest; the header, the describe title (`task-424 AC 1`,
+  `runner-1.2.23`), both case titles and the `ok: runner 1.2.23` line moved from 1.2.17.
+- `runner-own-test.test.ts`: `run.mjs --check-config` is spawned once for the file in a second `beforeAll`
+  (`process.execPath`, the absolute `run.mjs` path, `cwd` the root, `env: withoutAgentMarkers(process.env)`, timeout
+  60 000), read by every `--check-config` case; `task-423` AC 5's case now reads that run, its assertions unchanged.
+  The runner's own test is still spawned once, in the existing `beforeAll`. Rows are the stdout lines matching
+  `^warning {2}(\S+) (pre|post) check (.+): (<attested>|<held>|<not bound>)$`, with the three kinds quoted from the
+  design's table. The fixture `MANUAL_CHECKS` is rows 1–45 of AC 5's table (`<phase> <when> <token>`, `held` on rows
+  1, 2, 25, 27, 33–36, 40, 41, 43), copied from the design; `HELD_TOKENS` is D2's 9 tokens in the ruled order.
+
+**Per AC.**
+
+| AC | Class | Cases | Result at 1.2.17 (this head) |
+|---|---|---|---|
+| 1 | red-first | "red-first: the manifest check answers ok for runner 1.2.23's digest (exit 0)"; "red-first: the manifest file hashes to runner 1.2.23's digest" | both fail |
+| 2 | red-first | "red-first: config/runner.yaml sets release_workflows: [release-cycle]"; "red-first: the 1.2.18 runner test's release-workflow subtest passes" | both fail |
+| 3 | red-first | "red-first: --check-config lists the 45 manual checks of the launched phases, and no unbound check"; "red-first: the 1.2.19 runner test's manual-check subtest passes" | both fail |
+| 4 | red-first | "red-first: config/runner.yaml holds exactly the manual checks the design gate ruled held"; "red-first: --check-config marks exactly those rows as held, and attests every other row" | both fail |
+| 5 | design | none | — |
+| 6 | characterization | `task-423` AC 4's two cases, unchanged | pass |
+| 7 | characterization | `task-422` AC 1's and `task-423` AC 5's cases, unchanged; new "characterization: --check-config prints no warning about a key the script runner does not read" | pass on first run |
+| 8 | documentation | none (green) | — |
+
+**First failing assertion of each red case** (from `npx jest test/lint/runner-common-files.test.ts test/lint/runner-own-test.test.ts --maxWorkers=2`):
+
+- AC 1, manifest check: received `"status": 1`, `"stderr": "manifest sha256 db8a813160323d5b2e943a3d5bab042a7cd7bf1b4b193d5aa788eb73f9fcd5ea, not 2596052c4829ec43159cdddd503667ab9755c581002768e3739956c0404d5c77"`,
+  stdout `ok: runner 1.2.17, the 14 common files match the manifest, …`, against `ObjectContaining {"status": 0}`.
+- AC 1, manifest hash: `Expected: "sha256:2596052c…5c77"`, `Received: "sha256:db8a8131…d5ea"`.
+- AC 2, key: `Expected: ["release-cycle"]`, `Received: undefined`.
+- AC 2, TAP: expected one `ok` line titled `1.2.18: a release-line declared by version, a trailing comment, and the release workflow by config`, received `Array []`.
+- AC 3, listing: the 45 sorted rows expected, received `Array []` (1.2.17 lists no check, `bug-606`).
+- AC 3, TAP: expected one `ok` line titled `1.2.19: a manual check is a binding: the agent confirms it, or the approver when manual_checks.hold names it`, received `Array []`.
+- AC 4, key: `Expected: {"hold": ["stop-the-line.clear", …, "proposals.outcome-chosen"]}`, `Received: undefined`.
+- AC 4, held rows: the 11 held rows expected, received `Array []` (no row held).
+
+**Runs.**
+
+- Before the change: `npx jest test/lint/runner-common-files.test.ts test/lint/runner-own-test.test.ts test/docs/dl-248-runner-adoption-docs.test.ts test/directives/wingfoil-cli-runner.test.ts --maxWorkers=2` → `Tests: 0 failed, 57 passed, 57 total`.
+- After it, the same command → `Tests: 8 failed, 56 passed, 64 total`: the 8 failures are exactly the 8 red-first cases above; `test/docs/dl-248-runner-adoption-docs.test.ts` passes with `main`'s `dl-248` amend.
+- The two files alone → `Tests: 8 failed, 26 passed, 34 total`. `task-422` AC 1's case (the runner's own test, run under the guard) passes: no subtest failed because of the guard.
+- `npx tsc --noEmit -p tsconfig.json` → exit 0. `npx eslint` on the two files → exit 0.
+- `npx jest test/lint --maxWorkers=2` → `Tests: 8 failed, 198 passed, 206 total`, the same 8 cases; `lint-clean`, `typecheck-clean` and the rest of `test/lint` pass.
+- `npx jest test/validation/secret-scan.test.ts --maxWorkers=2` → `Tests: 0 failed, 85 passed, 85 total`.
+- The invisible-character grep on the two files → no hit (exit 1).
+
+**For green.** The fixture rows and the three kind strings come from the design's scratch run at 1.2.22, which the
+design gate checked against 1.2.23 ("lists the same 45 manual checks, 11 held and 34 attested"); this phase could not
+run 1.2.23 (the common files stay 1.2.17 until the update branch's merge). If 1.2.23 prints a row's token or a kind
+differently, the AC 3/AC 4 cases show it as a diff: that is a question for the design, not a fixture to edit (T4).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
