@@ -8,7 +8,7 @@ pillar: "P5"
 features: [P1.14, P4.18, P4.19, P4.20, P4.21, P5.1.1, P5.1.4, P5.1.5, P5.2.3]
 requirements: "docs/03_backlog/04_backlog/by-release/v0.4.json"
 release-line: "v1"
-backlog_committed: 91   # optional — set at release-planning's commit-backlog: the count of the release's tasks then (dl-100 §2); the growth threshold's baseline (memory.yaml `release.growth_threshold`)
+backlog_committed: 94   # optional — set at release-planning's commit-backlog: the count of the release's tasks then (dl-100 §2); the growth threshold's baseline (memory.yaml `release.growth_threshold`)
 waves: [w0, w1, w2]          # optional — the release's wave keys, e.g. [w0] (dl-100 §1 (a)); a non-empty list fixed at commit-backlog; each later wave is appended at the previous wave's re-plan (every listed wave runs at once)
 tmpl_version: 260703
 ---
@@ -108,6 +108,17 @@ script runner 1.2.17 and turns on its co-author, denied-command and release-stat
 | Task | From | Admitted at | Count vs backlog_committed |
 |---|---|---|---|
 | `task-423` (1 task, `feature`, `wave: w2`, exempt from the fix share) | `dl-248` D1, D2; the four defects of the script runner 1.2.13 that the `--dry-run` after `task-422` showed | during `w2`, by the approver's ruling of 2026-12-09 | 91 task files carry `release: "v0.4"` (`grep -lE '^release: "v0\.4"' docs/04_memory/v0.4/task-*.md \| wc -l`), against the new baseline 91 |
+
+Recorded during `w2`, at its mid-wave checkpoint (rulings W2-R9 … W2-R15 of `dev-loop-rel-v0.4-plan`, the approver's
+rulings of 2026-12-10 and 2026-12-11): the script runner's adoption task, which holds `bug-606`, and the tasks of
+`dl-253` and `dl-254`. `waves` stays `[w0, w1, w2]`, and `backlog_committed` moves from 91 to 94. `bug-605` joins
+`task-400` (W2-R12) and adds no task.
+
+| Task | From | Admitted at | Count vs backlog_committed |
+|---|---|---|---|
+| `task-424` (1 task, `feature`, `wave: w2`, exempt from the fix share, `bug: [bug-606]`) | W2-R9: the script runner's adoption, its target the newest release when it starts (1.2.21, or 1.2.22 if out by then); `bug-606` (W2-R14) | the mid-wave checkpoint of `w2` | 94 task files carry `release: "v0.4"` (`grep -lE '^release: "v0\.4"' docs/04_memory/v0.4/task-*.md \| wc -l`), against the new baseline 94 |
+| `task-425` (1 task, `feature`, `wave: w2`) | `dl-253` (b), W2-R13 | the mid-wave checkpoint of `w2` | counted in the same 94 |
+| `task-426` (1 task, `feature`, `wave: w2`) | `dl-254` (c), W2-R13 | the mid-wave checkpoint of `w2` | counted in the same 94 |
 
 ## Execution Notes
 
