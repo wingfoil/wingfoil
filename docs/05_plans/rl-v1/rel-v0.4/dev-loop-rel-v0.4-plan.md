@@ -392,15 +392,15 @@ Proposed by supervision on `main` at `fa5e483c7` (pushed), after `task-382`'s me
 42 tasks: 6 `done` (`task-382`, `task-384` … `task-386`, `task-422`, `task-423`) and 36 in `backlog`. The fix share is
 555 ‰ (20 open fixes of 36, above 300 ‰: only fix tasks start), and backlog growth is 91 of 113 (clear). The checkpoint
 amends `w2` without closing it: `wave-checks`, `re-sweep` and `re-plan` stay for `w2`'s end, when its backlog is done.
-The approver ruled W2-R11, W2-R12 and W2-R13's `dl-254` point, and moved the target of W2-R9 from 1.2.19 to 1.2.20. The
-points marked *(proposed)* wait for the approver's confirmation, and no element they name is filed before it.
+The approver ruled W2-R11, W2-R12 and W2-R13's `dl-254` point and moved the target of W2-R9 from 1.2.19 to 1.2.20 on
+2026-12-10, then confirmed the other points as proposed on 2026-12-11.
 
 - **W2-R9 — the script runner 1.2.20, in one task.** The pilot after `task-423` stopped at its first run: 1.2.17 read
   every `manual: true` check binding as unbound, so no step launched. 1.2.19 reads them as bindings, and 1.2.20,
   released by the script runner's maintainers on 2026-12-10 with the digest
   `sha256:3df5f84622f9d07d085b4b6b8fe7645ef314cb1f25ee13d90a30a7ae5189c654`, carries 1.2.18 and 1.2.19 with it. One
-  task adopts 1.2.20 (`kind: feature`, `wave: "w2"`; exempt from the fix share as `task-422` and `task-423` were
-  *(proposed)*). It follows `task-423`'s path:
+  task adopts 1.2.20 (`kind: feature`, `wave: "w2"`; exempt from the fix share as `task-422` and `task-423` were). It
+  follows `task-423`'s path:
   - the approver applies `--update` with the digest, and that branch is merged after `red`;
   - `tester`'s `red` re-pins the version and the digest in `test/lint/runner-common-files.test.ts`;
   - `config/runner.yaml` gains `release_workflows: [release-cycle]`;
@@ -409,7 +409,7 @@ points marked *(proposed)* wait for the approver's confirmation, and no element 
 
   One acceptance criterion asserts the manual checks that `--check-config` lists: their count (45 at filing) and none
   unbound. After the merge the approver runs `--check-config`, `--doctor` and `--dry-run`.
-- **W2-R10 — the manual checks, ruled at the adoption's design gate** *(proposed: no decision-log first)*. The design
+- **W2-R10 — the manual checks, ruled at the adoption's design gate**, with no decision-log first. The design
   gives one table of every manual check, with its token, its phase, pre or post, and whether it is held or attested:
   - **held:** the approver confirms the check before the launch (`manual_checks.hold`);
   - **attested:** the agent's report carries the check.
@@ -424,13 +424,13 @@ points marked *(proposed)* wait for the approver's confirmation, and no element 
   `task-400` with the bug in its `bug:` list and an acceptance criterion, and approves `bug-605`
   `[triaged → planned]`.
 - **W2-R13 — `dl-253` and `dl-254`.**
-  - `dl-253` (`ready`, (b)) gets one feature task *(proposed)*: the built-in Claude Code adapter launched headless with
+  - `dl-253` (`ready`, (b)) gets one feature task: the built-in Claude Code adapter launched headless with
     the event-stream output, a jsonl usage reader, and `spec-016`'s amend.
   - `dl-254` is ruled (c): the approver moves it `[in-discussion → ready]`. Its feature task follows `dl-253`'s, whose
     event stream it reads. Its ingest plan ends after the ruling.
 
   Both tasks go at the end of the order, before W2-39.
-- **W2-R14 — the check-binding rows stay, and one bug is filed** *(proposed)*.
+- **W2-R14 — the check-binding rows stay, and one bug is filed**.
   - W2-31 (`task-407`), W2-32 (`task-410`) and W2-34 (`task-416`) are kept as filed and in their places: every bug they
     hold is still `planned`, and their designs read W2-R10's table.
   - `dl-252` needs no task: it was ruled (a) at `task-385`'s design gate.
@@ -763,8 +763,7 @@ Secret sweep from a checkout with `dist/` (the known false positives of `bug-402
   step is open.
 - 2026-12-10: mid-wave checkpoint of `w2` on `main` `fa5e483c7`, pushed (Rulings W2 — mid-wave checkpoint). The
   approver ruled `bug-605` into `task-400`, `dl-254` (c) with its task in `w2`, and the pilot on `task-388`. They moved
-  the adoption's target to the script runner 1.2.20, released that day. The other points wait for the approver's
-  confirmation. The checkpoint is mid-wave because 36 tasks were still in `backlog`.
+  the adoption's target to the script runner 1.2.20, released that day. The other points were confirmed as proposed on 2026-12-11. The checkpoint is mid-wave because 36 tasks were still in `backlog`.
 
 #### W0 measures
 
