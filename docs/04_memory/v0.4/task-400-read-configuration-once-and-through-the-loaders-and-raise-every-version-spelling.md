@@ -8,7 +8,7 @@ kind: "fix"               # REQUIRED — feature | fix (dl-133 Q1 (b)): `fix` wh
 priority: "medium"           # optional — high | medium | low
 tags: ["v0.4","w2","fix"]               # optional — additional labels, e.g. [architecture, backend]
 ref: "bug-454"                # optional — backlog item ID, e.g. "TASK-001"
-bug: [bug-454, bug-425, bug-297]                # optional — LIST of bug ids this task closes (dl-045). Two cases: a fix task derived from a bug
+bug: [bug-454, bug-425, bug-297, bug-605]       # optional — LIST of bug ids this task closes (dl-045). Two cases: a fix task derived from a bug
                        # by release-planning, and a bug ABSORBED into an existing task's Acceptance Criteria because that
                        # task already owns the ground. `bug.sync_state` iterates this list; a bug with no task naming it
                        # here never advances past `triaged` (only a reject to `closed`, dl-123). A single string is still accepted for documents predating dl-045.
@@ -44,13 +44,19 @@ read twice, the tree listed three times and the revision resolved eight times, a
 4. (red-first) One deduction snapshot reads each object once: a single `cat-file --batch` for the registry's files,
    `memory.yaml` and `dna.yaml` read once and passed to the core checks, one tree listing filtered in memory and the
    revision resolved once; a test pins the spawn count (`bug-297`).
+5. (red-first) An undeclared top-level key of `dna.yaml` follows one rule, which the loader's warning, `dna show` and
+   the read-only Resource `wingfoil://dna/{section}` all state: either the key is read as the document holds it, as
+   `spec-008-cli-grammar` §9 says `dna show` does, and the warning does not call it ignored; or the key is ignored, and
+   both reads refuse it as they refuse a key that is not there. The design gate rules which, and `spec-009` §2 states
+   the rule beside the warning's text (`bug-605`, W2-R12 of the dev-loop plan).
 
 ## Implementation Notes
 
-- **wave:** w2 · Size: M. **Bugs:** `bug-454`, `bug-425`, `bug-297`.
+- **wave:** w2 · Size: M. **Bugs:** `bug-454`, `bug-425`, `bug-297`, `bug-605`.
 - **Files:** `src/core/directive-assign.ts`, `src/core/workflow-create-remove.ts`, `src/core/loaders.ts`,
   `src/validation/config-version.ts`, `src/core/workflow-deduction.ts`, `src/core/workflow-registry.ts`,
-  `src/storage/commit.ts`, `test/validation/config-version-raise.test.ts`, `test/validation/config-version.test.ts`.
+  `src/storage/commit.ts`, `test/validation/config-version-raise.test.ts`, `test/validation/config-version.test.ts`;
+  for `bug-605`, `src/validation/warning.ts`, `src/dna/path.ts`, `src/mcp/dna-resource.ts` and `spec-009` §2.
 
 ## Execution Notes
 
