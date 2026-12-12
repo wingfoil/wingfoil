@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // The approver's command for a gate (directive runner): it checks again that the gate is what the
 // notice says, then runs the project's own verb. Never run by an agent: it refuses an agent's shell.
-// Usage: node scripts/runner/gate.mjs --line <line> <N-id> --reason "<ruling>" [--reject] [--unsigned <seal>] [--config <file>]
+// Usage: node scripts/runner/gate.mjs --line <line> <N-id> --reason "<ruling>" [--reject] [--unsigned <seal>] [--wait] [--config <file>]
 // An element: --element <id> --reason "<ruling>" [--reject | --amend [--diff <sha>]] [--expect <status>]
 // Container mode (its caller only, with WINGFOIL_RUNNER_CONTAINER=1): --container, and --step <instance>/<step key>
 // in place of the N-id for a gate.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
@@ -29,7 +29,7 @@ const stepRef = arg('--step');
 const reason = arg('--reason');
 const lineName = arg('--line');
 if ([id, element, stepRef].filter(Boolean).length !== 1 || !reason?.trim() || !lineName) {
-  stop('usage: gate.mjs --line <line> <N-id> --reason "<ruling>" [--reject]\n       gate.mjs --line <line> --element <id> --reason "<ruling>" [--reject | --amend] [--expect <status>]\n       gate.mjs --container --line <line> --step <instance>/<step key> --reason "<ruling>" [--reject]');
+  stop('usage: gate.mjs --line <line> <N-id> --reason "<ruling>" [--reject] [--wait]\n       gate.mjs --line <line> --element <id> --reason "<ruling>" [--reject | --amend] [--expect <status>]\n       gate.mjs --container --line <line> --step <instance>/<step key> --reason "<ruling>" [--reject]');
 }
 if (element && !lib.safeId(element)) stop(`${element} is not a plain element id`);
 if (process.argv.includes('--amend') && !element) stop('--amend is a verb on an element: use --element <id>, never a notice');
@@ -67,7 +67,28 @@ const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { retu
 const lockLimits = { staleMinutes: config.limits?.lock_stale_minutes ?? 120, alive };
 if (lib.liveLock(join(co, '.git', lib.markName('.lock', true)), lockLimits)) stop(`a run of line ${lineName} by an older runner holds ${lib.markName('.lock', true)}: try again when it ends`);
 if (existsSync(lockFile) && !lib.liveLock(lockFile, lockLimits)) rmSync(lockFile, { force: true });
-try { writeFileSync(lockFile, JSON.stringify({ pid: process.pid, started: new Date().toISOString(), gate: id ?? element ?? stepRef }), { flag: 'wx' }); } catch { stop(`a run of line ${lineName} is in progress: try again when it ends`); }
+// --wait (1.2.22, a project's request): instead of refusing while a step runs, leave a mark the loop reads (it starts no
+// new run of the line) and take the lock when the step ends; given up after limits.lock_stale_minutes.
+const WAIT = process.argv.includes('--wait');
+const takeLock = () => { try { writeFileSync(lockFile, JSON.stringify({ pid: process.pid, started: new Date().toISOString(), gate: id ?? element ?? stepRef }), { flag: 'wx' }); return true; } catch { return false; } };
+let locked = takeLock();
+if (!locked && WAIT && !CONTAINER) {
+  const project = JSON.parse(readFileSync(join(HOME, 'package.json'), 'utf8')).name;
+  const mark = lib.gateWaitFile(project, lineName);
+  mkdirSync(dirname(mark), { recursive: true, mode: 0o700 });
+  writeFileSync(mark, JSON.stringify({ pid: process.pid, started: new Date().toISOString() }), { mode: 0o600 });
+  process.on('exit', () => { try { if (lib.lockOf(readFileSync(mark, 'utf8'))?.pid === process.pid) rmSync(mark, { force: true }); } catch { /* gone */ } });
+  for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(130));
+  say(`a run of line ${lineName} is in progress: the gate waits for it to end (the loop starts no new run meanwhile; Ctrl-C gives up)`);
+  const until = Date.now() + lockLimits.staleMinutes * 60000;
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  while (!locked && Date.now() < until) {
+    Atomics.wait(pause, 0, 0, 3000);
+    if (existsSync(lockFile) && !lib.liveLock(lockFile, lockLimits)) rmSync(lockFile, { force: true });
+    locked = takeLock();
+  }
+}
+if (!locked) stop(`a run of line ${lineName} is in progress: try again when it ends${WAIT ? '' : ', or add --wait'}`);
 process.on('exit', () => rmSync(lockFile, { force: true }));
 // In container mode only the home's drift from the trusted ref is the caller's (1.2.2, C-2), as in run.mjs.
 const homeProblems = lib.homeTrustProblems({ config, home: HOME, repo: REPO, git: (args) => spawnSync('git', ['-C', HOME, ...args], { encoding: 'utf8' }), drift: !CONTAINER });
@@ -100,12 +121,13 @@ if (id && lib.duplicateNoticeIds(noticesText).includes(id)) stop(`${id} is carri
 const entry = id ? lib.notices(noticesText).find((n) => n.open && n.id === id) : null;
 if (id && !entry) stop(`${id} is not an open notice of line ${lineName}`);
 const kind = entry ? lib.noticeKind(entry.key) : stepRef ? 'gate' : 'element';
-if (!['gate', 'decision', 'element'].includes(kind)) stop(`${id} is a ${kind} notice, not a gate or a decision`);
+if (!['gate', 'decision', 'element', 'confirm'].includes(kind)) stop(`${id} is a ${kind} notice, not a gate, a decision or a confirmation`);
 const ruledRun = kind === 'decision' ? entry.key.slice(`decision-${lineName}-`.length) : null;
 const ruledQuestion = kind === 'decision' ? (/\*\*Reason:\*\* decision \(run [^)]*\): (.*)/.exec(entry.text)?.[1]?.trim() ?? ruledRun) : null;
 let unsigned = false;
 if (entry) {
   if (kind === 'decision' && !entry.key.startsWith(`decision-${lineName}-`)) stop(`${id} is a decision of another line (${entry.key})`);
+  if (kind === 'confirm' && !entry.key.startsWith(`confirm-${lineName}-`)) stop(`${id} is a confirmation of another line (${entry.key})`);
   const ruledElement = /\*\*Element:\*\* (.*)/.exec(entry.text)?.[1]?.trim() ?? '?';
   const field = (name, value) => `  ${lib.roleLabel(name)}${' '.repeat(10 - name.length)}${value}`;
   say([`${id} is:`, field('key', lib.plainText(entry.key)), field('element', lib.elementLabel(lib.plainText(ruledElement))), ...(ruledRun ? [field('run', lib.plainText(ruledRun)), field('question', lib.plainText(ruledQuestion))] : [])].join('\n'));
@@ -122,7 +144,7 @@ if (entry) {
     if (arg('--unsigned') !== seal) stop(`${id}: ${problem}. If it was opened by a runner older than 1.2.3 and says what the runner printed, run the same command again with --unsigned ${seal}; otherwise close it (node scripts/runner/run.mjs --line ${lineName} --close ${id} --how "not the runner's") and let the runner open it again`);
     unsigned = true;
   }
-  if (kind === 'decision' && signedLedger.some((e) => ['decision', 'close'].includes(e.kind) && e.line === lineName && e.notice === id)) stop(`${id} was ruled or closed already: nothing is ruled twice`);
+  if ((kind === 'decision' || kind === 'confirm') && signedLedger.some((e) => ['decision', 'confirm', 'close'].includes(e.kind) && e.line === lineName && e.notice === id)) stop(`${id} was ruled or closed already: nothing is ruled twice`);
 }
 if (git('rev-parse', '--abbrev-ref', 'HEAD') !== line.branch) stop(`${co} is not on ${line.branch}`);
 const amend = process.argv.includes('--amend');
@@ -199,6 +221,21 @@ if (kind === 'decision') {
   if (done.status !== 0) stop(`git commit failed: ${done.stderr.trim()}`);
   ledger({ kind: 'decision', notice: id, run, question, ruling: reject ? 'reject' : 'approve', reason: reason.trim(), commit: head(), unsigned: unsigned || undefined });
   say(`${id} ${lib.outcomeLabel(reject ? 'rejected' : 'approved')}: the step resumes on the runner's next run`);
+  process.exit(0);
+}
+
+if (kind === 'confirm') {
+  // Manual checks a step waits on (1.2.19, config manual_checks.hold): the approver confirms them, or rejects them, in
+  // the ledger; the notice closes in a commit, and the runner's next run launches the step (once) or asks again.
+  const how = `${reject ? 'rejected' : 'confirmed'} by the approver: ${reason.trim()}`;
+  const closed = lib.closeNotice(readFileSync(noticesPath, 'utf8'), entry.key, { at: new Date().toISOString(), how });
+  if (!closed.closed) stop(`${id} could not be closed`);
+  writeFileSync(noticesPath, closed.text);
+  judgeCheckout();
+  const done = spawnSync('git', ['-C', co, 'commit', '-q', '-m', `docs(notices): ${id} ${how}`.slice(0, 200), '--', set.notices], { encoding: 'utf8' });
+  if (done.status !== 0) stop(`git commit failed: ${done.stderr.trim()}`);
+  ledger({ kind: 'confirm', notice: id, key: entry.key, ruling: reject ? 'reject' : 'approve', reason: reason.trim(), commit: head(), unsigned: unsigned || undefined });
+  say(`${id} ${lib.outcomeLabel(reject ? 'rejected' : 'approved')}: ${reject ? 'the runner asks again on its next run' : 'the step launches on the runner\'s next run'}`);
   process.exit(0);
 }
 

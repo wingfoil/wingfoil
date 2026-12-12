@@ -12,10 +12,15 @@
 // A red the runner skipped (1.2.6: an optional red whose bound pre checks failed, signed in its
 // ledger and passed in WINGFOIL_RUNNER_SKIPPED) wrote no test: with no red run, the check passes and
 // says so. With no red run and no skip it fails as before, and so does a completed red with no test.
+// A change the line brought in is not the task's (1.2.22, seen live: another task's commit to a shared test file came in
+// with the task's merge of the line, and the check failed three times): when red's file differs from red's head, it
+// passes if it is exactly red's version with the line's own edits since red applied (a three-way merge of red's head,
+// the line where red started, and the line as the task's HEAD holds it). Any other edit still fails.
 // Usage: node scripts/checks/red-tests-untouched.mjs [--element <id>] [--base <rev> --head <rev>] [--line-branch <ref>]
-import { execFileSync } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { readFileSync, existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { elementArg, verdict, fail, MEMORY_ROOT, versionLine } from '../lib/memory.mjs';
 import { parseRunRecords, parseNotes, runnerEnv } from '../runner/lib.mjs';
 
@@ -54,5 +59,25 @@ if (written.length === 0) verdict([`no test file written by red in ${range}: the
 const changed =
   // Against the working tree, not HEAD: tests-green runs the files as they are, committed or not.
   git('diff', '--name-only', head, '--', ...written).split('\n').filter(Boolean);
-verdict(changed.map((file) => `${file}, written by red, changed since ${head.slice(0, 8)}`),
-  `${written.length} red test file(s) of ${range} unchanged since ${head.slice(0, 8)}`);
+// The line's edits since red: from the line where red's head sits to the line as HEAD holds it.
+const mergeBase = (a, b) => { const r = spawnSync('git', ['merge-base', a, b], { encoding: 'utf8' }); return r.status === 0 ? r.stdout.trim() : null; };
+const redLine = lineBranch ? mergeBase(head, lineBranch) : null;
+const taskLine = lineBranch ? mergeBase('HEAD', lineBranch) : null;
+const show = (rev, file) => { const r = spawnSync('git', ['show', `${rev}:${file}`], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return r.status === 0 ? r.stdout : null; };
+const top = git('rev-parse', '--show-toplevel');
+function fromLine(file) {
+  if (!redLine || !taskLine || redLine === taskLine) return false;
+  const [ours, base, theirs] = [show(head, file), show(redLine, file), show(taskLine, file)];
+  if (ours === null || base === null || theirs === null || base === theirs) return false;
+  const now = existsSync(join(top, file)) ? readFileSync(join(top, file), 'utf8') : null;
+  const dir = mkdtempSync(join(tmpdir(), 'red-untouched-'));
+  try {
+    for (const [name, text] of [['ours', ours], ['base', base], ['theirs', theirs]]) writeFileSync(join(dir, name), text);
+    const merged = spawnSync('git', ['merge-file', '-p', '--quiet', join(dir, 'ours'), join(dir, 'base'), join(dir, 'theirs')], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    return merged.status === 0 && merged.stdout === now;
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+const own = changed.filter((file) => !fromLine(file));
+const lineOnly = changed.length - own.length;
+verdict(own.map((file) => `${file}, written by red, changed since ${head.slice(0, 8)}`),
+  `${written.length} red test file(s) of ${range} unchanged since ${head.slice(0, 8)}${lineOnly ? ` (${lineOnly} changed only by ${lineBranch}'s own edits, merged in)` : ''}`);
