@@ -42,6 +42,7 @@ code build at `08d585e51`; the pinned build is `npm run -s wingfoil -- --version
 
 - start (2026-12-12): `workflow start bug-ingest --element task:task-424 --set phase=rel-v0.4-w2-phase-report-head --set scope=rl-v1/rel-v0.4` → `22de12441`.
 - capture (2026-12-12): `bug-607` added (`68f52596e`) and submitted `draft → open` (`bc1db6904`), `low` proposed, `release-origin: "v0.4"`; its facts were read on `main` at `35c7532a6` (`scripts/check-phase-report.cjs`) and reproduced on `task-424`'s branch at `bfa307efc`. The triage step stays open.
+- triage (approver, 2026-12-12): `bug-607` `open → triaged` (`2936933e3`), `low`, for `v0.4`; release assigned on this branch (`0b45f446c`). The run is complete.
 
 ### Retrospective
 
