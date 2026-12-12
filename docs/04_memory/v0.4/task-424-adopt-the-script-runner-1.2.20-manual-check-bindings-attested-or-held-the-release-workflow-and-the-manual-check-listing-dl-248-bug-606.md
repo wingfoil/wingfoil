@@ -484,6 +484,100 @@ design gate checked against 1.2.23 ("lists the same 45 manual checks, 11 held an
 run 1.2.23 (the common files stay 1.2.17 until the update branch's merge). If 1.2.23 prints a row's token or a kind
 differently, the AC 3/AC 4 cases show it as a diff: that is a question for the design, not a fixture to edit (T4).
 
+### green (developer, 2026-12-12)
+
+**Start.** Head `6f2770506`, `git rev-list --count HEAD..main` → `0`. The task's PATH shim was first on `PATH`, then
+`/usr/local/bin`: `command -v wingfoil` → the shim, `wingfoil --version` and `node dist/cli.js --version` → `0.3.2
+(6f2770506c7f2b39e339f82d4f73a7a146b99d4b)`, `node --version` → `v22.21.0`, `command -v git` → `/usr/bin/git`.
+
+The approver's `--update` ran once and created `runner-update-1.2.23` at `d6c2620c9` on `origin/main` `9e5f100cd`: the eight common files, the manifest digest `sha256:2596052c4829ec43159cdddd503667ab9755c581002768e3739956c0404d5c77`, `VERSION` 1.2.23, no trailers, the runner home unchanged. The orchestrator merged the branch as `1e5f1f535` and `main` as `6f2770506`; at that head the manifest check answered `ok` and five of red's eight failing tests passed.
+
+**Before the change.** `npx jest test/lint/runner-common-files.test.ts test/lint/runner-own-test.test.ts --maxWorkers=2`
+→ `Tests: 3 failed, 31 passed, 34 total`. The three failures were AC 2's "red-first: config/runner.yaml sets
+release_workflows: [release-cycle]", AC 4's "red-first: config/runner.yaml holds exactly the manual checks the design
+gate ruled held" and AC 4's "red-first: --check-config marks exactly those rows as held, and attests every other row".
+
+**The change** (one step, R5, size M; commit `2f91309c1`):
+
+- `config/runner.yaml`: a top-level `release_workflows: [release-cycle]` and a top-level `manual_checks:` with `hold:`
+  listing the 9 tokens D2 ruled, in the ruled order. The two `tags=[{release.version}]` tokens are YAML-quoted. Each
+  key has a comment citing `task-424` and `dl-248`'s revision of 2026-12-11. No other key changed (`git show
+  2f91309c1 -- config/runner.yaml` adds 17 lines and removes none). There is still no `release_states` (D3 (a)),
+  `release-planning.advance-pinned-build` is still outside `launch.allow` and `launch.manual`, and `loop.stop_on`,
+  `integration.update`, `co_author` and `role_scope` are unchanged. No 1.2.19–1.2.23 key that has a default was added
+  (D5), and there is no `config/runner.local.yaml` (`ls config/` → `runner.local.example.yaml`, `runner.yaml`).
+- `AGENTS.md` §2, the common-files row: `runner-1.2.17` → `runner-1.2.23`. The rest of the row still holds at 1.2.23:
+  `ls scripts/lib scripts/runner scripts/checks` shows the three directories, `MANIFEST.sha256` is there and `VERSION`
+  reads `1.2.23`, and `grep -n 'scripts/\(runner\|checks\|lib\)' eslint.config.js` → lines 15–17 still ignore them.
+  `git grep -n 'runner-1\.2\.' -- AGENTS.md` → only line 71, `runner-1.2.23` (AC 8).
+
+**After the change.**
+
+- The same two files → `Tests: 34 passed, 34 total` (0 failed).
+- The four runner suites: `npx jest test/lint/runner-common-files.test.ts test/lint/runner-own-test.test.ts
+  test/docs/dl-248-runner-adoption-docs.test.ts test/directives/wingfoil-cli-runner.test.ts --maxWorkers=2` →
+  `Test Suites: 4 passed, 4 total`, `Tests: 64 passed, 64 total`.
+- The script runner's own test, run once from the root under the slot script with the shell's agent markers left
+  as they are: `node --test --test-reporter=tap scripts/runner/runner.test.mjs` → exit 0, `# tests 200`,
+  `# pass 200`, `# fail 0`. Its TAP line: `ok 194 - 1.2.23: a check written with arguments is the check by its name at
+  launch, as --check-config lists it`. 200 is 1.2.23's count; the design's 193 was 1.2.22's.
+- `node scripts/runner/run.mjs --check-config` from the root → exit 0, 50 lines, the last
+  `runner: <worktree>/config/runner.yaml: ok (49 warning(s))`. It printed 34 `manual: the agent confirms it in its
+  answer` rows, 11 `manual, in manual_checks.hold: the approver confirms it before the launch` rows and 0 `not bound`
+  (`grep -c` on each). `grep -ci problem` → 0 and `grep -c 'is a key the runner does not read'` → 0. The other 4
+  warnings are the two `trunk` ones and the two produces ones (`task-413`), as the design read them. This result
+  matches the jest run (where the markers are scrubbed), so nothing here depends on the markers.
+- Invisible-character grep on `config/runner.yaml` and `AGENTS.md` → no hit (exit 1).
+
+### refactor (developer, 2026-12-12)
+
+Refactor changed nothing: two YAML keys and one version string leave nothing to refactor. All gates ran on head
+`2f91309c1`, in the worktree, each through the slot script; `git status --short` was empty before each one.
+
+- `npm run build` → exit 0.
+- `npm test -- --maxWorkers=2` → `Test Suites: 825 passed, 825 total`, `Tests: 15133 passed, 15133 total`,
+  `Time: 1394.946 s`, exit 0. That is 7 more tests than the baseline's 15126: red's 57 → 64.
+- `npm run test:coverage -- --maxWorkers=2` → exit 0, `Tests: 15133 passed, 15133 total`. Totals: lines 12439/12492
+  (99.57 %), statements 15036/15164 (99.15 %), functions 2980/3014 (98.87 %), branches 9578/9844 (97.29 %).
+  `git diff --name-only main HEAD -- src` → empty. Compared with the coverage baseline of the merge base `8ca23b78f`
+  (its `coverage-summary.json` sha256 `88e9a0ff…7956` matches its checksum file), keyed by the path from `src/`, over
+  all four columns: 152 entries on each side, 0 differences. Every file and the four totals equal the baseline.
+- `npm run typecheck` (both tsc configs) → exit 0. `npm run -s lint` → exit 0. `npm run -s docs:api` → exit 0.
+- Document parity: the `test/docs/` suites ran inside the full suite above, all passed. No CLI, help or `docs/` change,
+  so `test/docs/cli-reference.test.ts` has nothing new to check (it passed in the full suite).
+- `npm run -s check:governance -- --base origin/main` → exit 0, `gated: 0 findings`, `history: 0 findings`.
+- Doc-versioning: `grep -n '^version' AGENTS.md config/runner.yaml` → no hit. Neither file has a `version:` key, so
+  no version needed bumping.
+- `git rev-list --count HEAD..main` → `0` at the end of refactor.
+
+### self-review (developer, 2026-12-12)
+
+Against `code-review`, on `git diff 6f2770506 HEAD`:
+
+- AC 1: the four-suite run above, with `runner-common-files.test.ts` green (the update's merge; no common file was
+  edited: `git diff --name-only 6f2770506 HEAD` → `AGENTS.md`, `config/runner.yaml` and this file).
+- AC 2: `release_workflows: [release-cycle]`; both AC 2 cases and the 1.2.18 TAP subtest pass.
+- AC 3: `--check-config` lists 45 manual checks (34 + 11) with 0 `not bound`; both AC 3 cases pass.
+- AC 4: `manual_checks.hold` is exactly D2's 9 tokens, in order; the 11 held rows are the ruled rows (both AC 4 cases
+  pass).
+- AC 5: the design's table, ruled D2. Nothing for green to do.
+- AC 6: there is still no `release_states`, and `advance-pinned-build` is in neither list; `task-423`'s two AC 4
+  cases pass.
+- AC 7: the runner's own test passes 200/200; `--check-config` answers ok with no `is a key the runner does not read`
+  line.
+- AC 8: `AGENTS.md` names only `runner-1.2.23`. `wingfoil-cli` §6 names no version (D6), so it is unchanged.
+- Scope: only `config/runner.yaml`, `AGENTS.md` and this file. No kit path or runner product name in the new
+  comments (`git show 2f91309c1` read whole).
+- T4: `git log --first-parent --no-merges --format=%h 560a771d4..HEAD -- test/lint/runner-common-files.test.ts
+  test/lint/runner-own-test.test.ts` → empty. The same command from the red record, `8ca23b78f..HEAD`, prints only
+  `560a771d4`: red's own commit. It falls inside that range because `8ca23b78f` sits on `main` and reaches this
+  branch through the merge `6f2770506`, off the branch's first-parent line. No commit after red touches either file.
+- No same-class instance to fix: the only runner-version text in the files touched is line 71 of `AGENTS.md`.
+
+### Pending amendments (approver)
+
+None. `git status --short` is empty except this file before the notes commit.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -491,3 +585,5 @@ differently, the AC 3/AC 4 cases show it as a diff: that is a question for the d
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- None.
