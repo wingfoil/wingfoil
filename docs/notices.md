@@ -7,17 +7,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:blocked-trunk-task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree/start/1 -->
-### N-005 · 2026-12-14 · trunk:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-14T09:26:14Z
-- **Line:** trunk
-- **Element:** trunk:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree
-- **Reason:** blocked (run task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree/start/1): trunk checkout has no node_modules, and the memory submit command that moves task-388 to in-progress was refused when run through the worktree's pinned CLI by absolute path
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-005 --how "<what solved it>"`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-387-align-the-query-latency-suite-with-compact-search-matches-and-make-a-workflow-gate-run-the-latency-pass-under-the-heavy-gate-lock -->
 ### N-003 · 2026-12-14 · trunk:task-387-align-the-query-latency-suite-with-compact-search-matches-and-make-a-workflow-gate-run-the-latency-pass-under-the-heavy-gate-lock
 
@@ -54,6 +43,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree/start/1 -->
+### N-005 · 2026-12-14 · trunk:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree
+
+- **Status:** closed 2026-12-14T09:34:49Z — The start records were written by hand on the line's main, since WingFoil 0.3.2 has no CLI move for the waiting edge backlog to in-progress: wf(task): start task-388 [backlog → in-progress] at 2484ee153 and wf(bug): sync bug-534 [planned → in-progress] at c28b997dd. The line checkout now has its dependencies, so the pinned CLI runs there. dev-loop.start of task-388 is complete; the next step is dev-loop.design.
+- **Kind:** blocked
+- **Opened:** 2026-12-14T09:26:14Z
+- **Line:** trunk
+- **Element:** trunk:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree
+- **Reason:** blocked (run task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree/start/1): trunk checkout has no node_modules, and the memory submit command that moves task-388 to in-progress was refused when run through the worktree's pinned CLI by absolute path
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-005 --how "<what solved it>"`
 
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree -->
 ### N-004 · 2026-12-14 · trunk:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree
