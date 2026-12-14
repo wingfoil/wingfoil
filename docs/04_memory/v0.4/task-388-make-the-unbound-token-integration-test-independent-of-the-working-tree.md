@@ -49,6 +49,58 @@ amends, which hides real failures.
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+#### design (architect, 2026-12-14)
+
+**Reproduction on the task branch's base (`25fc6f79b`).** With an uncommitted line appended to `bug-534`'s file in
+`<worktree>`, `npm run test -- test/cli/workflow-unbound-none.integration.test.ts` printed `Tests: 4 passed, 4 total`.
+The suite no longer fails on a pending amendment. `git show d08149fc0:test/cli/workflow-unbound-none.integration.test.ts`
+(task-358's version) asserted `expect(run.stdout).not.toMatch(/^\d+ diagnostic\(s\)/m)` on the console `workflow next`,
+which any diagnostic, `W_UNCOMMITTED_INPUTS` included, tripped. `5fef777bd` (task-373, dl-176 (a)) moved every
+diagnostic to a stderr warning line, so stdout carries no `W_` code and no count. The JSON cases have always filtered
+on `W_WORKFLOW_UNBOUND_TOKEN` alone (`unboundIn`). The CLI answers from `HEAD`: `src/core/workflow-next.ts:5-6`
+(`readDeductionSnapshotAtHead` also carries `bindings.yaml`). The working tree only explains, as spec-017 §1.2
+(approved) states.
+
+**Ruling proposed for the design gate (AC 1 "the design gate rules which"): filter, no clean checkout.** The suite keeps
+running on this repository and asserts only on `W_WORKFLOW_UNBOUND_TOKEN` (JSON) and the console forms it already
+checks. Those assertions already read the configuration as `HEAD` holds it, because the CLI reads `HEAD` and the
+working tree adds only `W_UNCOMMITTED_INPUTS` on stderr. A clean checkout of the real repository on every run would cost
+a clone and add nothing the filter does not already give. What the suite lacks is a pin of the two halves of AC 2, so
+a later change to the console form or to the assertions cannot bring bug-534 back unnoticed. Add one `describe` to the
+same file that works on a scratch `git clone -q --local` of this repository's `HEAD` in a temp dir (the pattern of
+`test/cli/mcp-registration-wiring.test.ts:51`), removed afterwards:
+- (a) edit one Memory element there without committing. `workflow next --format json` exits 0 and reports
+  `W_UNCOMMITTED_INPUTS` (this shows the dirty input was seen) and no `W_WORKFLOW_UNBOUND_TOKEN`. The console
+  `workflow next` exits 0, its stdout holds no `W_` code and no `diagnostic(s)` line, and neither stream holds the
+  unbound code. These are the same assertions as the suite's own cases.
+- (b) commit there a check token that `bindings.yaml` does not bind, for example append an unbound token to a
+  phase's `checks.post` in one custom workflow, using `-c user.name/-c user.email` so the machine's identity is not
+  needed. `workflow next --format json` then reports `W_WORKFLOW_UNBOUND_TOKEN`. The edit lives only in the scratch
+  clone and never touches this repository's `.wingfoil/`.
+- Update the file's header to cite bug-534 and this ruling. `.wingfoil/workflows/bindings.yaml`, listed in the
+  Implementation Notes, needs no change: no token becomes unbound.
+
+**AC classification (T1, dl-014, testing directive).** The ACs were planned as red-first. Both describe behaviour
+that already exists, as the reproduction above shows, so both are **characterization**. A red would have to be
+fabricated, and the testing directive forbids that.
+- AC 1: characterization. The suite already checks the configuration at `HEAD` through the filter. Pinned by (a)
+  and the header.
+- AC 2: characterization. Half 1 is pinned by (a) and half 2 by (b). Both pass on first run against the current CLI.
+- Tester can test both without reading the implementation (dl-134 §1). Both are black-box runs of the compiled
+  `dist/cli.js` on a scratch clone, read through the documented diagnostic codes (spec-017 §2 table:
+  `W_UNCOMMITTED_INPUTS`; spec-003: `W_WORKFLOW_UNBOUND_TOKEN`). No AC is sent back.
+
+**Inputs read (dl-015).** `depends_on: []` names no task. `ref: bug-534` is a bug, not a decision-log, so there is no
+Decision or Actions to acknowledge. bug-534's Summary and Expected Behavior were read and are the source of both
+ACs.
+
+**Tech-specs.** The task adds no file format, schema, constant set or module API. It changes one test file. The
+behaviour it pins is spec-017 §1.2 (`status: approved`), and the code it reads is spec-003's `W_WORKFLOW_UNBOUND_TOKEN`
+(`status: approved`). No tech-spec is missing, so none is added.
+
+**Pinned build.** No `.wingfoil/` file changes shape. The unbound token of (b) is committed only in a temp clone.
+`pinned-build.reads` is a no-op.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -56,3 +108,8 @@ amends, which hides real failures.
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- design: bug-534's symptom was already gone before this fix task started. task-373 (`5fef777bd`) moved diagnostics
+  to stderr in the same wave. Evidence: the suite passed 4/4 with a dirty Memory file on `25fc6f79b`. Both ACs were
+  planned red-first and are characterization. Proposal: when build-backlog plans a fix task, re-run the bug's Steps to
+  Reproduce on the integration branch's tip before tagging its ACs red-first.
