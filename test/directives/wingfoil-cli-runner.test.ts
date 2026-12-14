@@ -78,3 +78,29 @@ describe('task-385 AC 8 — wingfoil-cli §6: the script runner (dl-248 D5, D7)'
     expect(comment).toContain('prev 1.5');
   });
 });
+
+/**
+ * task-427, the approver's design-gate ruling D2 (a) (`dl-248`'s revision of 2026-12-14): §6's "What the line runs"
+ * states the stopgap in one sentence, the design's own, and the directive's version is 2.0 or later with a newest clause,
+ * the comment text before the 1.9 clause (`1.9 §6`), that names task-427. Green prepends that clause before the 1.9 one,
+ * so the task-385 version case above keeps reading its clauses.
+ */
+describe("task-427 D2 (a) — wingfoil-cli §6 states the launch.manual stopgap (dl-248's revision of 2026-12-14)", () => {
+  it('red-first: §6 says that until the next adoption of the script runner, dev-loop.start, design, review and done are in launch.manual and run by hand', () => {
+    expect(section(6)).toMatch(
+      prose(
+        "Until the next adoption of the script runner, `dev-loop.start`, `design`, `review` and `done` are in `launch.manual` and run by hand (`dl-248`'s revision of 2026-12-14)",
+      ),
+    );
+  });
+
+  it('red-first: `version:` is "2.0" or later, and its newest clause, before the 1.9 clause, names task-427', () => {
+    const line = /^version:\s*"?([0-9.]+)"?[^#\n]*#(.*)$/m.exec(TEXT);
+    expect(line).not.toBeNull();
+    expect(versionNumber(line![1] ?? '')).toBeGreaterThanOrEqual(2000);
+    const comment = line![2] ?? '';
+    const cut = comment.indexOf('1.9 §6');
+    const head = cut < 0 ? comment : comment.slice(0, cut);
+    expect(head).toContain('task-427');
+  });
+});
