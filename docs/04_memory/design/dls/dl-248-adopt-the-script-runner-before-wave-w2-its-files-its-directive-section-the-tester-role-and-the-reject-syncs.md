@@ -477,3 +477,31 @@ written with arguments up by its full text, so such a check was unbound and no h
   `merge`, now also the default under `merge: no-ff`. `role_scope`, whose shape 1.2.23 checks, is unchanged.
 - **The pilot** (D14 and step 7 of the order of the run) is `task-388`, with `--max-steps 1`, replacing `task-361`, by
   the approver's ruling at the mid-`w2` checkpoint (W2-R11); it runs after this adoption.
+
+**Revision (2026-12-14, approver rulings D5 and B2 after the pilot's first launches).** Two keys of `config/runner.yaml`
+change; the adopted version `runner-1.2.23` and its digest are unchanged, and the common files are still never edited
+here (D2).
+
+- **Limits** (D3). The step timeout stays 45 minutes, except for `dev-loop.green`, `dev-loop.refactor` and
+  `dev-loop.review`, which get 90 minutes through `limits.step_timeout_phases`: those steps run the full suite, the
+  coverage and the API-docs gate on this repository. 90 is below `limits.lock_stale_minutes` (120), so a lock still
+  outlives the longest launch. The revision of 2026-12-11 left `limits.step_timeout_phases` unset; it is set for these
+  three steps only.
+- **What the line runs** (D4). `dev-loop.start`, `dev-loop.design`, `dev-loop.review` and `dev-loop.done` leave
+  `launch.allow` for `launch.manual`, as a stopgap until the script runner version that fixes the two defects below is
+  adopted; that adoption moves them back. The pilot's first launches showed both. The adopted version cannot finish
+  `dev-loop.start` and `dev-loop.done`, which move a task along a `waiting` edge (`backlog → in-progress`,
+  `approved → done`) and sync its bugs through the hand records of `git-conventions` and AGENTS.md §5.1, while it lets
+  a launched agent write Memory only through the CLI: `task-388`'s start answered blocked. And it finalizes a phase
+  that declares `approval:` as the line's agent, which WingFoil refuses for want of the approver's reason, so the
+  step ends in error and is launched again until the line halts: `task-388`'s design did so three times. In
+  `launch.manual` the script runner holds each of the four steps with a `manual-` notice instead.
+- **How the held steps run.** The start and done records are written by hand on the line's `main` while no run holds
+  the line, after a check of `stop-the-line.clear` and `growth.clear` that refuses a feature task while the rule
+  fires; this replaces, for those two steps, the approver's confirmation of the `manual_checks.hold` tokens. `done`'s
+  merge of the task branch, `phases.integrate`, is part of the same hand step while it is held. The architect's design
+  and the reviewer's review are launched by hand in the task's worktree, and the approver records each gate with
+  `workflow finalize --reason` or the element's verb on the line's `main`. Each `manual-` notice is closed once its
+  step is recorded.
+- The line's checkout carries its own dependencies, installed with the script runner's setup command, so the pinned
+  CLI that every launched agent runs there answers; the script runner installs them only in a task's worktree.
