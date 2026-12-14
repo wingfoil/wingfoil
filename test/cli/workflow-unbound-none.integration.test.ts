@@ -89,6 +89,8 @@ describe('task-388 AC 1, AC 2 (bug-534) — the verdict follows HEAD, not the wo
 
   it('an uncommitted edit to a Memory element: workflow next passes — exit 0, the dirty input is seen, no unbound token', () => {
     const element = git('ls-files', 'docs/04_memory/bugs').split('\n')[0];
+    expect(element).toBeDefined();
+    if (element === undefined) throw new Error('no bug file found under docs/04_memory/bugs in the scratch clone');
     appendFileSync(join(dir, element), '\nA pending amendment, left uncommitted.\n');
     expect(git('status', '--short')).not.toBe('');
 
