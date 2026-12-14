@@ -7,17 +7,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree -->
-### N-004 · 2026-12-14 · trunk:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-14T09:16:52Z
-- **Line:** trunk
-- **Element:** trunk:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree
-- **Reason:** dev-loop.start@task:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-004 --reason "<what you checked>" [--reject]`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-387-align-the-query-latency-suite-with-compact-search-matches-and-make-a-workflow-gate-run-the-latency-pass-under-the-heavy-gate-lock -->
 ### N-003 · 2026-12-14 · trunk:task-387-align-the-query-latency-suite-with-compact-search-matches-and-make-a-workflow-gate-run-the-latency-pass-under-the-heavy-gate-lock
 
@@ -54,3 +43,14 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree -->
+### N-004 · 2026-12-14 · trunk:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree
+
+- **Status:** closed 2026-12-14T09:18:31Z — confirmed by the approver: Confirms the manual checks of dev-loop.start for task-388 only (kind fix, bug-534); no other task's start is confirmed by this ruling. growth.clear holds: minor-v0.4 has 94 tasks that are not deprecated against backlog_committed 94, below the threshold of 117.5 (memory.yaml release.growth_threshold, max_growth 25). stop-the-line.clear holds for this task: the rule fires, with 20 open fix tasks out of 38 open tasks (52.6 percent, above max_share 30), but it blocks only feature tasks and a fix task is never blocked (memory.yaml task.stop_the_line), and task-388 is a fix task.
+- **Kind:** confirm
+- **Opened:** 2026-12-14T09:16:52Z
+- **Line:** trunk
+- **Element:** trunk:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree
+- **Reason:** dev-loop.start@task:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-004 --reason "<what you checked>" [--reject]`
