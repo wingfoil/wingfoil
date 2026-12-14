@@ -101,6 +101,11 @@ behaviour it pins is spec-017 §1.2 (`status: approved`), and the code it reads 
 **Pinned build.** No `.wingfoil/` file changes shape. The unbound token of (b) is committed only in a temp clone.
 `pinned-build.reads` is a no-op.
 
+**Re-verified on the task branch's tip (`ee4099992`), design re-run.** After `npm run build`, with an uncommitted
+line appended to `bug-534`'s file in `<worktree>`, `npm run test -- test/cli/workflow-unbound-none.integration.test.ts`
+printed `Tests: 4 passed, 4 total`. The edit was then reverted, and `git status --short` printed nothing. The ruling
+and the classification above stand unchanged.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
