@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:halt-trunk-errors -->
+### N-006 · 2026-12-14 · trunk:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree
+
+- **Status:** open
+- **Kind:** halt
+- **Opened:** 2026-12-14T09:45:05Z
+- **Line:** trunk
+- **Element:** trunk:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree
+- **Reason:** 3 errors in a row, the last: finalize: {"warning":"aa2f892c78bdbe8ae0c4a393160a9b81d53a982b:.wingfoil/dna.yaml: unknown field(s) ignored: team.roles[4].human only, team.roles[5].human only, team.roles[7].human only"}; fix the cause first (npx wingfoil agent list)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-387-align-the-query-latency-suite-with-compact-search-matches-and-make-a-workflow-gate-run-the-latency-pass-under-the-heavy-gate-lock -->
 ### N-003 · 2026-12-14 · trunk:task-387-align-the-query-latency-suite-with-compact-search-matches-and-make-a-workflow-gate-run-the-latency-pass-under-the-heavy-gate-lock
 
