@@ -266,6 +266,55 @@ gated phase under `launch.allow`": both false after this change (D2). `dl-248` D
 start, design, review and done are hand steps with four `manual-` notices to close, and the hand worktree constraint
 above applies.
 
+### red (tester, 2026-12-14)
+
+Head `2519037d6` (the orchestrator's merge of `main` carrying the design record); `git rev-list --count HEAD..main` → `0`.
+The task's PATH shim answers `0.3.2 (7f76e0af1…)` for both `wingfoil --version` and `node dist/cli.js --version`;
+`node --version` → `v22.21.0`. The contract was the design above and the approver's design-gate rulings D1 (a), D2 (a)
+and D3, which are the `Reason:` of the design record `41852794b`. The work was black-box (`testing` T3): nothing under the
+script runner's common files or the sources was opened or named in a command. Expected values come from the ACs, the
+design's table, its diff and its scratch `--check-config` run, and the D2 (a) sentence copied verbatim from the D2
+bullet above.
+
+**Red commit `5de0107b6`**: `test/lint/runner-own-test.test.ts` and `test/directives/wingfoil-cli-runner.test.ts`, the
+two files only (T4's file set: green and refactor never modify them).
+
+| AC / ruling | Class | Case(s) | First failing assertion at the red head |
+|-------------|-------|---------|------------------------------------------|
+| AC 1 | red-first | `task-427 AC 1 … declares limits.step_timeout_phases as exactly dev-loop.green, dev-loop.refactor and dev-loop.review at 90` | `toEqual` expected `{"dev-loop.green": 90, "dev-loop.refactor": 90, "dev-loop.review": 90}`, received `undefined` |
+| AC 1 | red-first | `… every value of limits.step_timeout_phases is below limits.lock_stale_minutes` (the bound read from the file) | `toEqual` expected `Any<Object>`, received `undefined` |
+| AC 1 | characterization | `… keeps limits.step_timeout_minutes: 45` | passes on first run |
+| AC 2 | red-first | `task-427 AC 2 … launch.manual contains dev-loop.start, dev-loop.design, dev-loop.review and dev-loop.done` | `toEqual` expected `ArrayContaining [the four]`, received the six current `launch.manual` entries |
+| AC 2 | red-first | `… launch.allow contains none of the four` | `toEqual` expected `[]`, received `["dev-loop.start", "dev-loop.design", "dev-loop.review", "dev-loop.done"]` |
+| AC 2 | characterization | `… dev-loop.red, dev-loop.green and dev-loop.refactor stay in launch.allow` | passes on first run |
+| AC 3 (a) | red-first | `task-427 AC 3 … the comment lines directly above `  step_timeout_phases:` cite dl-248's revision of 2026-12-14` | `toContain` expected `"dl-248's revision of 2026-12-14"`, received `""` (no such key, no comment run) |
+| AC 3 (b) | red-first | `… the comment lines between `  manual:` and `    - dev-loop.start` cite dl-248's revision of 2026-12-14 and call the four entries a stopgap the next adoption of the script runner removes` (every line between is a comment; the text, lines joined, contains `dl-248's revision of 2026-12-14`, `stopgap` and `next adoption of the script runner`) | `toBeGreaterThan` expected `> 90`, received `-1` (no `    - dev-loop.start` after `  manual:`) |
+| AC 4 | characterization | `task-422 AC 1` and `task-423 AC 5` cases, unchanged | pass |
+| D1 (a) | red-first, tied to AC 2 | `task-424 AC 3 … lists the 35 manual checks of the launched phases under task-427 (the next adoption of the script runner brings the 10 rows back), and no unbound check` | `toEqual` diff `+ Received + 10`: exactly the 10 rows the design lists (5 `dev-loop.design`, 3 `dev-loop.review`, 2 `dev-loop.start`) |
+| D1 (a) | red-first, tied to AC 2 | `task-424 AC 4 … marks exactly those rows as held, 9 under task-427 (…), and attests every other row` | `toEqual` diff `+ Received + 2`: `dev-loop.start pre growth.clear`, `dev-loop.start pre stop-the-line.clear` |
+| D2 (a) | red-first | `task-427 D2 (a) … §6 says that until the next adoption of the script runner, dev-loop.start, design, review and done are in launch.manual and run by hand` | `toMatch` of the `prose()` of the design's sentence against `section(6)`: no match |
+| D2 (a) | red-first | `… version: is "2.0" or later, and its newest clause, before the 1.9 clause, names task-427` | `toBeGreaterThanOrEqual` expected `>= 2000`, received `1009` |
+
+D1 (a): `MANUAL_CHECKS` keeps the 35 rows of the design's "after" run in `--check-config`'s order (9 `held: true`);
+`HELD_TOKENS` is unchanged. The file header, the array's comment and the two case titles say the count is 35 (9 held)
+under task-427 (`dl-248`'s revision of 2026-12-14) and that the next adoption of the script runner brings the 10 rows
+back. They also name the 10 rows, copied from the design's list. D2 (a): one phrase pin, plus the version pin, whose
+newest clause is the comment text before the first `1.9 §6`. The task-385 cases are untouched.
+
+**Runs** (each jest run is `--noStackTrace --json --outputFile=<scratch>` read through a summary; the scratch is
+outside the worktree):
+
+- Before the change: `npx jest test/lint/runner-own-test.test.ts test/directives/wingfoil-cli-runner.test.ts test/directives/wingfoil-cli-dl-205.test.ts test/lint/runner-common-files.test.ts test/docs/dl-248-runner-adoption-docs.test.ts --maxWorkers=2`
+  → `Tests: 0 failed, 72 passed, 72 total`.
+- After the change: the same command → `Tests: 10 failed, 72 passed, 82 total`. The 10 failures are the 8 red-first
+  task-427 cases and the 2 task-424 cases above. The 72 passing are the 70 unchanged existing cases and the 2 new
+  characterization cases.
+- `npm run typecheck`, under the slot → exit 0 (`tsc --noEmit` of `tsconfig.json` and of `tsconfig.build.json`).
+- `npx jest test/lint --maxWorkers=2`, under the slot → `Tests: 8 failed, 206 passed, 214 total`. The 8 failures are
+  the red-first cases of `runner-own-test.test.ts`, and no other lint suite fails.
+- `npx jest test/validation/secret-scan.test.ts --maxWorkers=2` → `Tests: 0 failed, 85 passed, 85 total`.
+- The invisible-character `grep -nP` over the two test files → no hit (exit 1).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
