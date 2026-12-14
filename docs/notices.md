@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree -->
+### N-004 · 2026-12-14 · trunk:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree
+
+- **Status:** open
+- **Kind:** confirm
+- **Opened:** 2026-12-14T09:16:52Z
+- **Line:** trunk
+- **Element:** trunk:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree
+- **Reason:** dev-loop.start@task:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-004 --reason "<what you checked>" [--reject]`
+
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-387-align-the-query-latency-suite-with-compact-search-matches-and-make-a-workflow-gate-run-the-latency-pass-under-the-heavy-gate-lock -->
 ### N-003 · 2026-12-14 · trunk:task-387-align-the-query-latency-suite-with-compact-search-matches-and-make-a-workflow-gate-run-the-latency-pass-under-the-heavy-gate-lock
 
