@@ -62,4 +62,219 @@ revision of that day), go into `config/runner.yaml`:
 
 ## Execution Notes
 
+<!-- Filled by the dev-loop. -->
+
+### design (architect, 2026-12-14)
+
+Head `7f76e0af1` (branch cut from `main` there; `git log --oneline -1` → `7f76e0af1 wf(task): start task-427-…`). The
+task's PATH shim answers `0.3.2 (7f76e0af1…)` for both `wingfoil --version` and `node dist/cli.js --version`;
+`node --version` → `v22.21.0`. The contract read: the four ACs and the Implementation Notes above, and `dl-248`'s
+revision of 2026-12-14 at this head (amended at `4e3cb57e2`, `status: ready`). The task has no `bug:`; its one
+`depends_on`, `task-424` (`status: done`), is read below (dl-015). No spec is cited; no spec amendment is needed.
+
+**How the script runner 1.2.23 reads the two keys** (`scripts/runner/VERSION` → `1.2.23`; read only, never edited, D2).
+
+- `limits.step_timeout_phases` is a mapping of **step pattern → minutes**, the patterns in `launch.allow`'s form:
+  `<workflow>` or `<workflow>.<phase>` with `*` as a wildcard, never a step key with a scope (`@task:…`).
+  `lib.stepTimeout` (`scripts/runner/lib.mjs:135-141`) returns the minutes of the first pattern `lib.stepMatches`
+  (`lib.mjs:448-454`, matched against `workflow` and `workflow.phase`) accepts, else `limits.step_timeout_minutes`
+  (default 45, `lib.mjs:93`). `run.mjs` reads it twice: the prompt's "This step has N minutes" (`run.mjs:1759`,
+  `minutes: lib.stepTimeout(config.limits, step)`) and the launch's `timeout -k 30 <N>m` (`run.mjs:1844`, `1851`).
+  `lib.readConfig` keeps the key: `limitsOf` copies every given key and only defaults the seven `LIMIT_DEFAULTS`
+  (`lib.mjs:87-88`, `103-108`).
+- The check: `lib.limitProblems` (`lib.mjs:111-128`) answers a problem when the value is not a mapping, when a value is
+  not a positive number, and when `limits.lock_stale_minutes <= minutes` ("that step still running would leave a lock
+  the next run takes as stale"). Both `--check-config` (`lib.configProblems`, `lib.mjs:443`) and `--doctor`
+  (`lib.doctor`, `lib.mjs:335`) push `limitProblems(config)`, so the two apply the same check. 90 < 120
+  (`config/runner.yaml:27`, `lock_stale_minutes: 120`): no problem (scratch run below).
+- `dev-loop.review` is in both `limits.step_timeout_phases` and `launch.manual`. This is not a contradiction: the
+  timeout is read only when a step is launched (`run.mjs:1759`, `1844`), and a step in `launch.manual` is never
+  launched. While review is held its 90 has no effect; it takes effect when the next adoption moves review back to
+  `launch.allow`. The comment at the key says so.
+
+**How 1.2.23 treats a step in `launch.manual`** (`run.mjs:1534-1600`, the generator `eligible()`).
+
+- Order of the tests on a frontier step: a step that waits for the approver (`lib.waitsForApprover`, `lib.mjs:2110-2114`:
+  `awaiting` set, or role `approver`) is skipped first and handled as a gate (`gate-` notice, `run.mjs:1490`); a step
+  that waits on Memory next; then `launch.stop_before`; then `launch.manual` (`run.mjs:1560-1566`): the step is held
+  (`hold(ctx, candidate, 'approver', 'run by hand (launch.manual)')`), counted, and a notice is opened with the key
+  `manual-<line>-<instance>-<step key>` (for example `manual-trunk-sw-life-cycle-1-plan-dev-loop.design@task:<id>`),
+  reason `<step key> is run by hand (launch.manual)`, command
+  `cd <runner home> && node scripts/runner/run.mjs --line trunk --read workflow next <instance>`. Then `continue`:
+  the next frontier step is tried.
+- **Its scope is the task, not the line.** The `continue` lets other steps of the frontier launch; `holdOptional` holds
+  later steps only for an `optional` step (`run.mjs:1534-1537`, `1563`), and none of the four is optional. The later
+  steps of the same task are not on the frontier while the held one is not recorded (the workflow deduction is
+  sequential), so they wait for it; another task's launchable step does not. The `manual` kind is neither a line
+  notice (`LINE_NOTICE_KINDS`, `lib.mjs:4422`) nor one only the approver closes (`APPROVER_CLOSES`, `lib.mjs:4480`), so
+  a `manual-` notice already open does not stop a loop at its start (`lib.stopsAfterNotice`, `lib.mjs:4468-4477`). A
+  **new** one sets `ctx.noticed` (`run.mjs:364`): under phase 1's `--until-idle --stop-on-notice` (stop_on `new`,
+  `run.mjs:2586`) the loop ends after the run that opened it; with `loop.stop_on: line` it goes on.
+- **With the four held, a task runs so:** `start` is held (notice) until its hand record; then `design` is held (notice)
+  until the architect's hand design and the approver's gate record; then `red`, `green` and `refactor` are launched
+  (green and refactor with 90 minutes, red with 45); then `review` is held (notice) until the reviewer's hand review and
+  its gate record; then `done` is held (notice) until its hand step.
+- **The notice does not close itself.** The only place the `manual-` key appears is `run.mjs:1564`; no code closes it
+  (`grep -n "manual-" scripts/runner/*.mjs` → that line, the `manual-hold` row kind at `lib.mjs:4173`, `4186`, `4226`,
+  and `runner.test.mjs:2951`; `closeGoneCauses`, `run.mjs:1346-1359`, closes only `lock-`, `uncommitted-` and `amend-` keys). The approver
+  closes it with `node scripts/runner/run.mjs --line trunk --close <N-id> --how "<what was recorded>"` (`run.mjs:2446-2453`;
+  it refuses a shell with an agent marker, `run.mjs:2450`). Close it only after the step is recorded: `lib.addNotice`
+  dedups open keys only (`lib.mjs:4356`), so a notice closed while its step is still on the frontier is opened again,
+  with a new N-id, by the next run. Each held task leaves four `manual-` notices to close.
+- **`phases.integrate` held.** `--check-config` and `--doctor` accept it with no problem and no warning: `configProblems`
+  checks only that `phases.integrate` is a list of patterns (`lib.mjs:389`), and `doctor` only that each pattern names a
+  workflow or phase (`lib.mjs:326-327`); nothing compares it with `launch.manual` (scratch run: `ok`, no line names
+  `dev-loop.done`). **Nothing merges the task branch while `done` is held:** the merge is part of a launched step only,
+  in `attempt()` after `eligible()` yields (`run.mjs:1799` the scripted integration, `1851` the launch, `1948-1953` the
+  `integrated` check); a held step `continue`s at `run.mjs:1565` before. `integration.mode: agent` makes the merge the
+  launched agent's; held, it is the hand step's (`dl-248`'s revision: "`done`'s merge of the task branch,
+  `phases.integrate`, is part of the same hand step while it is held").
+- **A constraint on the hand steps (not a change of this task).** The script runner's worktree of a task is
+  `<trunk worktrees>/<id>` on `task/<id>` (`worktreeFor`, `run.mjs:701-724`, `integration.task_branch: task/{id}`).
+  When that path is missing it runs `git worktree add <path> task/<id>` (`run.mjs:719-720`), which git refuses while
+  `task/<id>` is checked out in another worktree. So the hand `start` and `design` either use that path or remove
+  their own worktree before `red` is launched; otherwise `red` fails at its worktree.
+
+**Scratch check (both changes, before green).** A `git clone --local` of the head `7f76e0af1`, outside the worktree,
+with a symlink `node_modules` → this worktree's `node_modules` (js-yaml for the script runner; the runner home's is not
+in the clone); no `config/runner.local.yaml` copied. The proposed change is the diff below. Every command under the
+machine's slot (`waitslot.sh -- <command>`).
+
+- `node scripts/runner/run.mjs --check-config` **before** → exit 0, `runner: <clone>/config/runner.yaml: ok (49 warning(s))`:
+  45 manual-check rows (11 held), the two `line 'trunk' has no 'checkout'`/`'worktrees'` warnings (no local file), the
+  two `align-agent-docs`/`align-user-docs` produces warnings. **After** → exit 0, `ok (39 warning(s))`, no `problem`
+  line: 35 rows (9 held). The 10 rows gone are exactly `dev-loop.start pre stop-the-line.clear`, `… growth.clear`
+  (both held), `dev-loop.design post frontmatter.required`, `… tech-spec.approved`, `… depends_on.acknowledged`,
+  `… acceptance-criteria.consistent`, `… pinned-build.reads`, `dev-loop.review pre claims.rerun`,
+  `… rereview.previous-reject`, `… gate.slot-free` (`diff` of the two outputs' ` check ` lines): `--check-config` lists
+  the manual checks of the phases `launch.allow` names (`run.mjs:2272-2273`, `lib.checkBindingReport`, `lib.mjs:4172-4186`).
+- `node --test --test-reporter=tap scripts/runner/runner.test.mjs` **after** → exit 0, `# tests 200`, `# pass 200`,
+  `# fail 0`.
+- `npx jest test/lint/runner-own-test.test.ts test/directives/wingfoil-cli-runner.test.ts --maxWorkers=2` **after** →
+  `Tests: 2 failed, 44 passed, 46 total`; the two: `task-424 AC 3 … red-first: --check-config lists the 45 manual
+  checks of the launched phases, and no unbound check` and `task-424 AC 4 … red-first: --check-config marks exactly
+  those rows as held, and attests every other row` (decision D1 below).
+- `--dry-run` **skipped**: the scratch configuration has no `config/runner.local.yaml` (not copied, by rule), so
+  `lines.trunk` has no `checkout` nor `worktrees` (the two warnings above) and no `paths.runner`; a dry run has no line
+  to read, and its project name `wingfoil` would make it read the real state folder of the line's ledger. `--doctor`
+  is not run for the same reason; its limit check is the code cited above. `pgrep -af scripts/runner/run.mjs` listed
+  three `--watch` runs, none with its cwd in this project's runner home (`readlink /proc/<pid>/cwd`); the line checkout's
+  and the runner home's `git status` were not read (their paths are in the local file, outside this phase's reach), and
+  nothing here wrote to either. The clone's `git status --short` after every command → ` M config/runner.yaml` only.
+
+```diff
+@@ limits:
+   max_load: 0.8
++  # task-427, dl-248's revision of 2026-12-14 (Limits, approver ruling D5): green, refactor and review run the full
++  # suite, the coverage and the API-docs gate here, so they get 90 minutes; every other step keeps 45. Each value is
++  # below lock_stale_minutes (120). review's 90 takes effect once the next adoption moves it back to launch.allow.
++  step_timeout_phases:
++    dev-loop.green: 90
++    dev-loop.refactor: 90
++    dev-loop.review: 90
+@@ launch.allow:
+-    # wave › dev-loop: design and review gated; the rest launched
+-    - dev-loop.start
+-    - dev-loop.design
++    # wave › dev-loop: red, green and refactor launched; start, design, review and done held (launch.manual, below)
+     - dev-loop.red
+     - dev-loop.green
+     - dev-loop.refactor
+-    - dev-loop.review
+-    - dev-loop.done
+@@ launch.manual:
+   manual:
++    # task-427, dl-248's revision of 2026-12-14 (What the line runs, approver ruling B2): a stopgap that the next
++    # adoption of the script runner removes. 1.2.23 cannot finish start and done (waiting edges, hand records) and
++    # finalizes design's and review's approval as the agent, so each is held with a manual- notice and run by hand.
++    - dev-loop.start
++    - dev-loop.design
++    - dev-loop.review
++    - dev-loop.done
+     - wave.wave-checks
+```
+
+Green also corrects the comments the change makes false in the same file (same class): line 20 ("a step times out
+after 45 minutes": add "except the steps of `limits.step_timeout_phases`"), lines 36-39 ("every launched or gated phase
+… is in launch.allow … never kept manual": add the 2026-12-14 exception) and line 116 ("dev-loop.done is the integrate
+phase, launched for an agent": held by hand until the next adoption).
+
+**AC classification and what `tester` pins** (`red` is `tester`'s, dev-loop 2.8; black-box, `testing` T3). One test
+file, `test/lint/runner-own-test.test.ts`, as the Implementation Notes say: new `describe` blocks after task-424's, its
+`config()`, `configText()`, `checkConfig()`, `checkRows()` and `ownTest()` helpers reused; the header comment gains the
+task-427 lines.
+
+| AC | Class at `7f76e0af1` | Observable | Interface | Fixture |
+|----|----------------------|------------|-----------|---------|
+| 1 | **red-first** (the key is absent: `config/runner.yaml:24-29` has no `step_timeout_phases`) | `config().limits.step_timeout_phases` `toEqual({ 'dev-loop.green': 90, 'dev-loop.refactor': 90, 'dev-loop.review': 90 })`; `limits.step_timeout_minutes` `toBe(45)` (characterization part, true now); every value `<` `limits.lock_stale_minutes` (read from the file, 120, not restated) | js-yaml `load` of `config/runner.yaml` | the three entries of `dl-248`'s revision |
+| 2 | **red-first** (`launch.allow` holds all four, `launch.manual` none, `config/runner.yaml:56-62`, `91-97`) | `launch.manual` contains each of `dev-loop.start`, `dev-loop.design`, `dev-loop.review`, `dev-loop.done`; `launch.allow` contains none of them; `launch.allow` contains `dev-loop.red`, `dev-loop.green`, `dev-loop.refactor` (characterization part) | js-yaml `load` | — |
+| 3 | **red-first** (no comment cites the revision of 2026-12-14: `grep -c "2026-12-14" config/runner.yaml` → 0) | (a) the run of `#` lines directly above the line `  step_timeout_phases:` contains `dl-248's revision of 2026-12-14`; (b) the run of `#` lines between `  manual:` and `    - dev-loop.start` contains `dl-248's revision of 2026-12-14`, `stopgap` and `next adoption of the script runner` | `configText()` split in lines | the comment text of the diff above |
+| 4 | **characterization** (true at the head and after: own test 200/200, `--check-config` `ok` in the scratch run) | the existing cases `task-422 AC 1` (own test exit 0, no `not ok`) and `task-423 AC 5` (`--check-config` exit 0, `ok`, no `problem` line), unchanged | the spawned `runner.test.mjs` and `run.mjs --check-config` | — |
+
+ACs 1–3 are still red-first at this head (the three greps above). AC 3's "next to" is pinned as the two comment runs of
+the diff, so green writes the comments exactly there.
+
+**Existing cases this change breaks, which red owns (T4: green never edits red's files).** `task-424 AC 3`'s
+`MANUAL_CHECKS` (45 rows) and `task-424 AC 4`'s held-rows case fail once `launch.allow` loses the four steps (scratch
+jest above). Red removes the 10 rows listed above from `MANUAL_CHECKS` (35 rows, 9 held, `HELD_TOKENS` unchanged:
+`manual_checks` stays `{ hold: [<9 tokens>] }`, and `stop-the-line.clear`/`growth.clear` now name no listed row, which
+`--check-config` does not warn about), says in the case title and the header that the count is 35 under task-427 and
+that the next adoption brings the 10 back, and fails at the red head (it prints 45 there): a legitimate red tied to
+AC 2, not a fabricated one. Fixture: the 35 rows of the "after" `--check-config` run, in its order.
+
+**Files.** Green: `config/runner.yaml` only (no `version:` key; the doc-versioning rule has nothing to bump there).
+Red: `test/lint/runner-own-test.test.ts`. No `.wingfoil/` file, so `npm run check:mcp` and the pinned-build
+`workflow list`/`show` reads are not needed (no `.wingfoil/` path in the change). No common file under `scripts/`.
+D2 below may add `.wingfoil/directives/custom/wingfoil-cli.md` (`version: "1.9"` → `"2.0"`).
+
+**Tests pinning what changes** (`git grep -ln "launch\.allow\|launch\.manual\|step_timeout" -- ':!docs/04_memory'
+':!scripts/runner' ':!docs/05_plans'` → `.wingfoil/directives/custom/wingfoil-cli.md`, `config/runner.yaml`,
+`test/directives/wingfoil-cli-runner.test.ts`, `test/lint/runner-own-test.test.ts`):
+`test/lint/runner-own-test.test.ts` (task-424 AC 3, AC 4, above); `test/directives/wingfoil-cli-runner.test.ts` pins
+only the phrases `` `launch.manual` `` and `` `launch.allow` `` of `wingfoil-cli` §6 (lines 48-49), unaffected unless D2
+removes them; `test/lint/runner-common-files.test.ts` pins that `config/runner.yaml` is tracked; and
+`test/docs/dl-248-runner-adoption-docs.test.ts` that AGENTS.md's map names it. Run at the head:
+`npx jest test/lint/runner-own-test.test.ts test/directives/wingfoil-cli-runner.test.ts test/lint/runner-common-files.test.ts test/docs/dl-248-runner-adoption-docs.test.ts --maxWorkers=2`
+→ `Test Suites: 4 passed, 4 total`, `Tests: 64 passed, 64 total`.
+
+**Documentation.** No repository text names the 45-minute timeout as current except `config/runner.yaml:20` (green
+fixes it, above): `git grep -n "45 minutes\|45-minute"` outside Memory, plans and the common files → that line only.
+`AGENTS.md`, `.wingfoil/WORKFLOW.md` and `.wingfoil/README.md` name neither `launch.allow`'s entries nor the timeout
+(same `git grep`). `wingfoil-cli` §6 (`.wingfoil/directives/custom/wingfoil-cli.md:130-137`) says "a gated phase … is
+never kept manual" and "`config/runner.yaml` lists them [the excluded phases] under `launch.manual`, every launched or
+gated phase under `launch.allow`": both false after this change (D2). `dl-248` D3/D4 say the same, but its revision of
+2026-12-14 records the change in the decision-log itself; no amendment.
+
+**Decisions for the approver.**
+
+- **D1 — task-424's manual-check list follows the change.** (a) red moves `task-424 AC 3`'s list to the 35 rows and
+  `AC 4`'s held rows to 9, in this task, and the next adoption restores the 10; (b) keep the 45 rows and drop the four
+  steps' move (contradicts ruling B2). Recommendation: **(a)**: `--check-config` lists only the phases `launch.allow`
+  names, so the pin cannot hold the 45 under B2.
+- **D2 — `wingfoil-cli` §6 states the stopgap.** (a) green adds one sentence to §6's "What the line runs": "Until the
+  next adoption of the script runner, `dev-loop.start`, `design`, `review` and `done` are in `launch.manual` and run by
+  hand (`dl-248`'s revision of 2026-12-14)", and bumps `version:` to `"2.0"` with its history line; (b) leave §6 and
+  file a follow-up for the next adoption. Recommendation: **(a)**: the directive is what a launched agent and the
+  approver read, and after the merge it would state the opposite of the configuration; the pinned phrases stay.
+- **D3 — the task file's stray `## Retrospective` heading** (below the Execution Notes, not the template's): left in
+  place, since a phase only adds lines to the notes; the dev-loop reads the `### Retrospective` under
+  `## Execution Notes` (`scripts/check-retrospective.cjs`). Recommendation: remove it at review with the approver's
+  agreement, or leave it.
+
+**Risks for the other open `w2` tasks.** None in the files: no other open task changes `config/runner.yaml` or
+`test/lint/runner-own-test.test.ts`. Operational: after the merge and the runner home's fast-forward, every `w2` task's
+start, design, review and done are hand steps with four `manual-` notices to close, and the hand worktree constraint
+above applies.
+
+### Retrospective
+
+<!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
+     reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
+     printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
+     Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
+     here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- design: the change of `launch.allow` also changes the manual-check rows `--check-config` lists, which `task-424`'s
+  test pins by count; the task's ACs did not name it (D1). Evidence: the scratch jest run, `Tests: 2 failed, 44 passed`.
+
 ## Retrospective
