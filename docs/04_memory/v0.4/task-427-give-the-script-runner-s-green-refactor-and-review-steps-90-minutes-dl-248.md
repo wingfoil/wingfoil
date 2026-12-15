@@ -435,5 +435,3 @@ None.
 - green/refactor: the heavy gates ran under a load average above 20 (`uptime` → `load average: 22,49, 20,52, 22,14`
   when coverage ended); the full suite took `Time: 2025.666 s` and coverage over an hour, for a change of configuration
   and one directive sentence. No rework; the 90 minutes this task gives refactor match what it took here.
-
-## Retrospective
