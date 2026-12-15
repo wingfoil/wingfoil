@@ -17,7 +17,8 @@ cli:
 # already written, with the dna.yaml team.agents name and email of the line's agent (git-conventions §7).
 co_author: agent
 
-# dl-248 D3 "Limits": a step times out after 45 minutes; two review rejections stop the line.
+# dl-248 D3 "Limits": a step times out after 45 minutes, except the steps of limits.step_timeout_phases (dl-248's
+# revision of 2026-12-14, below); two review rejections stop the line.
 # bug-602, dl-248's revision of 2026-12-08 (approver rulings D2, D4): a lock goes stale after 120 minutes, longer
 # than the step timeout, so it outlives a launch; three errors in a row stop the line; no launch while the 1-minute
 # load per core is above 0.8, which adds to the heavy-gate lock and does not replace it.
@@ -27,6 +28,13 @@ limits:
   lock_stale_minutes: 120
   errors_in_a_row: 3
   max_load: 0.8
+  # task-427, dl-248's revision of 2026-12-14 (Limits, approver ruling D5): green, refactor and review run the full
+  # suite, the coverage and the API-docs gate here, so they get 90 minutes; every other step keeps 45. Each value is
+  # below lock_stale_minutes (120). review's 90 takes effect once the next adoption moves it back to launch.allow.
+  step_timeout_phases:
+    dev-loop.green: 90
+    dev-loop.refactor: 90
+    dev-loop.review: 90
 
 # dl-248 D3 "Limits": the loop keeps the default stop_on: line. Phase 1 is run with
 # --until-idle --stop-on-notice, so the line stops after any step that opens a new notice.
@@ -37,6 +45,9 @@ loop:
 # release-planning.advance-pinned-build (below); a gated phase is held for the approver's ruling at gate.mjs, never
 # kept manual. The other excluded phases are in launch.manual: the script runner holds each one with a notice, and
 # the approver runs and records it.
+# task-427, dl-248's revision of 2026-12-14 (What the line runs, approver ruling B2): until the next adoption of the
+# script runner, dev-loop.start, design, review and done are the exception: all four, the gated design and review
+# included, are held in launch.manual and run by hand.
 # task-423, dl-248's revision of 2026-12-09 (What the line runs): release-planning.advance-pinned-build is in neither
 # list, so the script runner neither launches it nor opens a notice for it; the approver runs it outside the line
 # (bug-486).
@@ -52,14 +63,10 @@ launch:
     - release-planning.identify-specs
     - release-planning.build-backlog
     - release-planning.commit-backlog
-    # wave › dev-loop: design and review gated; the rest launched
-    - dev-loop.start
-    - dev-loop.design
+    # wave › dev-loop: red, green and refactor launched; start, design, review and done held (launch.manual, below)
     - dev-loop.red
     - dev-loop.green
     - dev-loop.refactor
-    - dev-loop.review
-    - dev-loop.done
     # wave: re-sweep and re-plan gated (wave-checks is excluded)
     - wave.re-sweep
     - wave.re-plan
@@ -89,6 +96,13 @@ launch:
     - retrospective.capture
     - retrospective.approve
   manual:
+    # task-427, dl-248's revision of 2026-12-14 (What the line runs, approver ruling B2): a stopgap that the next
+    # adoption of the script runner removes. 1.2.23 cannot finish start and done (waiting edges, hand records) and
+    # finalizes design's and review's approval as the agent, so each is held with a manual- notice and run by hand.
+    - dev-loop.start
+    - dev-loop.design
+    - dev-loop.review
+    - dev-loop.done
     - wave.wave-checks
     - e2e-smoke.fresh-init
     - e2e-smoke.drive-cli
@@ -115,6 +129,8 @@ manual_checks:
 
 # dl-248 D3 "Integration", after dl-242: dev-loop.done is the integrate phase, launched for an agent;
 # the task branch is merged with --no-ff and brought up to date by merge.
+# task-427, dl-248's revision of 2026-12-14: until the next adoption of the script runner dev-loop.done is held in
+# launch.manual, not launched; its merge of the task branch is part of the same hand step.
 phases:
   integrate:
     - dev-loop.done
