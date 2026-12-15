@@ -32,12 +32,24 @@
  *   `warning  <workflow>.<phase> <pre|post> check <token>: <kind>` line each; their sorted `<phase> <when> <token>`
  *   triples equal the 45 of AC 5's table as the design gate ruled it (D2), copied from the design's scratch run, so a
  *   change of the count shows as a diff; none is `not bound: it fails the step`; the 1.2.19 subtest on manual checks
- *   passes.
+ *   passes. Under task-427 (`dl-248`'s revision of 2026-12-14, the approver's design-gate ruling D1 (a)) the count is
+ *   35: `dev-loop.start`, `design`, `review` and `done` leave `launch.allow`, so `--check-config` no longer lists the 10
+ *   rows of `start`, `design` and `review`; the next adoption of the script runner brings the 10 rows back.
  * - task-424 AC 4 (red-first, D2): `manual_checks` is exactly `{ hold: [<the 9 ruled tokens>] }`, and `--check-config`
- *   marks as held exactly the 11 rows those tokens name, every other row attested by the agent.
+ *   marks as held exactly the rows those tokens name (11 under task-424, 9 under task-427: the two `dev-loop.start`
+ *   rows are among the 10 gone), every other row attested by the agent.
  * - task-424 AC 6 (characterization, D3 (a)): task-423 AC 4's two cases, unchanged.
  * - task-424 AC 7 (characterization): task-422 AC 1's and task-423 AC 5's cases, unchanged, and no `--check-config` line
  *   says a key is one the script runner does not read.
+ * - task-427 AC 1 (red-first, `dl-248`'s revision of 2026-12-14, approver ruling D5): `limits.step_timeout_phases` is
+ *   exactly `{ dev-loop.green: 90, dev-loop.refactor: 90, dev-loop.review: 90 }`, `limits.step_timeout_minutes` stays 45,
+ *   and every value of the mapping is below `limits.lock_stale_minutes`, read from the file.
+ * - task-427 AC 2 (red-first, ruling B2): `launch.manual` contains `dev-loop.start`, `design`, `review` and `done`,
+ *   `launch.allow` none of them, and `dev-loop.red`, `green` and `refactor` stay in `launch.allow`.
+ * - task-427 AC 3 (red-first): the run of comment lines directly above `  step_timeout_phases:` cites `dl-248`'s
+ *   revision of 2026-12-14, and the run of comment lines between `  manual:` and `    - dev-loop.start` cites it and
+ *   says the four entries are a stopgap that the next adoption of the script runner removes.
+ * - task-427 AC 4 (characterization): task-422 AC 1's and task-423 AC 5's cases, unchanged.
  *
  * Black-box (`testing` T3): this suite reads `config/runner.yaml` (through js-yaml and as raw text), `.wingfoil/dna.yaml`
  * and the file names under `.wingfoil/directives/`, and the exit status and output of the spawned runner test and of
@@ -81,26 +93,23 @@ const HELD = 'manual, in manual_checks.hold: the approver confirms it before the
 const UNBOUND = 'not bound: it fails the step';
 
 /**
- * The manual checks of the launched phases, `<workflow>.<phase> <pre|post> <token>`, rows 1–45 of task-424's AC 5 table
- * in `--check-config`'s order, copied from the design's scratch run; `held` marks the 11 rows D2 rules held.
+ * The manual checks of the launched phases, `<workflow>.<phase> <pre|post> <token>`, in `--check-config`'s order: rows
+ * 1–45 of task-424's AC 5 table, copied from task-424's design's scratch run, less the 10 rows of `dev-loop.start`,
+ * `dev-loop.design` and `dev-loop.review` that task-427 takes out of `launch.allow` (`dl-248`'s revision of 2026-12-14,
+ * the approver's design-gate ruling D1 (a)): 35 rows, those of task-427's design's "after" `--check-config` run. `held`
+ * marks the 9 rows D2's tokens name. The next adoption of the script runner brings the 10 rows back:
+ * `dev-loop.start pre stop-the-line.clear` and `pre growth.clear` (both held), `dev-loop.design post
+ * frontmatter.required`, `post tech-spec.approved`, `post depends_on.acknowledged`, `post acceptance-criteria.consistent`
+ * and `post pinned-build.reads`, `dev-loop.review pre claims.rerun`, `pre rereview.previous-reject` and
+ * `pre gate.slot-free`.
  */
 const MANUAL_CHECKS: ReadonlyArray<{ readonly row: string; readonly held: boolean }> = [
-  { row: 'dev-loop.start pre stop-the-line.clear', held: true },
-  { row: 'dev-loop.start pre growth.clear', held: true },
-  { row: 'dev-loop.design post frontmatter.required', held: false },
-  { row: 'dev-loop.design post tech-spec.approved', held: false },
-  { row: 'dev-loop.design post depends_on.acknowledged', held: false },
-  { row: 'dev-loop.design post acceptance-criteria.consistent', held: false },
-  { row: 'dev-loop.design post pinned-build.reads', held: false },
   { row: 'dev-loop.red post tests.exist', held: false },
   { row: 'dev-loop.red post tests.failing', held: false },
   { row: 'dev-loop.green pre gate.slot-free', held: false },
   { row: 'dev-loop.green post tests.unchanged', held: false },
   { row: 'dev-loop.refactor pre gate.slot-free', held: false },
   { row: 'dev-loop.refactor post tests.unchanged', held: false },
-  { row: 'dev-loop.review pre claims.rerun', held: false },
-  { row: 'dev-loop.review pre rereview.previous-reject', held: false },
-  { row: 'dev-loop.review pre gate.slot-free', held: false },
   { row: 'release-health.measure post every catalogue metric has a value or an explicit not-measurable reason', held: false },
   { row: 'release-health.compare post every regressed metric and every breached floor has a finding', held: false },
   {
@@ -369,7 +378,7 @@ describe('task-424 AC 2 — the release workflow the line owns (dl-248, 1.2.18)'
 });
 
 describe('task-424 AC 3 — --check-config lists the manual checks of the launched phases (bug-606, D4)', () => {
-  it('red-first: --check-config lists the 45 manual checks of the launched phases, and no unbound check', () => {
+  it('red-first: --check-config lists the 35 manual checks of the launched phases under task-427 (the next adoption of the script runner brings the 10 rows back), and no unbound check', () => {
     const run = checkConfig();
     expect(run).toEqual(expect.objectContaining({ status: 0 }));
     const rows = checkRows();
@@ -389,7 +398,7 @@ describe('task-424 AC 4 — the manual checks held for the approver (D2)', () =>
     expect(config().manual_checks).toEqual({ hold: HELD_TOKENS });
   });
 
-  it('red-first: --check-config marks exactly those rows as held, and attests every other row', () => {
+  it('red-first: --check-config marks exactly those rows as held, 9 under task-427 (the next adoption of the script runner brings the 2 dev-loop.start rows back), and attests every other row', () => {
     const rows = checkRows();
     expect(rows.filter((r) => r.kind === HELD).map((r) => r.row).sort()).toEqual(
       MANUAL_CHECKS.filter((c) => c.held).map((c) => c.row).sort(),
@@ -405,5 +414,88 @@ describe('task-424 AC 7 — no key the script runner does not read', () => {
     const run = checkConfig();
     expect(run).toEqual(expect.objectContaining({ status: 0 }));
     expect(run.stdout.split('\n').filter((line) => /is a key the runner does not read/.test(line))).toEqual([]);
+  });
+});
+
+/** The four `dev-loop` steps task-427 moves from `launch.allow` to `launch.manual` (ruling B2). */
+const HELD_DEV_LOOP_STEPS = ['dev-loop.start', 'dev-loop.design', 'dev-loop.review', 'dev-loop.done'];
+
+/** The three `dev-loop` steps that stay launched. */
+const LAUNCHED_DEV_LOOP_STEPS = ['dev-loop.red', 'dev-loop.green', 'dev-loop.refactor'];
+
+/** A run of comment lines as one string: each line's `#` and surrounding spaces dropped, the lines joined by one space. */
+function commentText(lines: readonly string[]): string {
+  return lines.map((line) => line.replace(/^\s*#\s?/, '').trim()).join(' ');
+}
+
+/** The run of comment lines directly above the first line of `config/runner.yaml` that `target` matches. */
+function commentsAbove(target: RegExp): string[] {
+  const lines = configText().split('\n');
+  const at = lines.findIndex((line) => target.test(line));
+  if (at < 0) return [];
+  const run: string[] = [];
+  for (let i = at - 1; i >= 0 && /^\s*#/.test(lines[i] ?? ''); i -= 1) run.unshift(lines[i] ?? '');
+  return run;
+}
+
+describe("task-427 AC 1 — 90 minutes for green, refactor and review (dl-248's revision of 2026-12-14, D5)", () => {
+  it('red-first: config/runner.yaml declares limits.step_timeout_phases as exactly dev-loop.green, dev-loop.refactor and dev-loop.review at 90', () => {
+    expect(config().limits?.step_timeout_phases).toEqual({
+      'dev-loop.green': 90,
+      'dev-loop.refactor': 90,
+      'dev-loop.review': 90,
+    });
+  });
+
+  it('characterization: config/runner.yaml keeps limits.step_timeout_minutes: 45', () => {
+    expect(config().limits?.step_timeout_minutes).toBe(45);
+  });
+
+  it('red-first: every value of limits.step_timeout_phases is below limits.lock_stale_minutes', () => {
+    const limits = config().limits;
+    const stale = limits?.lock_stale_minutes;
+    expect(typeof stale).toBe('number');
+    const phases = limits?.step_timeout_phases;
+    expect(phases).toEqual(expect.any(Object));
+    const values = Object.values((phases ?? {}) as Record<string, unknown>);
+    expect(values.length).toBeGreaterThan(0);
+    for (const minutes of values) expect(minutes).toBeLessThan(stale as number);
+  });
+});
+
+describe("task-427 AC 2 — start, design, review and done held in launch.manual (dl-248's revision of 2026-12-14, B2)", () => {
+  it('red-first: launch.manual contains dev-loop.start, dev-loop.design, dev-loop.review and dev-loop.done', () => {
+    expect(config().launch?.manual).toEqual(expect.arrayContaining(HELD_DEV_LOOP_STEPS));
+  });
+
+  it('red-first: launch.allow contains none of the four', () => {
+    const allow = config().launch?.allow as readonly unknown[] | undefined;
+    expect(Array.isArray(allow)).toBe(true);
+    expect((allow ?? []).filter((step) => HELD_DEV_LOOP_STEPS.includes(String(step)))).toEqual([]);
+  });
+
+  it('characterization: dev-loop.red, dev-loop.green and dev-loop.refactor stay in launch.allow', () => {
+    expect(config().launch?.allow).toEqual(expect.arrayContaining(LAUNCHED_DEV_LOOP_STEPS));
+  });
+});
+
+describe("task-427 AC 3 — the comments next to the two changes (dl-248's revision of 2026-12-14)", () => {
+  it("red-first: the comment lines directly above `  step_timeout_phases:` cite dl-248's revision of 2026-12-14", () => {
+    const run = commentsAbove(/^ {2}step_timeout_phases:\s*$/);
+    expect(commentText(run)).toContain("dl-248's revision of 2026-12-14");
+  });
+
+  it("red-first: the comment lines between `  manual:` and `    - dev-loop.start` cite dl-248's revision of 2026-12-14 and call the four entries a stopgap the next adoption of the script runner removes", () => {
+    const lines = configText().split('\n');
+    const manual = lines.findIndex((line) => /^ {2}manual:\s*$/.test(line));
+    expect(manual).toBeGreaterThanOrEqual(0);
+    const start = lines.findIndex((line, i) => i > manual && /^ {4}- dev-loop\.start\s*$/.test(line));
+    expect(start).toBeGreaterThan(manual);
+    const between = lines.slice(manual + 1, start);
+    expect(between.filter((line) => !/^\s*#/.test(line))).toEqual([]);
+    const text = commentText(between);
+    expect(text).toContain("dl-248's revision of 2026-12-14");
+    expect(text).toContain('stopgap');
+    expect(text).toContain('next adoption of the script runner');
   });
 });
