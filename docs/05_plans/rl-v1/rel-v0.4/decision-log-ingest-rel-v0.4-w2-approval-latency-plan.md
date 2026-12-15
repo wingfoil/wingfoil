@@ -41,6 +41,8 @@ through `decision-log-ingest` on branch `ingest/w2-approval-latency`, cut from `
 ## Execution Notes
 
 - capture (2026-12-15): `dl-255` added (`c0f83409f`) and submitted `draft → in-discussion` (`3c9fc6be1`), `release: "v0.4"`, seven points D1–D7 with options and recommendations where open; the facts it cites were read on `main` at `385a2ab23` (`git log`, `config/runner.yaml` at `caba8ee90`, `scripts/runner/lib.mjs` at 1.2.23, `standing-approvals.md`, the dev-loop plan). The approve step stays open until the ruling.
+- copy (2026-12-15): the branch `ingest/w2-approval-latency` was not merged; the approver had its five commits cherry-picked onto `main` (`e0866e9c0` … `3061314cb`, no merge commit), and the branch and its worktree are removed.
+- approve (approver, 2026-12-15): `dl-255` `in-discussion → ready` (`ffff4d15c`): D1 (b), D5 (b) and D7 (b), as recommended; D2, D3, D4 and D6 as written; D2's windows are named when its task is filed. Its tasks are filed at the next `w2` checkpoint. The run is complete.
 
 ### Retrospective
 
