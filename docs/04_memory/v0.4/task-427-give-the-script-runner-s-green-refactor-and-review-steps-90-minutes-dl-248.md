@@ -315,6 +315,113 @@ outside the worktree):
 - `npx jest test/validation/secret-scan.test.ts --maxWorkers=2` → `Tests: 0 failed, 85 passed, 85 total`.
 - The invisible-character `grep -nP` over the two test files → no hit (exit 1).
 
+### green (developer, 2026-12-14)
+
+Head `58acbf8fb` (the orchestrator's merge of `main` after the red record); `git rev-list --count HEAD..main` → `0`.
+The task's PATH shim answers `0.3.2 (a298a2743…)` for both `wingfoil --version` and `node dist/cli.js --version`;
+`node --version` → `v22.21.0`; `command -v git` → `/usr/bin/git`. The contract: the design's diff and its three comment
+corrections, the design-gate rulings D1 (a), D2 (a) and D3 (the `Reason:` of `41852794b`), and the red commit
+`5de0107b6`.
+
+**Green commit `caba8ee90`** (`feat(runner): task-427 — 90 minutes for green, refactor and review; start, design, review
+and done held in launch.manual; wingfoil-cli §6 states the stopgap`), two files:
+
+- `config/runner.yaml`: the design's diff hunk for hunk: `limits.step_timeout_phases` (green, refactor and review at
+  90) with its comment run directly above the key; `dev-loop.start`, `design`, `review` and `done` out of
+  `launch.allow`, whose dev-loop comment now reads "red, green and refactor launched; start, design, review and done
+  held"; the stopgap comment run directly under `  manual:`, then the four entries, then `wave.wave-checks` and the rest
+  unchanged. The three comments the change made false, each citing `dl-248`'s revision of 2026-12-14: the "Limits"
+  comment (45 minutes, except the steps of `limits.step_timeout_phases`), the `dl-248` D4 comment above `launch:` (the
+  four dev-loop phases, the gated design and review included, are the exception, held in `launch.manual`), and the
+  "Integration" comment (`dev-loop.done` held in `launch.manual` until the next adoption, its merge part of the hand
+  step). `grep -c '2026-12-14' config/runner.yaml` → `5`. No other key changed; no `config/runner.local.yaml` exists
+  (`ls config/` → `runner.local.example.yaml`, `runner.yaml`). The file has no `version:` key
+  (`grep -n '^version' config/runner.yaml` → no hit, exit 1), so `doc-versioning` has nothing to bump there.
+- `.wingfoil/directives/custom/wingfoil-cli.md`: the D2 (a) sentence, copied from the D2 bullet of the design, added
+  to §6's "What the line runs" right after "every launched or gated phase under `launch.allow`."; no other sentence of
+  §6 changed. `version:` `"1.9"` → `"2.0"` (the version on `main`: `git show main:.wingfoil/directives/custom/wingfoil-cli.md`
+  → `version: "1.9"`; this branch's one bump), the clause `2.0 §6: … (dl-248's revision of 2026-12-14, task-427)`
+  prepended before `1.9 §6:`, no `(prev ` ahead of it. The file has no date field.
+
+**Red → green**, `npx jest test/lint/runner-own-test.test.ts test/directives/wingfoil-cli-runner.test.ts test/directives/wingfoil-cli-dl-205.test.ts test/lint/runner-common-files.test.ts test/docs/dl-248-runner-adoption-docs.test.ts --maxWorkers=2`:
+
+- before the change → `Test Suites: 2 failed, 3 passed, 5 total`, `Tests: 10 failed, 72 passed, 82 total`; the 10 are
+  red's: the 8 task-427 cases (AC 1 ×2, AC 2 ×2, AC 3 ×2, D2 (a) ×2) and task-424 AC 3 and AC 4;
+- after → `Test Suites: 5 passed, 5 total`, `Tests: 82 passed, 82 total`.
+
+**AC 4 (characterization) and the script runner's checks**, from the repository root, agent markers left as they are:
+
+- `node --test --test-reporter=tap scripts/runner/runner.test.mjs` under the slot → exit 0, `# tests 200`, `# pass 200`,
+  `# fail 0`.
+- `node scripts/runner/run.mjs --check-config` → exit 0, last line `runner: <worktree>/config/runner.yaml: ok (39 warning(s))`.
+  Rows: 35 `check` rows, 26 `manual: the agent confirms it in its answer` and 9 `manual, in manual_checks.hold: the
+  approver confirms it before the launch`; `grep -c 'not bound'` → 0, `grep -ci problem` → 0,
+  `grep -c 'is a key the runner does not read'` → 0, `grep -cE 'dev-loop\.(start|design|review)'` → 0. The 39 warnings
+  are the 35 rows, the two `line 'trunk' has no 'checkout'`/`'worktrees'` warnings (no local file in this worktree) and
+  the two produces warnings, the same count as the design's scratch clone. No result differed from the jest run, so
+  nothing is marker-dependent.
+
+The invisible-character `grep -nP` over the two changed files → no hit (exit 1).
+
+### refactor (developer, 2026-12-14)
+
+Nothing to refactor: the change is configuration and one directive sentence, both as the design and the rulings lay
+them out, so refactor made no commit. Gates on the green head `caba8ee90`, each under the machine's slot, then the
+npm script:
+
+- `npm run build` → exit 0.
+- `npm test -- --maxWorkers=2` → exit 0, `Test Suites: 825 passed, 825 total`, `Tests: 15143 passed, 15143 total`
+  (`Time: 2025.666 s`, load average above 20).
+- `npm run test:coverage -- --maxWorkers=2` → exit 0, `Test Suites: 825 passed, 825 total`, `Tests: 15143 passed, 15143
+  total`; `All files` statements 99.15 %, branches 97.29 %, functions 98.87 %, lines 99.57 % (15036/15164, 9578/9844,
+  2980/3014, 12439/12492). The orchestrator's baseline of `8ca23b78f0477dde7b084080d1687330c75af69f`:
+  `sha256sum coverage-summary.json` → `88e9a0ff…877956`, equal to its recorded checksum;
+  `git diff --name-only 8ca23b78f0477dde7b084080d1687330c75af69f HEAD -- src` → empty. A per-file comparison of
+  `covered`/`total` for the four columns over the 151 files and the totals, keyed by the path from `src/` → 0
+  differences: every file and the four totals equal the baseline.
+- `npm run typecheck` → exit 0 (the lock printed one wait line for the load, `waiting for the 1-minute load average
+  13.08 to fall to the 12 cores (dl-170)`); `npm run -s lint` → exit 0, no output; `npm run -s docs:api` → exit 0, no
+  output.
+- A `.wingfoil/` file changed (ruling D2 (a)): `npm run check:mcp` → exit 0 (`.mcp.json "wingfoil" runs the pinned
+  wingfoil 0.3.2 …`, `the build under development (dist/cli.js) serves [prompts, resources, tools] … every listed
+  Resource read and Prompt get answered`); `npm run -s wingfoil -- workflow list` → exit 0 (87 lines, `dev-loop`
+  listed); `npm run -s wingfoil -- workflow show dev-loop` → exit 0, preceded by the known
+  `unknown field(s) ignored: team.roles[…].human_only` warning of the pinned build on `dna.yaml`, not this change.
+- The document-parity suites (`test/docs/`) ran in the full suite above, all passed. No CLI, help or `docs/` change,
+  so `test/docs/cli-reference.test.ts` has nothing new to check (it passed in the full suite).
+- `npm run -s check:governance -- --base origin/main`, under the slot → exit 0, `gated: 0 findings`,
+  `history: 0 findings`.
+- `git rev-list --count HEAD..main` at the end of refactor → `0`.
+
+### self-review (developer, 2026-12-14)
+
+- AC 1: `limits.step_timeout_phases` is exactly `{dev-loop.green: 90, dev-loop.refactor: 90, dev-loop.review: 90}`,
+  `step_timeout_minutes: 45` kept, 90 < `lock_stale_minutes` 120; the three task-427 AC 1 cases pass. Met.
+- AC 2: the four in `launch.manual`, none in `launch.allow`, red, green and refactor still in `launch.allow`; the
+  three AC 2 cases pass, and `--check-config` lists no `dev-loop.start`, `design` or `review` row. Met.
+- AC 3: the comment run above `  step_timeout_phases:` and the one between `  manual:` and `    - dev-loop.start` cite
+  `dl-248's revision of 2026-12-14`; the second says "a stopgap that the next adoption of the script runner removes".
+  Both AC 3 cases pass. Met.
+- AC 4: own test 200/200 and `--check-config` `ok`, no `problem` line (above); `task-422 AC 1` and `task-423 AC 5` pass.
+  Met.
+- D1 (a): task-424 AC 3 and AC 4 pass with red's 35 rows (9 held), which equal `--check-config`'s output. D2 (a): both
+  cases pass. D3: the stray `## Retrospective` heading below the Execution Notes is left for the review, as ruled.
+- Same class in the files touched: the comments of `config/runner.yaml` that the change made false are the three the
+  design names, all corrected; `grep -n '45 minutes\|launched for an agent' config/runner.yaml` → lines 20 and 130,
+  the first now naming `limits.step_timeout_phases`, the second followed by its task-427 line; the D4 comment's
+  "never kept manual" (lines 44–45) is followed by the task-427 exception (lines 47–49). In `wingfoil-cli` §6 the
+  sentence "it is never kept manual" stays as it was, since D2 (a) adds one sentence and the earlier tasks' tests pin
+  §6's phrases; the new sentence, two sentences later, states the exception.
+- The comments and the directive name no machine path and no product name of the script runner.
+- T4: `git log --first-parent --no-merges --format=%h 5de0107b6..HEAD -- test/lint/runner-own-test.test.ts test/directives/wingfoil-cli-runner.test.ts`
+  → empty.
+- Scope: `git diff --name-only 58acbf8fb HEAD` → `.wingfoil/directives/custom/wingfoil-cli.md`, `config/runner.yaml`,
+  plus this task file in the notes commit. No common file under `scripts/` changed.
+
+### Pending amendments (approver)
+
+None.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -325,5 +432,8 @@ outside the worktree):
 
 - design: the change of `launch.allow` also changes the manual-check rows `--check-config` lists, which `task-424`'s
   test pins by count; the task's ACs did not name it (D1). Evidence: the scratch jest run, `Tests: 2 failed, 44 passed`.
+- green/refactor: the heavy gates ran under a load average above 20 (`uptime` → `load average: 22,49, 20,52, 22,14`
+  when coverage ended); the full suite took `Time: 2025.666 s` and coverage over an hour, for a change of configuration
+  and one directive sentence. No rework; the 90 minutes this task gives refactor match what it took here.
 
 ## Retrospective
