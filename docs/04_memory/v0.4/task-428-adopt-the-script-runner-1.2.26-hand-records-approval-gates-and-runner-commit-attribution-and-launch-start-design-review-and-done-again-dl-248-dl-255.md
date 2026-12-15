@@ -91,3 +91,266 @@ token variables passed only to Claude launches (1.2.26).
 ## Execution Notes
 
 <!-- Filled by the dev-loop. -->
+
+### design (architect, 2026-12-15)
+
+Design of the adoption of the script runner 1.2.26 (`dl-248`, `dl-255` D4 and D5 (b), `dl-242`, `dl-252`, `dl-170`,
+`bug-486`; `task-424`'s and `task-427`'s notes; `wingfoil-cli` §6; `git-conventions` §2, §4, §7, §9;
+`standing-approvals`). Read on `HEAD` `16e47216c` (the branch cut at `ab4d15226` plus `bug-601`'s amend). No `src/`
+change: `git diff --name-only ab4d15226 HEAD -- src` prints nothing.
+
+#### The update commit
+
+- `git -C <runner home> branch --list 'runner-update-*'` lists `runner-update-1.2.26`; `git -C <runner home> log -1
+  --format='%h %p %an %s' runner-update-1.2.26` prints `0b44e2175 ce785847d Roberto Pompermaier chore(runner): update
+  to runner 1.2.26`. Its body names the release patch from 1.2.23 to 1.2.26 and the digest
+  `sha256:55392f477baf352f5db43b85875690c16372faf0618f21d56310e5439f8b7fcb`; it has no trailer. `git show --stat`
+  lists exactly `scripts/runner/MANIFEST.sha256`, `VERSION`, `gate.mjs`, `lib.mjs`, `run.mjs` and `runner.test.mjs`
+  (6 files, 1155 insertions, 66 deletions).
+- `git merge-base --is-ancestor ce785847d ab4d15226` exits 0, and `git diff --stat ce785847d ab4d15226 -- scripts/runner
+  scripts/checks scripts/lib` prints nothing: the merge into this branch is clean. On a scratch clone of `HEAD` the
+  merge went through without conflict, and `node scripts/runner/manifest.mjs --check --digest
+  sha256:55392f477baf352f5db43b85875690c16372faf0618f21d56310e5439f8b7fcb` printed `ok: runner 1.2.26, the 14 common
+  files match the manifest, 4 machine file(s) left out: …` and `ok: manifest sha256 55392f47…`, exit 0.
+- `task-424`'s answers still hold. The update commit is a non-`wf` commit with no `Approver:` and no `WingFoil-*`
+  trailer, so no `git-conventions` §9 rule judges it (the governance replay below includes it). The merge changes no
+  test file, so T4 does not see it. `runner-common-files.test.ts` pins the version and the digest, and green brings
+  them to 1.2.26. The phase report of the step after the merge starts at the merge's head.
+
+#### What 1.2.24–1.2.26 change (lines of the release patch)
+
+New keys, each checked by `--check-config` and `--doctor` (`CONFIG_KEYS`, patch line 122):
+
+| Key | Patch lines | Default | What the checks say |
+|---|---|---|---|
+| `co_author.runner_commits` (1.2.25); `co_author` becomes `{ mode, runner_commits }`, `co_author: agent` still read | 102–103, 131–132 | `false` | problem `co_author.runner_commits is not true or false` |
+| `hand_records` (1.2.25; works on WingFoil 0.3.2 from 1.2.26, `cutActions` 270–285) | 140, 410–520 | absent: no record written | `handRecordsProblems` (496–520): `set_state`, `bodies`, `trailers`, `sync_state.{field, type, done_states, hold_before, phases.<phase>.{edges, body}}` |
+| `credentials.claude_token_file` (1.2.26), in `config/runner.local.yaml` | 141, 160–212 | absent: a Claude launch takes the variables as before | `credentialsProblems` (183–189); `--doctor` checks the file |
+
+Changes with no setting. 1.2.24:
+- `done` merges a task branch that holds merges, and settles conflicts limited to Memory on the line's side (`settleMemoryConflicts`).
+- The blocked notice names the conflicting files.
+- The sync merge is signed (`syncMergeMessage`).
+- `gate.mjs` fetches origin and fast-forwards before it writes.
+
+1.2.25:
+- A phase that declares `approval:` gets an `approval-due` ledger entry and a gate notice. It is never finalized as the agent (`afterRunStep`, `phaseApproval`, 311–342).
+- The worktree is made after the holds.
+- `--doctor` defaults to `trunk` and checks a relative `cli:`.
+- `gate.mjs --expect-head`.
+- A live-check heartbeat.
+- `integrated` fails on reverted files.
+- The new `line-checkout` check.
+- A failed check's output tail goes to the step's journal folder and to the resumed prompt.
+- `errorLine` reads WingFoil's JSON error.
+
+1.2.26:
+- `cutActions`.
+- The environment fault: exit 75, or a line `environment: <word>` in a failed check's output. Either gives `env=1` and a halt `halt-<line>-environment` that is not counted among the errors in a row (334–356, 432–440).
+- The Claude token variables are removed from every child except a Claude launch.
+
+#### `hand_records` against this repository's `dev-loop` and the forms on `main`
+
+The script runner writes a hand record in two places only (`run.mjs` of 1.2.26):
+- before the launch of a step that is not the integrate step (`run.mjs:1929`);
+- inside the scripted integration, `integration.mode: script` (`run.mjs:1453`).
+
+Each record is one commit by the line's identity (`Claude <noreply@anthropic.com>`), its body ends with the line
+`Written by the runner (directive runner).`, and `bodies`/`trailers` come before and after it (`handRecordMessage`).
+`ctx.attribution` is set only after the launch decision (`run.mjs:2012`), so `runner_commits` puts the pair on the CLI's
+finalize and submit after an agent (`attributeCliCommit`), never on a hand record.
+
+| Record | Form on `main` | What 1.2.26 writes here |
+|---|---|---|
+| start `wf(task): start <id> [backlog → in-progress]` | `ab4d15226`: no body, the pair | the subject WingFoil gives (`expectedCommit`), body empty, the line `Written by the runner …`, no pair |
+| start syncs `[planned → in-progress]` | `ac9b2b038`: no body, the pair | the same subject, the runner line, no pair |
+| red sync after a reject `[in-review → in-progress]` | `8e30e8a11` (older form, no pair); `dl-248` D12: body `Follows the reject <full sha> of <task-id>; red's first action (dl-061 A.1, B.1).` and the pair | the body from `phases.red.body` with `{reject}` the last `wf(task): reject` on the task file (`%H`, full) and `{element}` the task's full id; the runner line, no pair |
+| done syncs `[in-review → resolved → closed]` | `35c7532a6`: no body, the pair | only in the scripted integration (D1) |
+| finalize `[approved → done]` | `151f7e704`: body `The approved head <full> is merged into main by <full> (dl-242).`, the pair | only in the scripted integration, `{approved}` = `integration/<id>` after `main` is merged into it (D1) |
+
+On a scratch clone, 1.2.26's own `withStatus`, `syncChains`, `handSubject` and `handRecordMessage` wrote `task-387`'s start and its two bug
+syncs (`bug-599`, `bug-510`, both `planned`). The subjects match the forms on `main`, and each body is the runner line alone.
+
+Every bug of the 38 `backlog` tasks of `w2` is `planned` (83 bugs, a frontmatter read): no start meets an `open` bug.
+
+The proposed keys, on the recommendations below (`--check-config` on a scratch clone answers `ok (49 warning(s))` with no
+problem and no warning about a key the script runner does not read):
+
+```yaml
+co_author:
+  mode: agent
+  runner_commits: true
+
+hand_records:
+  set_state: true
+  sync_state:
+    field: bug
+    hold_before: closed
+    done_states: [done, deprecated]
+    phases:
+      start: { edges: { planned: in-progress } }
+      red: { edges: { in-review: in-progress }, body: "Follows the reject {reject} of {element}; red's first action (dl-061 A.1, B.1)." }
+      done: { edges: { in-progress: [in-review, resolved, closed], in-review: [resolved, closed] } }
+  bodies:
+    finalize: "The approved head {approved} is merged into {branch} by {merge} (dl-242)."
+```
+
+#### Decisions for the approver
+
+- **D1. `dev-loop.done` under `integration.mode: agent` (`dl-248` D3).** 1.2.26 writes done's finalize and bug syncs
+  only in its scripted integration. Launched in agent mode, the agent merges, no record moves the task to `done`, and
+  the runner's `workflow finalize --step dev-loop.done` is refused by 0.3.2 (state evidence, `finalizable: false`). The
+  step ends in error, again at each run, until the line halts after `errors_in_a_row` (3).
+  - (a) `integration.mode: script`. The runner merges, tests and writes the records. But `{approved}` is the
+    integration branch's tip after `main` is merged into it (`update: merge`), a merge commit and not the approved head
+    `dl-242` asks for. The merge subject is `merge: <id>`. The tests run under the global 45 minutes, not 90. D3
+    changes.
+  - (b) `dev-loop.done` stays in `launch.manual`, a hand step as today. `start`, `design` and `review` go back to
+    `launch.allow`. The script runner's maintainers are asked for done's records in agent mode, with `{approved}` as
+    the task branch's head.
+  - (c) launch it in agent mode and write the finalize by hand: every done errors first, so (c) is rejected.
+
+  **Recommendation (b).** AC 4 then holds for three of the four steps, which the approver rules at this gate. AC 2's
+  done edges and finalize body are declared and take effect only under (a).
+- **D2. The bugs' sync of `review` (`in-progress → in-review`).** No record writes it. A `phases.review` entry would
+  write it before the reviewer runs, so a reviewer's park would leave the bugs `in-review` beside a task in `backlog`.
+  - (a) `phases.review` before the launch.
+  - (b) no review sync: done's chain starts from `in-progress` (`in-progress → in-review → resolved → closed`, as in the
+    YAML above). An approver's reject at review then meets bugs still `in-progress`, and no red sync is owed.
+  - (c) a hand record at review.
+
+  **Recommendation (b).**
+- **D3. The records without the agent pair.** These are the start record, start's and red's syncs and the scripted
+  integration, plus the approver's gate commits (`docs(notices): …` and the CLI commits `gate.mjs` runs).
+  `git-conventions` §7: "Every commit an agent caused carries the two trailers, whoever writes it". No launched agent
+  caused a pre-launch record, but each is authored by the line's agent identity. §9's `co-author-identity` judges only
+  the `Co-Authored-By:` lines present, and no rule requires the pair (`scripts/check-governance.cjs` lines 29–34,
+  348–392). The replay below checks this.
+  - (a) §7 declares the script runner's own records, recognised by the line `Written by the runner (directive runner).`
+    or by the gate's commit forms, as carrying no pair; `check-governance` stays as it is.
+  - (b) `hand_records.trailers` adds the pair, with a static `AI-Model: not-reported`.
+  - (c) nothing declared.
+
+  **Recommendation (a):** a static pair would name a co-author that did not write the commit. Green edits §7 and
+  raises `git-conventions` to 3.4. AGENTS.md §5.1 and `.wingfoil/WORKFLOW.md` add that the script runner may write
+  red's sync before the launch.
+- **D4. Approval phases.**
+  - `design`: after the agent, the runner records `approval-due` and opens a gate notice. The approver closes it with
+    `node scripts/runner/gate.mjs --line trunk <N-id> --reason "…"`, which runs the pinned build's `workflow finalize
+    <instance> --step dev-loop.design@task:<id> --reason "…"`. That is the form of `41852794b`, with its `Approver:`
+    line, from the approver's terminal (`standing-approvals` §1, §5: the design gate is never a standing rule).
+    `gate.mjs` has no reject for it (`lib.gateArgv`: "it has no reject"). A design sent back is the approver's hand
+    step plus a request to the maintainers.
+  - `review`: after an accepted review the runner runs `memory submit` (now with the agent's pair) and opens the gate.
+    `gate.mjs` runs `memory approve|reject <task> --reason`, the commit form SA-02's command gives (SA-02 stays
+    `proposed`).
+
+  **Recommendation:** adopt as is.
+- **D5. AC 2's `open → in-progress`.** There is no such bug edge: `open → triaged` is an approve gate. **Recommendation:**
+  start's edges are `{ planned: in-progress }` alone, and the approver rules AC 2's wording at this gate.
+- **D6. The merge's place.** **Recommendation:** the approver merges `runner-update-1.2.26` into this branch right after
+  the design gate, before `red`, so ACs 1, 5 and 6 are pinned on 1.2.26 at red's head as characterization. `green`
+  follows `red`.
+
+#### Per AC: classification and what `tester` pins
+
+| AC | Class | Black-box observables |
+|---|---|---|
+| 1 | characterization (after D6) | `manifest.mjs --check --digest sha256:55392f47…` exit 0, `ok: runner 1.2.26`; `MANIFEST.sha256` hashes to that digest; `runner-common-files.test.ts`'s header, `DIGEST_HEX`, describe title and cases name 1.2.26; AGENTS.md §2 names `runner-1.2.26` |
+| 2 | red-first | `config/runner.yaml` `hand_records` equals the YAML above (D1, D2, D5); `--check-config` prints no `hand_records` problem; red's body contains `{reject}` and `dl-061 A.1, B.1`; the finalize body cites `{approved}`, `{merge}` and `dl-242` |
+| 3 | red-first | `co_author` is `{ mode: agent, runner_commits: true }`. This inverts `task-423` AC 2's `toBe('agent')` |
+| 4 | red-first | `launch.allow` contains `dev-loop.start`, `design`, `review` (and `done` only under D1 (a)); `launch.manual` none of them (but `done` under D1 (b)); the comments below are gone or corrected; `--check-config` lists 45 rows and 11 held (`task-424` AC 3 and AC 4 back from 35 and 9); `wingfoil-cli` §6 no longer contains `task-427`'s sentence; `version: "2.1"` with a newest clause naming `task-428`. `task-427` AC 1's 90-minute test stays |
+| 5 | characterization | the audit below |
+| 6 | characterization | the script runner's own test passes on the repository's configuration (the test already in `runner-own-test.test.ts`); `--check-config` answers `ok`; `--doctor` and `--dry-run` are the post-merge step's (risks) |
+
+The 1.2.16–1.2.19 subtests the jest suite asserts are all in 1.2.26's `runner.test.mjs`: one match each for the five titles. The
+patch removes no `test(` line and adds 18 (1.2.24 ×3, 1.2.25 ×12, 1.2.26 ×3).
+
+#### AC 4: `task-427`'s lines in `config/runner.yaml`
+
+- Limits comment (lines 20–21): kept.
+- Comment above `step_timeout_phases` (31–33): kept, except its last sentence ("review's 90 takes effect once …"), which is removed.
+- The key (34–37): kept.
+- D4 exception comment (48–50): removed.
+- `launch.allow` dev-loop comment (66): corrected.
+- `launch.manual` stopgap comment and its four entries (99–105): removed, except `done` under D1 (b), which gets a new comment.
+- Integration comment (132–133): removed, or corrected under D1 (b).
+
+#### AC 5: audit of exit 75
+
+For every `run` binding of `.wingfoil/workflows/bindings.yaml` (23 checks, 3 actions) I read the script or `package.json`
+script it runs, plus `scripts/checks/` and `scripts/lib/`.
+`grep -n 'exit 75\|exit(75)\|process.exit(75\|exitCode = 75\|EX_TEMPFAIL'` over them matches nothing (exit 1). They
+exit 0, 1, 2 or 130, or pass a child's status on (`scripts/run-tests.cjs:177`, `scripts/heavy-gate.cjs:671`: jest,
+tsc, eslint and typedoc, none of which uses 75). No string literal beginning `environment: ` exists in `scripts/`,
+`src/` or `test/` outside the common files. `config/runner.yaml` runs no other check: its `cli:` and the integration's
+`npm test` are covered.
+
+#### Files and version bumps
+
+- `config/runner.yaml` (no version field).
+- `.wingfoil/directives/custom/wingfoil-cli.md` §6 and its `version:` 2.0 → 2.1.
+- `AGENTS.md` §2 (and §5.1 under D3 (a)).
+- `.wingfoil/directives/custom/git-conventions.md` §7, 3.3 → 3.4 (D3 (a)).
+- `.wingfoil/WORKFLOW.md` (D3 (a)).
+- The tests: `test/lint/runner-common-files.test.ts`, `test/lint/runner-own-test.test.ts`,
+  `test/directives/wingfoil-cli-runner.test.ts` and `test/docs/dl-248-runner-adoption-docs.test.ts` (the doc comments
+  name 1.2.26).
+
+`grep -rln 'runner.yaml\|scripts/runner\|runner.local\|runner-1\.\|bindings.yaml' test/` gives 50 files; the four above
+are the ones that name the script runner. On `HEAD` (1.2.23) their targeted jest passes: 4 suites, 74 tests.
+
+Green is one 90-minute step (task M), after `red`.
+
+#### Runs on scratch clones
+
+- `--check-config` with today's configuration and 1.2.26: `ok (39 warning(s))`.
+- With the proposed keys (D1 (a)): `ok (49 warning(s))`, 45 rows, 11 held.
+- With D1 (b): `ok (49 warning(s))`, 45 rows, 11 held, no problem.
+- `--doctor` exits 2 (`line 'trunk' has no 'checkout'`): a scratch clone has no `config/runner.local.yaml`, and none is
+  copied there. `--dry-run` needs the same file, so it was not run.
+- `git -C <runner home> status --short` printed nothing before and after (HEAD `ce785847d`). No run has its working
+  directory in the runner home.
+- The script runner's own test, 1.2.26 with the proposed keys (D1 (a)), through the heavy-gate slot: `node --test
+  --test-reporter=tap scripts/runner/runner.test.mjs` exit 0, `# tests 218`, `# pass 218`, `# fail 0`.
+- Governance replay. On a scratch clone with the update merged, the start and two syncs above were written by the line's
+  identity: once with no pair, and once with `hand_records.trailers` `Co-Authored-By: Claude <noreply@anthropic.com>` /
+  `AI-Model: not-reported`. `node scripts/check-governance.cjs --base origin/main` (through the slot) exits 0 for both,
+  `3 wf() commits … and 1 other commits`, `gated: 0 findings`, `history: 0 findings`. Neither the records without the
+  pair nor the update commit is flagged: D3 is a ruling on the rule, not on the check.
+
+#### Risks
+
+- After the merge, the approver's first `--doctor` and `--dry-run` in the runner home must show:
+  - no problem;
+  - the `start` steps each held for `stop-the-line.clear` and `growth.clear`, which on the pinned frontier is 38 `dev-loop.start` steps, a confirm notice each in a run that is not a loop;
+  - `design@task:task-428` waiting for its gate, not launched;
+  - no `done` launched under D1 (b).
+
+  The first real start and bug-sync records go to the maintainers (Implementation Notes).
+- The environment fault also fires on any output line `environment: <word>` of a failed check, so a jest failure that
+  prints one halts the line.
+- Under D1 (a), the integration's `npm test` runs under 45 minutes, on a loaded machine.
+- A red sync with no reject on the task file keeps the literal `{reject}` (`fillTemplate`). Under D2 (b) red's entry
+  fires only for a bug moved to `in-review` by hand.
+- `task-388` is in progress on the line with 1.2.23. Its branch touches no common file, so the merge of `main` into its
+  integration branch is clean. Its `runner-common-files` pin is the one on `main` once merged. Its `done` stays a hand
+  step under D1 (b).
+- `dl-255` D1 (b), a next start while a task waits on a gate: 1.2.26 holds a step with a gate notice and goes on to the
+  next candidate in the same run. Only a loop child stops after a new notice (`stopsAfterNotice`, `loop.stop_on:
+  line`). So a run that is not a loop can start a second task while the first waits on its design gate. No key of
+  1.2.26 limits the number of tasks in progress: D1 (b) is expressed by `loop.stop_on`, not by a count. It is checked
+  after this task.
+
+#### Pending amendments (approver)
+
+- `dl-248`: a revision of 2026-12-15, left uncommitted in the worktree. Command:
+  `node dist/cli.js memory amend dl-248-adopt-the-script-runner-before-wave-w2-its-files-its-directive-section-the-tester-role-and-the-reject-syncs --reason "Records the revision of 2026-12-15 for task-428's design gate: the adopted version becomes runner-1.2.26, manifest digest sha256:55392f477baf352f5db43b85875690c16372faf0618f21d56310e5439f8b7fcb, with hand_records and co_author.runner_commits, and dev-loop.start, design and review back in launch.allow, as the gate rules D1 to D6."`
+
+### Retrospective
+
+<!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
+     reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
+     printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
+     Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
+     here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
