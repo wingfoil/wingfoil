@@ -274,10 +274,12 @@ values read from `dna.yaml` `team.agents`. A `wingfoil` command that writes a co
 the two lines itself, after `WingFoil-Version:`: pass `--ai-model <the model identifier you run as>` (or set
 `WINGFOIL_AGENT_MODEL`), or it writes `AI-Model: not-reported`; never add them again to such a commit, which would
 leave two pairs. The hand recipe `git commit --amend --no-edit --trailer …` stays only for a commit an agent writes
-with plain `git commit`. The script runner's own commits carry no agent pair on purpose: the records it writes before
-a launch, recognised by the body line `Written by the runner (directive runner).`, its scripted integration and the
-approver's gate decisions (`git-conventions` §7). `wingfoil agent execute` hands this rule to the agents it launches;
-an agent started from its own CLI has only this file.
+with plain `git commit`. `wingfoil agent execute` hands this rule to the agents it launches; an agent started from
+its own CLI has only this file.
+
+The script runner's own commits carry no agent pair on purpose: the records it writes before a launch, recognised by
+the body line `Written by the runner (directive runner).`, its scripted integration and the approver's gate decisions
+(`git-conventions` §7, the design gate of 2026-12-16, `task-428`).
 
 > **All Memory verbs ship and run on this repository** through the code build (§3): `memory add`, `submit`,
 > `approve`, `reject`, `deprecate`, `amend`, `park` (P1.6–P1.9, `dl-108`, `dl-110`), with the read-only
