@@ -42,6 +42,7 @@ build at `08d585e51`; the pinned build is `npm run -s wingfoil -- --version` →
 
 - start (2026-12-16): `workflow start bug-ingest --element release:minor-v0.4 --set phase=rel-v0.4-w2-ci-red-main --set scope=rl-v1/rel-v0.4` → `9cdc7fa64`, submitted `280ef6fdd`.
 - capture (2026-12-16): `bug-608` added (`be7160310`) and submitted `draft → open` (`bcccf551b`), `medium` proposed, `release-origin: "v0.4"`. The second capture was refused (`bug-ingest.capture` is not on the frontier after the first), so the advisories are captured by `bug-ingest-rel-v0.4-w2-ci-advisories-plan`. The triage step stays open.
+- triage (approver, 2026-12-16): `bug-608` `open → triaged` (`d2bd8db89`), `medium`, for `v0.4`; release assigned on this branch (`2ef4c4ea5`). The run is complete.
 
 ### Retrospective
 
