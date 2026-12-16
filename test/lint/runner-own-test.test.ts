@@ -50,6 +50,18 @@
  *   revision of 2026-12-14, and the run of comment lines between `  manual:` and `    - dev-loop.start` cites it and
  *   says the four entries are a stopgap that the next adoption of the script runner removes.
  * - task-427 AC 4 (characterization): task-422 AC 1's and task-423 AC 5's cases, unchanged.
+ * - task-428 AC 2 (red-first, `dl-248`, `dl-255`; the approver's design-gate rulings D1 (b), D2 (b), D5 of 2026-12-16):
+ *   `hand_records` deep-equals the block task-428's design proposes, as js-yaml reads it: start's bug sync
+ *   `planned → in-progress` alone (D5), red's sync after a reject with its body, done's chains and the finalize body
+ *   (declared, written by 1.2.26 only under the scripted integration, D1 (b)), and no sync at `review` (D2 (b)).
+ * - task-428 AC 3 (red-first): `co_author` is `{ mode: agent, runner_commits: true }`; task-423 AC 2's `co_author: agent`
+ *   case is widened to it (1.2.25 reads `co_author` as `{ mode, runner_commits }`).
+ * - task-428 AC 4 (red-first, D1 (b)): `dev-loop.start`, `design` and `review` are back in `launch.allow` and out of
+ *   `launch.manual`; `dev-loop.done` stays in `launch.manual`, with a comment citing the design gate of 2026-12-16 and
+ *   task-428. task-427 AC 2's and AC 3's cases are inverted for the three steps; task-427 AC 1's 90-minute cases stay.
+ *   task-424 AC 3's rows are 45 again (the 10 rows of `start`, `design` and `review` come back) and AC 4's held rows 11
+ *   (the two `dev-loop.start` rows), `HELD_TOKENS` unchanged.
+ * - task-428 AC 6 (characterization): task-422 AC 1's case, unchanged, on the script runner 1.2.26.
  *
  * Black-box (`testing` T3): this suite reads `config/runner.yaml` (through js-yaml and as raw text), `.wingfoil/dna.yaml`
  * and the file names under `.wingfoil/directives/`, and the exit status and output of the spawned runner test and of
@@ -93,23 +105,33 @@ const HELD = 'manual, in manual_checks.hold: the approver confirms it before the
 const UNBOUND = 'not bound: it fails the step';
 
 /**
- * The manual checks of the launched phases, `<workflow>.<phase> <pre|post> <token>`, in `--check-config`'s order: rows
- * 1–45 of task-424's AC 5 table, copied from task-424's design's scratch run, less the 10 rows of `dev-loop.start`,
- * `dev-loop.design` and `dev-loop.review` that task-427 takes out of `launch.allow` (`dl-248`'s revision of 2026-12-14,
- * the approver's design-gate ruling D1 (a)): 35 rows, those of task-427's design's "after" `--check-config` run. `held`
- * marks the 9 rows D2's tokens name. The next adoption of the script runner brings the 10 rows back:
+ * The manual checks of the launched phases, `<workflow>.<phase> <pre|post> <token>`: rows 1–45 of task-424's AC 5
+ * table, copied from task-424's design's scratch run. task-427 took out the 10 rows of `dev-loop.start`,
+ * `dev-loop.design` and `dev-loop.review` (35 rows, `dl-248`'s revision of 2026-12-14, the approver's design-gate ruling
+ * D1 (a)); task-428 brings them back with the three steps (D1 (b) of its design gate, 2026-12-16; its design's scratch
+ * `--check-config` run with the proposed keys: 45 rows, 11 held), copied from the list task-427's comment here named:
  * `dev-loop.start pre stop-the-line.clear` and `pre growth.clear` (both held), `dev-loop.design post
  * frontmatter.required`, `post tech-spec.approved`, `post depends_on.acknowledged`, `post acceptance-criteria.consistent`
  * and `post pinned-build.reads`, `dev-loop.review pre claims.rerun`, `pre rereview.previous-reject` and
- * `pre gate.slot-free`.
+ * `pre gate.slot-free`. `held` marks the 11 rows D2's tokens name. The comparison is on sorted rows.
  */
 const MANUAL_CHECKS: ReadonlyArray<{ readonly row: string; readonly held: boolean }> = [
+  { row: 'dev-loop.start pre stop-the-line.clear', held: true },
+  { row: 'dev-loop.start pre growth.clear', held: true },
+  { row: 'dev-loop.design post frontmatter.required', held: false },
+  { row: 'dev-loop.design post tech-spec.approved', held: false },
+  { row: 'dev-loop.design post depends_on.acknowledged', held: false },
+  { row: 'dev-loop.design post acceptance-criteria.consistent', held: false },
+  { row: 'dev-loop.design post pinned-build.reads', held: false },
   { row: 'dev-loop.red post tests.exist', held: false },
   { row: 'dev-loop.red post tests.failing', held: false },
   { row: 'dev-loop.green pre gate.slot-free', held: false },
   { row: 'dev-loop.green post tests.unchanged', held: false },
   { row: 'dev-loop.refactor pre gate.slot-free', held: false },
   { row: 'dev-loop.refactor post tests.unchanged', held: false },
+  { row: 'dev-loop.review pre claims.rerun', held: false },
+  { row: 'dev-loop.review pre rereview.previous-reject', held: false },
+  { row: 'dev-loop.review pre gate.slot-free', held: false },
   { row: 'release-health.measure post every catalogue metric has a value or an explicit not-measurable reason', held: false },
   { row: 'release-health.compare post every regressed metric and every breached floor has a finding', held: false },
   {
@@ -147,6 +169,7 @@ const MANUAL_CHECKS: ReadonlyArray<{ readonly row: string; readonly held: boolea
 /** The parts of `config/runner.yaml` this suite checks, as js-yaml reads them. */
 interface RunnerConfig {
   readonly co_author?: unknown;
+  readonly hand_records?: unknown;
   readonly release_workflows?: unknown;
   readonly manual_checks?: unknown;
   readonly limits?: Record<string, unknown>;
@@ -294,8 +317,8 @@ describe('task-422 AC 5 — the trunk line\'s weekly token budget (bug-602)', ()
 });
 
 describe('task-423 AC 2 — the co-author line of a launched step (R2, dl-248)', () => {
-  it('red-first: config/runner.yaml sets co_author: agent', () => {
-    expect(config().co_author).toBe('agent');
+  it('red-first (widened by task-428 AC 3): config/runner.yaml sets co_author to { mode: agent, runner_commits: true }', () => {
+    expect(config().co_author).toEqual({ mode: 'agent', runner_commits: true });
   });
 
   it("characterization: the trunk line's agent is a dna.yaml team.agents entry with an email, so its trailer reads Co-Authored-By: Claude <noreply@anthropic.com>", () => {
@@ -378,7 +401,7 @@ describe('task-424 AC 2 — the release workflow the line owns (dl-248, 1.2.18)'
 });
 
 describe('task-424 AC 3 — --check-config lists the manual checks of the launched phases (bug-606, D4)', () => {
-  it('red-first: --check-config lists the 35 manual checks of the launched phases under task-427 (the next adoption of the script runner brings the 10 rows back), and no unbound check', () => {
+  it('red-first: --check-config lists the 45 manual checks of the launched phases (task-428 brings back the 10 rows task-427 took out), and no unbound check', () => {
     const run = checkConfig();
     expect(run).toEqual(expect.objectContaining({ status: 0 }));
     const rows = checkRows();
@@ -398,7 +421,7 @@ describe('task-424 AC 4 — the manual checks held for the approver (D2)', () =>
     expect(config().manual_checks).toEqual({ hold: HELD_TOKENS });
   });
 
-  it('red-first: --check-config marks exactly those rows as held, 9 under task-427 (the next adoption of the script runner brings the 2 dev-loop.start rows back), and attests every other row', () => {
+  it('red-first: --check-config marks exactly those rows as held, 11 under task-428 (the 2 dev-loop.start rows back), and attests every other row', () => {
     const rows = checkRows();
     expect(rows.filter((r) => r.kind === HELD).map((r) => r.row).sort()).toEqual(
       MANUAL_CHECKS.filter((c) => c.held).map((c) => c.row).sort(),
@@ -417,8 +440,11 @@ describe('task-424 AC 7 — no key the script runner does not read', () => {
   });
 });
 
-/** The four `dev-loop` steps task-427 moves from `launch.allow` to `launch.manual` (ruling B2). */
-const HELD_DEV_LOOP_STEPS = ['dev-loop.start', 'dev-loop.design', 'dev-loop.review', 'dev-loop.done'];
+/** The three `dev-loop` steps task-427 held in `launch.manual` and task-428 launches again (D1 (b) of its design gate). */
+const RELAUNCHED_DEV_LOOP_STEPS = ['dev-loop.start', 'dev-loop.design', 'dev-loop.review'];
+
+/** The `dev-loop` step that stays a hand step in `launch.manual` (task-428 D1 (b)). */
+const HAND_DEV_LOOP_STEP = 'dev-loop.done';
 
 /** The three `dev-loop` steps that stay launched. */
 const LAUNCHED_DEV_LOOP_STEPS = ['dev-loop.red', 'dev-loop.green', 'dev-loop.refactor'];
@@ -463,15 +489,20 @@ describe("task-427 AC 1 — 90 minutes for green, refactor and review (dl-248's 
   });
 });
 
-describe("task-427 AC 2 — start, design, review and done held in launch.manual (dl-248's revision of 2026-12-14, B2)", () => {
-  it('red-first: launch.manual contains dev-loop.start, dev-loop.design, dev-loop.review and dev-loop.done', () => {
-    expect(config().launch?.manual).toEqual(expect.arrayContaining(HELD_DEV_LOOP_STEPS));
+describe("task-427 AC 2, inverted by task-428 AC 4 — start, design and review launched again, done held in launch.manual (D1 (b))", () => {
+  it('red-first: launch.allow contains dev-loop.start, dev-loop.design and dev-loop.review again', () => {
+    expect(config().launch?.allow).toEqual(expect.arrayContaining(RELAUNCHED_DEV_LOOP_STEPS));
   });
 
-  it('red-first: launch.allow contains none of the four', () => {
-    const allow = config().launch?.allow as readonly unknown[] | undefined;
-    expect(Array.isArray(allow)).toBe(true);
-    expect((allow ?? []).filter((step) => HELD_DEV_LOOP_STEPS.includes(String(step)))).toEqual([]);
+  it('red-first: launch.manual contains none of dev-loop.start, dev-loop.design and dev-loop.review', () => {
+    const manual = config().launch?.manual as readonly unknown[] | undefined;
+    expect(Array.isArray(manual)).toBe(true);
+    expect((manual ?? []).filter((step) => RELAUNCHED_DEV_LOOP_STEPS.includes(String(step)))).toEqual([]);
+  });
+
+  it('characterization: dev-loop.done stays in launch.manual and out of launch.allow', () => {
+    expect(config().launch?.manual).toContain(HAND_DEV_LOOP_STEP);
+    expect(config().launch?.allow).not.toContain(HAND_DEV_LOOP_STEP);
   });
 
   it('characterization: dev-loop.red, dev-loop.green and dev-loop.refactor stay in launch.allow', () => {
@@ -479,23 +510,79 @@ describe("task-427 AC 2 — start, design, review and done held in launch.manual
   });
 });
 
-describe("task-427 AC 3 — the comments next to the two changes (dl-248's revision of 2026-12-14)", () => {
+describe("task-427 AC 3, the manual entry corrected by task-428 AC 4 — the comments next to the changes", () => {
   it("red-first: the comment lines directly above `  step_timeout_phases:` cite dl-248's revision of 2026-12-14", () => {
     const run = commentsAbove(/^ {2}step_timeout_phases:\s*$/);
     expect(commentText(run)).toContain("dl-248's revision of 2026-12-14");
   });
 
-  it("red-first: the comment lines between `  manual:` and `    - dev-loop.start` cite dl-248's revision of 2026-12-14 and call the four entries a stopgap the next adoption of the script runner removes", () => {
+  it("red-first (task-428 AC 4): the comment run directly above, or beside, `    - dev-loop.done` under `  manual:` cites the design gate of 2026-12-16 and task-428", () => {
     const lines = configText().split('\n');
     const manual = lines.findIndex((line) => /^ {2}manual:\s*$/.test(line));
     expect(manual).toBeGreaterThanOrEqual(0);
-    const start = lines.findIndex((line, i) => i > manual && /^ {4}- dev-loop\.start\s*$/.test(line));
-    expect(start).toBeGreaterThan(manual);
-    const between = lines.slice(manual + 1, start);
-    expect(between.filter((line) => !/^\s*#/.test(line))).toEqual([]);
-    const text = commentText(between);
-    expect(text).toContain("dl-248's revision of 2026-12-14");
-    expect(text).toContain('stopgap');
-    expect(text).toContain('next adoption of the script runner');
+    const done = lines.findIndex((line, i) => i > manual && /^ {4}- dev-loop\.done(\s|$)/.test(line));
+    expect(done).toBeGreaterThan(manual);
+    const above: string[] = [];
+    for (let i = done - 1; i > manual && /^\s*#/.test(lines[i] ?? ''); i -= 1) above.unshift(lines[i] ?? '');
+    const beside = /\s#\s?(.*)$/.exec(lines[done] ?? '');
+    const text = [commentText(above), beside === null ? '' : String(beside[1])].join(' ');
+    expect(text).toContain('2026-12-16');
+    expect(text).toContain('task-428');
+  });
+});
+
+/**
+ * task-428 AC 2: the `hand_records` block of task-428's design ("The proposed keys"), copied verbatim, as js-yaml reads
+ * it. The approver's design-gate rulings of 2026-12-16 keep it as proposed: start's edges `{ planned: in-progress }`
+ * alone (D5), no `phases.review` (D2 (b)), and done's chains and the finalize body declared though 1.2.26 writes them
+ * only under the scripted integration (D1 (b)).
+ */
+const DESIGN_HAND_RECORDS = `
+hand_records:
+  set_state: true
+  sync_state:
+    field: bug
+    hold_before: closed
+    done_states: [done, deprecated]
+    phases:
+      start: { edges: { planned: in-progress } }
+      red: { edges: { in-review: in-progress }, body: "Follows the reject {reject} of {element}; red's first action (dl-061 A.1, B.1)." }
+      done: { edges: { in-progress: [in-review, resolved, closed], in-review: [resolved, closed] } }
+  bodies:
+    finalize: "The approved head {approved} is merged into {branch} by {merge} (dl-242)."
+`;
+
+/** The `hand_records` part this suite reads, as js-yaml reads it. */
+interface HandRecords {
+  readonly sync_state?: { readonly phases?: Record<string, { readonly body?: unknown } | undefined> };
+  readonly bodies?: { readonly finalize?: unknown };
+}
+
+function handRecords(): HandRecords | undefined {
+  return config().hand_records as HandRecords | undefined;
+}
+
+describe('task-428 AC 2 — the records the script runner writes (hand_records; D1 (b), D2 (b), D5)', () => {
+  it("red-first: config/runner.yaml's hand_records equals the block of task-428's design", () => {
+    expect(config().hand_records).toEqual((load(DESIGN_HAND_RECORDS) as { hand_records: unknown }).hand_records);
+  });
+
+  it("red-first: start's bug sync is planned → in-progress alone, and no phase syncs at review (D5, D2 (b))", () => {
+    const phases = handRecords()?.sync_state?.phases;
+    expect(phases).toEqual(expect.objectContaining({ start: { edges: { planned: 'in-progress' } } }));
+    expect(Object.keys(phases ?? {})).not.toContain('review');
+  });
+
+  it("red-first: red's sync body cites the reject ({reject}) and dl-061 A.1, B.1", () => {
+    const body = handRecords()?.sync_state?.phases?.red?.body;
+    expect(body).toEqual(expect.stringContaining('{reject}'));
+    expect(body).toEqual(expect.stringContaining('dl-061 A.1, B.1'));
+  });
+
+  it('red-first: the finalize body cites the approved head ({approved}), the merge ({merge}) and dl-242', () => {
+    const body = handRecords()?.bodies?.finalize;
+    expect(body).toEqual(expect.stringContaining('{approved}'));
+    expect(body).toEqual(expect.stringContaining('{merge}'));
+    expect(body).toEqual(expect.stringContaining('dl-242'));
   });
 });
