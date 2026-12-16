@@ -40,6 +40,9 @@ operations run on the code build at `08d585e51`; the pinned build is `npm run -s
 
 ## Execution Notes
 
+- start (2026-12-16): `workflow start bug-ingest --element release:minor-v0.4 --set phase=rel-v0.4-w2-ci-advisories --set scope=rl-v1/rel-v0.4` → `c0bb9c5e9`.
+- capture (2026-12-16): `bug-609` added (`30f46c83d`) and submitted `draft → open` (`a51006770`), `high` proposed, `release-origin: "v0.4"`. The triage step stays open.
+
 ### Retrospective
 
 - None yet.
