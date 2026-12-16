@@ -352,6 +352,59 @@ Green is one 90-minute step (task M), after `red`.
 - `dl-248`: a revision of 2026-12-15, left uncommitted in the worktree. Command:
   `node dist/cli.js memory amend dl-248-adopt-the-script-runner-before-wave-w2-its-files-its-directive-section-the-tester-role-and-the-reject-syncs --reason "Records the revision of 2026-12-15 for task-428's design gate: the adopted version becomes runner-1.2.26, manifest digest sha256:55392f477baf352f5db43b85875690c16372faf0618f21d56310e5439f8b7fcb, with hand_records and co_author.runner_commits, and dev-loop.start, design and review back in launch.allow, as the gate rules D1 to D6."`
 
+### red (tester, 2026-12-16)
+
+Black-box red from the ACs as amended at the design gate, the design above and the approver's rulings in the design
+record's `Reason:` (D1 (b), D2 (b), D3 (a), D4, D5, D6). No file under `src/` or `scripts/` was opened. Head at start
+`538e155ac` (`git rev-list --count HEAD..main` → `0`); every command ran under the task's PATH shim (`command -v
+wingfoil` → the shim, `wingfoil --version` and `node dist/cli.js --version` → `0.3.2 (e943dce4a…)`), `node --version` →
+`v22.21.0`. Red commit: `2c99aeec8931039dbd417da4010091b8e5d306a2`.
+
+**Files (T4's set):** `test/lint/runner-common-files.test.ts`, `test/lint/runner-own-test.test.ts`,
+`test/directives/wingfoil-cli-runner.test.ts`, `test/directives/git-conventions-records-on-the-line.test.ts`.
+
+**Per AC:**
+
+| AC | Class | Cases | First run |
+|---|---|---|---|
+| 1 | characterization (D6) | `runner-common-files`: `DIGEST_HEX` `55392f47…`, `ok: runner 1.2.26`, `ok: manifest sha256 55392f47…`, header and describe title `runner-1.2.26` | pass. Before the re-pin both digest cases failed on 1.2.23's digest: `manifest sha256 55392f47…, not 2596052c…`, status 1, and `Expected: "sha256:2596052c…"`, `Received: "sha256:55392f47…"` |
+| 2 | red-first | `task-428 AC 2` (4 cases): `hand_records` deep-equals the design's block (copied verbatim, parsed with js-yaml); start's edges `{ planned: in-progress }` and no `phases.review`; red's body has `{reject}` and `dl-061 A.1, B.1`; the finalize body has `{approved}`, `{merge}`, `dl-242` | fail: `Expected: {"bodies": …} Received: undefined`; `Expected: ObjectContaining {"start": …} Received: undefined`; `Expected: StringContaining "{reject}" Received: undefined`; `Expected: StringContaining "{approved}" Received: undefined` |
+| 3 | red-first | task-423 AC 2's `co_author` case widened to `toEqual({ mode: 'agent', runner_commits: true })` | fail: `Expected: {"mode": "agent", "runner_commits": true} Received: "agent"` |
+| 4 | red-first | task-427 AC 2 inverted: `launch.allow` contains start, design, review; `launch.manual` none of them | fail: `Expected: ArrayContaining ["dev-loop.start", "dev-loop.design", "dev-loop.review"]`; `Expected: Array [] Received: ["dev-loop.start", "dev-loop.design", "dev-loop.review"]` |
+| 4 | characterization | `dev-loop.done` stays in `launch.manual` and out of `launch.allow`; red, green, refactor stay in `launch.allow` | pass |
+| 4 | red-first | task-427 AC 3's `manual:` case replaced: the comment run above or beside `    - dev-loop.done` under `  manual:` contains `2026-12-16` and `task-428`. task-427 AC 3's `step_timeout_phases` comment case and AC 1's 90-minute cases unchanged | fail: `Expected substring: "2026-12-16" Received string: " "` |
+| 4 | red-first | task-424 AC 3: `MANUAL_CHECKS` back to 45 rows (the 10 rows from the list task-427's comment named, held marks on the two `dev-loop.start` rows); AC 4: 11 held, `HELD_TOKENS` unchanged | fail: the 10 rows missing (`- Expected - 10`), and the 2 `dev-loop.start` held rows missing (`- Expected - 2`) |
+| 4 (§6) | red-first | `task-428 AC 4` in `wingfoil-cli-runner`: one `it` with a §6 paragraph matching `prose('dev-loop.done')` and `prose('launch.manual')` and §6 not matching task-427's D2 (a) sentence; `version:` ≥ 2.1, the text before `2.0 §6` names `task-428`, the 2.0 clause kept | fail: `Expected: not []`; `Expected: >= 2001 Received: 2000` |
+| D3 (a) | red-first | `task-428 D3 (a)` in `git-conventions-records-on-the-line`: §7 contains `Written by the runner (directive runner).` and `Co-Authored-By`; `version:` ≥ 3.4, the text before `3.3 §1` names `task-428`, the 3.3 clause kept | fail: `Expected substring: "Written by the runner (directive runner)."`; `Expected: >= 3004 Received: 3003` |
+| 5 | characterization | the design's audit; no test pins it | — |
+| 6 | characterization | task-422 AC 1's own-test case, unchanged | pass on 1.2.26 |
+
+task-427's D2 (a) case asserting the stopgap sentence is removed from `wingfoil-cli-runner` and becomes the negative of
+`task-428 AC 4`'s §6 case. The task-385 and task-427 version cases are unchanged and keep passing once green prepends
+the 2.1 clause before the 2.0 one; likewise the task-384 and task-385 version cases of `git-conventions` with the 3.4
+clause before the 3.3 one. The new version cases accept the previous clause after `; ` or `(prev ` (see the note
+below).
+
+**Runs:**
+- Before the change, `npx jest test/lint/runner-common-files.test.ts test/lint/runner-own-test.test.ts
+  test/directives/wingfoil-cli-runner.test.ts test/directives/git-conventions-records-on-the-line.test.ts
+  test/directives/wingfoil-cli-dl-205.test.ts test/docs/dl-248-runner-adoption-docs.test.ts --maxWorkers=2`:
+  `Tests: 2 failed, 100 passed, 102 total`. The 2 failures were the two 1.2.23 digest cases.
+- After the change, the same command: `Tests: 14 failed, 96 passed, 110 total`. The 14 failures are exactly the
+  red-first cases above.
+- `npm run typecheck` through the heavy-gate slot: exit 0.
+- `npx jest test/lint --maxWorkers=2` through the slot: `Tests: 10 failed, 209 passed, 219 total`. The 10 failures are
+  the red-first cases of `runner-own-test`; `lint.clean` and the rest pass.
+- `npx jest test/validation/secret-scan.test.ts --maxWorkers=2`: `Tests: 0 failed, 85 passed, 85 total`.
+- The invisible-character grep on the four files: no match (exit 1).
+
+**Notes for green and the reviewer:**
+- `versionNumber` gives `major * 1000 + minor`, so 2.1 is `2001` and 3.4 is `3004`. These are the bounds pinned here.
+- The bug-314 version pins of these two files read the "newest clause" as the text before the first `(prev `. A 2.1
+  (3.4) clause written as `… (prev 2.0 …` (`… (prev 3.3 …`) would cut task-385's (task-384's and task-385's) existing
+  case down to the new clause alone and fail it. So the new cases cut at the previous version's clause instead (`2.0 §6`,
+  `3.3 §1`), and they accept that clause after `; ` or `(prev `. This is the form the 2.0 and 3.3 bumps already used.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
