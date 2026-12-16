@@ -17,7 +17,7 @@ tmpl_version: 261010   # Orignal template version
 `ci.yml` on `main` has failed on every run since 2026-12-02 (`1b04ad3dd`); the last green run is of 2026-11-26
 (`ffad37db8`). No bug recorded it. The approver asked on 2026-12-16 for a `bug-ingest` run, after the script runner's
 maintainers proposed that a check slower than five minutes move to the project's CI, which a red CI cannot gate. The
-failing job is `packaging-gate`, in two steps, two defects: one bug each. The plan's context element is `minor-v0.4`.
+failing job is `packaging-gate`, in two steps, two defects. A run captures one bug: this run the first, `bug-ingest-rel-v0.4-w2-ci-advisories-plan` the second. The plan's context element is `minor-v0.4`.
 
 The capture runs on branch `ingest/w2-ci-red-main`, cut from `main` at `dfe2cde0b`. Memory operations run on the code
 build at `08d585e51`; the pinned build is `npm run -s wingfoil -- --version` →
@@ -25,10 +25,10 @@ build at `08d585e51`; the pinned build is `npm run -s wingfoil -- --version` →
 
 ## Phases / Steps
 
-1. **capture** (developer): for each defect, `memory add --type bug --workflow <this plan> --step bug-ingest.capture`;
-   fill the fields and the body; `memory submit` → `open`. Two bugs, found in `v0.4`: the history timestamp's form
-   depends on the git version, and the production dependency tree carries a critical advisory.
-2. **triage** (⛔ approver): `memory approve` (`open → triaged`) or `memory reject` (`open → closed`) for each, from
+1. **capture** (developer): `memory add --type bug --workflow <this plan> --step bug-ingest.capture`; fill the fields
+   and the body; `memory submit` → `open`. One bug, `medium` proposed, found in `v0.4`: the history timestamp's form
+   depends on the git version.
+2. **triage** (⛔ approver): `memory approve` (`open → triaged`) or `memory reject` (`open → closed`), from
    their own terminal.
 
 ## Handoff
@@ -36,9 +36,12 @@ build at `08d585e51`; the pinned build is `npm run -s wingfoil -- --version` →
 - **Approver:** the triage, and the release each fix goes to; the merge of this branch.
 - **Agent:** the capture, the release assignment after the triage, and the plan's end.
 - **Merge:** `--no-ff` onto `main`.
-- **Completion criteria:** both bugs are `triaged` or `closed`, and this plan has moved `active → done`.
+- **Completion criteria:** the bug is `triaged` or `closed`, and this plan has moved `active → done`.
 
 ## Execution Notes
+
+- start (2026-12-16): `workflow start bug-ingest --element release:minor-v0.4 --set phase=rel-v0.4-w2-ci-red-main --set scope=rl-v1/rel-v0.4` → `9cdc7fa64`, submitted `280ef6fdd`.
+- capture (2026-12-16): `bug-608` added (`be7160310`) and submitted `draft → open` (`bcccf551b`), `medium` proposed, `release-origin: "v0.4"`. The second capture was refused (`bug-ingest.capture` is not on the frontier after the first), so the advisories are captured by `bug-ingest-rel-v0.4-w2-ci-advisories-plan`. The triage step stays open.
 
 ### Retrospective
 
