@@ -52,14 +52,17 @@ token variables passed only to Claude launches (1.2.26).
    `test/lint/runner-common-files.test.ts` and `AGENTS.md` name `runner-1.2.26`.
 2. `config/runner.yaml` declares `hand_records` so that the script runner writes, in the forms `git-conventions` §4
    and the `dev-loop` workflow give: the task's start `[backlog → in-progress]`; the bug syncs of `start`
-   (`planned`/`open` → `in-progress`), of `red` after a reject (`in-review` → `in-progress`, the body citing the reject)
-   and of `done` (`in-review` → `resolved` → `closed`, held before `closed` while another open task lists the bug); and
-   the finalize `[approved → done]`, its body citing the approved head and the done merge.
+   (`planned` → `in-progress`) and of `red` after a reject (`in-review` → `in-progress`, the body citing the reject).
+   It also declares `done`'s bug syncs (`in-progress` → `in-review` → `resolved` → `closed`, held before `closed` while
+   another open task lists the bug; no sync at `review`) and the finalize `[approved → done]`, its body citing the
+   approved head and the done merge; 1.2.26 writes those two only under the scripted integration, so they take effect
+   when a later version writes them under the agent integration (design gate of 2026-12-16, D1 (b), D2 (b), D5).
 3. `config/runner.yaml` sets `co_author.runner_commits: true`.
-4. `launch.allow` again contains `dev-loop.start`, `dev-loop.design`, `dev-loop.review` and `dev-loop.done`, and
-   `launch.manual` none of them; the comments `task-427` added for the stopgap are removed or corrected, and
-   `wingfoil-cli` §6 no longer states the stopgap. `task-427`'s tests for AC 2 and AC 3 are inverted, and its 90-minute
-   test (AC 1) stays.
+4. `launch.allow` again contains `dev-loop.start`, `dev-loop.design` and `dev-loop.review`, and `launch.manual` none
+   of them; `dev-loop.done` stays in `launch.manual`, a hand step, with a comment citing the design gate of 2026-12-16
+   (D1 (b): 1.2.26 writes done's records only under the scripted integration). The comments `task-427` added for the
+   stopgap are removed or corrected, and `wingfoil-cli` §6 states only `done`'s hold. `task-427`'s tests for AC 2 and
+   AC 3 are inverted for the three steps, and its 90-minute test (AC 1) stays.
 5. No check bound in `.wingfoil/workflows/bindings.yaml` or run by `config/runner.yaml` exits 75 for a reason other than
    a missing piece of the machine; the design records the audit.
 6. The script runner's own test passes against this repository's configuration, and `--check-config`, `--doctor` and
@@ -67,18 +70,20 @@ token variables passed only to Claude launches (1.2.26).
 
 ## Implementation Notes
 
-- Before green the approver rules, at the design gate, whether `git-conventions` §7 and
-  `scripts/check-governance.cjs` declare the commits the script runner leaves without the agent pair on purpose: the
-  commits before any launch of a run, its scripted integrations, and the approver's gate decisions. They are
-  recognisable by the body "Written by the runner" or by the gate's commit form.
+- The approver ruled at the design gate (2026-12-16, D3 (a)) that `git-conventions` §7 declares the commits the script
+  runner leaves without the agent pair on purpose (the records written before a launch, its scripted integrations and
+  the approver's gate decisions), recognised by the line "Written by the runner (directive runner)." or by the gate's
+  commit form; `scripts/check-governance.cjs` stays as it is.
 - The design reads the script runner's adoption notes for 1.2.24, 1.2.25 and 1.2.26, runs `--check-config` and a
   `--dry-run` on a scratch copy with the new keys, and records how `hand_records` maps each record onto this
   repository's `dev-loop` phases and `bug.sync_state` edges.
 - Red is `tester`'s (dev-loop 2.8): the assertions go into `test/lint/runner-own-test.test.ts` and
   `test/directives/wingfoil-cli-runner.test.ts`, next to `task-427`'s. ACs 2–4 are red-first; ACs 1, 5 and 6 are
   characterization.
-- Green edits `config/runner.yaml`, `wingfoil-cli` §6 and `AGENTS.md`; the common files change only through the
-  approver's update commit (`dl-248` D2).
+- Green edits `config/runner.yaml`, `wingfoil-cli` §6, `AGENTS.md` (§2, §5.1), `git-conventions` §7 (D3 (a)),
+  `.wingfoil/WORKFLOW.md`, and `.wingfoil/workflows/custom/dev-loop.yaml`, whose `review` phase gets a comment that its
+  bug sync is not written while the script runner runs the line (D2 (b)), with the version bump each needs; the common
+  files change only through the approver's update commit (`dl-248` D2), merged into this branch before `red` (D6).
 - This task changes the script runner's own files, so it runs by hand on the integration branch, outside the line, and
   reaches the line through the push of `main` and the fast-forward of the runner home.
 - After the adoption, the first real start and bug-sync records the script runner writes are checked against
