@@ -38,6 +38,9 @@ integration test, which stays local until `ci.yml` is green on `main` again (tie
 
 ## Execution Notes
 
+- start (2026-12-16): `workflow start decision-log-ingest --element release:minor-v0.4 --set phase=rel-v0.4-w2-ci-exception --set scope=rl-v1/rel-v0.4` → `5f9caffcb`.
+- capture (2026-12-16): `dl-256` added (`1881c8bff`) and submitted `draft → in-discussion` (`e2f453759`), `release: "v0.4"`, `context: "approver-request"`: the approver's ruling of 2026-12-16 (the exception until 2027-01-15, what ends it, the later move to the `ci:` check, and the push question left to the 1.2.27 adoption task's design gate). The approve step stays open.
+
 ### Retrospective
 
 - None yet.
