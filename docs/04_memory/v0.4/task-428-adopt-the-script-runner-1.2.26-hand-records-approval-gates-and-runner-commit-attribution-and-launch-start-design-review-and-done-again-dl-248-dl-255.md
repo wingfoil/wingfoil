@@ -405,6 +405,114 @@ below).
   case down to the new clause alone and fail it. So the new cases cut at the previous version's clause instead (`2.0 §6`,
   `3.3 §1`), and they accept that clause after `; ` or `(prev `. This is the form the 2.0 and 3.3 bumps already used.
 
+### green (developer, 2026-12-16)
+
+Head at start `7f2588f36` (`git rev-list --count HEAD..main` → `0`). Every command ran under the task's PATH shim:
+`command -v wingfoil` → the shim, `wingfoil --version` and `node dist/cli.js --version` → `0.3.2 (538e155ac…)`,
+`node --version` → `v22.21.0`, `command -v git` → `/usr/bin/git`. No file under `src/`, `scripts/runner/`,
+`scripts/checks/` or `scripts/lib/` changed: `git diff --name-only 7f2588f36 HEAD -- src scripts` prints nothing.
+
+Green commit `dd62aff60` (`feat(runner): task-428 — adopt the script runner 1.2.26: …`):
+- `config/runner.yaml` (no `version:` key: `grep -c '^version' config/runner.yaml` → `0`):
+  - `co_author:` becomes `{ mode: agent, runner_commits: true }` (AC 3), with a comment citing the design gate.
+  - `hand_records:` is the design's block, copied from "The proposed keys" (AC 2, D1 (b), D2 (b), D5), with a comment
+    that done's syncs and the finalize body take effect only under the scripted integration.
+  - `launch.allow` gets `dev-loop.start`, `dev-loop.design` and `dev-loop.review` back; its dev-loop comment reads
+    "start, red, green and refactor launched; design and review gated; done held" (AC 4).
+  - `launch.manual` loses the three steps and task-427's stopgap comment; `    - dev-loop.done` stays with a new comment
+    above it citing the design gate of 2026-12-16 and task-428 (D1 (b)). `wave.wave-checks` and the rest unchanged.
+  - task-427's other lines, as the design's AC 4 list gives them: the limits comment is kept; the last sentence of the
+    comment above `step_timeout_phases` ("review's 90 takes effect once …") is removed, the key kept; the D4 exception
+    comment is removed; the integration comment is corrected under D1 (b).
+- `wingfoil-cli` §6: task-427's stopgap sentence is replaced by one sentence on `dev-loop.done`'s hold in
+  `launch.manual`, citing the design gate of 2026-12-16 and `task-428`; no other sentence of §6 changed (one re-wrap of
+  the next sentence's line). `version:` `"2.0"` → `"2.1"`, the 2.1 clause prepended before `2.0 §6:` with `; `.
+- `git-conventions` §7: a new item "The script runner's own commits" (D3 (a)) names the records written before a launch,
+  the scripted integration and the approver's gate decisions, recognised by the body line `Written by the runner
+  (directive runner).`, by the merge subject `merge: <id>` or by the gate's commit form, and says
+  `scripts/check-governance.cjs` stays as it is. The forms were read in the common files: the marker line ends the body
+  of `handRecordMessage` (`scripts/runner/lib.mjs:3235`) and of every `commit()` of `run.mjs` (`run.mjs:280`); the
+  scripted merge's message is `merge: ${element.id}` with no marker (`run.mjs:1445`); the gate commits
+  `docs(notices): …` (`gate.mjs:263`). `version:` `"3.3"` → `"3.4"`, prepended before `3.3 §1:` with `; `.
+- `AGENTS.md` (no `version:` key: `grep -c '^version' AGENTS.md` → `0`): §2's row names `runner-1.2.26`; §5.1 gets the
+  exception, pointing at `git-conventions` §7 (placed by refactor, below).
+- `.wingfoil/workflows/custom/dev-loop.yaml`: a comment at `review`'s `bug.sync_state` (D2 (b)); `version:` `2.8` →
+  `2.9`, the clause prepended in the file's own form. No phase, step or action changed.
+- `.wingfoil/WORKFLOW.md`: unchanged. `grep -c -i -E 'co-authored|ai-model|attribution|agent pair|trailer'
+  .wingfoil/WORKFLOW.md` → `0`: no passage states the AI attribution or the agent pair. Its `^version` matches
+  (lines 15 and 214) are prose, no `version:` key.
+- `test/docs/dl-248-runner-adoption-docs.test.ts`: unchanged. `grep -n '1\.2\.2[0-9]\|runner-1\.2'` on it → no match
+  (exit 1).
+
+Red → green, `npx jest test/lint/runner-common-files.test.ts test/lint/runner-own-test.test.ts
+test/directives/wingfoil-cli-runner.test.ts test/directives/git-conventions-records-on-the-line.test.ts
+test/directives/wingfoil-cli-dl-205.test.ts test/docs/dl-248-runner-adoption-docs.test.ts --maxWorkers=2`:
+- before: `Tests: 14 failed, 96 passed, 110 total` (red's figures);
+- after: `Test Suites: 6 passed, 6 total`, `Tests: 110 passed, 110 total`.
+
+The script runner, from the repository root, agent markers as they are:
+- `node scripts/runner/run.mjs --check-config` → exit 0, last line `runner: <worktree>/config/runner.yaml: ok (49
+  warning(s))`; 45 rows `<step> pre|post check <token>` (`grep -c -E '^warning  \S+ (pre|post) check '` → `45`), 11
+  `manual, in manual_checks.hold`, 0 `not bound`, 0 `problem`, 0 `is a key the runner does not read`. The worktree has
+  no `config/runner.local.yaml` (`ls config/` → `runner.local.example.yaml`, `runner.yaml`).
+- `node --test --test-reporter=tap scripts/runner/runner.test.mjs` through the heavy-gate slot → exit 0, `# tests 218`,
+  `# pass 218`, `# fail 0`. Same result as the jest run, so nothing is marker-dependent.
+
+### refactor (developer, 2026-12-16)
+
+- The first full suite (through the slot, `npm test -- --maxWorkers=2`, at `dd62aff60`) → `Tests: 1 failed, 15150
+  passed, 15151 total`: `test/docs/l0-attribution-text.test.ts` (task-334 AC 6) pins AGENTS.md §5.1's AI-attribution
+  paragraph verbatim, and green had put the exception inside it. Refactor commit `42266fff6` restores the paragraph and
+  puts the exception in the paragraph right after it, citing `git-conventions` §7 and task-428. Then `npx jest
+  test/docs/l0-attribution-text.test.ts test/directives/git-conventions-records-on-the-line.test.ts
+  test/docs/dl-248-runner-adoption-docs.test.ts --maxWorkers=2` → `Tests: 49 passed, 49 total`.
+- Gates at `42266fff6`, each through the slot:
+  - `npm run build` → exit 0.
+  - `npm test -- --maxWorkers=2` → exit 0, `Test Suites: 825 passed, 825 total`, `Tests: 15151 passed, 15151 total`.
+  - `npm run test:coverage -- --maxWorkers=2` → exit 0, `825 passed`, `15151 passed`; `All files | 99.15 | 97.29 |
+    98.87 | 99.57`. The baseline of `8ca23b78f` (its `coverage-summary.json` hashes to the stored sha256 `88e9a0ff…`)
+    applies: `git diff --name-only 8ca23b78f0477dde7b084080d1687330c75af69f HEAD -- src` prints nothing. A per-file
+    comparison keyed by the path from `src/`: 151 files on each side, 0 differences; totals lines 12439/12492,
+    statements 15036/15164, functions 2980/3014, branches 9578/9844, equal to the baseline.
+  - `npm run typecheck` → exit 0; `npm run -s lint` → exit 0; `npm run -s docs:api` → exit 0.
+  - `npm run check:mcp` → exit 0 (`.mcp.json "wingfoil" runs the pinned wingfoil 0.3.2 …`; the build under
+    development serves `prompts: 10, resources: 15, tools: 22`).
+  - The pinned build reads the changed `.wingfoil/` files: `npm run -s wingfoil -- workflow list` → exit 0 and
+    `npm run -s wingfoil -- workflow show dev-loop` → exit 0. Both print one warning on `dna.yaml`'s
+    `team.roles[…].human_only`, which `main` has too (`git show main:.wingfoil/dna.yaml | grep -c human_only` → `3`): not
+    this task's.
+  - `npm run -s check:governance -- --base origin/main` → exit 0, `gated: 0 findings`, `history: 0 findings`.
+- Version bumps, once on this branch against `main`: `dev-loop.yaml` 2.8 → 2.9, `wingfoil-cli` "2.0" → "2.1",
+  `git-conventions` "3.3" → "3.4" (`git show main:<file> | grep -m1 '^version'` against the worktree).
+
+### self-review (developer, 2026-12-16)
+
+- AC 1: `AGENTS.md` §2 names `runner-1.2.26` (`grep -n 'runner-1\.2' AGENTS.md` → line 71 only); the common files are
+  the approver's update commit, untouched here; `runner-common-files` passes.
+- AC 2: `hand_records` deep-equals the design's block (the red case passes); start's edges `{ planned: in-progress }`,
+  no `phases.review`.
+- AC 3: `co_author` is `{ mode: agent, runner_commits: true }` (the red case passes).
+- AC 4: `launch.allow` holds start, design, review; `launch.manual` holds `dev-loop.done` only of the dev-loop steps,
+  with the comment citing 2026-12-16 and task-428; `--check-config` 45 rows, 11 held; §6 states only done's hold; the
+  90-minute cases pass.
+- AC 5: the design's audit; this phase adds no check and no binding (`git diff 7f2588f36 HEAD --stat` lists only the
+  five files above).
+- AC 6: the script runner's own test 218/218 and `--check-config` `ok`. `--doctor` and `--dry-run` of line `trunk` are
+  the approver's after the merge (`dl-255` D5 (b)): not run here.
+- T4: `git log --first-parent --no-merges --format=%h 2c99aeec8..HEAD -- test/lint/runner-common-files.test.ts
+  test/lint/runner-own-test.test.ts test/directives/wingfoil-cli-runner.test.ts
+  test/directives/git-conventions-records-on-the-line.test.ts` → empty.
+- Same class: every comment of `config/runner.yaml` naming task-427's stopgap is gone (`grep -n 'next adoption\|stopgap'
+  config/runner.yaml` → no match).
+- The invisible-character grep over the changed files → no match before each commit; no kit path in them.
+- `git rev-list --count HEAD..main` → `0` at the start and at the end of refactor.
+
+### Pending amendments (approver)
+
+None from this phase: `git status --short` prints nothing before this notes commit. The design's `dl-248` amendment is
+recorded: `21d51baef wf(decision-log): amend dl-248-…`, whose reason cites the revision of 2026-12-16 and task-428, is
+an ancestor of this branch (`git merge-base --is-ancestor 21d51baef HEAD` → exit 0).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -412,3 +520,12 @@ below).
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- green's first full suite failed on `test/docs/l0-attribution-text.test.ts`, which pins AGENTS.md §5.1's
+  AI-attribution paragraph verbatim; the design's file list and the phase's instructions named §5.1's paragraph as the
+  place of the D3 (a) sentence, and no design step grepped `test/` for a pin of that paragraph (`grep -rln 'AI
+  attribution' test/docs` → `test/docs/l0-attribution-text.test.ts`). Fixed in refactor `42266fff6` by a separate
+  paragraph. Proposal: a design that edits a doc paragraph lists the tests that pin it verbatim.
+- The design (D3) said `.wingfoil/WORKFLOW.md` would add that the script runner may write red's sync before the launch;
+  WORKFLOW.md states no AI attribution, so it is unchanged here (green notes). Whether its reject-path paragraph should
+  name the script runner's pre-launch red sync is left to the approver.
