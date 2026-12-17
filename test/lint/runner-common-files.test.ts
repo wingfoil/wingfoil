@@ -2,13 +2,15 @@
  * task-385 AC 1–3 (`dl-248` D1–D4, D6; approver ruling D6 at the design gate, 2026-12-03) — the script runner's common
  * files, its configuration and its notices are in this repository, and stay as copied.
  *
- * - AC 1 (red-first, D6; re-pinned by task-423 AC 1, then by task-424 AC 1): the manifest check of the common files,
- *   `runner-1.2.23`, exits 0 for the digest the release announced and prints `ok: runner 1.2.23` and
+ * - AC 1 (red-first, D6; re-pinned by task-423 AC 1, then by task-424 AC 1, then by task-428 AC 1, characterization
+ *   once the approver's update commit to 1.2.26 is merged): the manifest check of the common files,
+ *   `runner-1.2.26`, exits 0 for the digest the release announced and prints `ok: runner 1.2.26` and
  *   `ok: manifest sha256 <that digest>`; the
  *   manifest file itself hashes to that digest; and none of the machine files (`systemd/`, `setup/`) is tracked. The
  *   status is asserted, not a bare `ok`: the check prints `ok` lines on a digest mismatch too and only its exit status
  *   tells. The digest pin is the standing guard of AC 11's "the common files are unchanged": a later version changes it
- *   in its own task (`dl-248` D2), as task-423 did for 1.2.17 and task-424 does for 1.2.23 (D1 (b) of its design gate).
+ *   in its own task (`dl-248` D2), as task-423 did for 1.2.17, task-424 for 1.2.23 (D1 (b) of its design gate) and
+ *   task-428 does for 1.2.26 (D6 of its design gate, 2026-12-16).
  * - AC 2 (red-first, D6): `config/runner.local.yaml` is ignored by git and never tracked; `config/runner.yaml` and the
  *   local example are tracked, and the example holds only placeholders (no absolute path, no `~/`). The keys of
  *   `config/runner.yaml` against D3/D4 are verification (green's notes): no key of the script runner's own schema is
@@ -28,7 +30,7 @@ import { join } from 'node:path';
 import { spawnCapture } from '../cli/helpers/spawn-cli';
 
 const ROOT = join(__dirname, '..', '..');
-const DIGEST_HEX = '2596052c4829ec43159cdddd503667ab9755c581002768e3739956c0404d5c77';
+const DIGEST_HEX = '55392f477baf352f5db43b85875690c16372faf0618f21d56310e5439f8b7fcb';
 const DIGEST = `sha256:${DIGEST_HEX}`;
 const MANIFEST = join('scripts', 'runner', 'manifest.mjs');
 const MANIFEST_FILE = join('scripts', 'runner', 'MANIFEST.sha256');
@@ -41,16 +43,16 @@ function tracked(...paths: readonly string[]): string[] {
   return run.stdout.split('\n').filter((line) => line.length > 0);
 }
 
-describe('task-385 AC 1, task-423 AC 1, task-424 AC 1 — the common files of runner-1.2.23 are present and unchanged (dl-248 D1, D2, D6)', () => {
-  it("red-first: the manifest check answers ok for runner 1.2.23's digest (exit 0)", () => {
+describe('task-385 AC 1, task-423 AC 1, task-424 AC 1, task-428 AC 1 — the common files of runner-1.2.26 are present and unchanged (dl-248 D1, D2, D6)', () => {
+  it("characterization (task-428): the manifest check answers ok for runner 1.2.26's digest (exit 0)", () => {
     const run = spawnCapture(process.execPath, [MANIFEST, '--check', '--digest', DIGEST], { cwd: ROOT });
     // The whole run is the received value, so a failure shows the check's stderr (the digest it read) beside the status.
     expect(run).toEqual(expect.objectContaining({ status: 0 }));
-    expect(run.stdout).toContain('ok: runner 1.2.23');
+    expect(run.stdout).toContain('ok: runner 1.2.26');
     expect(run.stdout).toContain(`ok: manifest sha256 ${DIGEST_HEX}`);
   });
 
-  it("red-first: the manifest file hashes to runner 1.2.23's digest", () => {
+  it("characterization (task-428): the manifest file hashes to runner 1.2.26's digest", () => {
     const path = join(ROOT, MANIFEST_FILE);
     expect(existsSync(path)).toBe(true);
     expect(`sha256:${createHash('sha256').update(readFileSync(path)).digest('hex')}`).toBe(DIGEST);

@@ -68,7 +68,7 @@ Layer (CLI + MCP)**.
 | `src/`                                    | **The implementation.** One directory per `dna.yaml` module (§4) — `core, validation, storage, memory, dna, directives, workflow, cli, mcp, agent` — plus `cli.ts`, the `bin` entry point                                                                                                                       |
 | `test/`                                   | Jest suites, mirroring `src/` one directory per module, plus `release-health/`, `docs/` (the documentation-parity gates: API docs, `cli-reference`, `workflow-md`, `llms-txt`, `community-health`, the enumeration parities, …) and `lint/` (the `lint.clean` and version-bump gates)                          |
 | `scripts/`                                | Repository tooling run by npm scripts and CI: `integration-branch.cjs` (a branch's integration branch, `dl-159`), `npm-dist-tag.cjs` (the dist-tag a publish takes), `check-governance.cjs` (`npm run check:governance`), `lint-claims.cjs`, `e2e-smoke.cjs`, `build-site.cjs`, `changelog-section.cjs`, `release-health/`, … |
-| `scripts/runner/`, `scripts/checks/`, `scripts/lib/` | **The script runner's common files** (`runner-1.2.23`, `dl-248` D1, D2), pinned by `scripts/runner/MANIFEST.sha256` and its digest: copied, never edited, reformatted or linted into shape here (`eslint.config.js` ignores them); a new version arrives only as the runner's maintainers' patch. The rules are `wingfoil-cli` §6 |
+| `scripts/runner/`, `scripts/checks/`, `scripts/lib/` | **The script runner's common files** (`runner-1.2.26`, `dl-248` D1, D2), pinned by `scripts/runner/MANIFEST.sha256` and its digest: copied, never edited, reformatted or linted into shape here (`eslint.config.js` ignores them); a new version arrives only as the runner's maintainers' patch. The rules are `wingfoil-cli` §6 |
 | `config/`                                 | The script runner's settings: `config/runner.yaml` (the line, its tiers, what it launches, gates and excludes, the bans, `dl-248` D3, D4), `config/runner.local.example.yaml` (the shape of this machine's paths, placeholders only) and `config/runner.local.yaml` (this machine's paths, ignored by git, never committed) |
 | `docs/notices.md`                         | What the script runner holds for the approver and what was ruled, written by the script runner alone between its `runner:open` and `runner:closed` markers; nobody edits it by hand (`dl-248` D2) |
 | `.githooks/`, `.github/`                  | The opt-in `pre-push` hook (the governance check, `git-conventions` §9); CI, publishing and Pages workflows (`.github/workflows/`, incl. `pages.yml`) and the issue/PR templates                                                                                                                                |
@@ -276,6 +276,10 @@ the two lines itself, after `WingFoil-Version:`: pass `--ai-model <the model ide
 leave two pairs. The hand recipe `git commit --amend --no-edit --trailer …` stays only for a commit an agent writes
 with plain `git commit`. `wingfoil agent execute` hands this rule to the agents it launches; an agent started from
 its own CLI has only this file.
+
+The script runner's own commits carry no agent pair on purpose: the records it writes before a launch, recognised by
+the body line `Written by the runner (directive runner).`, its scripted integration and the approver's gate decisions
+(`git-conventions` §7, the design gate of 2026-12-16, `task-428`).
 
 > **All Memory verbs ship and run on this repository** through the code build (§3): `memory add`, `submit`,
 > `approve`, `reject`, `deprecate`, `amend`, `park` (P1.6–P1.9, `dl-108`, `dl-110`), with the read-only

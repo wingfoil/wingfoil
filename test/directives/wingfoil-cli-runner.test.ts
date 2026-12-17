@@ -78,3 +78,51 @@ describe('task-385 AC 8 — wingfoil-cli §6: the script runner (dl-248 D5, D7)'
     expect(comment).toContain('prev 1.5');
   });
 });
+
+/** task-427's D2 (a) sentence in §6: the stopgap that task-428 ends (task-428 AC 4). */
+const TASK_427_STOPGAP =
+  "Until the next adoption of the script runner, `dev-loop.start`, `design`, `review` and `done` are in `launch.manual` and run by hand (`dl-248`'s revision of 2026-12-14)";
+
+/**
+ * task-427, the approver's design-gate ruling D2 (a) (`dl-248`'s revision of 2026-12-14): the directive's version is 2.0
+ * or later with a newest clause, the comment text before the 1.9 clause (`1.9 §6`), that names task-427. Green prepends
+ * that clause before the 1.9 one, so the task-385 version case above keeps reading its clauses. Its §6 sentence on the
+ * stopgap is inverted by task-428 AC 4 (below).
+ */
+describe("task-427 D2 (a) — wingfoil-cli 2.0 names task-427 (dl-248's revision of 2026-12-14)", () => {
+  it('red-first: `version:` is "2.0" or later, and its newest clause, before the 1.9 clause, names task-427', () => {
+    const line = /^version:\s*"?([0-9.]+)"?[^#\n]*#(.*)$/m.exec(TEXT);
+    expect(line).not.toBeNull();
+    expect(versionNumber(line![1] ?? '')).toBeGreaterThanOrEqual(2000);
+    const comment = line![2] ?? '';
+    const cut = comment.indexOf('1.9 §6');
+    const head = cut < 0 ? comment : comment.slice(0, cut);
+    expect(head).toContain('task-427');
+  });
+});
+
+/**
+ * task-428 AC 4 (`dl-248`, `dl-255`; the approver's design-gate ruling D1 (b) of 2026-12-16): §6 no longer states
+ * task-427's stopgap and states only `dev-loop.done`'s hold, matched as a paragraph of §6 that names both
+ * `dev-loop.done` and `launch.manual` (no other wording is pinned); the directive's version is 2.1 or later, its newest
+ * clause, the comment text before the 2.0 clause (`2.0 §6`), names task-428, and the 2.0 clause is kept. The task-385
+ * and task-427 version cases above keep passing unchanged when the 2.1 clause is prepended before the 2.0 one.
+ */
+describe('task-428 AC 4 — wingfoil-cli §6 states only dev-loop.done\'s hold (D1 (b))', () => {
+  it("red-first: a paragraph of §6 names dev-loop.done and launch.manual, and §6 no longer contains task-427's stopgap sentence", () => {
+    const paragraphs = section(6).split(/\n\s*\n/);
+    expect(paragraphs.filter((p) => prose('dev-loop.done').test(p) && prose('launch.manual').test(p))).not.toEqual([]);
+    expect(section(6)).not.toMatch(prose(TASK_427_STOPGAP));
+  });
+
+  it('red-first: `version:` is "2.1" or later, its newest clause, before the 2.0 clause, names task-428, and the 2.0 clause is kept', () => {
+    const line = /^version:\s*"?([0-9.]+)"?[^#\n]*#(.*)$/m.exec(TEXT);
+    expect(line).not.toBeNull();
+    expect(versionNumber(line![1] ?? '')).toBeGreaterThanOrEqual(2001);
+    const comment = line![2] ?? '';
+    const cut = comment.indexOf('2.0 §6');
+    expect(cut).toBeGreaterThan(0);
+    expect(comment.slice(0, cut)).toContain('task-428');
+    expect(comment).toMatch(/(?:\(prev |; )2\.0 §6/);
+  });
+});
