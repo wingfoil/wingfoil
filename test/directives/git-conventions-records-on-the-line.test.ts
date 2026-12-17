@@ -232,3 +232,31 @@ describe('task-385 — git-conventions §1: dl-252 (a), and §2: red is tester\'
     expect(cut < 0 ? comment : comment.slice(0, cut)).toContain('task-385');
   });
 });
+
+/**
+ * task-428 (the approver's design-gate ruling D3 (a), 2026-12-16; Implementation Notes) — `git-conventions` §7 declares
+ * the commits the script runner leaves without the agent pair on purpose, recognised by the line the script runner writes
+ * at the end of its own records, `Written by the runner (directive runner).`, quoted from task-428's design, or by the
+ * gate's commit forms. Pinned: §7 contains that line, still names `Co-Authored-By`, and the version is 3.4 or later with a
+ * newest clause, the comment text before the 3.3 clause (`3.3 §1`), that names task-428, the 3.3 clause kept; the
+ * task-384 and task-385 version cases above keep passing when the 3.4 clause is prepended before the 3.3 one.
+ */
+describe("task-428 D3 (a) — git-conventions §7: the script runner's records carry no agent pair", () => {
+  const s7 = (): string => flat(section(GIT, '7. AI attribution'));
+
+  it("§7 contains the script runner's own marker line and names Co-Authored-By", () => {
+    expect(s7()).toContain('Written by the runner (directive runner).');
+    expect(s7()).toContain('Co-Authored-By');
+  });
+
+  it('`version:` is "3.4" or later, its newest clause, before the 3.3 clause, names task-428, and the 3.3 clause is kept', () => {
+    const version = /^version: "(\d+\.\d+)"(.*)$/m.exec(frontmatter(GIT));
+    expect(version).not.toBeNull();
+    expect(versionNumber(version![1] ?? '')).toBeGreaterThanOrEqual(3004);
+    const comment = version![2] ?? '';
+    const cut = comment.indexOf('3.3 §1');
+    expect(cut).toBeGreaterThan(0);
+    expect(comment.slice(0, cut)).toContain('task-428');
+    expect(comment).toMatch(/(?:\(prev |; )3\.3 §1/);
+  });
+});
