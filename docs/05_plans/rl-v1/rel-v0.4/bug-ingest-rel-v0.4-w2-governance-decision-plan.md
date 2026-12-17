@@ -42,6 +42,7 @@ code build at `08d585e51`; the pinned build is `npm run -s wingfoil -- --version
 
 - start (2026-12-17): `workflow start bug-ingest --element release:minor-v0.4 --set phase=rel-v0.4-w2-governance-decision --set scope=rl-v1/rel-v0.4` → `1002a7356`.
 - capture (2026-12-17): `bug-610` added (`31729dad7`) and submitted `draft → open` (`4607f88c9`), `high` proposed, `release-origin: "v0.4"`. The triage step stays open.
+- triage (approver, 2026-12-17): `bug-610` `open → triaged` (`dcb914588`), `high`, for `v0.4`; release assigned on this branch (`dedec1f5c`). The run is complete.
 
 ### Retrospective
 
