@@ -504,8 +504,14 @@ The script runner, from the repository root, agent markers as they are:
   test/directives/git-conventions-records-on-the-line.test.ts` → empty.
 - Same class: every comment of `config/runner.yaml` naming task-427's stopgap is gone (`grep -n 'next adoption\|stopgap'
   config/runner.yaml` → no match).
-- The invisible-character grep over the changed files → no match before each commit; no kit path in them.
+- The invisible-character grep over the changed files → no match before each commit; no path outside the
+  repository in them.
 - `git rev-list --count HEAD..main` → `0` at the start and at the end of refactor.
+- Supervision fix (2026-12-17, approved by the approver): `.wingfoil/WORKFLOW.md` states red's bug sync by hand
+  (`tester`'s first action) and under the script runner (written before red's launch, D3 (a)), and that `review`
+  writes no bug sync under the script runner, done's chain starting from `in-progress` (D2 (b)): the reject-path
+  paragraph, the RED, REV and DONE nodes and the bug state diagram; it has no `version:` field (`head -12`), so none
+  is bumped or added; this list's invisible-character line is reworded.
 
 ### Pending amendments (approver)
 
