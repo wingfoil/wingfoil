@@ -148,8 +148,8 @@ manual_checks:
     - proposals.disposed
     - proposals.outcome-chosen
 
-# dl-248 D3 "Integration", after dl-242: dev-loop.done is the integrate phase, launched for an agent;
-# the task branch is merged with --no-ff and brought up to date by merge.
+# dl-248 D3 "Integration", after dl-242: dev-loop.done is the integrate phase; the task branch is merged with
+# --no-ff and brought up to date by merge.
 # task-428, the design gate of 2026-12-16 (D1 (b)): dev-loop.done is held in launch.manual, not launched, until a
 # version of the script runner writes its records under the agent integration; its merge of the task branch is part of
 # the same hand step.

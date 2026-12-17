@@ -513,6 +513,17 @@ The script runner, from the repository root, agent markers as they are:
   paragraph, the RED, REV and DONE nodes and the bug state diagram; it has no `version:` field (`head -12`), so none
   is bumped or added; this list's invisible-character line is reworded.
 
+### review fix (developer, 2026-12-17)
+
+- The review's finding 1 and follow-up 3, fixed in the task by the approver's decision of 2026-12-17 (no reject):
+  `git-conventions` §7 names the gate's `runner: decision <id> approved|rejected` commit as 1.2.26 writes it
+  (`scripts/runner/gate.mjs`, the `kind === 'decision'` branch; `lib.decisionMessage` in `scripts/runner/lib.mjs`) and
+  states the CLI commit's pair condition as `attributeCliCommit` in `scripts/runner/run.mjs` applies it; the opening of
+  `config/runner.yaml`'s integration comment no longer says `dev-loop.done` is launched for an agent (D1 (b));
+  `git-conventions` stays at `3.4`, this branch's one bump.
+- The review's full suite had 7 `mcp-registration` timeouts at load 22, from concurrent heavy work; both files pass
+  alone (52/52); the clean full pass is the review's coverage run on a clean clone (15151 of 15151).
+
 ### Pending amendments (approver)
 
 None from this phase: `git status --short` prints nothing before this notes commit. The design's `dl-248` amendment is
@@ -535,3 +546,11 @@ an ancestor of this branch (`git merge-base --is-ancestor 21d51baef HEAD` → ex
 - The design (D3) said `.wingfoil/WORKFLOW.md` would add that the script runner may write red's sync before the launch;
   WORKFLOW.md states no AI attribution, so it is unchanged here (green notes). Whether its reject-path paragraph should
   name the script runner's pre-launch red sync is left to the approver.
+- Candidate finding, not part of this task: `checkApproverLine` in `src/core/governance-check.ts` holds every commit
+  that is neither a Memory `wf()` commit nor a `workflow:` record and has an `Approver:` line to the approval grammar
+  (`Name <email> (role)`) and authority, so the gate's `runner: decision` commit, whose `Approver:` line carries a
+  name only (`lib.decisionMessage`, `scripts/runner/lib.mjs`), would be flagged by `check:governance` on push. Not
+  filed here.
+- Nit: the two new `it`s of `test/directives/git-conventions-records-on-the-line.test.ts` carry no `red-first:`
+  prefix (the file's style), and its §7 pin checks the marker line and `Co-Authored-By` only, not the commit forms;
+  unchangeable here under T4.

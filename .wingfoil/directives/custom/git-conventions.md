@@ -291,9 +291,15 @@ rule; this clause only keeps a test identity from leaking into it.
   integration, and the approver's gate decisions. A record is written by the line's agent identity and is
   recognised by the body line `Written by the runner (directive runner).`, which ends its body; the scripted
   integration's merge is recognised by its subject `merge: <id>`; a gate decision by the gate's commit form: a
-  `docs(notices):` commit of the notices file, or an approval commit, with its `Approver:` line, that the gate's
-  CLI writes. Every other commit the script runner or the CLI writes for a step after an agent's launch carries
-  that agent's pair (`co_author.runner_commits` in `config/runner.yaml`). The governance check (`scripts/check-governance.cjs`, §9) stays as it is: it judges the
+  `docs(notices):` commit of the notices file; a `runner: decision <id> approved` or `runner: decision <id> rejected`
+  commit of the notices file, which rules a decision a step asked for, with the body lines `Question:`, `Run:`,
+  `Ruling:`, `Approver:` and `Reason:`, its `Approver:` line carrying the git author's name only; or an approval
+  commit, with its `Approver:` line, that the gate's CLI writes. After an agent's launch
+  (`co_author.runner_commits` in `config/runner.yaml`), the commits the script runner writes itself for the step
+  carry that agent's pair. A commit the CLI writes for the step (the `memory submit` after an accepted review, a
+  `workflow finalize`) is amended to carry it only when it is the one commit made since that command began and holds
+  no `Co-Authored-By:` or `AI-Model:` line yet; when the CLI wrote more than one commit, the script runner leaves
+  them as written and logs it. The governance check (`scripts/check-governance.cjs`, §9) stays as it is: it judges the
   `Co-Authored-By:` lines a commit holds and requires none.
 - **Which name.** The `Co-Authored-By:` identity is the agent entry declared in `dna.yaml`
   `team.agents`, written as its `name` and `email`: `Co-Authored-By: <name> <<email>>` (`bug-240`).
