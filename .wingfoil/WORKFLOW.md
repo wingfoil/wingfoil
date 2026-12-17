@@ -260,7 +260,14 @@ carries a `bug:` field, in which case it recomputes the source bug's own state f
 progress of *all* its derived fix tasks (task and bug share the `in-progress`/`in-review` state
 names by design, so no separate bug-fix workflow is needed). The reject path has its own sync, the
 first action of `red`: `tester` writes it there, citing the reject commit's full sha (`dl-061` A.1,
-`dl-248` D12); the approver's commit is the reject alone.
+`dl-248` D12); the approver's commit is the reject alone. That is the case by hand. Under the script runner, the
+script runner writes the same sync before red's launch (`config/runner.yaml` `hand_records` `phases.red`, the
+design gate of `task-428`, 2026-12-16, D3 (a)), without the agent pair (`git-conventions` §7).
+
+While the script runner runs the line, `review` writes no bug sync (the same design gate, D2 (b)): the bugs stay
+`in-progress` through review, a reject at review meets them `in-progress`, so no red sync is owed, and done's sync
+starts from `in-progress` (`in-progress → in-review → resolved → closed`, `hand_records` `phases.done`). By hand,
+`review` syncs the bugs to `in-review` as the diagram below shows.
 
 Separation of duties (`dl-134`, v1.5; `dl-248` D6): `red` is `tester`'s, black-box, and `green` and `refactor` leave
 the files `red`'s commit touched unchanged (`tests.unchanged(since: red)`, evaluated from v1.0).
@@ -299,11 +306,11 @@ decision-logs the task's `ref:` names, as it reads the `depends_on` tasks (`bug-
 flowchart TD
     ST["**start** *(developer)*\n✔ pre: stop-the-line clear (feature tasks only, dl-133)\n✔ pre: growth clear (release.growth_threshold, dl-100 §3; from v0.4)\non the integration branch: task: backlog → in-progress\n↳ bug.sync_state: source bug planned → in-progress\nthen git.create_branch(task: {task.id}) → branch task/{task.id}, cut from the integration branch"]
     DES["📐 **design** *(architect)* · safety net\nverify a tech-spec exists + is approved for every\nfile format/schema/constant/API the task implements\n✔ P4.12: [title, scope] (if scaffolded) + tech-spec: approved\n✔ each AC consistent with the directives and specs (dl-102)"]
-    RED["🔴 **red** *(tester)* · fresh\n↳ bug.sync_state: source bug in-review → in-progress (after a reject)\ndeveloper merges the integration branch first (on a resume)\nwrite the tests black-box from the ACs\n✔ tests.exist + tests.failing"]
+    RED["🔴 **red** *(tester)* · fresh\n↳ bug.sync_state: source bug in-review → in-progress (after a reject; by hand tester's first action, under the script runner written before the launch, D3 (a))\ndeveloper merges the integration branch first (on a resume)\nwrite the tests black-box from the ACs\n✔ tests.exist + tests.failing"]
     GREEN["🟢 **green** *(developer)* · distinct from red\nmin code to pass\n✔ tests.passing + tests.unchanged(since: red)"]
     REF["🔵 **refactor** *(developer)* · may resume green\nclean code, keep tests green\nlast: merge the integration branch (if it moved)\n✔ tests.passing + coverage ≥ 80% + lint + typecheck + tests.unchanged(since: red)"]
-    REV["📋 **review** *(reviewer)* · distinct from red, green, refactor\n✔ pre: BDD + claims re-run + previous reject re-verified + docs.parity\ntask: in-progress → in-review\n↳ bug.sync_state: source bug → in-review (once ALL its fix tasks are)\n🔑 Approval gate — *approver*: memory approve on the integration branch, naming the reviewed head's full sha\ntask: in-review → approved"]
-    DONE["✅ **done** *(developer)*\ngit merge of the approved head into the integration branch (main, or release/X.Y for a patch; --no-ff)\nthen task: approved → done, on the integration branch\n↳ bug.sync_state: source bug → resolved → closed (once ALL its fix tasks are done)\nthen remove the worktree\n✔ ### Retrospective present (task, closed bugs), read after the merge"]
+    REV["📋 **review** *(reviewer)* · distinct from red, green, refactor\n✔ pre: BDD + claims re-run + previous reject re-verified + docs.parity\ntask: in-progress → in-review\n↳ bug.sync_state: source bug → in-review (once ALL its fix tasks are; by hand only: under the script runner none, the bugs stay in-progress, D2 (b))\n🔑 Approval gate — *approver*: memory approve on the integration branch, naming the reviewed head's full sha\ntask: in-review → approved"]
+    DONE["✅ **done** *(developer)*\ngit merge of the approved head into the integration branch (main, or release/X.Y for a patch; --no-ff)\nthen task: approved → done, on the integration branch\n↳ bug.sync_state: source bug → resolved → closed (once ALL its fix tasks are done; under the script runner from in-progress, → in-review → resolved → closed, D2 (b))\nthen remove the worktree\n✔ ### Retrospective present (task, closed bugs), read after the merge"]
 
     ST --> DES --> RED --> GREEN --> REF --> REV
     REV -->|APPROVE| DONE
@@ -764,9 +771,9 @@ stateDiagram-v2
     triaged --> closed : memory.reject (wontfix after triage, dl-123)
     planned --> closed : memory.reject (wontfix before the fix starts, dl-123)
     planned --> in_progress : bug.sync_state (dev-loop, first fix task starts)
-    in_progress --> in_review : bug.sync_state (dev-loop, ALL fix tasks in review)
+    in_progress --> in_review : bug.sync_state (dev-loop review, ALL fix tasks in review, by hand — under the script runner at done, the first edge of its chain, D2 (b))
     in_review --> resolved : bug.sync_state (dev-loop, ALL fix tasks done)
-    in_review --> in_progress : memory.reject (reopen); bug.sync_state (dev-loop red, after a task reject, dl-061)
+    in_review --> in_progress : memory.reject (reopen); bug.sync_state (dev-loop red, after a task reject, dl-061 — by hand tester's first action, under the script runner written before red's launch, D3 (a))
     in_progress --> planned : bug.sync_state (dev-loop, the fix task is parked, dl-110) — the bug `returns` edge
     resolved --> closed : bug.sync_state (dev-loop, ALL fix tasks done)
     resolved --> in_progress : memory.reject (reopen)

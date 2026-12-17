@@ -15,7 +15,31 @@ cli:
 
 # task-423, dl-248's revision of 2026-12-09 (Attribution): a launched step's prompt carries the Co-Authored-By: line
 # already written, with the dna.yaml team.agents name and email of the line's agent (git-conventions §7).
-co_author: agent
+# task-428, the design gate of 2026-12-16 (dl-255 D4, D5 (b)): runner_commits puts the launched agent's
+# Co-Authored-By:/AI-Model: pair also on the commits the script runner and the CLI write for the step after the launch;
+# the records the script runner writes before a launch carry no pair (git-conventions §7).
+co_author:
+  mode: agent
+  runner_commits: true
+
+# task-428, the design gate of 2026-12-16 (D1 (b), D2 (b), D5): the records WingFoil 0.3.2 leaves to hand, written in
+# the forms of git-conventions §4 and the dev-loop workflow. start's set_state and its bug syncs (planned → in-progress)
+# and red's sync after a reject (in-review → in-progress, the body citing the reject) are written before the launch.
+# done's bug syncs (held before closed while another open task lists the bug) and the finalize body are written only
+# under the scripted integration, so they take effect once a version of the script runner writes them under the agent
+# integration. No bug sync is written at review.
+hand_records:
+  set_state: true
+  sync_state:
+    field: bug
+    hold_before: closed
+    done_states: [done, deprecated]
+    phases:
+      start: { edges: { planned: in-progress } }
+      red: { edges: { in-review: in-progress }, body: "Follows the reject {reject} of {element}; red's first action (dl-061 A.1, B.1)." }
+      done: { edges: { in-progress: [in-review, resolved, closed], in-review: [resolved, closed] } }
+  bodies:
+    finalize: "The approved head {approved} is merged into {branch} by {merge} (dl-242)."
 
 # dl-248 D3 "Limits": a step times out after 45 minutes, except the steps of limits.step_timeout_phases (dl-248's
 # revision of 2026-12-14, below); two review rejections stop the line.
@@ -30,7 +54,7 @@ limits:
   max_load: 0.8
   # task-427, dl-248's revision of 2026-12-14 (Limits, approver ruling D5): green, refactor and review run the full
   # suite, the coverage and the API-docs gate here, so they get 90 minutes; every other step keeps 45. Each value is
-  # below lock_stale_minutes (120). review's 90 takes effect once the next adoption moves it back to launch.allow.
+  # below lock_stale_minutes (120).
   step_timeout_phases:
     dev-loop.green: 90
     dev-loop.refactor: 90
@@ -45,9 +69,6 @@ loop:
 # release-planning.advance-pinned-build (below); a gated phase is held for the approver's ruling at gate.mjs, never
 # kept manual. The other excluded phases are in launch.manual: the script runner holds each one with a notice, and
 # the approver runs and records it.
-# task-427, dl-248's revision of 2026-12-14 (What the line runs, approver ruling B2): until the next adoption of the
-# script runner, dev-loop.start, design, review and done are the exception: all four, the gated design and review
-# included, are held in launch.manual and run by hand.
 # task-423, dl-248's revision of 2026-12-09 (What the line runs): release-planning.advance-pinned-build is in neither
 # list, so the script runner neither launches it nor opens a notice for it; the approver runs it outside the line
 # (bug-486).
@@ -63,10 +84,13 @@ launch:
     - release-planning.identify-specs
     - release-planning.build-backlog
     - release-planning.commit-backlog
-    # wave › dev-loop: red, green and refactor launched; start, design, review and done held (launch.manual, below)
+    # wave › dev-loop: start, red, green and refactor launched; design and review gated; done held (launch.manual, below)
+    - dev-loop.start
+    - dev-loop.design
     - dev-loop.red
     - dev-loop.green
     - dev-loop.refactor
+    - dev-loop.review
     # wave: re-sweep and re-plan gated (wave-checks is excluded)
     - wave.re-sweep
     - wave.re-plan
@@ -96,12 +120,9 @@ launch:
     - retrospective.capture
     - retrospective.approve
   manual:
-    # task-427, dl-248's revision of 2026-12-14 (What the line runs, approver ruling B2): a stopgap that the next
-    # adoption of the script runner removes. 1.2.23 cannot finish start and done (waiting edges, hand records) and
-    # finalizes design's and review's approval as the agent, so each is held with a manual- notice and run by hand.
-    - dev-loop.start
-    - dev-loop.design
-    - dev-loop.review
+    # task-428, the design gate of 2026-12-16 (D1 (b)): dev-loop.done stays a hand step, held with a manual- notice,
+    # until a version of the script runner writes its records (the finalize and the bug syncs) under the agent
+    # integration; 1.2.26 writes them only under the scripted integration.
     - dev-loop.done
     - wave.wave-checks
     - e2e-smoke.fresh-init
@@ -127,10 +148,11 @@ manual_checks:
     - proposals.disposed
     - proposals.outcome-chosen
 
-# dl-248 D3 "Integration", after dl-242: dev-loop.done is the integrate phase, launched for an agent;
-# the task branch is merged with --no-ff and brought up to date by merge.
-# task-427, dl-248's revision of 2026-12-14: until the next adoption of the script runner dev-loop.done is held in
-# launch.manual, not launched; its merge of the task branch is part of the same hand step.
+# dl-248 D3 "Integration", after dl-242: dev-loop.done is the integrate phase; the task branch is merged with
+# --no-ff and brought up to date by merge.
+# task-428, the design gate of 2026-12-16 (D1 (b)): dev-loop.done is held in launch.manual, not launched, until a
+# version of the script runner writes its records under the agent integration; its merge of the task branch is part of
+# the same hand step.
 phases:
   integrate:
     - dev-loop.done
