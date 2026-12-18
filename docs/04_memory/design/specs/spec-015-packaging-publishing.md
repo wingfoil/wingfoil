@@ -916,3 +916,12 @@ governance check ships as a command, its script stays out.** `dl-222` (`ready`, 
 sentence that the command needs no `files` entry and that `scripts/` stays out because `scripts/check-governance.cjs`
 is this repository's extension, not because the check is unshipped. `files`, the stages and every other rule are
 unchanged. Edited in place: no supersede, no state change, no `version:` bump (`dl-047`), as in the revisions above.
+
+**Revision (2026-12-18, `task-387-align-the-query-latency-suite-with-compact-search-matches-and-make-a-workflow-gate-run-the-latency-pass-under-the-heavy-gate-lock`) —
+§2 heavy gates: the latency pass takes the machine-wide lock, and a wave's checks
+run it (`bug-510`).** `test:latency` is now
+`node scripts/heavy-gate.cjs latency -- jest -c jest.latency.config.js`, so it waits for a slot like the other heavy
+gates and none of them starts beside it while the cap is one. `wave.wave-checks` asks for it through the check
+`latency.passing`; CI, `prepublishOnly` and the publish workflow still do not. Edited in place: no supersede, no state
+change, no `version:` bump (`dl-047`), as in the revisions above, by the approver's `memory amend` after `task-387`'s
+design gate.
