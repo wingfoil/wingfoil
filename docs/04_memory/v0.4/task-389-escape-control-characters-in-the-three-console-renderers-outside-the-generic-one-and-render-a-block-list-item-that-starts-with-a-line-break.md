@@ -191,6 +191,36 @@ escaped, a line break included (`bug-569`)". Process Notes: the same dated Revis
    read of the readers; this step did not re-check them, nor the workflow writes.
 2. The spec edits must reach the task branch before `red`: the approver amends on `main`, and the branch then takes it.
 
+### red (tester, 2026-12-18)
+
+First pass: commit `4201b5136` adds `test/cli/console-text-escape.test.ts` (AC 1 and 2, D4) and
+`test/core/details-keys-shorthand.test.ts` (AC 4); both red-first, passing at green's `d4905fb18`.
+
+Second pass, after the reject (finding 1): `test/core/workflow-console-dry-run-escape.test.ts`, commit `72ad4b928` on the
+task branch, leaves the two files above unchanged. For each of `renderStartConsole`, `renderEndConsole`,
+`renderFinalizeConsole`, `renderAdoptConsole`, `renderRekeyConsole`, `renderCreateConsole` and `renderRemoveConsole`, fed a
+dry-run plan: (a) red-first, DEL, U+009B, U+2028, U+2029, U+202E and U+2066 in `subject`, `message`, `paths` and `diff`
+print as `\u` and four hexadecimal digits, never raw; (b) red-first, the output still parses to the plan, ends with one
+newline and keeps JSON's notation for C0 (`\t`, `\n`, `\u001b`) while escaping DEL; (c) characterization, a plan with no
+control character prints the bytes of `JSON.stringify(plan, null, 2)` plus a newline. `npm run test --
+test/core/workflow-console-dry-run-escape.test.ts` printed `Tests: 49 failed, 7 passed, 56 total`: the 49 are (a) and (b)
+over seven renderers, the 7 passes are (c). The shared function's name is not in the spec, so the cases go through the
+renderers. Finding 2 (the TSDoc of `renderAgentShowConsole` and `renderSuccess`) is documentation, with no test; it is
+green's.
+
+### green (developer, 2026-12-18)
+
+Second pass, after the reject, commit `7305a922b` on the task branch (red's files untouched). `renderIndentedJson` in
+`src/core/console-text.ts` renders a value as two-space JSON with each line passed through `escapeControls`; `renderSuccess`
+(`src/cli/output.ts`) and the seven dry-run renderers (`renderStartConsole`, `renderEndConsole`, `renderFinalizeConsole`,
+`renderAdoptConsole`, `renderRekeyConsole`, `renderCreateConsole`, `renderRemoveConsole`) call it, so no
+`JSON.stringify(…, null, 2)` is left in a console renderer. The TSDoc of `renderSuccess` and `renderAgentShowConsole` now
+states the escaping (finding 2). `npm run test -- test/core/workflow-console-dry-run-escape.test.ts test/cli/output`
+printed `Tests: 81 passed, 81 total`; `npm run lint` printed no finding. The full `npm test` printed 131 failed suites in
+this launched session (for instance `test/core/workflow-finalize-render.test.ts`, "user not authorized to approve type
+'plan'", an authority check on the session's identity, unrelated to rendering); I did not compare it against `main`
+here, and refactor's coverage comparison is where the whole suite is measured.
+
 ### Retrospective
 
 - design: `bug-569` names `verify` as what CI and the pre-push hook print, but both print through
