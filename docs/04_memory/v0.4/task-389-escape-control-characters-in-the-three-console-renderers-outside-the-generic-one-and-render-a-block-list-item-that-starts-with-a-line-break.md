@@ -63,7 +63,140 @@ through a shorthand `{ details }` escapes the obligation that every details key 
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-18)
+
+**Reproduction, at `32d3ab4d6`.** A throwaway case in `test/cli/console-render-edges.test.ts`, run with
+`npm run test -- test/cli/console-render-edges.test.ts` and then removed, gave each renderer the string
+`a\u001bb\u009bc\u2028d\u202ee\u007ff` and listed the code points that came out raw:
+
+| Renderer | Printed raw |
+|----------|-------------|
+| `renderVerifyConsole` (finding's `subject`) | U+001B, U+009B, U+2028, U+202E, U+007F |
+| `renderAgentShowConsole` (`run.id`) | the same five |
+| `renderSuccess(…, 'console')` | U+009B, U+2028, U+202E, U+007F (`JSON.stringify` escapes U+001B) |
+| `formatReport` of `scripts/check-governance.cjs` | the same five as `verify` |
+
+`bug-598`: `{items: ['\nabc', 'x']}` prints `items:`, `  -`, `    abc`, `  - x`; under `warnings`, `['\nabc']` prints
+`  ⚠ -`, then `      abc`. `bug-588`: `isDetailsAssignment` tests `ts.isPropertyAssignment` only. No scanned source has
+a shorthand `details` today: `grep -rnE "[{,] *details *[,}]" src` lists only `src/mcp/prompt.ts`, `src/mcp/read-only.ts`
+and `src/cli/error.ts`, all outside the scan, and a search for a line holding only `details,` finds none.
+
+**The fourth renderer matters most.** `bug-569` is rated medium because commit subjects are printed in CI and in the
+pre-push hook. Both run `scripts/check-governance.cjs` (`.github/workflows/governance.yml`, `.githooks/pre-push`), which
+reads `verify --format json` and prints the findings through its own `formatReport`. Fixing `verify` alone leaves that
+output raw. Hence D4.
+
+#### Rulings proposed for the design gate
+
+- **D1: where the escaper lives (AC 1).** (a) move `escapeControls` and its pattern from `src/cli/output.ts` to a new
+  `src/core/console-text.ts`, which `output.ts` imports; (b) keep it in `output.ts` and import it from `src/core`.
+  *Recommendation: (a).* `verify` and `agent show` render in `src/core`, and `spec-006` §1 puts `src/cli` above it, so
+  (b) reverses the dependency. There is still one escaper, the one `output.ts` uses; AC 1's "in `src/cli/output.ts`" is
+  read as naming it, not its file.
+- **D2: a leading line break in a block-list item (AC 2).** (a) drop the empty lines at the item's start, so it prints
+  `- abc`; (b) show the break, as `- \u000aabc`. *Recommendation: (a).* Rule 4 already drops the empty lines at a string's
+  end, and `--format json` keeps the exact value. (b) would make a line break print in two ways within one string.
+- **D3: a shorthand `details` (AC 4).** (a) follow it to its initializer; (b) report it as an unsupported site, which
+  fails `test/core/error-details-keys.test.ts`. *Recommendation: (b).* `details: someVariable` is already reported so,
+  no source needs (a) today, and (a) needs scope analysis to avoid reading the wrong variable of that name.
+- **D4: `formatReport` of `scripts/check-governance.cjs`.** (a) escape its findings' message and subject in this task,
+  with the same function; (b) file a separate bug. *Recommendation: (a).* It is one line, and without it the exposure
+  `bug-569` describes stays. It widens AC 1 by one renderer, so it needs the approver's word.
+- **D5: the spec revisions** under *Pending amendments*.
+
+#### The design
+
+1. `src/core/console-text.ts` (new): `escapeControls(text: string): string` with `CONTROL_PATTERN`, moved unchanged from
+   `src/cli/output.ts`. It imports nothing. `src/core/index.ts` exports it, for the script of item 5.
+2. `src/cli/output.ts`: imports it. `renderSuccess`'s console branch escapes each line of
+   `JSON.stringify(value, null, 2)`, split at `\n` and joined again. The only raw line feeds there are the layout's own, a
+   value's being written `\n` by JSON. The text stays JSON and parses to the same value. `undefined` still prints
+   `undefined`. The `json` and `yaml` branches do not change.
+3. `src/core/governance-check.ts`, `renderVerifyConsole`: `finding.message` and `finding.subject` through
+   `escapeControls`. `src/core/agent-show.ts`, `renderAgentShowConsole`: every value, `commit` included, as
+   `escapeControls(String(value))`. Both print one field per line, so a line break in a value is escaped too
+   (`\u000a`, `\u000d`), as rule 2 does in an object key: a value cannot forge a line. Nothing is trimmed.
+4. `src/cli/output.ts`, block items (D2 (a)): for a string item, the empty lines at its start are dropped after rule 10's
+   trimming and before the dash is hung. Nested lists and findings (`⚠ - abc`) follow, since both use `blockLines`. A
+   string under an object key or at the root keeps its leading empty line: no dash stands there.
+5. `scripts/check-governance.cjs` (D4 (a)): `formatReport`'s `line` passes message and subject through
+   `loadDist().core.escapeControls`. Its `--json` form does not change.
+6. `test/core/helpers/details-keys.ts` (D3 (b)): a `ts.ShorthandPropertyAssignment` named `details` adds `at(node)` to
+   `unsupported`; the module comment says so. **Green** edits this helper, so red must not touch it.
+7. `docs/cli-reference.md`, the `--no-color` row: its clause "the commands whose entry shows their own console text, and
+   the indented JSON of the commands that change the project, do not escape them this way" becomes false. Green replaces
+   it: `verify`, `agent show` and the indented JSON escape them too.
+
+`src/core/error-details.ts`, which the task lists, needs no change: no key is added.
+
+#### Acceptance criteria, classified (`dl-014` T1) and red cases
+
+| AC | Class | Cases, from the specs and this table only |
+|----|-------|-------|
+| 1 | red-first | For ESC, BEL, tab, DEL, U+009B, U+2028, U+2029, U+202E, U+2066 and a lone surrogate: `renderVerifyConsole` (message and subject), `renderAgentShowConsole` (a string field) and `renderSuccess(…, 'console')` print `\u` and four lower-case hexadecimal digits, and no raw one. In the first two, a line feed prints `\u000a`. In `renderSuccess`, C0 controls keep JSON's own notation (tab is `\t`), and `JSON.parse` of the output equals the value. With D4 (a), `formatReport` as `verify`. |
+| 1 | characterization | A value with no control character prints the same bytes as today; `json` and `yaml` are unchanged. |
+| 2 | red-first | `{items: ['\nabc', 'x']}` gives `items:\n  - abc\n  - x\n`; `['\n\nabc\nd', 'x']` gives `  - abc`, `    d`, `  - x`; `[' \nabc', 'x']` gives `  - abc`; `{warnings: ['\nabc']}` gives `warnings:\n  ⚠ - abc\n`. |
+| 2 | characterization | `['\n', 'x']` gives `  - ""`; `{k: '\nabc'}` gives `k:\n\n  abc\n`; an empty line inside an item stays. |
+| 3 | documentation | The approver's amend of `spec-008` (below); no test. |
+| 4 | red-first | `scanDetailKeys(root)` on a temporary git repository with a tracked `src/core/planted.ts` holding `const details = { newKey: 1 };` and `coreErr({ code, message, details })` on its own line: `unsupported` is that one `src/core/planted.ts:<line>`. On this repository `unsupported` stays empty (characterization). |
+
+None needs the implementation to be read: every function named is exported today. Red imports `escapeControls` from
+nowhere; it tests the renderers.
+
+#### Checks of the step
+
+- **`dl-015`.** `depends_on` is empty and `ref` names a bug, so no decision-log binds. Also read: `task-370`'s design
+  addendum 3 and its Hand-off, which leave these prints to `bug-569` and expect its fix to reuse `escapeControls`.
+- **Tech-specs.** None is missing. `spec-008` §2 (the rendering), `spec-020` §7 (`verify`), `spec-016` §6 (`agent show`)
+  and `spec-006` §1 (module boundary) are `approved` and cover the scope; three need the revisions below.
+- **Criteria.** One tension, AC 1's file against `spec-006` §1: D1. No other contradiction found.
+- **Pinned build.** No `.wingfoil/` file changes, so there is nothing to load.
+
+#### Pending amendments (approver)
+
+To be applied with `memory amend` before `red`, which tests from them. They are text here because the step may leave no
+uncommitted file. They assume D1 (a), D2 (a) and D4 (a).
+
+**`spec-008-cli-grammar` §2** (this is AC 3):
+
+- `--format` row: after "prints the payload `json` prints, indented by two spaces, with no colour, as before
+  `minor-v0.4`" add ", its control characters escaped by rule 2's set where JSON leaves them raw (`bug-569`)".
+- `--no-color` row: replace "the console text a spec defines (`verify`, `agent show`) still prints a payload's control
+  characters as they are, and the indented JSON of a command that writes escapes only what JSON escapes, the C0 controls
+  and a lone surrogate, so DEL (U+007F), the C1 controls (U+0080–U+009F), U+2028, U+2029 and the bidirectional controls
+  (U+202A–U+202E, U+2066–U+2069) print there as they are" with "`verify` and `agent show` escape the same characters in
+  every payload value they print, a line break included (`\u000a`), since each prints one field per line, and the
+  indented JSON of a command that writes escapes what JSON escapes, in JSON's notation, and the rest of rule 2's set as
+  rule 2 does".
+- "The console rendering", rule 7: add "The empty lines at the start of a string item — its leading line breaks, and the
+  lines rule 10's removal leaves empty there — are not printed, so its first visible line follows the dash: the item
+  `\nabc` prints `- abc`. `--format json` keeps them. An item left with nothing to print is `- ""` (rule 4)."
+- Process Notes: **Revision (2026-12-18, `task-389`) — §2: control characters in every console text, and a list item's
+  leading line break (`bug-569`, `bug-598`).** The `--format` and `--no-color` rows and rule 7 as above. No `json` or
+  `yaml` byte, exit code or stderr line changes. Edited in place without a supersede or a state change (`dl-047`).
+
+**`spec-020` §7**, after the console form's block: "`<message>` and `<subject>` print with the control characters of
+`spec-008` §2 rule 2 escaped, a line break included, so a commit's text cannot color the terminal or forge a line of the
+report (`bug-569`)." **§6.1 step 5**: "its text form escapes the same two fields, with the same function". Process Notes:
+a dated Revision naming `task-389` and `bug-569`.
+
+**`spec-016` §6**, after "then `commit: <sha>`": ", each value with the control characters of `spec-008` §2 rule 2
+escaped, a line break included (`bug-569`)". Process Notes: the same dated Revision.
+
+#### Risks
+
+1. The other console texts a spec defines (`workflow next`, `status`, `tree`, `agent list`, `capabilities` and the workflow
+   writes) are not escaped and not in this task. `task-370` addendum 3 (g) found no contributor string in the lines it
+   read of the readers; this step did not re-check them, nor the workflow writes.
+2. The spec edits must reach the task branch before `red`: the approver amends on `main`, and the branch then takes it.
+
 ### Retrospective
+
+- design: `bug-569` names `verify` as what CI and the pre-push hook print, but both print through
+  `scripts/check-governance.cjs`'s own `formatReport` (reproduction above). Proposal: a bug about a command's output
+  names the script that prints it where one wraps the command.
+- design: an ad hoc `node <script>` is refused in a launched session, so the reproduction needed a temporary edit of a test
+  file, reverted before the commit.
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
