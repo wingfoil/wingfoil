@@ -49,17 +49,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Evidence:** run task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-036 --reason 'Approved dev-loop.design@task:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run at 7e1fc4ed: run task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
 
-<!-- key:blocked-trunk-task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break/review/2 -->
-### N-035 · 2026-12-18 · trunk:task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-18T16:47:06Z
-- **Line:** trunk
-- **Element:** trunk:task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break
-- **Reason:** blocked (run task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break/review/2): the branch is still at 5ef1d785a, the head the previous review rejected (4256310df), and both findings are still open: seven workflow dry-run renderers print unescaped JSON, and two TSDoc comments are stale; the Execution Notes also lack red, green and refactor. A park from in-progress reopens only start (spec-017 §4.8), so red never ran again and another park would only repeat the loop. The approver can reopen red by running memory submit on the task, then memory reject from in-review with the reasons in 4256310df
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-035 --how "<what solved it>"`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
 ### N-033 · 2026-12-18 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
 
@@ -305,6 +294,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break/review/2 -->
+### N-035 · 2026-12-18 · trunk:task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break
+
+- **Status:** closed 2026-12-18T17:16:54Z — the approver ran memory submit and then memory reject [in-review → in-progress] with the park's findings, so red runs again
+- **Kind:** blocked
+- **Opened:** 2026-12-18T16:47:06Z
+- **Line:** trunk
+- **Element:** trunk:task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break
+- **Reason:** blocked (run task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break/review/2): the branch is still at 5ef1d785a, the head the previous review rejected (4256310df), and both findings are still open: seven workflow dry-run renderers print unescaped JSON, and two TSDoc comments are stale; the Execution Notes also lack red, green and refactor. A park from in-progress reopens only start (spec-017 §4.8), so red never ran again and another park would only repeat the loop. The approver can reopen red by running memory submit on the task, then memory reject from in-review with the reasons in 4256310df
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-035 --how "<what solved it>"`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break -->
 ### N-034 · 2026-12-18 · trunk:task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break
