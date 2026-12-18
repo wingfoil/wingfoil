@@ -166,9 +166,9 @@ export interface PhaseRecord extends WalkPosition {
   readonly item: string | null;
   /**
    * Why the record cannot complete a phase that declares `approval:` (`spec-017` §4.8, `bug-559`): it carries no single
-   * `Approver:` line the authority rule accepts. `null` when it does.
+   * `Approver:` line the authority rule accepts. `null` or absent when it does.
    */
-  readonly approvalProblem: string | null;
+  readonly approvalProblem?: string | null;
 }
 
 /**
