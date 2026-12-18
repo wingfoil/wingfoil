@@ -60,3 +60,5 @@ The assertion fails whatever the load. The same run on 2026-12-02 also refused i
   bug-221, bug-322 and bug-510; none is about the compact search matches.
 
 ### Retrospective
+
+- fix: `task-387` keeps timing the compact `memory search` call and drops the suite's tags assertion (ruling D2 (a) at the design gate, `9e7b551eb`). The suite had failed on main unnoticed because no gate ran it, which is `bug-510`. The review re-ran it: the functional assertions and the four budgets passed, only the idle verdict failed at a load of 22 (`8f70c4318`). Reviewed head `78f23420a`, merged by `d56330b88`.
