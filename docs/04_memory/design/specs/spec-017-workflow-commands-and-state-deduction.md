@@ -180,6 +180,7 @@ message }`, one array named `diagnostics`; for these codes `file` is repository-
 | `W_ACTION_ARGUMENT_NOT_PASSED` | warning | `workflow list` only (§7.5): a `memory.add` action declares an argument `memory add` has no way to take (§6.1): neither `type`, `title` or `tags`, nor a token of the type's `id_pattern` or `path` that can be passed. `file` is the workflow's file, `path` is `phases[<p>].actions[<a>]`, the message is `memory.add argument '<name>' cannot be passed: type '<type>' has no token {<name>} in its id_pattern or path`, for a name `--set` reserves (§6.1), `memory.add argument '<name>' cannot be passed: memory add --set reserves the name '<name>'`, and for any other numeric token (§6.1), `memory.add argument '<name>' cannot be passed: memory add generates the numeric token {<name>}`; one per such argument, by workflow in registry order, then phase, action and argument in declared order, after every other diagnostic of the payload |
 | `W_PROVENANCE_ORPHAN` | warning | a linkage, record or adoption in an instance's walk names a `<workflow>.<phase>` the registry does not declare and no `rekey` maps (§4.8); it is evidence of nothing. Not raised for a plan whose workflow the registry does not load: that plan is no instance (§3.2), its walk is not read, and `W_INSTANCE_WORKFLOW_UNKNOWN` reports it |
 | `W_PROVENANCE_CONFLICT` | warning | two or more claims on one element in the walks — linkages and adoptions, at least one of them an adoption — none descending from another (§4.8); the element counts as created by none of them |
+| `W_APPROVAL_RECORD_REFUSED` | warning | a record names a step of an `approval:` phase, would otherwise count for it, and has no `Approver:` line the authority rule accepts (§4.8), while no other record completes the step. `file` is the instance's plan, `path` the record's commit, the message `record <sha> does not complete <step key>, an approval: phase: <problem>`; in §1.3's order it is a step-attached code (`bug-559`) |
 
 An error among `spec-003`'s diagnostics makes every workflow operation exit `1` (`VALIDATION`, §10).
 "Startable" and "includable" are `dl-109` K1 (a)'s two booleans; `kind: main` reads as startable-only
@@ -339,8 +340,8 @@ kind of evidence it declares is satisfied:
 |---|---|
 | `state` | the bound element's status is at or after the phase's exit state (§4.4) in its type's `sequence` |
 | `created` | for each type `T` the phase adds: the step created at least one element of `T` — through its add commit's linkage or an adoption record (§4.8; an adoption is `created` evidence only, never `record` or `state`, `dl-187` rule 4) — each of them is at or after the state the phase's later actions leave it in (§4.4 applied to it), and each `{ type: T, path }` entry resolves to a committed path for each of them. A step that created **no** element leaves this kind satisfied when the phase declares other evidence, and otherwise **missing**, completed only by a `record` |
-| `produces` | every string entry, resolved (§4.1), matches at least one path in `HEAD`'s tree (a pattern ending in `/` matches when a committed file lies under it). An entry `spec-003` flags `W_PHASE_PRODUCES_OWNER_IMPLICIT` is shown but is **not evidence** until it is rewritten in the `{ type, path }` form: under `dl-104` D3's default it would name a file of the workflow's element that the phase never writes (a task-named spec), or one that exists from the start (the release-line's own file) |
-| `selection` | no Memory document at `HEAD` matches the phase's `where`; an archived document (`deprecated`, or `superseded`, §4.11) never matches |
+| `produces` | every string entry, resolved (§4.1), matches at least one path in `HEAD`'s tree (a pattern ending in `/` matches when a committed file lies under it). When the files an entry matches include Memory documents, only the instance's **own** documents count (below). An entry `spec-003` flags `W_PHASE_PRODUCES_OWNER_IMPLICIT` is shown but is **not evidence** until it is rewritten in the `{ type, path }` form: under `dl-104` D3's default it would name a file of the workflow's element that the phase never writes (a task-named spec), or one that exists from the start (the release-line's own file) |
+| `selection` | no Memory document at `HEAD` that the selection reads matches the phase's `where`: for a type `T` that an earlier phase of the same workflow adds (`memory.add(type: T)`), the instance's own documents (below); for any other type, every document, since such a selection sweeps the repository (`dl-016` §1); an archived document (`deprecated`, or `superseded`, §4.11) never matches |
 | `include` | the included workflow is complete for the element(s) or entries it runs on (§4.5, §4.6) |
 | `awaits` | never in v0.3 — its `evidence` is a check, evaluated from v1.0 (P4.12); the phase completes by a `record` |
 | `record` | a phase record for the step exists (§4.8) |
@@ -348,6 +349,16 @@ kind of evidence it declares is satisfied:
 A phase that declares none of the first six is a **checkpoint**: its only evidence is `record`. A phase
 with `approval:` also needs what §5.1 says. The evidence of a completed phase is not re-checked in any
 other way: files are not diffed, checks are not run (P4.12, v1.0).
+
+**Own documents** (`bug-488`). A Memory document is an instance's **own** when one of these holds:
+- a counted linkage or adoption (§4.8) of the instance names it;
+- it is the bound element, or the element of an enclosing iteration, of the step;
+- a `wf(<type>): add` commit inside the instance's walk names it, and no linkage or adoption gives it to another
+  instance (a document in a `W_PROVENANCE_CONFLICT` is nobody's).
+
+A later `submit` or `approve` inside the walk does not make a document own. A document added before the start, or
+committed without a `wf()` add, is taken in with `workflow adopt`. So a second instance never completes a step from
+what another one created (`bug-488`). A file outside Memory counts by existence.
 
 **4.4 Exit states.** A phase's exit state for the bound element is computed statically, by applying
 the phase's actions that target the bound element (§4.2) in order along its machine (`spec-001`),
@@ -407,10 +418,9 @@ now and appends the next at the previous one's re-plan (`wave.yaml`). A sequenti
 specified here.
 
 *Limit.* Inside an `element:` iteration the innermost frame is the collection entry, so a sub bound to the
-enclosing element and included there (§4.5) runs on the entry's scope: its steps are keyed and recorded per
-entry, and its `state` evidence (an action moving the bound element) has no element scope to read and cannot be
-satisfied (`src/workflow/deduce.ts`, the leaf's `state` evidence). No sub this repository includes inside an
-`element:` iteration moves the release's state (`wave.yaml` includes only `dev-loop`, iterated over `task`).
+enclosing element and included there (§4.5) is keyed and recorded per entry, and `state` evidence would have no
+element to read. The registry refuses a phase that would declare it there (`E_PHASE_STATE_IN_COLLECTION`,
+`spec-003`; `bug-347`).
 
 The phase is complete when no candidate is eligible or entered. When no candidate is eligible, entered
 or complete — there is none, or every one is ignored (P4.16 sc. 3's "no task has `status: backlog`",
@@ -449,7 +459,10 @@ Four things are found there.
 - **Records** (`dl-104` D1 (b); `spec-003` § "Evidence"). A commit whose trailers carry
   `WingFoil-Phase: <workflow>.<phase> completed`, `WingFoil-Instance: <instance-id>` and the step's
   `WingFoil-Element: <type>:<id>` or `WingFoil-Item: <collection>#<key>` is the phase record of that
-  step. In v0.3 it is written by `workflow finalize` (§7.9).
+  step. In v0.3 it is written by `workflow finalize` (§7.9). On a phase that declares `approval:`, a record counts
+  only with one `Approver:` line, as `workflow finalize` writes it (§7.9): the role `approver`, naming the commit's
+  author, who holds that role in the `dna.yaml` of the record's first parent. These are the predicates of
+  `spec-020` §4.10. Any other record leaves the phase pending, with `W_APPROVAL_RECORD_REFUSED` (`bug-559`).
 - **Provenance records** (`dl-187`, P4.21, REQ-STATE-11; from `patch-v0.3.1`). Empty commits outside the `wf()`
   grammar, in the `workflow finalize` family:
   - an **adoption**, subject `workflow: adopt <instance-id> <step key> <type>:<id>`, trailers
@@ -519,7 +532,8 @@ start commit and one `git log` over the union of the open instances' walks: the 
 makes one lookup per element that has a re-entry in the walk, and one batched read of those elements' files at
 the bracketless `add` and `submit` commits that name them. The merge base is an ancestor of every
 start, so no commit any instance's walk holds is cut off. The oldest start alone would cut one off in a
-branching history: a commit on another branch that precedes the oldest start.
+branching history: a commit on another branch that precedes the oldest start. When a record carries an `Approver:`
+line, one more batched read gives the `dna.yaml` of those records' first parents.
 Nothing scales with the full history. The configuration is read at that one commit, resolved once: no loader
 resolves the revision again, `memory.yaml` and `dna.yaml` are read once each, and the Memory templates, the
 Memory documents and the directives are each read in one batch, never one read per file. The number of git
@@ -1039,9 +1053,12 @@ names, one per record, one per adoption), and the instance's new next step.
 - **A closed run.** `<ref>` is the id of an instance plan at `HEAD` (§3.1) that is not an open instance. Its **end
   commit** is the newest commit reachable from `HEAD` that changed the plan's file and at which the plan's status is
   not an open plan's while at that commit's first parent it is (`wf(plan): finalize <id> [active → done]` from
-  `workflow end`, or a `memory deprecate`). The run is deduced at that first parent — the state `end` judged complete,
+  `workflow end`, or a `memory deprecate`). The plan is followed by its `id` across moves: when its path at `HEAD`
+  gives no end commit at whose first parent the run is open, the search goes on at the path the plan had before the
+  commit that moved it, and so on back. A commit that moves and closes the plan is its end commit, and so is a move
+  that ended the run as an instance (§3.2) (`bug-555`). The run is deduced at that first parent — the state `end` judged complete,
   or the one the deprecate abandoned — on the snapshot §1.1 reads, read at that commit instead of `HEAD`, where the
-  plan must be an open instance (§3.2). A plan with no end commit (one never open, a `done` plan written as `done`) or
+  plan must be an open instance (§3.2). A plan with no end commit on any of its paths (one never open, a `done` plan written as `done`) or
   that is no instance at its end commit's parent answers `workflow run never opened: <ref>` (`NOT_FOUND`, exit `1`).
 - **A preview** (`--preview`). `<ref>` is a startable workflow's name, and `--element` is read as `start` reads it
   (§3.4, §3.5, §7.1), with `start`'s refusals but those of the git identity (its membership in `team.members`
@@ -2151,3 +2168,12 @@ left out, keeps the lead for a frontmatter that does not parse, and gives every 
 `minor-v0.4` `workflow list` prints the compact entry `spec-008` §12 fixes by default (`dl-215` (A)), and §8's
 `ListResult` is its `--full` payload. Edited in place without a supersede or a state change (`dl-047`), pending the
 approver's `memory amend` at `task-371`'s design gate.
+
+**Revision (2026-12-18, `task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run`) —
+§2, §4.3, §4.6, §4.8, §7.13: an approval phase's record needs an accepted `Approver:` line, an instance reads its own
+documents, and a closed run follows its plan across moves (`bug-559`, `bug-488`, `bug-347`, `bug-555`).** §2 adds
+`W_APPROVAL_RECORD_REFUSED`; §4.3's `produces` and `selection` rows read the instance's own documents, defined after the
+table, a selection of a type no earlier phase adds still sweeping the repository (`dl-016` §1); §4.6's *Limit* names the
+registry's refusal `E_PHASE_STATE_IN_COLLECTION`; §4.8's Records and Cost state the authority rule and its one batched
+read; §7.13 follows a moved plan by its `id`. Edited in place without a supersede or a state change (`dl-047`), by the
+approver's `memory amend` at `task-390`'s design gate.
