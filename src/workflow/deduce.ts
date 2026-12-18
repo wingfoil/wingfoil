@@ -103,6 +103,11 @@ export function uncommittedInputDiagnostic(path: string): Diagnostic {
 export const W_MEMORY_INVALID_STATE = 'W_MEMORY_INVALID_STATE';
 /** `W_UNRESOLVED_TOKEN` (`spec-017` §4.1): a token with no value on the element it resolves against. */
 export const W_UNRESOLVED_TOKEN = 'W_UNRESOLVED_TOKEN';
+/**
+ * `W_APPROVAL_RECORD_REFUSED` (`spec-017` §2, §4.8, `bug-559`): a record names a step of an `approval:` phase and would
+ * otherwise count for it, but has no `Approver:` line the authority rule accepts, while no other record completes the step.
+ */
+export const W_APPROVAL_RECORD_REFUSED = 'W_APPROVAL_RECORD_REFUSED';
 /** `W_INSTANCE_WORKFLOW_UNKNOWN` (`spec-017` §2): an open plan names a workflow the registry does not load; it is no instance. */
 export const W_INSTANCE_WORKFLOW_UNKNOWN = 'W_INSTANCE_WORKFLOW_UNKNOWN';
 
@@ -159,6 +164,11 @@ export interface PhaseRecord extends WalkPosition {
   readonly element: string | null;
   /** `WingFoil-Item`, `<collection>#<key>`, or `null`. */
   readonly item: string | null;
+  /**
+   * Why the record cannot complete a phase that declares `approval:` (`spec-017` §4.8, `bug-559`): it carries no single
+   * `Approver:` line the authority rule accepts. `null` when it does.
+   */
+  readonly approvalProblem: string | null;
 }
 
 /**
@@ -1584,8 +1594,20 @@ class Deducer {
     let record: string | null = null;
     if (recordNeeded) {
       kinds.push('record');
-      record = this.hasRecord(instanceId, startCommit, stepName, scope, frame?.selfBound === true, reentries);
-      if (record === null) missing.push('record');
+      const skipped: PhaseRecord[] = [];
+      record = this.hasRecord(instanceId, startCommit, stepName, scope, frame?.selfBound === true, reentries, phase.approval !== undefined ? skipped : null);
+      if (record === null) {
+        missing.push('record');
+        for (const refused of skipped) {
+          diagnostics.push({
+            code: W_APPROVAL_RECORD_REFUSED,
+            severity: 'warning',
+            file: this.findAny(instanceId)?.path ?? '',
+            path: refused.commit,
+            message: `record ${refused.commit} does not complete ${key}, an approval: phase: ${refused.approvalProblem}`,
+          });
+        }
+      }
     }
 
     const pendingCreated = missing.includes('created') ? this.pendingCreated(exit, created, missingPaths) : [];
@@ -1817,17 +1839,35 @@ class Deducer {
    * commit, or `null` when there is none. A self-bound scope also accepts a record with no element, written before the
    * element existed.
    */
-  private hasRecord(instanceId: string, startCommit: string, stepName: string, scope: ScopeRef | null, selfBound: boolean, reentries: readonly WalkPosition[]): string | null {
+  private hasRecord(
+    instanceId: string,
+    startCommit: string,
+    stepName: string,
+    scope: ScopeRef | null,
+    selfBound: boolean,
+    reentries: readonly WalkPosition[],
+    refused: PhaseRecord[] | null = null,
+  ): string | null {
     const element = scope !== null && 'element' in scope ? scopeKey(scope) : null;
     const item = scope !== null && 'item' in scope ? scopeKey(scope) : null;
-    const found = this.history(startCommit).records.find(
-      (record) =>
-        record.phase === stepName &&
-        record.instance === instanceId &&
-        (record.element === element || (selfBound && record.element === null)) &&
-        record.item === item &&
-        this.newerThan(record.commit, reentries),
-    );
+    // On a phase that declares `approval:` (`refused` given) a record counts only with an `Approver:` line the
+    // authority rule accepts (`spec-017` §4.8, `bug-559`); the ones skipped are returned for the warning.
+    const found = this.history(startCommit).records.find((record) => {
+      if (
+        record.phase !== stepName ||
+        record.instance !== instanceId ||
+        !(record.element === element || (selfBound && record.element === null)) ||
+        record.item !== item ||
+        !this.newerThan(record.commit, reentries)
+      ) {
+        return false;
+      }
+      if (refused !== null && record.approvalProblem !== null) {
+        refused.push(record);
+        return false;
+      }
+      return true;
+    });
     return found?.commit ?? null;
   }
 

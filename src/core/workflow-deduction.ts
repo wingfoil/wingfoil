@@ -28,13 +28,13 @@ import { posix } from 'path';
 
 import { isRunLogPath, runLogDirPrefix } from '../agent/run-log';
 import { resolveDnaPath } from '../dna/path';
-import type { DnaYaml } from '../dna/schema';
+import { DnaYaml } from '../dna/schema';
 import { parseBracketHops, parseMemoryOperation } from '../memory/audit';
 import { walkGitLogFields } from '../memory/git-log';
 import { computeMemoryContentRoots, loadMemoryDocumentsAtCommit, type MemoryDocumentSummary } from '../memory/query';
 import type { MemoryYaml } from '../memory/schema';
 import { resolveStateMachine } from '../memory/state-machine';
-import { readRevisionPaths, requireCommitName, runGitRead, splitFrontmatter } from '../storage';
+import { APPROVER_LINE_RE, readRevisionPaths, requireCommitName, runGitRead, splitFrontmatter } from '../storage';
 import { parseYaml, type Diagnostic } from '../validation';
 import {
   deduceWorkflowState,
@@ -56,6 +56,7 @@ import type { BindingsYaml, CollectionEntry } from '../workflow/bindings';
 import { readAdoption, readRekey, type AdoptionRecord, type RekeyRecord } from '../workflow/provenance';
 import { producesPath, type Workflow } from '../workflow/schema';
 
+import { approverGrammarMessages, authorityMessages, type ConfigRead } from './approval-authority';
 import { DIRECTIVES_DIR_PATH, DNA_YAML_PATH, loadDnaYamlAtCommit, loadMemoryYamlAtCommit, MEMORY_YAML_PATH, ROLES_YAML_PATH } from './loaders';
 import { atHeadOr, listPathsAtCommit, resolveRevision } from './revision';
 import { loadWorkflowRegistryAtCommit } from './workflow-registry';
@@ -143,6 +144,9 @@ interface WalkCommit extends WalkPosition {
   readonly parents: readonly string[];
   readonly subject: string;
   readonly trailers: string;
+  /** The author's email and the commit's body, read for the authority of an approval record (`bug-559`). */
+  readonly authorEmail: string;
+  readonly body: string;
 }
 
 /**
@@ -168,15 +172,58 @@ function readWalkBound(root: string, starts: readonly StartCommit[]): string[] {
  * and trailers. Every instance's walk lies inside this one.
  */
 function readWalk(root: string, sha: string, bound: readonly string[]): WalkCommit[] {
-  const rows = walkGitLogFields(root, ['%H', '%P', '%s', '%(trailers:only,unfold)'], [], ['--topo-order', sha, ...bound]);
+  const rows = walkGitLogFields(root, ['%H', '%P', '%s', '%(trailers:only,unfold)', '%ae', '%b'], [], ['--topo-order', sha, ...bound]);
   // `walkGitLogFields` returns oldest first; the walk position counts from `HEAD`.
-  return rows.reverse().map(([commit, parents, subject, trailers], position) => ({
+  return rows.reverse().map(([commit, parents, subject, trailers, authorEmail, body], position) => ({
     commit: commit!,
     position,
     parents: parents!.split(' ').filter((parent) => parent !== ''),
     subject: subject!,
     trailers: trailers!,
+    authorEmail: authorEmail!,
+    body: body!,
   }));
+}
+
+/**
+ * Why each record of the walk could not complete an `approval:` phase (`spec-017` §4.8, `bug-559`), by commit: the first
+ * message of the grammar, role and authority rule `workflow finalize` applies before it writes the `Approver:` line
+ * (`spec-020` §4.10), the authority read from the `dna.yaml` of the record's first parent (D1 (a)). A record that passes
+ * has no entry. The `dna.yaml` blobs come from one batched read, made only when a record carries the line.
+ */
+function readApprovalProblems(root: string, walk: readonly WalkCommit[]): Map<string, string> {
+  const problems = new Map<string, string>();
+  const withLine: { entry: WalkCommit; lines: string[] }[] = [];
+  for (const entry of walk) {
+    const phase = trailerValue(entry.trailers, PHASE_TRAILER);
+    if (phase === null || !phase.endsWith(RECORD_SUFFIX) || trailerValue(entry.trailers, 'WingFoil-Instance') === null) continue;
+    const lines = entry.body.split('\n').filter((line) => APPROVER_LINE_RE.test(line));
+    if (lines.length === 0) problems.set(entry.commit, 'it has no Approver: line');
+    else withLine.push({ entry, lines });
+  }
+  if (withLine.length === 0) return problems;
+  const parents = [...new Set(withLine.flatMap(({ entry }) => (entry.parents[0] === undefined ? [] : [entry.parents[0]])))].sort();
+  const contents = readRevisionPaths(root, parents.map((rev) => ({ rev, path: DNA_YAML_PATH })));
+  const dnaAt = new Map<string, ConfigRead<DnaYaml> | null>();
+  parents.forEach((rev, index) => {
+    const raw = contents[index]!;
+    if (raw === null) {
+      dnaAt.set(rev, null);
+      return;
+    }
+    try {
+      const result = DnaYaml.safeParse(parseYaml(raw, `${rev}:${DNA_YAML_PATH}`));
+      dnaAt.set(rev, result.success ? { ok: true, value: result.data } : { ok: false, error: result.error.issues[0]!.message });
+    } catch (error) {
+      dnaAt.set(rev, { ok: false, error: (error instanceof Error ? error.message : String(error)).split('\n')[0]! });
+    }
+  });
+  for (const { entry, lines } of withLine) {
+    const parent = entry.parents[0];
+    const messages = [...approverGrammarMessages(lines, entry.body), ...authorityMessages(entry, parent === undefined ? null : (dnaAt.get(parent) ?? null))];
+    if (messages.length > 0) problems.set(entry.commit, messages[0]!);
+  }
+  return problems;
 }
 
 /**
@@ -264,6 +311,7 @@ function readFacts(entry: WalkCommit, memoryYaml: MemoryYaml | null): CommitFact
           instance,
           element: trailerValue(trailers, 'WingFoil-Element'),
           item: trailerValue(trailers, 'WingFoil-Item'),
+          approvalProblem: null,
         }
       : null;
   const facts: CommitFacts = {
@@ -353,7 +401,11 @@ function readHistory(
   };
   const read: HistoryRead = { history: new Map(), transitions: [], stateTransitions: [], lastChanges: new Map(), parents: new Map(), follows };
   for (const entry of walk) read.parents.set(entry.commit, entry.parents);
-  const facts = walk.map((entry) => readFacts(entry, memoryYaml));
+  const problems = readApprovalProblems(root, walk);
+  const facts = walk.map((entry) => {
+    const fact = readFacts(entry, memoryYaml);
+    return fact.record === null ? fact : { ...fact, record: { ...fact.record, approvalProblem: problems.get(entry.commit) ?? null } };
+  });
   // In walk order (newest first), from the subjects already parsed (task-383, D3 (b)).
   read.stateTransitions.push(...facts.flatMap((fact) => fact.transitions));
 
