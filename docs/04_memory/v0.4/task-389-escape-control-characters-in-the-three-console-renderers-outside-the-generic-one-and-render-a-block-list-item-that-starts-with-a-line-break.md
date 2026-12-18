@@ -221,6 +221,12 @@ this launched session (for instance `test/core/workflow-finalize-render.test.ts`
 'plan'", an authority check on the session's identity, unrelated to rendering); I did not compare it against `main`
 here, and refactor's coverage comparison is where the whole suite is measured.
 
+Third pass, after the failed `tests.passing` check: the one failing test was `test/docs/name-resolvability.test.ts`, which
+listed `E_PHASE_STATE_IN_COLLECTION` (spec-003, spec-017) and `W_APPROVAL_RECORD_REFUSED` (spec-017), names the specs'
+amendments merged from `main` quote and `task-390` plans. Unrelated to rendering: three `PLANNED` rows with
+`plannedBy: ['task-390']` in `test/docs/name-resolvability.allowlist.ts`, commit on the task branch. The three suites
+(`name-resolvability`, `console-text-escape`, `workflow-console-dry-run-escape`) print `Tests: 105 passed, 105 total`.
+
 ### Retrospective
 
 - design: `bug-569` names `verify` as what CI and the pre-push hook print, but both print through
