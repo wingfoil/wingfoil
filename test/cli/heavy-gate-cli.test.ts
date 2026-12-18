@@ -91,10 +91,23 @@ describe('task-349 — scripts/heavy-gate.cjs as the holder of the machine-wide 
     expect(trace().map((record) => record.event)).toEqual(['acquire', 'release']);
   });
 
-  it('an unknown gate name is a usage error naming the four gates', () => {
+  it('task-387 AC 3 (bug-510): the gate `latency` runs the command under the lock, exits with its status and leaves an acquire and a release naming it', () => {
+    const run = runGate('latency', [process.execPath, '-e', 'process.exit(4)']);
+    expect([run.status, run.signal, run.stderr]).toEqual([4, null, '']);
+    expect(existsSync(gateLockPath(dir))).toBe(false);
+    const records = trace();
+    expect(records.map((record) => [record.event, record.gate])).toEqual([
+      ['acquire', 'latency'],
+      ['release', 'latency'],
+    ]);
+    expect(records[0]).toMatchObject({ v: 2, event: 'acquire', gate: 'latency', filtered: null });
+    expect(records[1]).toMatchObject({ v: 2, event: 'release', gate: 'latency', status: 4, signal: null });
+  });
+
+  it('an unknown gate name is a usage error naming the five gates', () => {
     const run = runGate('lint', [process.execPath, '-e', 'process.exit(0)']);
     expect(run.status).toBe(2);
-    expect(run.stderr).toContain('<test|coverage|build|typecheck>');
+    expect(run.stderr).toContain('<test|coverage|build|typecheck|latency>');
     expect(existsSync(gateLockPath(dir))).toBe(false);
   });
 });

@@ -246,7 +246,7 @@ flowchart TD
     WT["**tasks** → `dev-loop` *(iterate_over: task)*\nwhere: status=backlog, release=release.version, wave={item}\n— design gate + TDD cycle per task, incl. bug-fix tasks —\nkeeps source bug in sync via bug.sync_state"]
     WS["**re-sweep** *(tech-lead)*\nselection: unscheduled bugs, decision-logs, ADRs (release empty)\nmemory.approve (open bug → triaged only) · element.set_release (this or a named later release)\nmemory.reject (a bug's legal close) · memory.deprecate\n🔑 Approval gate — *approver*"]
     WP["**re-plan** *(tech-lead)* · checkpoint\n## Scope changes · count vs backlog_committed (growth threshold)\nplanning plan revised · next wave appended to waves:\n🔑 Approval gate — *approver*"]
-    WC["**wave-checks** *(qa)*\ne2e smoke (report per wave) · docs/examples · docs.parity\na failure opens a bug (bug-ingest)\n`docs/07_gates/rl-{release.release-line}/rel-{release.version}-{item}-e2e-smoke.md`"]
+    WC["**wave-checks** *(qa)*\ne2e smoke (report per wave) · docs/examples · docs.parity · latency pass\na failure opens a bug (bug-ingest)\n`docs/07_gates/rl-{release.release-line}/rel-{release.version}-{item}-e2e-smoke.md`"]
 
     WT --> WC --> WS --> WP
 ```

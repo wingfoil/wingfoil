@@ -125,3 +125,52 @@ describe('task-386 AC 6 — testing T5 and the heavy-gate script describe the sl
     expect(comment).not.toContain('The cap is one holder');
   });
 });
+
+/**
+ * task-387 (`bug-510`, `bug-599`; approver rulings D1 (a), D3 (a)), the documentation half of the latency pass under
+ * the lock: T5 names `npm run test:latency`, `testing` is at 1.7 or later naming `task-387`, `bindings.yaml` is at 3.5
+ * or later naming `task-387`, and the module comment of `scripts/run-tests.cjs` matches what the workflow declares.
+ */
+describe('task-387 — the latency pass under the lock is documented (bug-510)', () => {
+  const specific = (): string => flat(section(TESTING, 'WingFoil-specific clauses'));
+  const t5 = (): string => specific().slice(specific().indexOf('T5 — '));
+
+  it('red-first: T5 names `npm run test:latency` as a heavy gate under the lock', () => {
+    expect(t5()).toContain('test:latency');
+  });
+
+  it('red-first: testing is at 1.7 or later; the version line names task-387 before the first "(prev ", keeping task-386', () => {
+    const version = /^version: "(\d+)\.(\d+)"(.*)$/m.exec(frontmatter(TESTING));
+    expect(version).not.toBeNull();
+    expect(Number(version![1]) * 1000 + Number(version![2])).toBeGreaterThanOrEqual(1007);
+    const line = version![3]!;
+    const head = line.indexOf('(prev ') < 0 ? line : line.slice(0, line.indexOf('(prev '));
+    expect(head).toContain('task-387');
+    expect(line).toContain('task-386');
+  });
+
+  it('red-first: bindings.yaml is at 3.5 or later, its version comment naming task-387, and it cites bug-510', () => {
+    const bindings = readFileSync(join(WINGFOIL, 'workflows', 'bindings.yaml'), 'utf-8');
+    const line = /^version:.*$/m.exec(bindings);
+    expect(line).not.toBeNull();
+    expect(Number(/^version:\s*"?([0-9.]+)/.exec(line![0])![1])).toBeGreaterThanOrEqual(3.5);
+    expect(line![0]).toContain('task-387');
+    expect(bindings).toContain('bug-510');
+  });
+
+  it('red-first (documentation): the module comment of scripts/run-tests.cjs names wave-checks and latency.passing, not "the dev-loop gate"', () => {
+    const source = readFileSync(join(REPO_ROOT, 'scripts', 'run-tests.cjs'), 'utf-8');
+    const end = source.indexOf("'use strict'");
+    expect(end).toBeGreaterThan(0);
+    const comment = flat(
+      source
+        .slice(0, end)
+        .split('\n')
+        .map((line) => line.replace(/^\s*(?:\/\*\*?|\*\/|\*|\/\/+)\s?/, '').replace(/\*\/\s*$/, ''))
+        .join('\n'),
+    );
+    expect(comment).toContain('wave-checks');
+    expect(comment).toContain('latency.passing');
+    expect(comment).not.toContain('the dev-loop gate');
+  });
+});

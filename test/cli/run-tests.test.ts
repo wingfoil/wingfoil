@@ -68,12 +68,13 @@ describe('scripts/run-tests.cjs — the latency pass runs only when asked for', 
     }
   });
 
-  it('npm test runs this script, and npm run test:latency runs the latency config alone', () => {
+  it('npm test runs this script, and npm run test:latency runs the latency config alone, under the lock', () => {
     const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
     expect(pkg.scripts.test).toBe('node scripts/run-tests.cjs');
     // task-349 (dl-170 Decision 1, ruling D2 (a)): the coverage run goes through this script, so through its lock.
     expect(pkg.scripts['test:coverage']).toBe('node scripts/run-tests.cjs --coverage');
-    expect(pkg.scripts['test:latency']).toBe(`jest -c ${LATENCY_CONFIG}`);
+    // task-387 AC 3 (`bug-510`, D3 (a)): the latency pass takes one slot of the machine-wide lock, as gate `latency`.
+    expect(pkg.scripts['test:latency']).toBe(`node scripts/heavy-gate.cjs latency -- jest -c ${LATENCY_CONFIG}`);
     expect(existsSync(join(REPO_ROOT, LATENCY_CONFIG))).toBe(true);
   });
 

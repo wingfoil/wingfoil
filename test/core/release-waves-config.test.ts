@@ -87,9 +87,12 @@ describe('task-230 AC 1 — the wave and its boundary phases', () => {
     const checks = phase('wave', 'wave-checks');
     const report = 'docs/07_gates/rl-{release.release-line}/rel-{release.version}-{item}-e2e-smoke.md';
     expect(checks.produces).toEqual([report]);
-    expect(checks.checks?.post).toEqual([`e2e-smoke-passed(report: ${report})`, 'docs.examples.passing', 'docs.parity']);
+    // task-387 AC 2 (`bug-510`, D1 (a)): the latency pass runs last, alone, on an otherwise idle machine.
+    expect(checks.checks?.post).toEqual([`e2e-smoke-passed(report: ${report})`, 'docs.examples.passing', 'docs.parity', 'latency.passing']);
     expect(checks.approval).toBeUndefined();
     expect(checks.description).toMatch(/bug-ingest/);
+    expect(checks.description).toMatch(/latency/);
+    expect(checks.description).toMatch(/idle/);
   });
 });
 
@@ -168,7 +171,7 @@ describe('task-230 AC 4 — every edited file raises its version (numbers)', () 
     ['.wingfoil/workflows/custom/release-cycle.yaml', 1.5],
     ['.wingfoil/workflows/custom/release-planning.yaml', 1.9],
     ['.wingfoil/workflows/custom/dev-loop.yaml', 1.9],
-    ['.wingfoil/workflows/custom/wave.yaml', 1.0],
+    ['.wingfoil/workflows/custom/wave.yaml', 1.2],
   ])('%s is at least %s', (path, min) => {
     expect(version(path)).toBeGreaterThanOrEqual(min);
   });

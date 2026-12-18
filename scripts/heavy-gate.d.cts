@@ -50,7 +50,7 @@ export interface HeavyGateOptions {
    * symlink, owned by {@link HeavyGateOptions.uid}, and its trace must not be a symlink (`bug-507`).
    */
   readonly dir: string;
-  /** The gate's name: `test`, `coverage`, `build` or `typecheck`. */
+  /** The gate's name: `test`, `coverage`, `build`, `typecheck` or `latency`. */
   readonly gate: string;
   /** The absolute worktree the gate runs in, recorded in the lock and the trace. */
   readonly worktree: string;

@@ -6,7 +6,7 @@ kind: custom
 title: "Testing"
 tags: [custom, testing, tdd, jest]
 ref: [P3.8]
-version: "1.6"   # 1.6: T5, the lock keyed per worktree under the machine-wide cap WINGFOIL_GATE_SLOTS, default 1 (task-386, dl-250 (b)); 1.5: T3 and T4 name `tester`, which runs `red` (task-385, dl-248 D6); 1.4: T5, heavy gates attached and under the machine-wide lock (task-349, dl-170 Decision 4) (prev 1.3: coverage non-regression against the integration branch's figures, release/X.Y or main (task-286, dl-159 A1.6) (prev 1.2))
+version: "1.7"   # 1.7: T5 names the latency pass, `npm run test:latency`, as a heavy gate under the lock (task-387, bug-510); 1.6: T5, the lock keyed per worktree under the machine-wide cap WINGFOIL_GATE_SLOTS, default 1 (task-386, dl-250 (b)); 1.5: T3 and T4 name `tester`, which runs `red` (task-385, dl-248 D6); 1.4: T5, heavy gates attached and under the machine-wide lock (task-349, dl-170 Decision 4) (prev 1.3: coverage non-regression against the integration branch's figures, release/X.Y or main (task-286, dl-159 A1.6) (prev 1.2))
 ---
 
 # Directive — Testing
@@ -84,7 +84,7 @@ generic rules above.
   evaluates it (P4.12); until then this rule and the reviewer do.
 - **T5 — Heavy gates run attached and under the lock (`dl-170` Decision 4).** A heavy gate — the full
   suite (`npm test` with no suite filter), the coverage run (`npm run test:coverage`, `npm run test:report`), the
-  production type-check or build (`npm run typecheck`, `npm run build`) — is run in the foreground, or as a
+  production type-check or build (`npm run typecheck`, `npm run build`), the latency pass (`npm run test:latency`) — is run in the foreground, or as a
   background command its session tracks and reads to the end; it is never detached (`nohup`, `setsid`, `&` with
   `disown`, a terminal multiplexer), because a detached gate outlives the session that should read it and holds the
   machine while nobody waits for it. It is run through the npm scripts, which take the machine-wide lock of
