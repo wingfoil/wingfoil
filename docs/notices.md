@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate -->
+### N-013 · 2026-12-18 · trunk:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate
+
+- **Status:** open
+- **Kind:** confirm
+- **Opened:** 2026-12-18T14:52:50Z
+- **Line:** trunk
+- **Element:** trunk:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate
+- **Reason:** dev-loop.start@task:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-013 --reason "<what you checked>" [--reject]`
+
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log -->
 ### N-012 · 2026-12-18 · trunk:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log
 
