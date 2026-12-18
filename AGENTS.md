@@ -471,7 +471,7 @@ non-blank (`--reason` itself stays optional, `dl-027`).
               `build-backlog` → `commit-backlog`)*;
             - `implementation` → `wave` *(iterate_over: `element:waves`, the release's `waves:`)*: per wave,
               `tasks` → `dev-loop` *(iterate_over: task, where `release` and `wave` match)* → `wave-checks`
-              (e2e smoke, examples, `docs.parity`; a failure opens a bug) → `re-sweep` → `re-plan`
+              (e2e smoke, examples, `docs.parity`, latency pass; a failure opens a bug) → `re-sweep` → `re-plan`
               (checkpoint; appends the next wave, dl-100);
             - `dev-loop`: `start` → `design` (architect, gate) → `red` (**`tester`**: the failing or
               characterization tests, black-box, dl-134, `dl-248` D6) → `green` → `refactor` (coverage + API docs + `lint.clean` +

@@ -18,7 +18,9 @@
  * - any other arguments (`npm test -- test/core/foo.test.ts`, `npm test -- --silent`): only the
  *   parallel run, with them, exactly as a bare `jest <args>` did before this script existed.
  *
- * `npm run test:latency` runs the latency pass on its own (the dev-loop gate, on an idle machine).
+ * `npm run test:latency` runs the latency pass on its own, as the gate `latency` of `scripts/heavy-gate.cjs`
+ * (`task-387`, `bug-510`); the workflow gate that runs it is `wave.wave-checks`, check `latency.passing`, on an idle
+ * machine.
  *
  * A run with no suite filter is a heavy gate (`dl-170` Decision 1, task-349): every invocation it plans — the
  * parallel run and an opted-in latency pass — runs inside one hold of the machine-wide lock of

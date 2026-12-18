@@ -109,7 +109,7 @@ sw-life-cycle (main)
 │                              │     │     │              source bug in sync; the task branch is cut from and merged into the
 │                              │     │     │              release's integration branch, main or release/X.Y — dl-159; the
 │                              │     │     │              task's records on the integration branch — dl-242)
-│                              │     │     ├── wave-checks  (e2e smoke + docs/examples + docs.parity; a failure opens a bug — dl-133 §2)
+│                              │     │     ├── wave-checks  (e2e smoke + docs/examples + docs.parity + latency pass; a failure opens a bug — dl-133 §2)
 │                              │     │     ├── re-sweep  (unscheduled bugs / decision-logs / ADRs, approver rules)
 │                              │     │     └── re-plan   (checkpoint: ## Scope changes, growth threshold, next wave)
 │                              │     ├── user-docs  (check-implementation-complete → align-user-docs

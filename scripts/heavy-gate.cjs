@@ -4,7 +4,7 @@
  * `dl-250` (b); `task-349`, `task-386`).
  *
  * A heavy gate is the full test suite (`npm test` with no suite filter), the coverage run (`npm run test:coverage`,
- * `npm run test:report`) and the production type-check or build (`npm run typecheck`, `npm run build`). Several
+ * `npm run test:report`) and the production type-check or build (`npm run typecheck`, `npm run build`) and the latency pass (`npm run test:latency`, `task-387`). Several
  * worktrees running them at once overload the machine, and the wall-clock assertions of every one of them then fail
  * for reasons that are not regressions. So each heavy gate takes a slot of the machine-wide lock first:
  *
@@ -48,7 +48,7 @@
  * Determinism: the lock changes when a gate runs, never what it computes; the clock, the load, the cores, the
  * liveness check, the sleep and the log are injectable, and the tests inject all of them.
  *
- * Usage: node scripts/heavy-gate.cjs <test|coverage|build|typecheck> -- <command> [args…]
+ * Usage: node scripts/heavy-gate.cjs <test|coverage|build|typecheck|latency> -- <command> [args…]
  * The command runs under the lock, with `WINGFOIL_GATE_HOLDER` in its environment, and the script exits with its
  * status (1 when it ended on a signal, saying so on stderr). A missing gate name or `--` is a usage error, exit 2; a
  * refused gate directory or an invalid `WINGFOIL_GATE_SLOTS` is one stderr line, exit 1.
@@ -85,7 +85,7 @@ const GATE_HOLDER_ENV = 'WINGFOIL_GATE_HOLDER';
 const GATE_SLOTS_ENV = 'WINGFOIL_GATE_SLOTS';
 
 /** The gate names the CLI accepts. */
-const GATE_NAMES = ['test', 'coverage', 'build', 'typecheck'];
+const GATE_NAMES = ['test', 'coverage', 'build', 'typecheck', 'latency'];
 
 /** The trace format's version, the first key of every record. */
 const TRACE_VERSION = 2;

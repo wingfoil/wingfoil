@@ -43,7 +43,7 @@
     "test": "node scripts/run-tests.cjs",
     "test:coverage": "node scripts/run-tests.cjs --coverage",
     "test:report": "node scripts/run-tests.cjs --coverage --json --outputFile=coverage/jest-results.json",
-    "test:latency": "jest -c jest.latency.config.js",
+    "test:latency": "node scripts/heavy-gate.cjs latency -- jest -c jest.latency.config.js",
     "test:no-identity": "node scripts/test-no-identity.cjs",
     "wingfoil": "node node_modules/wingfoil-released/dist/cli.js",
     "check:mcp": "node scripts/check-mcp-registration.cjs",
