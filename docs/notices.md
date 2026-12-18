@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument -->
+### N-027 · 2026-12-18 · trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
+
+- **Status:** open
+- **Kind:** confirm
+- **Opened:** 2026-12-18T14:53:17Z
+- **Line:** trunk
+- **Element:** trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
+- **Reason:** dev-loop.start@task:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-027 --reason "<what you checked>" [--reject]`
+
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
 ### N-026 · 2026-12-18 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
 
