@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break/review/2 -->
+### N-035 · 2026-12-18 · trunk:task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-18T16:47:06Z
+- **Line:** trunk
+- **Element:** trunk:task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break
+- **Reason:** blocked (run task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break/review/2): the branch is still at 5ef1d785a, the head the previous review rejected (4256310df), and both findings are still open: seven workflow dry-run renderers print unescaped JSON, and two TSDoc comments are stale; the Execution Notes also lack red, green and refactor. A park from in-progress reopens only start (spec-017 §4.8), so red never ran again and another park would only repeat the loop. The approver can reopen red by running memory submit on the task, then memory reject from in-review with the reasons in 4256310df
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-035 --how "<what solved it>"`
+
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
 ### N-033 · 2026-12-18 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
 
