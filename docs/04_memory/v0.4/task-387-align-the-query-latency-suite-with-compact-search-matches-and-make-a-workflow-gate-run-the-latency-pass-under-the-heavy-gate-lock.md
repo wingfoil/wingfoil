@@ -171,8 +171,28 @@ file:
 2. No idle run of the whole pass was obtained here, so the other suites' budgets are not confirmed. The first run of
    `latency.passing` on an idle machine, which W2-R7 of the dev-loop plan already asks for after this merge, settles it.
 
+### review (reviewer, 2026-12-18), at `78f23420a`
+
+- **Handoff.** Red `a58cea06c`, then green `09a568293`, then refactor `b1e05a545`.
+  `git log --first-parent --no-merges --format=%h a58cea06c..HEAD -- test` prints nothing; the positive case is
+  `git show --stat a58cea06c`, which lists six files under `test/`.
+- **AC 1.** `npm run test -- test/core/query-latency.test.ts` printed `1 failed, 5 passed, 6 total`. The one failure is
+  the idle verdict, at a 1-minute load of 22; the functional assertions and the four budgets passed.
+- **AC 2 to 4.** `npm run test --` on `heavy-gate-cli`, `run-tests`, `release-waves-config`,
+  `workflow-bindings-complete`, `testing-heavy-gates`, `query-reference-repo`, `agents-md` and `workflow-md` printed
+  `Test Suites: 8 passed`, `Tests: 196 passed`.
+- **Pinned build**, which the design asked green to record and no note did: `npm run -s wingfoil -- workflow show wave`
+  prints `latency.passing`, kind `run`, `npm run test:latency`, severity `reject`; `npm run check:mcp` answered every
+  listed Resource and Prompt.
+- **Not verified here.** The full `npm test` was stopped unfinished after about an hour on a loaded machine. Its failures
+  were in suites this branch does not touch, and those read stop at `E_NOT_A_MEMBER` (Risks, 1); not every one was read.
+  The run log records `tests.passing:pass` for green and refactor. `npm run test:latency` was not run, so no idle run of
+  the whole pass exists yet (Risks, 2).
+- **Open for the approver.** The `spec-015` §2 revision (D5) is not in the spec yet.
+
 ### Retrospective
 
+- red, green, refactor: none of the three wrote its Execution Notes; the review re-ran what the design asked them to record.
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
