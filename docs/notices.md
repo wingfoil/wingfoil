@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate -->
+### N-038 · 2026-12-18 · trunk:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-18T17:04:39Z
+- **Line:** trunk
+- **Element:** trunk:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate
+- **Reason:** dev-loop.design@task:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate waits for the approver
+- **Ready:** yes
+- **Head:** 4ba90f2d
+- **Evidence:** run task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-038 --reason 'Approved dev-loop.design@task:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate at 4ba90f2d: run task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
 ### N-033 · 2026-12-18 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
 
@@ -252,6 +266,45 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run -->
+### N-036 · 2026-12-18 · trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
+
+- **Status:** closed 2026-12-18T17:17:15Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-18T16:56:10Z
+- **Line:** trunk
+- **Element:** trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
+- **Reason:** dev-loop.design@task:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run waits for the approver
+- **Ready:** yes
+- **Head:** 7e1fc4ed
+- **Evidence:** run task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-036 --reason 'Approved dev-loop.design@task:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run at 7e1fc4ed: run task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log -->
+### N-037 · 2026-12-18 · trunk:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log
+
+- **Status:** closed 2026-12-18T17:17:15Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-18T16:58:39Z
+- **Line:** trunk
+- **Element:** trunk:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log
+- **Reason:** dev-loop.design@task:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log waits for the approver
+- **Ready:** yes
+- **Head:** 4576895f
+- **Evidence:** run task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-037 --reason 'Approved dev-loop.design@task:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log at 4576895f: run task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:blocked-trunk-task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break/review/2 -->
+### N-035 · 2026-12-18 · trunk:task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break
+
+- **Status:** closed 2026-12-18T17:16:54Z — the approver ran memory submit and then memory reject [in-review → in-progress] with the park's findings, so red runs again
+- **Kind:** blocked
+- **Opened:** 2026-12-18T16:47:06Z
+- **Line:** trunk
+- **Element:** trunk:task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break
+- **Reason:** blocked (run task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break/review/2): the branch is still at 5ef1d785a, the head the previous review rejected (4256310df), and both findings are still open: seven workflow dry-run renderers print unescaped JSON, and two TSDoc comments are stale; the Execution Notes also lack red, green and refactor. A park from in-progress reopens only start (spec-017 §4.8), so red never ran again and another park would only repeat the loop. The approver can reopen red by running memory submit on the task, then memory reject from in-review with the reasons in 4256310df
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-035 --how "<what solved it>"`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break -->
 ### N-034 · 2026-12-18 · trunk:task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break
