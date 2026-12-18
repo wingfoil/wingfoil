@@ -296,7 +296,7 @@ export function resolveProvenance(
     const links: StepLink[] = candidates
       .filter((entry) => !entry.orphan && counted.has(claimKey(entry)))
       .map((entry) => ({ commit: entry.commit, position: entry.position, instance: entry.instance, step: entry.step, type: entry.type, id: entry.id }));
-    history.set(start, { records: records.filter((entry) => !entry.orphan).map((entry) => entry.record), links, reentries: original.reentries });
+    history.set(start, { records: records.filter((entry) => !entry.orphan).map((entry) => entry.record), links, reentries: original.reentries, ...(original.added === undefined ? {} : { added: original.added }) });
   }
 
   // The orphans of each given instance: the entries of its walk that carry its id.

@@ -225,6 +225,8 @@ export interface InstanceHistory {
   readonly adoptions?: readonly AdoptionRecord[];
   /** Its rekey records (§4.8, P4.21), newest first; absent: none. */
   readonly rekeys?: readonly RekeyRecord[];
+  /** The `<type>:<id>` of every element a `wf(<type>): add` commit of its walk names, linked or not (§4.3 "own", `bug-488`); absent: none. */
+  readonly added?: readonly string[];
 }
 
 /**
@@ -1018,6 +1020,39 @@ class Deducer {
     return this.elements.find((element) => element.id === id) ?? null;
   }
 
+  /**
+   * Whether the Memory document `key` (`<type>:<id>`) is the instance's own (§4.3, `bug-488`): the bound element or the
+   * element of an enclosing iteration, one a counted linkage or adoption of the instance names, or one a `wf(<type>): add`
+   * commit of its walk names that no linkage or adoption gives to another instance.
+   */
+  private isOwn(key: string, instanceId: string, startCommit: string, frames: readonly Frame[]): boolean {
+    if (frames.some((frame) => frame.kind === 'element' && frame.element !== null && keyOf(frame.element) === key)) return true;
+    const history = this.history(startCommit);
+    if (history.links.some((link) => link.instance === instanceId && `${link.type}:${link.id}` === key)) return true;
+    if (!(history.added ?? []).includes(key)) return false;
+    for (const other of this.histories.values()) {
+      if (other.links.some((link) => link.instance !== instanceId && `${link.type}:${link.id}` === key)) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Whether the path or directory `path` is committed, for the instance (§4.3 `produces`, `bug-488`): of the files it
+   * matches, a Memory document counts only when it is the instance's own, any other file by existence.
+   */
+  private existsOwn(path: string, instanceId: string, startCommit: string, frames: readonly Frame[]): boolean {
+    if (!this.exists(path)) return false;
+    const files = path.endsWith('/') ? this.snapshot.tree.filter((file) => file.startsWith(path)) : [path];
+    const documents = new Map(this.snapshot.documents.map((document) => [document.path, document]));
+    return files.some((file) => {
+      const document = documents.get(file);
+      if (document === undefined) return true;
+      const type = scalarText(document.frontmatter['type']);
+      const id = scalarText(document.frontmatter['id']);
+      return type === null || id === null || this.isOwn(`${type}:${id}`, instanceId, startCommit, frames);
+    });
+  }
+
   private exists(path: string): boolean {
     if (!path.endsWith('/')) return this.tree.has(path);
     return this.snapshot.tree.some((file) => file.startsWith(path));
@@ -1543,7 +1578,7 @@ class Deducer {
       const resolved = resolveTokens(entry, frames);
       report(`phases[${p}].produces[${k}]`, resolved);
       const implicit = isImplicitOwnerProduces(workflow, p, entry);
-      const exists = resolved.value !== null && this.exists(resolved.value);
+      const exists = resolved.value !== null && this.existsOwn(resolved.value, instanceId, startCommit, frames);
       produces.push({
         pattern: entry,
         owner: implicit ? null : (frame?.type ?? null),
@@ -1574,8 +1609,15 @@ class Deducer {
       kinds.push('selection');
       const wanted = this.wanted(phase, p, frames, report);
       if (wanted !== null) {
+        // A type an earlier phase of this workflow adds is read for the instance's own documents only (§4.3, `bug-488`).
+        const adds = new Set(workflow.phases.slice(0, p).flatMap((earlier) => (earlier.actions ?? []).map(memoryAddType).filter((type): type is string => type !== null)));
         selected = this.elements
-          .filter((element) => !isArchivedStatus(element.status) && wanted.every(([field, values]) => matches(element.frontmatter[field], values)))
+          .filter(
+            (element) =>
+              !isArchivedStatus(element.status) &&
+              wanted.every(([field, values]) => matches(element.frontmatter[field], values)) &&
+              (!adds.has(element.type) || this.isOwn(keyOf(element), instanceId, startCommit, frames)),
+          )
           .map(refOf);
       }
       if (wanted === null || selected.length > 0) missing.push('selection');

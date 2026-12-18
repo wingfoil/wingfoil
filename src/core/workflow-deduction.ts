@@ -291,6 +291,8 @@ interface CommitFacts {
   readonly reentries: Reentry[];
   readonly transitions: TransitionCommit[];
   readonly bracketless: BracketlessCommit[];
+  /** The `<type>:<id>` of each element a `wf(<type>): add` subject names (§4.3 "own"). */
+  readonly added: string[];
 }
 
 /**
@@ -322,11 +324,13 @@ function readFacts(entry: WalkCommit, memoryYaml: MemoryYaml | null): CommitFact
     reentries: [],
     transitions: [],
     bracketless: [],
+    added: [],
   };
   const operation = parseMemoryOperation(subject);
   if (operation === null) return facts;
   const type = subjectType(subject);
   const ids = subjectIds(subject);
+  if (operation === 'add') facts.added.push(...ids.map((id) => `${type}:${id}`));
   const step = trailerValue(trailers, 'WingFoil-Step');
   if (operation === 'add' && instance !== null && step !== null) {
     for (const id of ids) facts.links.push({ commit, position, instance, step, type, id });
@@ -419,6 +423,7 @@ function readHistory(
       reentries: inWalk.flatMap((fact) => fact.reentries),
       adoptions: inWalk.flatMap((fact) => (fact.adoption === null ? [] : [fact.adoption])),
       rekeys: inWalk.flatMap((fact) => (fact.rekey === null ? [] : [fact.rekey])),
+      added: inWalk.flatMap((fact) => fact.added),
     };
     for (const reentry of history.reentries) reentered.add(`${reentry.type}:${reentry.id}`);
     read.history.set(start, history);
