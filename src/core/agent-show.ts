@@ -184,8 +184,9 @@ export const agentShowFn: CoreFn<unknown, AgentShowResult> = async (params) => {
 /**
  * `agent show`'s `--format console` (`spec-016` §6): one `key: value` line per record field in §4.2
  * order, `tokens` flattened to `tokens.input`, `tokens.output`, `tokens.cache_read` and
- * `tokens.cache_write`, then `commit: <sha>`. Values print as they are stored: a string verbatim, an
- * integer in decimal.
+ * `tokens.cache_write`, then `commit: <sha>`. Values print as they are stored: a string as it is, an
+ * integer in decimal. Each value goes through `escapeControls` (`spec-008` §2 rule 2, `bug-569`), so a control
+ * character in a stored string prints as `\uXXXX`, never raw.
  */
 export function renderAgentShowConsole(value: unknown): string {
   const { run, commit } = value as AgentShowResult;

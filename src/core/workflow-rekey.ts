@@ -46,6 +46,7 @@ import { resolveGatedAgentContext } from './agent-context';
 import { rekeySubject, rekeyTrailers, writeProvenanceRecord } from './provenance-record';
 import { missingOperandReason } from './registry';
 import { requireReason } from './require-reason';
+import { renderIndentedJson } from './console-text';
 import { coreErr, coreOk, type CoreResult } from './types';
 import { UsageError } from './usage-error';
 import { instancePlanIds, readDeductionSnapshotAtHead } from './workflow-deduction';
@@ -177,7 +178,7 @@ function isDryRunPlan(value: unknown): boolean {
 /** `workflow rekey`'s `--format console` rendering (design D6). Pure. */
 export function renderRekeyConsole(value: unknown): string {
   // A console dry run hands the renderer the commit plan, not a result: print it as `workflow start` does (ruling A (a)).
-  if (isDryRunPlan(value)) return `${JSON.stringify(value, null, 2)}\n`;
+  if (isDryRunPlan(value)) return `${renderIndentedJson(value)}\n`;
   const result = value as RekeyResult;
   const lines = [`workflow: ${result.instance.workflow} (${result.instance.id})`];
   if (result.commit === null) lines.push(`already rekeyed: ${result.from} -> ${result.to}, nothing written`);

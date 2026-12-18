@@ -47,6 +47,7 @@ import { requireTeamMembership } from './team-membership';
 import { requireInitializedProject } from './init';
 import { beginMemoryTransition, commitMemoryTransition } from './memory-transition';
 import { missingOperandReason, type CoreFn } from './registry';
+import { renderIndentedJson } from './console-text';
 import { coreErr, coreOk, type CoreResult } from './types';
 import { UsageError } from './usage-error';
 import { instancePlanIds, readDeductionSnapshotAtHead } from './workflow-deduction';
@@ -422,7 +423,7 @@ function isDryRunPlan(value: unknown): boolean {
  * its `draft` plan owes (task-346), then its first step as `next` prints it. Pure.
  */
 export function renderStartConsole(value: StartResult): string {
-  if (isDryRunPlan(value)) return `${JSON.stringify(value, null, 2)}\n`;
+  if (isDryRunPlan(value)) return `${renderIndentedJson(value)}\n`;
   const { instance, next } = value;
   const head = `started ${instance.workflow} as ${instance.id} (active)\nplan ${instance.id} is draft: write its body, then run ${value.submit}\n`;
   const message = next === null ? `no next step: workflow '${instance.workflow}' is complete` : undefined;
@@ -431,7 +432,7 @@ export function renderStartConsole(value: StartResult): string {
 
 /** `workflow end`'s `--format console` rendering (`spec-017` §8): the ended instance and the one now active. Pure. */
 export function renderEndConsole(value: EndResult): string {
-  if (isDryRunPlan(value)) return `${JSON.stringify(value, null, 2)}\n`;
+  if (isDryRunPlan(value)) return `${renderIndentedJson(value)}\n`;
   const active = value.active === null ? 'none' : `${value.active.workflow} (${value.active.id})`;
   return `ended ${value.ended.workflow} (${value.ended.id})\nactive: ${active}\n`;
 }

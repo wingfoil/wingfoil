@@ -4,7 +4,7 @@
  */
 import { dump as yamlDump } from 'js-yaml';
 
-import { escapeControls } from '../core/console-text';
+import { escapeControls, renderIndentedJson } from '../core/console-text';
 
 /** The accepted `--format` values (spec-005 §2); `console` is the default when the flag is omitted. */
 export type OutputFormat = 'console' | 'json' | 'yaml';
@@ -26,7 +26,8 @@ export function invalidFormatReason(value: string): string {
 /**
  * Render a successful `CoreResult.value` to stdout text, per the envelope rules in spec-005 §2:
  * `json`/`yaml` carry only the structured payload (no banners/colour). Under `console` it prints `json`'s
- * payload indented by two spaces, with no colour: the console text of the commands that write and of `init`
+ * payload indented by two spaces, with no colour and with rule 2's escapes (every code point `escapeControls` names
+ * prints as `\uXXXX`, so the text still parses to the value; `bug-569`): the console text of the commands that write and of `init`
  * (spec-008 §2, the `--format` row; the design gate's ruling D1 (b) of task-370). A read operation with no
  * console text of its own prints through {@link renderGenericConsole} instead, and one whose spec defines its
  * console text (`agent show`, spec-016 §6, and the others the `--format` row names) through its
@@ -35,14 +36,8 @@ export function invalidFormatReason(value: string): string {
 export function renderSuccess(value: unknown, format: OutputFormat): string {
   if (format === 'json') return JSON.stringify(value) + '\n';
   if (format === 'yaml') return yamlDump(value);
-  // bug-569: JSON leaves DEL, C1, U+2028/9 and the bidirectional controls raw; the layout's own line feeds are the only
-  // raw ones here (a value's are written `\n` by JSON), so each line is escaped and the text still parses to the value.
-  return (
-    (JSON.stringify(value, null, 2) as string | undefined)
-      ?.split('\n')
-      .map(escapeControls)
-      .join('\n') + '\n'
-  );
+  // bug-569: the one renderer of indented JSON with rule 2's escapes, shared with the dry-run plans.
+  return renderIndentedJson(value) + '\n';
 }
 
 /** The options of {@link renderGenericConsole}: whether the glyphs are coloured (spec-008 §2, rule 9). */

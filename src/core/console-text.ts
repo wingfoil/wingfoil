@@ -17,3 +17,15 @@ export const CONTROL_PATTERN = /[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\
 export function escapeControls(text: string): string {
   return text.replace(CONTROL_PATTERN, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`);
 }
+
+/**
+ * A value as indented JSON (two spaces) with rule 2's escapes: JSON leaves DEL, C1, U+2028/9 and the bidirectional
+ * controls raw, and the layout's own line feeds are the only raw ones (a value's are written `\n` by JSON), so each
+ * line is escaped and the text still parses to the value. The one renderer of every console text that prints a
+ * value as indented JSON: `renderSuccess` and the dry-run plans of the commands that write (`bug-569`).
+ * It ends with no line feed; a value `JSON.stringify` cannot serialize (`undefined`) prints `undefined`.
+ */
+export function renderIndentedJson(value: unknown): string {
+  const text = JSON.stringify(value, null, 2) as string | undefined;
+  return String(text).split('\n').map(escapeControls).join('\n');
+}
