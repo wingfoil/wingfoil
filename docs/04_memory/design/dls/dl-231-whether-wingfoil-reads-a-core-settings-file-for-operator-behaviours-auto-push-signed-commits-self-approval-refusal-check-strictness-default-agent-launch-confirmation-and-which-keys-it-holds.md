@@ -24,8 +24,10 @@ page, after v1.0.
 `directives/`, `memory/`, `workflows/` and `agents/` folders, and no settings file (per the note on 0.2.2; the
 0.3.2 scaffold adds `agents/`, `ls .wingfoil/agents/*` in the read record). No element covers it
 (`grep -rliE 'auto.push|settings file|core settings' docs/04_memory` → nothing). Some of these behaviours are already
-rules elsewhere: self-approval is refused by the authority check of the gated verbs (P1.7, P4.14), signing and
-identity are `git-conventions` matters, and check strictness waits for the `checks` runner (P4.12, v1.0).
+rules elsewhere: approval authority is the `approver` role and the session check of the gated verbs (P1.7, P4.14,
+`dl-212` D1), signing and
+identity are `git-conventions` matters, and check strictness waits for the `checks` runner (P4.12, v1.0). Refusing self-approval is not one of them: no check reads
+who wrote an element.
 
 ## Decision
 
@@ -33,8 +35,8 @@ Options:
 - **(a) A `.wingfoil/settings.yaml`, versioned like every other file** (`format:` per `dl-149`), holding only
   behaviours of the tool that a team decides once (`git.auto_push`, `git.sign_commits`, `workflow.checks: block |
   warn`, `agent.default`, `agent.launch: confirm | auto`), each with a default equal to today's behaviour. It never
-  relaxes a governance rule: approval authority and the no-self-approval rule stay in DNA roles and `memory.yaml`
-  gates. Scheduled after v1.0, with the `checks` runner.
+  relaxes a governance rule: approval authority stays in DNA roles, `memory.yaml`
+  gates and the session check. Scheduled after v1.0, with the `checks` runner.
 - **(b) Fold the keys into `dna.yaml`** under a `settings:` section, and expose them through `dna set`.
 - **(c) No settings**: behaviours stay fixed and documented; operator preferences live in git configuration.
 
@@ -57,3 +59,7 @@ first (`workflow.checks`, `agent.launch`) only make sense once checks run and ag
 
 - **Related:** `dl-149` (format key), `dl-138` (ready, v0.4: packs, which could ship default settings), P1.7, P4.12,
   P4.14, P5.3.1, `git-conventions`.
+
+**Revision (2026-12-18), per `task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log` (`bug-576`).** The Context and option (a) said that self-approval is refused.
+No code refuses it: approval authority is the `approver` role and the session check. Option (a) stands; a self-approval
+refusal would need a decision-log of its own.
