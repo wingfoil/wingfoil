@@ -39,6 +39,25 @@ types:
       waiting: [ active ]
 `;
 
+/**
+ * The record of an `approval:` phase as `workflow finalize` writes it: the `Approver:` line of a member who holds
+ * `approver` in the committed `dna.yaml` and authors the commit (`spec-017` §4.8, `bug-559`).
+ */
+function approvalRecord(root: string, instance: string, step: string, scope: string): void {
+  git(root, [
+    'commit',
+    '--quiet',
+    '--allow-empty',
+    '--author=Roberto <roberto@example.invalid>',
+    '-m',
+    `workflow: finalize ${instance} ${step}`,
+    '-m',
+    'Approver: Roberto <roberto@example.invalid> (approver)',
+    '-m',
+    `WingFoil-Phase: ${step} completed\nWingFoil-Instance: ${instance}\nWingFoil-Element: ${scope}`,
+  ]);
+}
+
 const DNA_YAML = `version: 1.0
 modules:
   - name: core
@@ -265,7 +284,7 @@ describe('task-204 AC 1 — BDD P4.6 sc. 2: a sub appears when it is the next st
     // gate, task-225, spec-017 §5.1), `develop` enters dev-loop.
     commitFiles(repo, { 'docs/releases/rel-1.md': element('release', 'rel-1', 'in-development') }, 'release');
     commitFiles(repo, { 'docs/plans/rc-plan.md': plan('rc-plan', 'release-cycle', 'rel-1') }, 'start release-cycle');
-    git(repo, ['commit', '--allow-empty', '--quiet', '-m', 'workflow: finalize rc-plan release-cycle.plan', '-m', 'WingFoil-Phase: release-cycle.plan completed\nWingFoil-Instance: rc-plan\nWingFoil-Element: release:rel-1']);
+    approvalRecord(repo, 'rc-plan', 'release-cycle.plan', 'release:rel-1');
   });
   afterAll(() => removeTempDir(repo));
 
@@ -327,7 +346,7 @@ describe('task-204 AC 2 — BDD P4.7: wingfoil workflow show (spec-017 §7.6)', 
     writeProject(repo);
     commitFiles(repo, { 'docs/releases/rel-1.md': element('release', 'rel-1', 'in-development') }, 'release');
     commitFiles(repo, { 'docs/plans/rc-plan.md': plan('rc-plan', 'release-cycle', 'rel-1') }, 'start release-cycle');
-    git(repo, ['commit', '--allow-empty', '--quiet', '-m', 'workflow: finalize rc-plan release-cycle.plan', '-m', 'WingFoil-Phase: release-cycle.plan completed\nWingFoil-Instance: rc-plan\nWingFoil-Element: release:rel-1']); // the approval no gate carries (task-225)
+    approvalRecord(repo, 'rc-plan', 'release-cycle.plan', 'release:rel-1'); // the approval no gate carries (task-225)
   });
   afterAll(() => removeTempDir(repo));
 
