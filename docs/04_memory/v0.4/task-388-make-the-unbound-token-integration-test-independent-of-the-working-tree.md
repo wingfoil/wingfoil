@@ -106,6 +106,23 @@ line appended to `bug-534`'s file in `<worktree>`, `npm run test -- test/cli/wor
 printed `Tests: 4 passed, 4 total`. The edit was then reverted, and `git status --short` printed nothing. The ruling
 and the classification above stand unchanged.
 
+#### review (reviewer, 2026-12-18), on the task branch's head `0938fce1f`
+
+- **Scope.** `git diff --stat main...HEAD` lists one file, `test/cli/workflow-unbound-none.integration.test.ts`
+  (69 insertions). It follows the design gate's ruling.
+- **AC 1, AC 2 half 1.** With an uncommitted line appended to `bug-534`'s file in `<worktree>`, `npm run test --
+  test/cli/workflow-unbound-none.integration.test.ts` printed `Tests: 6 passed, 6 total`; the line was then removed and
+  `git status --short` printed nothing. The scratch-clone case also asserts that `W_UNCOMMITTED_INPUTS` is reported, so
+  the dirty input is shown to have been seen. **AC 2 half 2** is the second scratch-clone case, in the same run.
+- **Git handoff.** Red is `e694e2aec`, amended by red in `8ed2c5054` (a `dl-044` type error found by green's suite).
+  `git log --first-parent --no-merges --format=%h e694e2aec..HEAD -- <red's file>` prints `8ed2c5054` alone; from
+  `8ed2c5054` it prints nothing. Green and refactor have no commit of their own, as both ACs are characterization.
+- **Full suite.** `npm test` in the launched agent's session failed: `Tests: 1047 failed, 14106 passed, 15153 total`;
+  this task's suite is not among the failures. `npm run test:no-identity`, the same suite without the caller's git
+  identity, on the same head: `Test Suites: 825 passed, 825 total`, `Tests: 15153 passed, 15153 total`. See the
+  Retrospective below.
+- **No previous reject.** `memory history` lists no `reject` and no `park` entry, so there is nothing to re-verify.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -118,3 +135,7 @@ and the classification above stand unchanged.
   to stderr in the same wave. Evidence: the suite passed 4/4 with a dirty Memory file on `25fc6f79b`. Both ACs were
   planned red-first and are characterization. Proposal: when build-backlog plans a fix task, re-run the bug's Steps to
   Reproduce on the integration branch's tip before tagging its ACs red-first.
+- review: the full suite cannot pass inside a launched agent's session. The suites that configure a fixture identity
+  in git config resolve the session's `Claude <noreply@anthropic.com>` instead and stop at `E_NOT_A_MEMBER`. Evidence:
+  1047 failures with `npm test`, none with `npm run test:no-identity`, on `0938fce1f`. Not caused by this task and
+  reported, not filed. Proposal: a bug for the test setup to drop the caller's `GIT_AUTHOR_*` / `GIT_COMMITTER_*`.
