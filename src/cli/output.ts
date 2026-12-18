@@ -4,6 +4,8 @@
  */
 import { dump as yamlDump } from 'js-yaml';
 
+import { escapeControls } from '../core/console-text';
+
 /** The accepted `--format` values (spec-005 §2); `console` is the default when the flag is omitted. */
 export type OutputFormat = 'console' | 'json' | 'yaml';
 
@@ -33,7 +35,14 @@ export function invalidFormatReason(value: string): string {
 export function renderSuccess(value: unknown, format: OutputFormat): string {
   if (format === 'json') return JSON.stringify(value) + '\n';
   if (format === 'yaml') return yamlDump(value);
-  return JSON.stringify(value, null, 2) + '\n';
+  // bug-569: JSON leaves DEL, C1, U+2028/9 and the bidirectional controls raw; the layout's own line feeds are the only
+  // raw ones here (a value's are written `\n` by JSON), so each line is escaped and the text still parses to the value.
+  return (
+    (JSON.stringify(value, null, 2) as string | undefined)
+      ?.split('\n')
+      .map(escapeControls)
+      .join('\n') + '\n'
+  );
 }
 
 /** The options of {@link renderGenericConsole}: whether the glyphs are coloured (spec-008 §2, rule 9). */
@@ -74,12 +83,6 @@ const FINDING_KEYS: ReadonlySet<string> = new Set(['diagnostics', 'issues', 'unr
 // eslint-disable-next-line no-control-regex
 const SGR_PATTERN = /\u001b\[[0-9;]*m/g;
 const LINE_BREAK = /\r\n|\r|\n/;
-/**
- * The code points rule 2 prints escaped: C0 (tab included), DEL, C1, U+2028, U+2029, the bidirectional controls
- * U+202A-U+202E and U+2066-U+2069, and a lone surrogate (a code unit of U+D800-U+DFFF that is not half of a pair).
- */
-// eslint-disable-next-line no-control-regex
-const CONTROL_PATTERN = /[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
 /** Rule 10's trailing whitespace of a value: U+0020 and U+0009 only, never a wider set. */
 const TRAILING_BLANKS = /[ \t]+$/;
 
@@ -89,14 +92,6 @@ type JsonValue = JsonScalar | readonly JsonValue[] | JsonObject;
 
 /** The SGR colour codes of the three glyphs (spec-008 §2, rule 9). */
 const GLYPH_COLOUR: Readonly<Record<string, string>> = { [CHECK_GLYPH]: '32', [CROSS_GLYPH]: '31', [WARN_GLYPH]: '33' };
-
-/**
- * Rule 2's escaper, the one the rendering has: each code point of {@link CONTROL_PATTERN} becomes `\u` and its four
- * lower-case hexadecimal digits (`\u001b`); every other character, a backslash included, prints as is.
- */
-function escapeControls(text: string): string {
-  return text.replace(CONTROL_PATTERN, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`);
-}
 
 /** One line of a string value as printed: its trailing spaces and tabs removed (rule 10), then escaped (rule 2). */
 function valueLine(line: string): string {
@@ -220,7 +215,14 @@ function itemLines(item: JsonValue, color: boolean): string[] {
 
 /** Rule 7's block: the first line after `- `, the others after two spaces. */
 function blockLines(item: JsonValue, color: boolean): string[] {
-  return hang(itemLines(item, color), '- ', '  ');
+  const lines = itemLines(item, color);
+  // bug-598, rule 7: the empty lines at the start of a string item are not printed, so its first visible line follows the dash.
+  if (typeof item === 'string') {
+    let start = 0;
+    while (start < lines.length - 1 && lines[start] === '') start++;
+    return hang(lines.slice(start), '- ', '  ');
+  }
+  return hang(lines, '- ', '  ');
 }
 
 /** Rules 5 to 7 on a non-empty array outside the finding keys. */

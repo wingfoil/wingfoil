@@ -16,6 +16,8 @@
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { escapeControls } from './console-text';
+
 import {
   parseRunLog,
   readRunLogAt,
@@ -190,11 +192,11 @@ export function renderAgentShowConsole(value: unknown): string {
   const lines: string[] = [];
   for (const key of RUN_RECORD_KEYS) {
     if (key === 'tokens') {
-      for (const token of RUN_TOKEN_KEYS) lines.push(`tokens.${token}: ${run.tokens[token]}`);
+      for (const token of RUN_TOKEN_KEYS) lines.push(`tokens.${token}: ${escapeControls(String(run.tokens[token]))}`);
     } else {
-      lines.push(`${key}: ${run[key]}`);
+      lines.push(`${key}: ${escapeControls(String(run[key]))}`);
     }
   }
-  lines.push(`commit: ${commit}`);
+  lines.push(`commit: ${escapeControls(String(commit))}`);
   return `${lines.join('\n')}\n`;
 }

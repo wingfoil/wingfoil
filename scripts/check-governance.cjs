@@ -670,7 +670,9 @@ function formatReport(report) {
       .map(([check, sha]) => `${check} ${sha ?? '(none)'}`)
       .join(', ')}`,
   ];
-  const line = (finding) => `  ${finding.sha} ${finding.rule}: ${finding.message}\n      ${finding.subject}`;
+  // bug-569, task-389 D4: a commit's text is escaped with the console escaper of `spec-008` §2 rule 2.
+  const { escapeControls } = loadDist().core;
+  const line = (finding) => `  ${finding.sha} ${finding.rule}: ${escapeControls(finding.message)}\n      ${escapeControls(finding.subject)}`;
   if (gated.length > 0) lines.push('FAIL — after the introduction commit:', ...gated.map(line));
   if (history.length > 0) lines.push('history — reported, not failing:', ...history.map(line));
   const commitsWith = (entries) => new Set(entries.map((entry) => entry.sha)).size;

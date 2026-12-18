@@ -193,6 +193,7 @@ export {
   loadWorkflowsYaml,
   loadWorkflowsYamlAtRev,
 } from './loaders';
+export { escapeControls } from './console-text';
 export { isWellFormedRevision, resolveRevision, RevisionError } from './revision';
 // task-194: the workflow registry with spec-003's core checks, and the exit-state computation
 // (spec-017 §4.4) task-198's deduction reuses.
