@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree -->
+### N-007 · 2026-12-18 · trunk:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-18T00:39:49Z
+- **Line:** trunk
+- **Element:** trunk:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree
+- **Reason:** dev-loop.review@task:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree waits for the approver
+- **Ready:** yes
+- **Head:** 4199d580
+- **Evidence:** run task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-007 --reason 'Approved dev-loop.review@task:task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree at 4199d580: run task-388-make-the-unbound-token-integration-test-independent-of-the-working-tree/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-387-align-the-query-latency-suite-with-compact-search-matches-and-make-a-workflow-gate-run-the-latency-pass-under-the-heavy-gate-lock -->
 ### N-003 · 2026-12-14 · trunk:task-387-align-the-query-latency-suite-with-compact-search-matches-and-make-a-workflow-gate-run-the-latency-pass-under-the-heavy-gate-lock
 
