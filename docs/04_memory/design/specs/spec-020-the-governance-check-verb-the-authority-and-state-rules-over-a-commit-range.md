@@ -469,8 +469,8 @@ subjects that has **no** `Approver:` line, when the command that writes it write
 | a `workflow: rekey` record | `a workflow: rekey record is the approver's (spec-017 §7.12), yet it has no Approver: line (bug-467)` |
 
 `workflow finalize` writes the line on an `approval:` phase only, after the authority check, and `workflow rekey`
-always (`spec-017` §7.9, §7.12); the workflow deduction completes a phase from its record's trailers whatever its body
-holds, so a record with no line would pass an approval gate that no approver passed. The registry is read as the
+always (`spec-017` §7.9, §7.12); the workflow deduction does not count such
+a record either (`spec-017` §4.8, `bug-559`), and this check reports it on push. The registry is read as the
 deduction reads it, at the record's first parent (`dna.yaml` and `memory.yaml` beside it, §4.1), silently; when no
 registry is committed there, it does not load, or it has no such workflow or phase, the record is not judged by the
 first row. A single `workflow adopt` writes no `Approver:` line and is not judged; `--plan --apply`'s line, when
@@ -1271,3 +1271,9 @@ characters escaped (`bug-569`).** §7's console form escapes the two fields with
 break included, and §6.1 step 5's text form of the script escapes the same two fields with the same function. No JSON
 byte or exit code changes. Edited in place without a supersede or a state change (`dl-047`), by the approver's
 `memory amend` at `task-389`'s design gate.
+
+**Revision (2026-12-18, `task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run`) —
+§4.10: the workflow deduction no longer completes an approval phase from a record without an accepted `Approver:`
+line (`bug-559`).** The sentence that said it did now points at `spec-017` §4.8. No check, message or exit code of
+this verb changes. Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend`
+at `task-390`'s design gate.
