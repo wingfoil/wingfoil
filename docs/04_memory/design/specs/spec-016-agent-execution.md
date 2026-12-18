@@ -1235,7 +1235,8 @@ that git-ignored cache; it changes nothing git tracks, so `agentList` stays `mut
 - **JSON / YAML**: `{ "baseline": { "rev": "HEAD", "commit": <sha> }, "run": <record>, "commit": "<sha
   of the commit that added the line>" }` (`baseline` per `spec-017` §8, `dl-084` (A)).
   **Console**: `key: value` lines in §4.2 order, `tokens` flattened to `tokens.input` and so on, then
-  `commit: <sha>`.
+  `commit: <sha>`, each value with the control characters of `spec-008` §2 rule 2 escaped, a line break included
+  (`bug-569`).
 
 ### 7. v0.4: the active registry, and the shape of the rest
 
@@ -1844,3 +1845,9 @@ printed when a page of the context is larger than the declared limit. The manife
 as `launch.*.trust` in `task-353` and `mcp.conflict_args` in `task-356`); no built-in adapter declares the field, since
 neither limit was checked by hand at its `verified_with`. Edited in place without a supersede or a state change
 (`dl-047`), pending the approver's `memory amend` at `task-369`'s design gate.
+
+**Revision (2026-12-18, `task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break`) —
+§6: `agent show`'s console values print with their control characters escaped
+(`bug-569`).** Each `key: value` line's value, `commit` included, escapes `spec-008` §2 rule 2's set, a line break
+included, so a run's text cannot color the terminal or forge a line. JSON and YAML are unchanged. Edited in place
+without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-389`'s design gate.
