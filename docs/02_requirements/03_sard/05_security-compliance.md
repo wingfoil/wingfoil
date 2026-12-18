@@ -34,7 +34,9 @@
 * **Description:** Only a user holding the required approver role (per DNA), from a session no agent marker marks,
   may exercise an approval gate on a given element type — that is, `approve`, `reject` **or** `amend` — and an agent
   never exercises one.
-* **Rationale:** Governance gates. Approval authority is the `approver` role and the session check, and nothing else: no check reads who wrote the element, so an approver may approve an element they added and submitted themselves. A gate one verb can walk past is not a gate: `reject` sits
+* **Rationale:** Governance gates. Approval authority is the `approver` role and the session check, and nothing else: no
+  check reads who wrote the element, so an approver may approve an element they added and submitted themselves.
+  A gate one verb can walk past is not a gate: `reject` sits
   on the same `gates` state and decides the same element, so it answers to the same authority as `approve`, and
   `amend` records a correction under the same `Approver:` line. An agent shares the approver's git identity, so the
   identity alone cannot keep it from an approval: the session it runs in must.
