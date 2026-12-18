@@ -626,8 +626,8 @@ function isInstancePlan(frontmatter: Readonly<Record<string, unknown>>): boolean
  *
  * @throws `StorageError` when git cannot answer.
  */
-export function readPathCommits(root: string, path: string): { readonly commit: string; readonly parent: string | null }[] {
-  return runGitRead(root, ['log', '--no-show-signature', '--format=%H%x00%P', 'HEAD', '--', `:(literal)${path}`])
+export function readPathCommits(root: string, path: string, rev = 'HEAD'): { readonly commit: string; readonly parent: string | null }[] {
+  return runGitRead(root, ['log', '--no-show-signature', '--format=%H%x00%P', rev, '--', `:(literal)${path}`])
     .stdout.split('\n')
     .filter((line) => line !== '')
     .map((line) => {

@@ -46,10 +46,10 @@ import {
   type RunTree,
   type ScopeRef,
 } from '../workflow/deduce';
-import type { Diagnostic } from '../validation';
+import { parseYaml, type Diagnostic } from '../validation';
 import { expandFieldTokens, resolveElementReference, type ElementReferenceResolution } from '../memory';
 import type { MemoryDocumentSummary } from '../memory/query';
-import { readRevisionPaths } from '../storage';
+import { readRevisionPaths, runGitRead, splitFrontmatter } from '../storage';
 import { workflowFacts } from '../workflow/schema';
 
 import { parseElementRef } from './element-ref';
@@ -109,8 +109,9 @@ export interface TreeRequest {
 }
 
 /** The end commit of a closed run and its first parent (§7.13), or `null` when the plan never closed an open run. */
-function findEnd(root: string, path: string): { end: string; parent: string } | null {
-  const rows = readPathCommits(root, path).filter((row): row is { commit: string; parent: string } => row.parent !== null);
+function findEnd(root: string, path: string, id: string, rev = 'HEAD'): { end: string; parent: string } | null {
+  const all = readPathCommits(root, path, rev);
+  const rows = all.filter((row): row is { commit: string; parent: string } => row.parent !== null);
   if (rows.length === 0) return null;
   // One batched read of the plan at every listed commit and at its first parent (`git cat-file --batch`).
   const contents = readRevisionPaths(
@@ -124,7 +125,40 @@ function findEnd(root: string, path: string): { end: string; parent: string } | 
   for (const [index, row] of rows.entries()) {
     if (!open(contents[2 * index]!, row.commit) && open(contents[2 * index + 1]!, row.parent)) return { end: row.commit, parent: row.parent };
   }
+  // No end at this path: the plan is followed by its `id` (§7.13, `bug-555`, D6 (a)). The oldest commit listed added
+  // the file at this path; the plan may have come from a path that commit deleted, and a move that also closed it ends the run.
+  const added = all[all.length - 1]!;
+  if (added.parent === null) return null;
+  const deleted = runGitRead(root, ['diff-tree', '--no-commit-id', '--name-only', '-r', '-z', '--no-renames', '--diff-filter=D', added.commit])
+    .stdout.split('\0')
+    .filter((entry) => entry !== '')
+    .sort();
+  const previous = readRevisionPaths(
+    root,
+    deleted.map((old) => ({ rev: added.parent!, path: old })),
+  );
+  const addedContent = readRevisionPaths(root, [{ rev: added.commit, path }])[0]!;
+  for (const [index, old] of deleted.entries()) {
+    if (!isPlanWithId(previous[index]!, id, `${added.parent}:${old}`)) continue;
+    if (!open(addedContent, added.commit) && OPEN_PLAN_STATUSES.includes(frontmatterStatus(previous[index]!, `${added.parent}:${old}`) ?? '')) {
+      return { end: added.commit, parent: added.parent };
+    }
+    return findEnd(root, old, id, added.parent);
+  }
   return null;
+}
+
+/** Whether `raw` is the plan document with `id`: type `plan`, that id. */
+function isPlanWithId(raw: string | null, id: string, label: string): boolean {
+  if (raw === null) return false;
+  const { frontmatter } = splitFrontmatter(raw);
+  if (frontmatter === null) return false;
+  try {
+    const data = parseYaml(frontmatter, label) as Record<string, unknown> | null;
+    return data?.['type'] === PLAN_TYPE && data['id'] === id;
+  } catch {
+    return false;
+  }
 }
 
 /** The instance-plan and phase-plan documents of `snapshot` with id `ref`. */
@@ -187,7 +221,7 @@ export function workflowTreeAtHead(root: string, request: TreeRequest): CoreResu
   }
 
   if (instancePlanIds(snapshot.documents).includes(ref) && plan !== null) {
-    const ended = findEnd(root, plan.path);
+    const ended = findEnd(root, plan.path, ref);
     const before = ended === null ? null : deduceWorkflowState(readDeductionSnapshotAtCommit(root, ended.parent, ended.parent, { dirty: snapshot.dirty }), { tree: true });
     const entry = before?.instances.find((candidate) => candidate.instance.id === ref) ?? null;
     if (ended === null || before === null || entry === null) return coreErr({ code: 'NOT_FOUND', message: `workflow run never opened: ${ref}`, details: { ref } });
