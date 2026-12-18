@@ -59,6 +59,118 @@ release-health Q12; the module comment of `scripts/run-tests.cjs` calls it "the 
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-18)
+
+**Reproduction, on the task branch's base `ff043156a`.**
+
+- `bug-599`: `npm run test -- test/core/query-latency.test.ts`, at a 1-minute load of 5.42 to 5.54 on 12 cores, printed
+  `Tests: 1 failed, 5 passed, 6 total`. The one failure is line 188, `expect(apiMatches[0]?.tags).toContain(P1_5_TAG)`,
+  `Received has value: undefined`. The idle verdict and the four budgets passed (p95 1, 53, 24 and 146 ms).
+- `bug-510`: `package.json` has `"test:latency": "jest -c jest.latency.config.js"`; a search of `.wingfoil/workflows/` for
+  `test:latency` and `latency pass` finds nothing; `scripts/run-tests.cjs` line 21 says "the dev-loop gate, on an idle
+  machine".
+- The whole pass once, alone: `npm run test:latency` printed `Tests: 11 failed, 23 passed, 34 total` in 203 s. It is no
+  REQ-PERF measurement: the 1-minute load rose from 5.5 to 21.8 during the run, from outside it, and the suites refused
+  it as loaded. Two failures do not depend on the load: `bug-599`'s, and `test/agent/agent-execute-latency.test.ts` with
+  `E_NOT_A_MEMBER` (Risks, 1).
+
+#### Rulings proposed for the design gate
+
+- **D1: the phase (AC 2).** (a) `wave.wave-checks`; (b) a phase of `dev-loop`. *Recommendation: (a).* The pass needs an
+  otherwise idle machine and lasts minutes; per task it would be refused often, as the run above was, and would hold
+  every task for a machine condition. `wave-checks` runs once per wave, its failures already open a bug in the same
+  wave, and w1's wave checks are where `bug-599` was found. The cost: a break is seen at the wave's end, not in its task.
+- **D2: what the P1.5 sample asserts (AC 1).** (a) keep timing the default, compact call and drop the `tags` assertion;
+  (b) pass `full: true`. *Recommendation: (a).* The budget is about `memory search api` as a user types it, which is the
+  compact form. The `tags` clause is already asserted, with `full: true`, in the parallel pass
+  (`test/core/query-reference-repo.test.ts` lines 82 to 90).
+- **D3: the lock (AC 3).** (a) a gate named `latency`, taking one slot like the other gates; (b) a gate that waits until
+  no slot is held at all. *Recommendation: (a).* With `WINGFOIL_GATE_SLOTS` unset (one slot) it meets AC 3 in full. With
+  a cap above 1 another worktree's gate may run beside it; then the suites' own idle verdict refuses the run instead of
+  counting it (`dl-170` Q3 keeps that stricter rule for timing). The gate's load wait stays "load above the cores", so a
+  run started between half the cores and the cores is refused, not delayed.
+- **D4: AC 1 is characterization, not red-first** (table below).
+- **D5: the `spec-015` §2 revision** under *Pending amendment*.
+
+#### The design
+
+1. `test/core/query-latency.test.ts` (red's): delete the `tags` assertion, the `P1_5_TAG` import and
+   `BenchmarkMatch.tags`; the id and title assertions stay. The module comment says the timed call is the compact default
+   (`task-371`, `dl-215` (A)) and that the `tags` clause runs in `query-reference-repo.test.ts`.
+2. `package.json`: `"test:latency": "node scripts/heavy-gate.cjs latency -- jest -c jest.latency.config.js"`.
+3. `scripts/heavy-gate.cjs`: `GATE_NAMES` gains `latency`, last, so the usage line reads
+   `<test|coverage|build|typecheck|latency>`; the module comment lists the latency pass among the heavy gates.
+   `scripts/heavy-gate.d.cts`: the doc of `gate` names it. The build in jest's global setup runs inside the hold as a
+   nested gate, as it does under `npm test`. The trace records `gate: "latency"`, `filtered: null`.
+4. `.wingfoil/workflows/bindings.yaml` 3.4 to 3.5: under `checks:`, with the other `run` bindings,
+   `latency.passing: { run: [npm, run, "test:latency"] }`, severity `reject` by default, with a comment citing
+   `bug-510`: exit 1 is a failed assertion, a budget exceeded or a run refused as loaded, and the output says which.
+5. `.wingfoil/workflows/custom/wave.yaml` 1.1 to 1.2: `wave-checks` `checks.post` gains `latency.passing`, last. Its
+   description says that the latency pass runs last and alone on an otherwise idle machine, that a run refused as loaded
+   is no verdict and is run again, and that any other failure opens a bug.
+6. `scripts/run-tests.cjs` module comment (AC 4): `npm run test:latency` runs the latency pass on its own, as the gate
+   `latency` of `scripts/heavy-gate.cjs`; the workflow gate that runs it is `wave.wave-checks`, check `latency.passing`.
+7. Documents that list the wave checks or the heavy gates: `.wingfoil/WORKFLOW.md` (node `WC`), `.wingfoil/README.md`
+   (the `wave-checks` line), `AGENTS.md` §6 (`wave-checks`), and `.wingfoil/directives/custom/testing.md` 1.6 to 1.7 (T5
+   names `npm run test:latency`; the version line keeps every earlier clause).
+
+Not changed: `npm test -- <a latency suite>` stays a targeted run with no lock (`dl-170` Decision 1);
+`scripts/check-phase-report.cjs` gets no `gate latency` claim, since no `dev-loop` phase runs the pass; CI,
+`prepublishOnly` and the publish workflow still never run it (approver ruling of 2026-10-03); `config/runner.yaml` keeps
+`wave.wave-checks` in `launch.manual`.
+
+#### Per-AC classification and what red pins
+
+| AC | Class | What red pins |
+|----|-------|---------------|
+| 1 | characterization | The compact result is today's behaviour and the only file to change is the test, so nothing is left for green. Red corrects the suite as in point 1 and records the failure before (above) and the pass after. On a loaded machine only the idle-verdict case may fail. |
+| 2 | red-first | `test/core/release-waves-config.test.ts`: `wave-checks` `checks.post` is the three tokens of today, then `latency.passing`; its description matches `/latency/` and `/idle/`; `wave.yaml` is at least 1.2. `test/core/helpers/manual-binding-groups.ts` `RUN_BINDINGS` gains `latency.passing` with `['npm', 'run', 'test:latency']`, which `workflow-bindings-complete.test.ts` reads at `HEAD`, so it passes only once green has committed. `bindings.yaml` is at least 3.5, naming `task-387`. |
+| 3 | red-first | `test/cli/run-tests.test.ts`: the `test:latency` script equals point 2's string. `test/cli/heavy-gate-cli.test.ts`: `heavy-gate.cjs latency -- node -e "process.exit(4)"` exits 4 and leaves an `acquire` and a `release` with `gate: "latency"`; the usage line names the five gates. `test/directives/testing-heavy-gates.test.ts`: T5 contains `test:latency`, `testing` is at least 1.7. |
+| 4 | red-first (documentation) | The module comment of `scripts/run-tests.cjs` (the text before `'use strict'`, read by the test as `testing-heavy-gates.test.ts` reads the heavy-gate script's) contains `wave-checks` and `latency.passing` and no longer `the dev-loop gate`. |
+
+Existing pins that change: the `test:latency` string in `run-tests.test.ts`, the usage string and the "four gates" title
+in `heavy-gate-cli.test.ts`, and the `checks.post` list in `release-waves-config.test.ts`. `tester` can write all of it
+from this section without opening `scripts/` (`dl-134` §1), so no AC is sent back.
+
+#### Reads, specs and the pinned build
+
+- **`dl-015`.** `depends_on` is `task-386` (`done`); its Execution Notes were read in full. What binds here: the CLI's own
+  gates record `filtered: null`; a gate inside a gate is nested; an invalid `WINGFOIL_GATE_SLOTS` stops the gate; its
+  Risk 1 foresaw this task. `ref: bug-599` is a bug, so it names no decision-log. Also read: `bug-510`, and `dl-170`'s
+  Decision and Q1 to Q3.
+- **Tech-specs.** None is missing. The binding and check forms are `spec-003` Layer 3 (`approved`), the npm scripts and
+  the heavy gates `spec-015` §2 (`approved`). §2 lets the pass run when asked for and keeps it out of `prepublishOnly`,
+  which this design respects; it does not yet say that the pass takes the lock, hence D5.
+- **Pinned build.** `wave.yaml` and `bindings.yaml` gain one entry each in forms they already use, so no file changes
+  shape. `node node_modules/wingfoil-released/dist/cli.js workflow show wave` (0.3.2) prints `wave-checks`' `docs.parity`,
+  a bare check token bound `run`, with its argument vector; `npm run check:mcp` exited 0. The proposed files themselves
+  were not loaded: the launched session may not create a scratch repository (`git clone`, `git init` refused). Green
+  therefore runs `npm run -s wingfoil -- workflow list`, `workflow show wave` and `npm run check:mcp` after committing
+  them on the task branch, where the pinned build reads `HEAD`, and records the output. No break is expected, so no
+  `pinned-build` bug and no `KNOWN_READ_FAILURES` entry.
+
+#### Pending amendment (approver)
+
+`spec-015-packaging-publishing`, recorded on `main` with `memory amend`, not edited here because the step may leave no
+uncommitted file. In §2's `test` bullet, after "and never from `prepublishOnly`,", nothing changes; add at the end of the
+file:
+
+> **Revision (2026-12-18, `task-387`) — §2 heavy gates: the latency pass takes the machine-wide lock, and a wave's checks
+> run it (`bug-510`).** `test:latency` is now
+> `node scripts/heavy-gate.cjs latency -- jest -c jest.latency.config.js`, so it waits for a slot like the other heavy
+> gates and none of them starts beside it while the cap is one. `wave.wave-checks` asks for it through the check
+> `latency.passing`; CI, `prepublishOnly` and the publish workflow still do not. Edited in place: no supersede, no state
+> change, no `version:` bump (`dl-047`), as in the revisions above.
+
+#### Risks
+
+1. `agent-execute-latency.test.ts` cannot pass in a session launched by the script runner: the caller's git identity
+   variables override the fixture's, and the run stops at `E_NOT_A_MEMBER`. It is the cause `task-388`'s Retrospective
+   already reports for the full suite, outside this task and not filed as a bug. It does not reach the new gate while
+   `wave-checks` is run by the approver. An agent running the pass in green or review reads that failure as this one.
+2. No idle run of the whole pass was obtained here, so the other suites' budgets are not confirmed. The first run of
+   `latency.passing` on an idle machine, which W2-R7 of the dev-loop plan already asks for after this merge, settles it.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -66,3 +178,10 @@ release-health Q12; the module comment of `scripts/run-tests.cjs` calls it "the 
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- design: the step asks for the proposed `.wingfoil/` files to be loaded with the pinned build on a scratch copy, but a
+  launched session may not make one: `git clone` and `git init` "require approval". Proposal: a script that builds the
+  scratch copy and runs the reads, allowed to the architect role.
+- design: AC 1 was planned red-first and is characterization, since its only change is in a test (as in `task-388`).
+- design: the latency pass was refused as loaded in its first full run, the 1-minute load going from 5.5 to 21.8 with
+  no other command of this step running. The lock does not cover work outside the npm scripts.
