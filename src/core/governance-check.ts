@@ -38,7 +38,6 @@ import {
   type MemoryTransition,
   MemoryYaml,
   orderCarriesItems,
-  parseApprovalMetadata,
   parseBracketHops,
   parseCarriesContent,
   parseCommitReason,
