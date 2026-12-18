@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-014 · 2026-12-18 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** open
+- **Kind:** confirm
+- **Opened:** 2026-12-18T14:52:52Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** dev-loop.start@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-014 --reason "<what you checked>" [--reject]`
+
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate -->
 ### N-013 · 2026-12-18 · trunk:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate
 
