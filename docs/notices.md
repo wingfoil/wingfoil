@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log -->
+### N-043 · 2026-12-18 · trunk:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-18T23:27:34Z
+- **Line:** trunk
+- **Element:** trunk:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log
+- **Reason:** dev-loop.review@task:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log waits for the approver
+- **Ready:** yes
+- **Head:** d88d51c3
+- **Evidence:** run task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-043 --reason 'Approved dev-loop.review@task:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log at d88d51c3: run task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
 <!-- key:blocked-trunk-task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/review/2 -->
 ### N-041 · 2026-12-18 · trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
 
