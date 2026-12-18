@@ -66,6 +66,10 @@
  * the P1.10 trail and its reasons, a non-empty keyword search — also runs in the parallel pass, one call each and
  * no clock, in `test/core/query-reference-repo.test.ts`, so `npm run test:coverage` keeps counting the code paths
  * this file reaches; the sanity assertions stay here too, on the timed runs' last results.
+ *
+ * task-387 (`bug-599`, characterization): the timed P1.5 call is the compact default search (`task-371`, `dl-215` (A)),
+ * so its matches carry `id` and `title` and no `tags`; the `tags` clause of the scenario is asserted, with
+ * `full: true`, in `query-reference-repo.test.ts`.
  */
 import { cpus } from 'os';
 
@@ -78,17 +82,16 @@ import {
   KEYWORD,
   P1_5_DOC_ID,
   P1_5_QUERY,
-  P1_5_TAG,
   P1_5_TITLE,
   seedReferenceRepo,
 } from './helpers/reference-repo';
 
 /** The projected match fields these benchmarks assert on — `memorySearchFn`'s real result items carry
- * more (`path`, `type`, `status`); this is the subset the P1.5 scenario checks. */
+ * more (`path`, `type`, `status`); this is the subset the P1.5 scenario checks. The timed call is the compact
+ * default (`task-371`, `dl-215` (A)), whose matches carry no `tags`. */
 interface BenchmarkMatch {
   readonly id?: string;
   readonly title?: string;
-  readonly tags: readonly string[];
 }
 
 /** The real, registered `memory.memorySearch` `CoreFn` (task-021) — fails loudly if a future change
@@ -185,7 +188,6 @@ describe('REQ-PERF-02 — DNA/Memory query latency on a 1,000-Memory-document re
     // P1.5 "Then the results include the document titled 'API design'", as an exact singleton.
     expect(apiMatches.map((match) => match.id)).toEqual([P1_5_DOC_ID]);
     expect(apiMatches[0]?.title).toBe(P1_5_TITLE);
-    expect(apiMatches[0]?.tags).toContain(P1_5_TAG);
     // P1.10: the op resolved THIS document (task ids repeat across releases) and walked its whole trail.
     expect(trail?.path).toBe(historyTarget);
     expect(trail?.entries.map((entry) => entry.to)).toEqual(['draft', 'pending', 'backlog', 'in-progress']);

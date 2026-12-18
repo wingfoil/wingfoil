@@ -12,6 +12,8 @@ export const RUN_BINDINGS: readonly (readonly [string, readonly string[]])[] = [
   ['agents-md.current', ['npm', 'test', '--', 'test/docs/agents-md.test.ts']],
   ['e2e-smoke.scenario', ['node', 'scripts/e2e-smoke.cjs', '--candidate']],
   ['mcp.registered', ['npm', 'run', 'check:mcp']],
+  // task-387 (`bug-510`, D1 (a)): the latency pass, run by `wave.wave-checks` under the heavy-gate lock.
+  ['latency.passing', ['npm', 'run', 'test:latency']],
 ];
 
 /**
