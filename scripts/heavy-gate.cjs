@@ -4,7 +4,8 @@
  * `dl-250` (b); `task-349`, `task-386`).
  *
  * A heavy gate is the full test suite (`npm test` with no suite filter), the coverage run (`npm run test:coverage`,
- * `npm run test:report`) and the production type-check or build (`npm run typecheck`, `npm run build`) and the latency pass (`npm run test:latency`, `task-387`). Several
+ * `npm run test:report`), the production type-check or build (`npm run typecheck`, `npm run build`) and the latency
+ * pass (`npm run test:latency`, `task-387`). Several
  * worktrees running them at once overload the machine, and the wall-clock assertions of every one of them then fail
  * for reasons that are not regressions. So each heavy gate takes a slot of the machine-wide lock first:
  *
