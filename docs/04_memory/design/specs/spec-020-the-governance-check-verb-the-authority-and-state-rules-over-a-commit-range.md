@@ -745,8 +745,9 @@ and becomes a thin extension of the verb:
    there is the author's text (`bug-236`).
 5. It merges the findings in §3's order, the `config` category last within a commit as today, and prints its report
    in today's text form or with `--json` today's JSON shape (`checkGovernance`'s return value, `:1172-1182`), so the
-   CI log and `test/cli/check-governance*.test.ts` read the same; the one change to the text form is its three summary
-   lines, which name what each count counts in the words of §7 (`bug-438`). A finding of the verb carries `check` in
+   CI log and `test/cli/check-governance*.test.ts` read the same; the changes to the text form are its three summary
+   lines, which name what each count counts in the words of §7 (`bug-438`), and its `<message>` and `<subject>`,
+   escaped with the same function as §7's console form (`bug-569`). A finding of the verb carries `check` in
    the script's report only for a check other than the five base checks, as today. Its exit codes are unchanged: `0`, `1` a gated
    finding and nothing else, `2` could not run.
 
@@ -861,6 +862,9 @@ gated: <n> findings on <m> commits with a finding (<rule> <count>, …)
 history: <n> findings on <m> commits with a finding (<rule> <count>, …)
 state not checked: <n> entries on <m> commits with an entry (history with no machine, no named document, a document gone at HEAD, or a revision that does not parse or is in a newer format)
 ```
+
+`<message>` and `<subject>` print with the control characters of `spec-008` §2 rule 2 escaped, a line break included,
+so a commit's text cannot color the terminal or forge a line of the report (`bug-569`).
 
 The `FAIL` and `history` blocks are omitted when empty. A summary line whose `<n>` is `0` drops its commit count and
 its count list: `gated: 0 findings`, `history: 0 findings`, `state not checked: 0 entries (history with no machine, …)`
@@ -1260,3 +1264,10 @@ form of every id of that type, so a reject of any element of the same type satis
 (2) §6.4: the pre-push hook refuses the push when a pushed ref's local sha names no object, and skips a ref whose object
 is no commit and peels to none, each with one stderr line naming the ref. Edited in place without a supersede or a state
 change (`dl-047`), pending the approver's `memory amend`.
+
+**Revision (2026-12-18, `task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break`) —
+§7 and §6.1: the report's `<message>` and `<subject>` print with their control
+characters escaped (`bug-569`).** §7's console form escapes the two fields with `spec-008` §2 rule 2's set, a line
+break included, and §6.1 step 5's text form of the script escapes the same two fields with the same function. No JSON
+byte or exit code changes. Edited in place without a supersede or a state change (`dl-047`), by the approver's
+`memory amend` at `task-389`'s design gate.
