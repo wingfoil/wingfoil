@@ -60,3 +60,5 @@ it makes every task's full suite red while a pending amendment waits, which hide
      An item met while fixing goes in the fix task's own subsection; this one holds what belongs to
      the bug itself (its finding, its triage, why it took more than one task). The retrospective's
      `explore` reads this subsection first. -->
+
+- fix: the symptom was already gone on the integration branch when its fix task started: `task-373` moved the deduction diagnostics to stderr in the same wave (`task-388`'s design cites `5fef777bd`, task-373's red), and that design re-ran the reproduction on `25fc6f79b`: the suite passed 4/4 with a dirty Memory file. `task-388` still made the test independent of the working tree (reviewed head `0938fce1f`, merged by `23b4d56da`). The proposal is in `task-388`'s Retrospective.
