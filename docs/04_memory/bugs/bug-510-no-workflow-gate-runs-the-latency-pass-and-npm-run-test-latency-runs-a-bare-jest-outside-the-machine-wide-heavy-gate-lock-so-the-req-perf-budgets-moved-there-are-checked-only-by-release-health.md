@@ -62,3 +62,5 @@ gate".
      An item met while fixing goes in the fix task's own subsection; this one holds what belongs to
      the bug itself (its finding, its triage, why it took more than one task). The retrospective's
      `explore` reads this subsection first. -->
+
+- fix: `task-387` added the heavy gate `latency` to `scripts/heavy-gate.cjs`, runs `npm run test:latency` under it and binds `latency.passing` on `wave.wave-checks` (ruling D1 (a) at the design gate, `9e7b551eb`). No idle full run of the pass exists yet: the first wave-checks makes it (review notes `8f70c4318`). Reviewed head `78f23420a`, merged by `d56330b88`.
