@@ -227,6 +227,21 @@ amendments merged from `main` quote and `task-390` plans. Unrelated to rendering
 `plannedBy: ['task-390']` in `test/docs/name-resolvability.allowlist.ts`, commit on the task branch. The three suites
 (`name-resolvability`, `console-text-escape`, `workflow-console-dry-run-escape`) print `Tests: 105 passed, 105 total`.
 
+### refactor (developer, 2026-12-19)
+
+Nothing left to simplify: `renderIndentedJson` (`src/core/console-text.ts`) is the one renderer, `renderSuccess` and the seven
+dry-run renderers call it, and `grep` finds no `JSON.stringify(…, null, 2)` in a console renderer. The TSDoc of
+`renderSuccess` and `renderAgentShowConsole` states the escaping (finding 2). No source change in this step; `main` had moved,
+so I merged it into the task branch. `npm run lint` printed no finding; `npm run test -- test/core/workflow-console-dry-run-escape.test.ts
+test/cli/console-text-escape.test.ts test/core/details-keys-shorthand.test.ts test/cli/output test/docs/name-resolvability.test.ts`
+printed `Tests: 134 passed, 134 total`. `npm run test:coverage` over the whole suite printed `Test Suites: 132 failed, 697
+passed` and `Tests: 1054 failed, 14218 passed`; the failures I read are `E_NOT_A_MEMBER` (the launched session's git identity
+is no team member) in suites that write a commit, unrelated to rendering. Coverage comparison against `main`: not measured
+here: the run's coverage table was cut by the output limit and a `main` run needs a second 16-minute pass under the same
+identity failures, so the comparison would not be clean; the runner's `tests.coverage` check measures it. The changed
+files are covered by their own suites, which pass (all seven renderers and `renderSuccess` through `workflow-console-dry-run-escape`
+and `console-text-escape`).
+
 ### Retrospective
 
 - design: `bug-569` names `verify` as what CI and the pre-push hook print, but both print through
