@@ -29,9 +29,11 @@
  *   evidence. `created` (a `memory.add`) is satisfied when, for each type the phase adds, the step
  *   created an element at or after the state the phase leaves it in, with each `{ type, path }` entry
  *   committed for it; a step that created nothing leaves the kind to its other evidence, or to a record. A Memory
- *   document counts as `produces` or `created` evidence only when it is the instance's own (`isOwn`, `bug-488`); a
+ *   document counts as `produces` or `created` evidence only when it is the instance's own (`isOwn`, `bug-488`), and
+ *   `selection` reads own documents only for a type an earlier phase of the same workflow adds (§4.3, ruling D4 (a)); a
  *   record completes an `approval:` phase only when its `Approver:` line passes the grammar, role and authority rules
- *   of `workflow finalize` (`approvalProblem`), else it is reported `W_APPROVAL_RECORD_REFUSED`.
+ *   of `workflow finalize` (`approvalProblem`); when no other record completes the step, each refused record is
+ *   reported `W_APPROVAL_RECORD_REFUSED`.
  * - **Provenance** (§4.8, P4.21, task-293): adoption and rekey records are resolved first, over every walk at once
  *   (`resolveProvenance`, `./provenance`): rekeys remap the records of a renamed step key, an adoption counts as a
  *   linkage for `created` evidence only, an orphan (a key the registry does not declare) is evidence of nothing,
@@ -339,6 +341,7 @@ export interface ProducesView {
   /** The type that owns it: the workflow's element type, `T` of `{ type: T, path }`, or `null` (no element, or an implicit owner). */
   readonly owner: string | null;
   readonly resolved: readonly string[];
+  /** Whether the paths are committed; a Memory document there counts only when it is the instance's own (`existsOwn`, `bug-488`). */
   readonly exists: boolean;
   /** `false` for an implicit-owner entry, which is shown but is not evidence (§4.3), and for a created-owned one. */
   readonly evidence: boolean;
@@ -495,7 +498,10 @@ export interface PhaseEvidence {
   readonly state: { readonly element: ElementRef; readonly commit: string | null } | null;
   /** The elements the step created (§4.8 linkage or adoption), ascending `(type, id)`. */
   readonly created: readonly ElementRef[];
-  /** Every `produces` entry, implicit-owner and typed ones included, resolved. */
+  /**
+   * Every `produces` entry, implicit-owner and typed ones included, resolved. `exists` is whether the paths are committed;
+   * a Memory document there counts only when it is the instance's own (`existsOwn`, `bug-488`).
+   */
   readonly produces: readonly { readonly pattern: string; readonly resolved: readonly string[]; readonly exists: boolean }[];
   /** The record commit (§7.9) that counts for the step, or `null`. */
   readonly record: string | null;
@@ -1560,7 +1566,7 @@ class Deducer {
     // existed, so a linkage written then names the unscoped key.
     const created = this.createdBy(instanceId, startCommit, frame?.selfBound ? [key, stepName] : [key]);
 
-    // produces — every string entry, resolved, names a committed path; implicit owners are shown only. A
+    // produces — every string entry, resolved, names a committed path (a Memory document there counts only when it is the instance's own); implicit owners are shown only. A
     // `{ type: T, path }` entry resolves against each element of `T` the step created and belongs to `created`.
     const produces: ProducesView[] = [];
     let producesEvidence = false;
@@ -1611,7 +1617,8 @@ class Deducer {
       if (producesMissing) missing.push('produces');
     }
 
-    // selection — no Memory document at HEAD matches the phase's `where`; an archived one never does (§4.11).
+    // selection — no Memory document at HEAD matches the phase's `where` (for a type an earlier phase adds, only the
+    // instance's own documents); an archived one never does (§4.11).
     if (phase.where !== undefined && phase.iterate_over === undefined) {
       kinds.push('selection');
       const wanted = this.wanted(phase, p, frames, report);

@@ -624,7 +624,8 @@ function isInstancePlan(frontmatter: Readonly<Record<string, unknown>>): boolean
 
 /**
  * The commits reachable from `rev` (`HEAD` by default) that changed the file at `path`, newest first, each with its first parent (`null`
- * for a root commit): one `git log -- <path>` (task-383, `spec-017` §7.13: a closed run's end commit is among them).
+ * for a root commit): one `git log -- <path>` (task-383, `spec-017` §7.13: a closed run's end commit is among them when the
+ * plan was at this path when the run ended; `findEnd` follows earlier paths, calling this again with that path and a `rev`).
  *
  * @throws `StorageError` when git cannot answer.
  */

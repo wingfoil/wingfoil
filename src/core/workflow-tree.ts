@@ -11,7 +11,8 @@
  *    newest commit of the plan's history at which the plan is an open instance at the commit's first parent and is
  *    none at the commit: its status is not an open plan's there, or the file was moved (the history is followed by the
  *    plan's id across moves, `findEnd`) and the moved file is not an open instance any more, whatever its status. A
- *    plan moved out of its tree and still `active` ends its run at the move. The run is deduced at that first parent,
+ *    moved plan that is still `active` ends its run at the move only when the move leaves it no open instance: its new
+ *    start commit carries no start marker and a marked start precedes it (§3.2); otherwise it stays an open instance. The run is deduced at that first parent,
  *    on the snapshot read there (`readDeductionSnapshotAtCommit`) with `HEAD`'s dirty paths (D5);
  * 3. a **phase plan** (`plan`, `parent` set) — `<ref> is a phase plan of <parent>, not a workflow run`;
  * 4. a **loaded workflow** — `workflow is not open: <ref>`, with the `--preview` hint;
