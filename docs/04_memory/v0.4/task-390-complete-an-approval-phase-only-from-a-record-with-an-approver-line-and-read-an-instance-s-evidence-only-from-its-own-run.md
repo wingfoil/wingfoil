@@ -16,6 +16,7 @@ bug: [bug-559, bug-488, bug-347, bug-555]                # optional — LIST of 
 wave: "w2"               # optional — the release wave this task runs in, one of its release's `waves:` keys (dl-100 §1 (a)); set at build-backlog or when the task is admitted
 depends_on: []         # optional — ids of tasks whose Execution Notes constrain this one (dl-015); authored at planning time, may be appended during design
 tmpl_version: 261012   # Original template version
+rejection_reason: "Rejected at review with the findings of the review's park 76228313b, which could not send the task back to red because a park from in-progress reopens only start (spec-017 section 4.8). The park's findings follow as it wrote them.\n\nRejected at review, head 28263277d. Findings 1 to 4 were each reproduced by a throwaway probe test, not committed. The code departs from the specs as amended for this task.\n\n1. AC 6, open plan moved (class: a ruled case neither tested nor implemented). spec-017 section 7.13 and ruling D6 (a) say a move that ended the run as an instance is its end commit. Probe: another marked plan started, then the open marked plan moved. workflow tree answered 'workflow run never opened'. It gave the same answer when the moved plan was later set to done at its new path. findEnd in src/core/workflow-tree.ts looks only at plan statuses: it never ends a run at a move that leaves the status open, and it accepts an end at whose first parent the plan is no instance. Solution: accept an end only when the plan is an open instance at its first parent, otherwise follow the id back and take the move itself as the end. A move and an end in one commit works, but no test covers it. The design listed both cases as red-first and workflow-tree-moved.test.ts declares them not covered.\n\n2. AC 5, loader check too narrow (class: a second, partial copy of an existing predicate). stateInCollectionChecks in src/core/workflow-core-checks.ts matches only the typed set_state action. declaresState in src/workflow/deduce.ts also gives state evidence for element.set_state, memory.submit and memory.approve on the bound element. Probe: with element.set_state(released) and with memory.submit in the release-bound sub the registry loads, and release-sub.mark stays with state missing although the release is already released, which is bug-347 itself. Solution: use declaresState in the check, so the loader and the deduction share one rule.\n\n3. AC 3, a document in conflict (class: a clause of the own-document definition left out). spec-017 section 4.3 says a document in a W_PROVENANCE_CONFLICT is nobody's. Probe: two sibling adoptions of one task by two instances, merged. The conflict is reported, yet both instances pass kanban.plan. resolveProvenance drops the conflicting claims, so isOwn in src/workflow/deduce.ts falls back to the add commit. Solution: give isOwn the conflicts resolveProvenance already returns.\n\n4. AC 2, absent approvalProblem (class: code that contradicts its own TSDoc). PhaseRecord says null or absent means accepted, but hasRecord tests only against null. Probe: a record without the field is refused with a message ending in 'undefined'. Solution: make the field required, or treat absent as the TSDoc says.\n\n5. Tests missing for ruled behaviour (class: unasserted criteria, testing T1). Besides the cases above, no test of this task drives AC 3's memory add --workflow on the second instance, which the criterion and the design table name. The path of E_PHASE_STATE_IN_COLLECTION is not asserted either.\n\n6. Execution Notes (class: missing record). They stop at design. Missing are the red run of AC 1 the design asked for, the older test files changed (workflow-list-show, workflow-status and e2e-smoke-adopt-probe, testing T4), the unasserted cases, and the latency pass design risk 2 asked green to run.\n\nRed amendment (trunk:spec-017-workflow-commands-and-state-deduction): test/core/workflow-state-in-collection.test.ts\n\nThat file pins a release-bound sub with memory.submit as loading without the refusal, which contradicts spec-017 sections 4.2, 4.3 and 4.6. It needs an action that moves nothing, and refused cases for element.set_state, memory.submit and memory.approve. The missing cases of findings 1, 3 and 5 also belong to red, in new files."
 ---
 
 ## Description
@@ -242,6 +243,40 @@ a record either (`spec-017` §4.8, `bug-559`), and this check reports it on push
 4. A hand-written `workflow: rekey` record without an `Approver:` line is still applied by the deduction, as `verify` alone
    reports it. No criterion here covers it. Proposal: a bug, if the approver wants the same rule there.
 5. The amendments must reach the task branch before `red`.
+
+### red (tester, 2026-12-19, after the reject of the review's park `76228313b`)
+
+Tests only, written from the ACs and the specs without reading `src/`. Run: `npm run test -- test/core/workflow-state-in-collection.test.ts test/core/workflow-tree-moved-open.test.ts test/core/workflow-provenance-conflict-own.test.ts test/core/workflow-instance-memory-add.test.ts` gave 6 failed, 9 passed.
+
+| Finding | Class | Test | First run |
+|---|---|---|---|
+| 1 open plan moved, and moved then `done` | red-first | `workflow-tree-moved-open.test.ts` | both fail: `workflow run never opened: checklist-1-plan` |
+| 1 move and end in one commit | characterization | same file | passes: the behaviour exists |
+| 1 `done` plan never open | characterization | same file | passes |
+| 2 loader rule shared with `declaresState` | red-first | `workflow-state-in-collection.test.ts`, amended: `element.set_state`, `memory.submit`, `memory.approve` each refused, with the phase's `path` (`phases[0]`) | 3 fail: no diagnostic. The sub that "reads" now uses `agent.execute`, an action that moves nothing, so the file no longer pins `memory.submit` as loading |
+| 3 document in a conflict is nobody's | red-first | `workflow-provenance-conflict-own.test.ts` (two sibling adoptions, merged) | fails: both instances pass `kanban.plan` (frontier `[]`) |
+| 5 `memory add --workflow` on the second instance | characterization | `workflow-instance-memory-add.test.ts` | passes: the code of AC 3 already accepts it; the test pins the criterion's path. It pins its git identity, so it avoids `E_NOT_A_MEMBER` |
+| 5 path of `E_PHASE_STATE_IN_COLLECTION` | red-first | the amended file above | included in the 3 failures |
+| 4 absent `approvalProblem` | not tested | `PhaseRecord` is built only by the snapshot reader, so no registered operation reaches it. Green makes the field required (or treats absent as accepted, as its TSDoc says) and typechecks | — |
+
+Older fixtures changed on this branch earlier, for testing T4: `workflow-list-show`, `workflow-status` and `e2e-smoke-adopt-probe` (hand-written approval records gained their `Approver:` line; the adopt probe expects one blocked step, `dl-187`). The red run of AC 1, which design asked for, is in `workflow-approval-record.test.ts`, written at the first red; it was not re-run for this pass. Green still owes the latency pass of design risk 2 (REQ-PERF-03). The path in `E_PHASE_STATE_IN_COLLECTION`'s assertion is a prefix match (`phases[0]`), as the spec fixes only "that phase's".
+
+### green (developer, 2026-12-19, after the reject of the review's park `76228313b`)
+
+Code at `6250c80d3` on the task branch; no test file touched since red's `08a988b89` (`git diff --stat 08a988b89 HEAD` lists three `src/` files).
+`npm run test -- test/core/workflow-state-in-collection.test.ts test/core/workflow-tree-moved-open.test.ts test/core/workflow-provenance-conflict-own.test.ts test/core/workflow-instance-memory-add.test.ts` printed 4 suites, 15 tests passed (red's run: 6 failed, 9 passed). `npm run -s build` and `npm run -s lint` printed nothing.
+
+| Finding | Change | Evidence |
+|---|---|---|
+| 1 open plan moved | `findEnd` (`src/core/workflow-tree.ts`) takes a status end only when the plan is an open instance at its first parent (`instanceAt`, a deduction at that commit); otherwise it follows the id to the commit that added the plan at this path and takes that move as the end when the plan was an open instance before it and is none after it (closed there, or no marker). Else it searches the old path. | `workflow-tree-moved-open.test.ts` 4 passed |
+| 2 loader check | `stateInCollectionChecks` calls `declaresState`, the deduction's own rule | `workflow-state-in-collection.test.ts` passed |
+| 3 conflict is nobody's | `Deducer` takes the `conflicted` set of `resolveProvenance`; `isOwn` returns false for such a key before the add-commit fallback | `workflow-provenance-conflict-own.test.ts` passed |
+| 4 absent `approvalProblem` | kept optional, as red's `provenance.test.ts` builds records without it; `hasRecord` now treats absent as accepted, as the TSDoc says | typecheck clean |
+| 5 | tests are red's; `workflow-instance-memory-add.test.ts` passes | above |
+| 6 | this section | — |
+
+Wider run: `npm run test -- test/workflow test/core/workflow` printed 23 failed suites, 190 failed tests, every failing suite in the `E_NOT_A_MEMBER` family of the launched session's git identity (design's retrospective item); no deduction, tree, status, list-show or next suite is among them.
+Latency pass (design risk 2): `npm run test -- test/core/workflow-next-latency.test.ts test/core/workflow-next-spawn-count.test.ts …` gave 2 failed, 7 passed; the failures are the "otherwise idle" verdict (`inProcessIdleVerdict`), the machine being loaded, so the timing was not taken. The spawn-count suite is not among the failures. The latency pass is still owed on an idle machine.
 
 ### Retrospective
 
