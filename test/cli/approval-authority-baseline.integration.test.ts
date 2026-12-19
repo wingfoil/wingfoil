@@ -101,4 +101,24 @@ describe('memory approve through the real CLI — an uncommitted `dna.yaml` gran
     expect(message).toContain('Approver: WingFoil Test <wf-test@example.invalid> (approver)');
     expect(gitOut(repo, ['show', `HEAD:${DNA_PATH}`])).toContain('roles: [developer, approver]');
   });
+
+  // task-391 / bug-576 AC2 (characterization): approval authority is the role and the session check, so the identity
+  // that added and submitted an element may approve it. Passes on first run: pinned, not changed.
+  it('bug-576: the identity that ran add and submit may approve — exit 0, the three commits share one author email', () => {
+    grantApproverInWorkingTree(repo);
+    git(repo, ['add', '--', DNA_PATH]);
+    git(repo, ['commit', '--quiet', '-m', 'chore: seed the first approver']);
+
+    const run = wingfoil(repo, 'memory', 'approve', 'adr-001-repro-target', '--reason', 'the author approves');
+
+    expect([run.status, run.stderr]).toEqual([0, '']);
+    const emails = gitOut(repo, ['log', '-3', '--format=%ae', '--', 'docs'])
+      .split('\n')
+      .filter((line) => line !== '');
+    expect(emails).toHaveLength(3);
+    expect(new Set(emails).size).toBe(1);
+    expect(gitOut(repo, ['log', '-3', '--format=%s', '--', 'docs'])).toMatch(
+      /approve adr-001-repro-target[\s\S]*submit adr-001-repro-target[\s\S]*add adr-001-repro-target/,
+    );
+  });
 });

@@ -267,6 +267,64 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:closed -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log -->
+### N-043 · 2026-12-18 · trunk:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log
+
+- **Status:** closed 2026-12-19T10:04:03Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-18T23:27:34Z
+- **Line:** trunk
+- **Element:** trunk:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log
+- **Reason:** dev-loop.review@task:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log waits for the approver
+- **Ready:** yes
+- **Head:** d88d51c3
+- **Evidence:** run task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-043 --reason 'Approved dev-loop.review@task:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log at d88d51c3: run task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:blocked-trunk-task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break/green/3 -->
+### N-039 · 2026-12-18 · trunk:task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break
+
+- **Status:** closed 2026-12-19T09:55:09Z — green/3 committed the allowlist fix on the branch; gate.slot-free was not attested by mistake, the step re-runs and the runner re-checks it
+- **Kind:** blocked
+- **Opened:** 2026-12-18T17:50:06Z
+- **Line:** trunk
+- **Element:** trunk:task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break
+- **Reason:** blocked (run task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break/green/3): cannot confirm manual check gate.slot-free: I did not read its definition in `workflow next`. The test fix itself is committed on the branch.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-039 --how "<what solved it>"`
+
+<!-- key:blocked-trunk-task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/review/2 -->
+### N-041 · 2026-12-18 · trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
+
+- **Status:** closed 2026-12-19T09:54:52Z — the approver ran memory submit and then memory reject [in-review → in-progress] with the park's findings, so red runs again with its amendment
+- **Kind:** blocked
+- **Opened:** 2026-12-18T22:01:39Z
+- **Line:** trunk
+- **Element:** trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
+- **Reason:** blocked (run task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/review/2): the branch is still at 28263277d, the head the previous review rejected (76228313b), and all six findings are still open: a moved open plan answers "never opened" (AC 6), the loader check misses element.set_state, memory.submit and memory.approve (AC 5), a document in a provenance conflict still counts as own (AC 3), an absent approvalProblem is refused as "undefined" (AC 2), ruled cases have no tests, and the Execution Notes stop at design. A park from in-progress reopens only start (spec-017 §4.8), so red never ran again and another park would repeat the loop. The approver can reopen red by running memory submit on the task, then memory reject from in-review with the reasons in 76228313b, keeping its Red amendment line
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-041 --how "<what solved it>"`
+
+<!-- key:pre-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log -->
+### N-042 · 2026-12-18 · trunk:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log
+
+- **Status:** closed 2026-12-18T23:25:45Z — the pre checks pass
+- **Kind:** pre
+- **Opened:** 2026-12-18T23:04:46Z
+- **Line:** trunk
+- **Element:** trunk:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log
+- **Reason:** pre checks of dev-loop.review@task:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log fail: tests.bdd.passing: error: gpg.ssh.allowedSignersFile needs to be configured and exist for ssh signature verification; FAIL test/cli/mcp-registration-wiring.test.ts (100.5 s)
+- **Unblock:** `fix the cause, then the next run launches dev-loop.review@task:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log`
+
+<!-- key:pre-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run -->
+### N-040 · 2026-12-18 · trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
+
+- **Status:** closed 2026-12-18T21:59:18Z — the pre checks pass
+- **Kind:** pre
+- **Opened:** 2026-12-18T21:18:57Z
+- **Line:** trunk
+- **Element:** trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
+- **Reason:** pre checks of dev-loop.review@task:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run fail: tests.bdd.passing: error: gpg.ssh.allowedSignersFile needs to be configured and exist for ssh signature verification; FAIL test/cli/mcp-registration.test.ts (126.954 s)
+- **Unblock:** `fix the cause, then the next run launches dev-loop.review@task:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run -->
 ### N-036 · 2026-12-18 · trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
 

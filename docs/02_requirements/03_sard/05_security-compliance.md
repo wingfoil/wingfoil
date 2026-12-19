@@ -34,7 +34,9 @@
 * **Description:** Only a user holding the required approver role (per DNA), from a session no agent marker marks,
   may exercise an approval gate on a given element type — that is, `approve`, `reject` **or** `amend` — and an agent
   never exercises one.
-* **Rationale:** Governance gates; no self-approval bypass. A gate one verb can walk past is not a gate: `reject` sits
+* **Rationale:** Governance gates. Approval authority is the `approver` role and the session check, and nothing else: no
+  check reads who wrote the element, so an approver may approve an element they added and submitted themselves.
+  A gate one verb can walk past is not a gate: `reject` sits
   on the same `gates` state and decides the same element, so it answers to the same authority as `approve`, and
   `amend` records a correction under the same `Approver:` line. An agent shares the approver's git identity, so the
   identity alone cannot keep it from an approval: the session it runs in must.
@@ -58,6 +60,7 @@
   `spec-020-the-governance-check-verb-the-authority-and-state-rules-over-a-commit-range`.
   `memory deprecate` stays outside this requirement: it is not an approval gate (no `Approver:` line, no
   authority check), per `dl-027-req-sec-04-deprecate-reason-scope`.
+  That the author of an element may approve it is stated since `bug-576` (`task-391`).
 
 ### REQ-SEC-04 — Mandatory justification on decision verbs
 
