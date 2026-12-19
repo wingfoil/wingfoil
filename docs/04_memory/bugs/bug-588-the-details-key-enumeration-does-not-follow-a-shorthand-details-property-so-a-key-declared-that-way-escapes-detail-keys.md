@@ -55,3 +55,5 @@ A shorthand `details` is skipped silently. An undeclared key still renders; no s
   nothing.
 
 ### Retrospective
+
+- fix: `task-389` reports a shorthand `details` property as an unsupported site rather than following it (ruling D3 (b) at the design gate, `dd9af991f`), so `test/core/error-details-keys.test.ts` fails on one; `test/core/details-keys-shorthand.test.ts` pins it. Reviewed head `283939e64`, merged by `685eeca45`.
