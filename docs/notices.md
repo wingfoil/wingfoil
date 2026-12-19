@@ -7,17 +7,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:blocked-trunk-task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/red/4 -->
-### N-046 · 2026-12-19 · trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-19T13:12:32Z
-- **Line:** trunk
-- **Element:** trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
-- **Reason:** blocked (run task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/red/4): the permission settings deny Bash, Grep and Read in the task worktree, so I could not read or edit the TSDoc and `docs/cli-reference.md` the reject names. Please grant access to the worktree and relaunch.
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-046 --how "<what solved it>"`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
 ### N-033 · 2026-12-18 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
 
@@ -263,6 +252,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/red/4 -->
+### N-046 · 2026-12-19 · trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
+
+- **Status:** closed 2026-12-19T13:18:54Z — No access is granted: the tester role does not read src/, by design. The reject b60a2b365 is text only, TSDoc under src/ and docs/cli-reference.md, and says no red amendment is needed; red's four test files stay as they are. This round adds no red-first criterion, so tests.failing has nothing new to show and tests.exist holds with red's four files. Complete red without changing a test: record in the Execution Notes that no test changes and that green corrects the text the reject lists.
+- **Kind:** blocked
+- **Opened:** 2026-12-19T13:12:32Z
+- **Line:** trunk
+- **Element:** trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
+- **Reason:** blocked (run task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/red/4): the permission settings deny Bash, Grep and Read in the task worktree, so I could not read or edit the TSDoc and `docs/cli-reference.md` the reject names. Please grant access to the worktree and relaunch.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-046 --how "<what solved it>"`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate -->
 ### N-038 · 2026-12-18 · trunk:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate
