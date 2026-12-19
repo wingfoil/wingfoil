@@ -16,6 +16,8 @@
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { escapeControls } from './console-text';
+
 import {
   parseRunLog,
   readRunLogAt,
@@ -182,19 +184,20 @@ export const agentShowFn: CoreFn<unknown, AgentShowResult> = async (params) => {
 /**
  * `agent show`'s `--format console` (`spec-016` §6): one `key: value` line per record field in §4.2
  * order, `tokens` flattened to `tokens.input`, `tokens.output`, `tokens.cache_read` and
- * `tokens.cache_write`, then `commit: <sha>`. Values print as they are stored: a string verbatim, an
- * integer in decimal.
+ * `tokens.cache_write`, then `commit: <sha>`. Values print as they are stored: a string as it is, an
+ * integer in decimal. Each value goes through `escapeControls` (`spec-008` §2 rule 2, `bug-569`), so a control
+ * character in a stored string prints as `\uXXXX`, never raw.
  */
 export function renderAgentShowConsole(value: unknown): string {
   const { run, commit } = value as AgentShowResult;
   const lines: string[] = [];
   for (const key of RUN_RECORD_KEYS) {
     if (key === 'tokens') {
-      for (const token of RUN_TOKEN_KEYS) lines.push(`tokens.${token}: ${run.tokens[token]}`);
+      for (const token of RUN_TOKEN_KEYS) lines.push(`tokens.${token}: ${escapeControls(String(run.tokens[token]))}`);
     } else {
-      lines.push(`${key}: ${run[key]}`);
+      lines.push(`${key}: ${escapeControls(String(run[key]))}`);
     }
   }
-  lines.push(`commit: ${commit}`);
+  lines.push(`commit: ${escapeControls(String(commit))}`);
   return `${lines.join('\n')}\n`;
 }

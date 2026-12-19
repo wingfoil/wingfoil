@@ -42,6 +42,7 @@ import { resolveGatedAgentContext, resolveOperationAgentContext } from './agent-
 import { missingOperandReason } from './registry';
 import { adoptionSubject, adoptionTrailers, writeProvenanceRecord } from './provenance-record';
 import { optionalReason, requireReason } from './require-reason';
+import { renderIndentedJson } from './console-text';
 import { coreErr, coreOk, type CoreResult } from './types';
 import { UsageError } from './usage-error';
 import { instancePlanIds, readDeductionSnapshotAtHead } from './workflow-deduction';
@@ -298,7 +299,7 @@ function isDryRunPlan(value: unknown): boolean {
 export function renderAdoptConsole(value: unknown): string {
   // A console dry run hands the renderer the commit plan, not a result: print it as `workflow start` does (task-295
   // review ruling A (a)).
-  if (isDryRunPlan(value)) return `${JSON.stringify(value, null, 2)}\n`;
+  if (isDryRunPlan(value)) return `${renderIndentedJson(value)}\n`;
   const result = value as AdoptResult | AdoptPlanResult;
   const lines = [`workflow: ${result.instance.workflow} (${result.instance.id})`];
   if (!('steps' in result)) {

@@ -36,6 +36,7 @@ import { requireTeamMembership } from './team-membership';
 import { requireInitializedProject } from './init';
 import { missingOperandReason } from './registry';
 import { atHeadOr, resolveRevision } from './revision';
+import { renderIndentedJson } from './console-text';
 import { coreErr, coreOk, type CoreResult } from './types';
 import { UsageError } from './usage-error';
 import { verifyCommittedPaths, requireUnmodifiedTarget } from './write-guard';
@@ -315,12 +316,12 @@ function isDryRunPlan(value: unknown): boolean {
 
 /** `workflow create`'s `--format console` rendering: the workflow, its file and the commit. Pure. */
 export function renderCreateConsole(value: CreateResult): string {
-  if (isDryRunPlan(value)) return `${JSON.stringify(value, null, 2)}\n`;
+  if (isDryRunPlan(value)) return `${renderIndentedJson(value)}\n`;
   return `created workflow ${value.name} (${value.file}) in ${value.commit}\n`;
 }
 
 /** `workflow remove`'s `--format console` rendering: the workflow, its file and the commit. Pure. */
 export function renderRemoveConsole(value: RemoveResult): string {
-  if (isDryRunPlan(value)) return `${JSON.stringify(value, null, 2)}\n`;
+  if (isDryRunPlan(value)) return `${renderIndentedJson(value)}\n`;
   return `removed workflow ${value.name} (${value.file}) in ${value.commit}\n`;
 }

@@ -113,8 +113,9 @@ wingfoil://capabilities                       # the build's capabilities documen
   text exceeds 32,768 bytes (UTF-8) is served in pages, so that no one read is larger than that: a reader whose agent
   takes one MCP read whole up to that size reads every page whole. The text is cut at the last LF that keeps the page
   within the size, or, when one line alone is longer, at the last code-point boundary; each piece is followed by one
-  LF and one marker line, with no final LF, and the page, its marker line included, is at most 32,768 bytes. The
-  marker line of every page but the last is
+  LF and one marker line, with no final LF, and the page, its marker line included, is at most 32,768 bytes. A page
+  can therefore be short: when the next line does not fit in what is left of it, that line starts on the next page,
+  even when it is itself longer than a page (`dl-247` (c)). The marker line of every page but the last is
   `<!-- wingfoil: page <k> of <n>; the context continues: read the MCP resource "<URI of page k+1>" -->`, and that of
   the last `<!-- wingfoil: page <n> of <n>; the end of the context -->`. The URI of page k+1 is written as the
   bootstrap writes a session URI (`spec-016` §2.4), nothing percent-encoded: the role, then, for an execution
@@ -815,3 +816,9 @@ URI segment and is decoded as `task-364` decodes a core Resource's template vari
 `dna show` calls. A path that reaches nothing or does not parse stays "resource not found", now with the CLI's message
 as its details. No other Resource changes. Edited in place without a supersede or a state change (`dl-047`), pending
 the approver's `memory amend` at `task-382`'s design gate.
+
+**Revision (2026-12-19, `task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate`)
+— §2.1: a session page can be short (`dl-247` (c)).** The cut rule is unchanged; the paragraph now says that a line
+which does not fit in what is left of a page starts on the next one, even when it is itself longer than a page, so a
+page can hold much less than 32,768 bytes. Edited in place without a supersede or a state change (`dl-047`), by the
+approver's `memory amend` at `task-392`'s design gate.
