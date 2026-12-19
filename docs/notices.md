@@ -7,20 +7,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate -->
-### N-038 · 2026-12-18 · trunk:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-18T17:04:39Z
-- **Line:** trunk
-- **Element:** trunk:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate
-- **Reason:** dev-loop.design@task:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate waits for the approver
-- **Ready:** yes
-- **Head:** 4ba90f2d
-- **Evidence:** run task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-038 --reason 'Approved dev-loop.design@task:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate at 4ba90f2d: run task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
 ### N-033 · 2026-12-18 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
 
@@ -266,6 +252,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate -->
+### N-038 · 2026-12-18 · trunk:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate
+
+- **Status:** closed 2026-12-19T13:10:42Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-18T17:04:39Z
+- **Line:** trunk
+- **Element:** trunk:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate
+- **Reason:** dev-loop.design@task:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate waits for the approver
+- **Ready:** yes
+- **Head:** 4ba90f2d
+- **Evidence:** run task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-038 --reason 'Approved dev-loop.design@task:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate at 4ba90f2d: run task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break -->
 ### N-044 · 2026-12-19 · trunk:task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break
