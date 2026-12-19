@@ -261,6 +261,10 @@ Tests only, written from the ACs and the specs without reading `src/`. Run: `npm
 
 Older fixtures changed on this branch earlier, for testing T4: `workflow-list-show`, `workflow-status` and `e2e-smoke-adopt-probe` (hand-written approval records gained their `Approver:` line; the adopt probe expects one blocked step, `dl-187`). The red run of AC 1, which design asked for, is in `workflow-approval-record.test.ts`, written at the first red; it was not re-run for this pass. Green still owes the latency pass of design risk 2 (REQ-PERF-03). The path in `E_PHASE_STATE_IN_COLLECTION`'s assertion is a prefix match (`phases[0]`), as the spec fixes only "that phase's".
 
+#### red, after the reject `b60a2b365` (tester, 2026-12-19)
+
+No test changes in this round. The reject lists stale TSDoc under `src/` and a section of `docs/cli-reference.md`; it is text only and states that no red amendment is needed. The approver's closing of N-046 confirms that the tester role does not read `src/`, and that red's four test files stay as they are: `workflow-state-in-collection.test.ts`, `workflow-tree-moved-open.test.ts`, `workflow-provenance-conflict-own.test.ts` and `workflow-instance-memory-add.test.ts`. This round adds no red-first criterion, so `tests.failing` has nothing new to show, and `tests.exist` holds with those four files. Green corrects the text the reject lists (items a to e) and, as the reject's solution says, re-reads the TSDoc of every function and module the task changed and the CLI reference section of its command against the code. Trunk: `trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run`.
+
 ### green (developer, 2026-12-19, after the reject of the review's park `76228313b`)
 
 Code at `6250c80d3` on the task branch; no test file touched since red's `08a988b89` (`git diff --stat 08a988b89 HEAD` lists three `src/` files).
