@@ -56,6 +56,7 @@ import { AGENT_TRAILER_LINE_RE, APPROVER_LINE_RE, readBlobs, readRevisionPaths, 
 import { isNewerFormatError, MEMORY_TEMPLATE_FORMAT, newerFormatIssue, parseYaml, ValidationError } from '../validation';
 
 import { APPROVER_ROLE, hasApproverRole } from './approval-authority';
+import { escapeControls } from './console-text';
 import { resolveRevision } from './revision';
 import { loadWorkflowRegistryAtCommit } from './workflow-registry';
 
@@ -1696,7 +1697,7 @@ export function renderVerifyConsole(report: GovernanceReport): string {
     `wingfoil verify: ${report.commits.memory} wf() commits and ${report.commits.other} other commits in ${range} (${report.commits.gated} gated; ${introduction})`,
     `checks: ${report.checks.map((entry) => `${entry.check} ${entry.since}`).join(', ')}`,
   ];
-  const line = (finding: GovernanceFinding): string => `  ${finding.sha} ${finding.rule}/${finding.check}: ${finding.message}\n      ${finding.subject}`;
+  const line = (finding: GovernanceFinding): string => `  ${finding.sha} ${finding.rule}/${finding.check}: ${escapeControls(finding.message)}\n      ${escapeControls(finding.subject)}`;
   if (gated.length > 0) lines.push('FAIL — gated:', ...gated.map(line));
   if (history.length > 0) lines.push('history — reported, not failing:', ...history.map(line));
   // bug-438: each count says what it counts, and a line with no entry drops its commit count and its count list.

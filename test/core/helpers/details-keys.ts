@@ -10,6 +10,7 @@
  * - a call to a function declared in the same file (a function declaration, or a `const` bound to an arrow function or
  *   a function expression) is followed to the object literal(s) it returns;
  * - `<expr>.details` is forwarding and is skipped;
+ * - a shorthand `{ details }` property is reported as an unsupported site (`bug-588`);
  * - anything else is reported as an unsupported site, `file:line`.
  *
  * Parentheses and `as` / `satisfies` / non-null wrappers around an initializer are looked through: they do not change
@@ -132,6 +133,8 @@ export function scanDetailKeys(root: string = REPO_ROOT): DetailKeysScan {
 
     const visit = (node: ts.Node): void => {
       if (isDetailsAssignment(node)) collect(node.initializer, node, new Set());
+      // bug-588, task-389 D3 (b): a shorthand `{ details }` hides its initializer, so it is an unsupported site.
+      else if (ts.isShorthandPropertyAssignment(node) && node.name.text === 'details') unsupported.push(at(node));
       ts.forEachChild(node, visit);
     };
     visit(source);

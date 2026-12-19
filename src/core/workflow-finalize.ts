@@ -42,6 +42,7 @@ import { requireGitIdentity } from './git-identity';
 import { requireTeamMembership } from './team-membership';
 import { resolveGatedAgentContext, resolveOperationAgentContext } from './agent-context';
 import { optionalReason, requireReason } from './require-reason';
+import { renderIndentedJson } from './console-text';
 import { coreErr, coreOk, type CoreResult } from './types';
 import { instancePlanIds, readDeductionSnapshotAtHead } from './workflow-deduction';
 import { buildStep, emptyFrontierMessage, readNextInputs, stepLines, unresolvedRef, type Step } from './workflow-next';
@@ -189,7 +190,7 @@ function isDryRunPlan(value: unknown): boolean {
 export function renderFinalizeConsole(result: FinalizeResult): string {
   // A console dry run hands the renderer the commit plan, not a result: print it as `workflow start` does (task-295
   // review ruling A (a)).
-  if (isDryRunPlan(result)) return `${JSON.stringify(result, null, 2)}\n`;
+  if (isDryRunPlan(result)) return `${renderIndentedJson(result)}\n`;
   const lines = [`workflow: ${result.instance.workflow} (${result.instance.id})`, `finalized: ${result.finalized.key} (${result.commit})`];
   if (result.next === null) lines.push('no next step');
   else lines.push(...stepLines(result.next, 'next step'));
