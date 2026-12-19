@@ -53,4 +53,4 @@ The phase is completed by the record's trailers alone.
 
 ### Retrospective
 
-- None yet.
+- fix: `task-390` completes an `approval:` phase only from a record whose `Approver:` line passes the authority check, judged by the `dna.yaml` of the record's first parent, and reports `W_APPROVAL_RECORD_REFUSED` when a refused record is the only one for the step (rulings D1 (a) and D2 (a) at the design gate, `ff0a90b5f`). Reviewed head `d43b7bbb2`, merged by `5416df7d5`.
