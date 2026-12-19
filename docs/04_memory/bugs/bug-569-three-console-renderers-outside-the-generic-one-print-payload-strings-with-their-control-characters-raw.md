@@ -46,4 +46,4 @@ These three renderers print control characters raw: an escape sequence in a comm
 
 ### Retrospective
 
-- None yet.
+- fix: `task-389` moved `escapeControls` to `src/core/console-text.ts` (ruling D1 (a) at the design gate, `dd9af991f`), and the console forms of `verify` and `agent show`, `formatReport` of `scripts/check-governance.cjs` (D4 (a)) and the dry-run plans of the seven workflow renderers, through `renderIndentedJson`, now escape `spec-008` §2 rule 2's set; the review's reject `eb22b5de9` asked for the last of these. Reviewed head `283939e64`, merged by `685eeca45`.
