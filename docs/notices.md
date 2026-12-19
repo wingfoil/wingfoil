@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate/green/2 -->
+### N-052 · 2026-12-19 · trunk:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-19T20:53:35Z
+- **Line:** trunk
+- **Element:** trunk:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate
+- **Reason:** blocked (run task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate/green/2): cannot confirm manual check gate.slot-free: its definition was not visible in the `workflow next` output. The changes for both findings are committed.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-052 --how "<what solved it>"`
+
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-050 · 2026-12-19 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
 
