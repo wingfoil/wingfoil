@@ -46,3 +46,22 @@ describe('task-369 — pageSessionText edges (spec-004 §2.1)', () => {
     expect(() => pageSessionText(text, pageUri)).toThrow(/pages claimed/);
   });
 });
+
+describe('task-392 — dl-247 (c): a page can be short when the next line does not fit (spec-004 §2.1)', () => {
+  const HEAD = '# Role: developer\n\n## Directive: big\n';
+  const TEXT = `${HEAD}${'x'.repeat(100000)}\n`;
+  const uriOf = (k: number): string => `wingfoil://session/developer/${k}`;
+
+  it('the reproduction (a short head, then one line of 100,000 bytes): pages of 147, 32768, 32768, 32768 and 2082 bytes', () => {
+    const pages = pageSessionText(TEXT, uriOf);
+    expect(pages.map((page) => Buffer.byteLength(page, 'utf8'))).toEqual([147, 32768, 32768, 32768, 2082]);
+  });
+
+  it('the pages without their marker lines join back to the text, byte for byte', () => {
+    const pages = pageSessionText(TEXT, uriOf);
+    const joined = pages
+      .map((page) => page.split('\n').filter((line) => !line.startsWith('<!-- wingfoil: page ')).join('\n'))
+      .join('');
+    expect(joined).toBe(TEXT);
+  });
+});
