@@ -278,6 +278,13 @@ Code at `6250c80d3` on the task branch; no test file touched since red's `08a988
 Wider run: `npm run test -- test/workflow test/core/workflow` printed 23 failed suites, 190 failed tests, every failing suite in the `E_NOT_A_MEMBER` family of the launched session's git identity (design's retrospective item); no deduction, tree, status, list-show or next suite is among them.
 Latency pass (design risk 2): `npm run test -- test/core/workflow-next-latency.test.ts test/core/workflow-next-spawn-count.test.ts …` gave 2 failed, 7 passed; the failures are the "otherwise idle" verdict (`inProcessIdleVerdict`), the machine being loaded, so the timing was not taken. The spawn-count suite is not among the failures. The latency pass is still owed on an idle machine.
 
+### refactor (developer, 2026-12-19, after the reject of the review's park `76228313b`)
+
+No source change: green's three edits (`src/core/workflow-tree.ts`, `workflow-core-checks.ts`, `deduce.ts`) share the deduction's own predicates (`declaresState`, `resolveProvenance`'s conflicts, `instanceAt`), so no second copy is left to fold. Merged `main` into the task branch (`9a1626fee`).
+After the merge: `npm run -s build` and `npm run -s lint` printed nothing; `npm run test -- test/core/workflow-state-in-collection.test.ts test/core/workflow-tree-moved-open.test.ts test/core/workflow-provenance-conflict-own.test.ts test/core/workflow-instance-memory-add.test.ts test/core/workflow-tree-closed.test.ts test/core/workflow-deduction.test.ts` printed 6 suites, 52 tests passed.
+Red's four files: `git log --first-parent --no-merges 08a988b89..HEAD -- <the four files>` printed nothing. The only test files changed since are `task-391`'s, merged from `main`.
+Latency pass of design risk 2: still owed on an idle machine (green's run failed only the idle verdict).
+
 ### Retrospective
 
 - design: AC 3 repeats `bug-488`'s expected behaviour word for word, and that text contradicts `dl-016` §1 for planning
