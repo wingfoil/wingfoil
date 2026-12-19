@@ -244,6 +244,23 @@ a record either (`spec-017` §4.8, `bug-559`), and this check reports it on push
    reports it. No criterion here covers it. Proposal: a bug, if the approver wants the same rule there.
 5. The amendments must reach the task branch before `red`.
 
+### red (tester, 2026-12-19, after the reject of the review's park `76228313b`)
+
+Tests only, written from the ACs and the specs without reading `src/`. Run: `npm run test -- test/core/workflow-state-in-collection.test.ts test/core/workflow-tree-moved-open.test.ts test/core/workflow-provenance-conflict-own.test.ts test/core/workflow-instance-memory-add.test.ts` gave 6 failed, 9 passed.
+
+| Finding | Class | Test | First run |
+|---|---|---|---|
+| 1 open plan moved, and moved then `done` | red-first | `workflow-tree-moved-open.test.ts` | both fail: `workflow run never opened: checklist-1-plan` |
+| 1 move and end in one commit | characterization | same file | passes: the behaviour exists |
+| 1 `done` plan never open | characterization | same file | passes |
+| 2 loader rule shared with `declaresState` | red-first | `workflow-state-in-collection.test.ts`, amended: `element.set_state`, `memory.submit`, `memory.approve` each refused, with the phase's `path` (`phases[0]`) | 3 fail: no diagnostic. The sub that "reads" now uses `agent.execute`, an action that moves nothing, so the file no longer pins `memory.submit` as loading |
+| 3 document in a conflict is nobody's | red-first | `workflow-provenance-conflict-own.test.ts` (two sibling adoptions, merged) | fails: both instances pass `kanban.plan` (frontier `[]`) |
+| 5 `memory add --workflow` on the second instance | characterization | `workflow-instance-memory-add.test.ts` | passes: the code of AC 3 already accepts it; the test pins the criterion's path. It pins its git identity, so it avoids `E_NOT_A_MEMBER` |
+| 5 path of `E_PHASE_STATE_IN_COLLECTION` | red-first | the amended file above | included in the 3 failures |
+| 4 absent `approvalProblem` | not tested | `PhaseRecord` is built only by the snapshot reader, so no registered operation reaches it. Green makes the field required (or treats absent as accepted, as its TSDoc says) and typechecks | — |
+
+Older fixtures changed on this branch earlier, for testing T4: `workflow-list-show`, `workflow-status` and `e2e-smoke-adopt-probe` (hand-written approval records gained their `Approver:` line; the adopt probe expects one blocked step, `dl-187`). The red run of AC 1, which design asked for, is in `workflow-approval-record.test.ts`, written at the first red; it was not re-run for this pass. Green still owes the latency pass of design risk 2 (REQ-PERF-03). The path in `E_PHASE_STATE_IN_COLLECTION`'s assertion is a prefix match (`phases[0]`), as the spec fixes only "that phase's".
+
 ### Retrospective
 
 - design: AC 3 repeats `bug-488`'s expected behaviour word for word, and that text contradicts `dl-016` §1 for planning
