@@ -137,12 +137,12 @@ without its MCP registration.
 | `launch.headless.output` | `json` \| `jsonl` \| `none` | with `headless` | How stdout is read after a headless run: `json`, one JSON document; `jsonl`, one JSON value per line; `none`, not read. The v0.4 work run reads from it only the session id under `session.id: output` (§2.6, §3.5). |
 | `launch.interactive.permissions` | string[] \| map | no | The permission posture of the interactive launch (`dl-223` (b)): either one argv fragment, for every role, or a map from a role name to an argv fragment, which declares a `default` entry, the fragment of every role the map does not name. Any other shape is a manifest validation error: a scalar, a map without `default`, a value that is not a list of strings. It holds no placeholder (§2.3). §3.3 step 14 appends the run's fragment to `launch.interactive.args`. Absent, nothing is appended and the agent CLI keeps its own posture. A map's keys name roles only to pick a fragment for a run whose role is already resolved (§3.2); they are not checked against `team.roles`, since a built-in ships to projects with any role set. |
 | `launch.headless.permissions` | string[] \| map | no | The same, for the headless launch: what a headless agent may do without asking (`dl-181` Q2 (a), refined per role by `dl-223` (b)), never wider than the step's role needs (`dl-181`'s ratification). Appended to `launch.headless.args` (§3.3 step 14). |
-| `launch.interactive.trust`, `launch.headless.trust` | `implied` \| `prompt` \| string[] | no | How the agent CLI treats a launch directory it has not been told to trust (`bug-500`, `task-353`): `implied`, that launch never stops to ask (the CLI trusts the directory for that kind of launch, or does not check it); `prompt`, the CLI may stop at its start-up to ask whether to trust the directory; an argv fragment, the CLI's own option that tells it to trust the launch directory, appended after the permission fragment (§3.3 step 14), holding no placeholder (§2.3). Read from the agent CLI's help at the version `verified_with` names. Absent: nothing is declared, nothing is appended, and no start-up hint is given (§3.3 step 16). |
+| `launch.interactive.trust`, `launch.headless.trust` | `implied` \| `prompt` \| string[] | no | How the agent CLI treats a launch directory it has not been told to trust (`bug-500`, `task-353`): `implied`, that launch never stops to ask (the CLI trusts the directory for that kind of launch, or does not check it); `prompt`, the CLI may stop at its start-up to ask whether to trust the directory; an argv fragment, the CLI's own option that tells it to trust the launch directory, appended after the permission fragment (§3.3 step 14), holding no placeholder (§2.3). Read from the agent CLI's help, of a version the manifest's comments or this spec name. Absent: nothing is declared, nothing is appended, and no start-up hint is given (§3.3 step 16). |
 | `prompt.via` | `arg` \| `stdin` \| `file` | yes | How the bootstrap (§2.4) reaches the agent: as the `{bootstrap}` argument, on stdin, or as a file whose path is `{bootstrap_file}`. `stdin` is legal only for `headless`, because an interactive agent owns stdin. Every format-1 manifest declares `launch.interactive`, so a format-1 manifest declaring `stdin` is refused; the value is kept so that v1.0 can make `launch.interactive` optional for a headless-only adapter (§3.5) without changing this enum. |
 | `mcp.via` | `config-file` \| `config-arg` \| `args` | yes | How the `wingfoil` MCP server is registered for the launched process (§2.5): a file, one argument holding the rendered `mcp.template`, or the server's command and argv as arguments. There is no `none`: an adapter that cannot register the server is refused (`adr-012` Consequences). |
 | `mcp.template` | string | `config-file`, `config-arg`: yes | The registration, with placeholders (§2.3). Under `config-file` it is rendered to a file outside the repository and its path passed as `{mcp_config_file}`; under `config-arg` the rendered text itself is passed as the one argument `{mcp_config}` (for an agent CLI that has no option taking a configuration file's path, task-237). |
 | `mcp.conflict_args` | string[] | no | Argv that exits `0` when the agent's own configuration already declares an MCP server named `wingfoil`, which the agent would merge into the server WingFoil registers (§2.5). Run before the launch as a post-run lookup runs (§2.6), no placeholder; exit `0` refuses the launch (§3.3 step 4, `MCP_SERVER_DECLARED`). Absent: no check. |
-| `mcp.max_read_bytes` | positive integer | no | The largest result of one MCP read, in bytes, that the agent hands its model whole (`bug-374`): a longer tool output may reach the model cut. `agent execute` compares it with the largest page of the session Resource the bootstrap names (`spec-004` §2.1, pages of at most 32,768 bytes) and warns when that page is larger (§3.3 step 8); nothing is refused. Read from the agent CLI's documentation or checked by hand at the version `verified_with` names; a limit the agent CLI states in tokens is converted to bytes by the manifest's author. Absent: nothing is compared. Optional at format 1, as `launch.*.trust` and `mcp.conflict_args` were added. |
+| `mcp.max_read_bytes` | positive integer | no | The largest result of one MCP read, in bytes, that the agent hands its model whole (`bug-374`): a longer tool output may reach the model cut. `agent execute` compares it with the largest page of the session Resource the bootstrap names (`spec-004` §2.1, pages of at most 32,768 bytes) and warns when that page is larger (§3.3 step 8); nothing is refused. Read from the agent CLI's documentation or checked by hand, at a version the manifest's comments or this spec name; a limit the agent CLI states in tokens is converted to bytes by the manifest's author. Absent: nothing is compared. Optional at format 1, as `launch.*.trust` and `mcp.conflict_args` were added. |
 | `session.id` | `assign` \| `output` \| `lookup` \| `none` | yes | How the session id is obtained (§2.6). |
 | `session.assign_args` | string[] | `assign`: yes | Argv fragment carrying `{session_id}`, appended to the launch argv. |
 | `session.lookup_args` | string[] | `lookup`: yes | Argv run after the agent exits. Its stdout is one JSON value. |
@@ -484,13 +484,12 @@ If the verification finds either agent CLI unable to meet §2.2 (MCP registratio
 the implementing task stops and returns the choice to the approver; R17 is not silently narrowed.
 
 Each built-in also declares `mcp.max_read_bytes` (§2.2): `claude-code` 49,152, `codex-cli` 32,768, the largest size of
-one MCP read that a by-hand pass saw reach the model whole, at the version `verified_with` names (`bug-573`, `task-392`).
-The pass ran on 2026-12-19 with `2.1.353 (Claude Code)` and `codex-cli 0.171.0`, and `verified_with` moves to those
-versions.
+one MCP read that a by-hand pass saw reach the model whole (`bug-573`, `task-392`). The pass ran on 2026-12-19 with
+`2.1.353 (Claude Code)` and `codex-cli 0.171.0`, and `verified_with` moves to those versions.
 
 **The headless launch of the built-ins (v0.4, `task-335`; `dl-181` Q3 (c), Action 3).** Each built-in gains a
-`launch.headless` block for the work run (§3.5), read from its agent CLI's own help output at the version
-`verified_with` names, keeping `prompt.via: arg` (the bootstrap is the CLI's positional prompt in both launches) and
+`launch.headless` block for the work run (§3.5), read from its agent CLI's own help output of the version the
+table's Read from column names, keeping `prompt.via: arg` (the bootstrap is the CLI's positional prompt in both launches) and
 the MCP registration of its interactive launch, and declaring `output: none`, since the work run reads nothing
 from stdout (§2.2), except `codex-cli`, which declares `output: jsonl`: its work run's stdout is read for the session
 id only (§2.6, `task-356`), and `claude-code`, which declares `output: json` from `task-337` on: its work run's stdout
@@ -506,8 +505,8 @@ with no terminal, registers the `wingfoil` server, reads the session Resource an
 `task-335`'s Execution Notes with the version it ran, before any project relies on the block.
 
 **The posture of the built-ins' headless launch (v0.4, `task-339`; `dl-223` (b), Action 3).** Each built-in
-declares `launch.headless.permissions` as a role map, read from its agent CLI's own help output at the version
-`verified_with` names. `default`, the entry of every role the map does not name, grants reading only. `developer`,
+declares `launch.headless.permissions` as a role map, read from its agent CLI's own help output of the version the
+table's Read from column names. `default`, the entry of every role the map does not name, grants reading only. `developer`,
 `qa` and `architect`, whose work edits files, runs the tests and the `wingfoil` verbs and commits, are granted that and
 no publishing step — the verbs run through the project's own copy of wingfoil, in any of the forms a project uses:
 bare (`node_modules/.bin` on `PATH`, or an alias), `npx wingfoil …` or `npm run wingfoil -- …`; `reviewer`, whose work reads history and diffs and runs the tests (`dl-223` Context), is granted
@@ -521,10 +520,10 @@ reading and running them:
 Neither built-in declares `launch.interactive.permissions`: at a terminal a person answers the agent CLI's own
 prompts. The by-hand pass of each entry (the agent starts with the fragment, reads the session Resource, can do what
 its role's work needs and is refused the rest) is recorded in `task-339`'s Execution Notes with the CLI version it
-ran, before any project relies on the maps; `verified_with` names that version.
+ran, before any project relies on the maps: `2.1.322 (Claude Code)` and `codex-cli 0.145.0`.
 
 **The folder trust of the built-ins (v0.4, `task-353`; `bug-500`).** Each built-in declares `trust` on both its
-launches (§2.2), read from its agent CLI's own help output at the version `verified_with` names and checked by hand in
+launches (§2.2), read from its agent CLI's own help output and checked by hand in
 a directory the CLI has never opened, the pass recorded in `task-353`'s Execution Notes with the CLI version it ran
 (the approver's pass of 2026-11-14 in a fresh `git init` directory, on `2.1.322 (Claude Code)` and `codex-cli 0.167.2`):
 
@@ -543,7 +542,7 @@ none`: no source of its usage was checked.
 
 | `name` | `usage` | Read from |
 |---|---|---|
-| `claude-code` | `from: [transcript, output]`; `transcript`: `path: "{home}/.claude/projects/{launch_dir_slug}/{session_id}.jsonl"`, `select: { field: type, equals: assistant }`, `message_id: message.id`, `fields: { model: message.model, input: message.usage.input_tokens, output: message.usage.output_tokens, cache_read: message.usage.cache_read_input_tokens, cache_write: message.usage.cache_creation_input_tokens }`; `fields` (the headless result): `{ input: usage.input_tokens, output: usage.output_tokens, cache_read: usage.cache_read_input_tokens, cache_write: usage.cache_creation_input_tokens }`, no model path | the transcript's place and its assistant messages' `usage` keys as `dl-188` describes them, checked with Claude Code 2.1.301; both, and the headless result's `usage`, re-checked by hand at the version `verified_with` names, the pass recorded in `task-337`'s Execution Notes |
+| `claude-code` | `from: [transcript, output]`; `transcript`: `path: "{home}/.claude/projects/{launch_dir_slug}/{session_id}.jsonl"`, `select: { field: type, equals: assistant }`, `message_id: message.id`, `fields: { model: message.model, input: message.usage.input_tokens, output: message.usage.output_tokens, cache_read: message.usage.cache_read_input_tokens, cache_write: message.usage.cache_creation_input_tokens }`; `fields` (the headless result): `{ input: usage.input_tokens, output: usage.output_tokens, cache_read: usage.cache_read_input_tokens, cache_write: usage.cache_creation_input_tokens }`, no model path | the transcript's place and its assistant messages' `usage` keys as `dl-188` describes them, checked with Claude Code 2.1.301; both, and the headless result's `usage`, re-checked by hand on `2.1.322 (Claude Code)`, the pass recorded in `task-337`'s Execution Notes |
 | `codex-cli` | `from: none` | — |
 
 The transcript's folder follows the launch directory (`{launch_dir_slug}`), so a run launched in a linked worktree
@@ -1865,3 +1864,13 @@ without a supersede or a state change (`dl-047`), by the approver's `memory amen
 row of the first table already points at the headless table's. Both figures are at least a session page, so no
 read-limit warning is expected. Edited in place without a supersede or a state change (`dl-047`), by the approver's
 `memory amend` at `task-392`'s design gate.
+
+**Revision (2026-12-19, `task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate`, its review) —
+§2.8: each dated by-hand check names the version it ran on.** The move of `verified_with` to `2.1.353 (Claude Code)` and
+`codex-cli 0.171.0` made false the sentences that said an earlier check ran at the version `verified_with` names: the
+headless launch and the role map now name the help of the table's Read from column, the role map's pass names
+`2.1.322 (Claude Code)` and `codex-cli 0.145.0`, the folder trust keeps the versions its pass already names, and the
+`claude-code` usage re-check names `2.1.322 (Claude Code)`. The read limits keep the versions of `task-392`'s pass, and
+the field table's `trust` and `mcp.max_read_bytes` rows no longer tie the reading to `verified_with`.
+Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` after `task-392`'s
+review.
