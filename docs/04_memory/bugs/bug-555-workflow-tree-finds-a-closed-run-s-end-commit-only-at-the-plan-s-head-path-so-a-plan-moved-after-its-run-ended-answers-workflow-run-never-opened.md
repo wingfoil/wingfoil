@@ -49,4 +49,4 @@ The end commit is looked for only at the plan's `HEAD` path, so a moved plan rea
 
 ### Retrospective
 
-- None yet.
+- fix: `task-390` makes `workflow tree` follow a plan by its id across moves, so a plan moved after its run ended finds its end commit at an earlier path (ruling D6 (a) at the design gate, `ff0a90b5f`). The task took two text-only review rounds (parks 5408c9eed and b059dc115) on descriptions the change made stale. Reviewed head `d43b7bbb2`, merged by `5416df7d5`.
