@@ -242,6 +242,36 @@ identity failures, so the comparison would not be clean; the runner's `tests.cov
 files are covered by their own suites, which pass (all seven renderers and `renderSuccess` through `workflow-console-dry-run-escape`
 and `console-text-escape`).
 
+### review (reviewer, 2026-12-19, second pass, branch head `283939e64`)
+
+The items of the reject `eb22b5de9`, each re-run at that head:
+
+- **Finding 1, resolved.** A search of `src` for `JSON\.stringify\(.*null, 2` hits one line, in `renderIndentedJson`
+  (`src/core/console-text.ts`), which is also the pattern's positive case; `renderSuccess` and the seven renderers call that
+  function. In `scripts/check-governance.cjs` the only hit is the `--json` form, which stays as it is. `npm run test --` on
+  red's three files, `test/cli/output`, `test/core/error-details-keys.test.ts` and `test/docs/name-resolvability.test.ts`
+  printed `Tests: 149 passed, 149 total`.
+- **Finding 2, resolved.** Read in `git diff main...HEAD -- src`: the TSDoc of `renderAgentShowConsole` and of `renderSuccess`
+  states the escaping. The same class was searched in the other files of the diff; nothing stale found.
+- **Notes and coverage, resolved here.** The red, green and refactor entries exist; refactor left the comparison unmeasured,
+  so this step ran `npm run test:coverage` on both sides, one after the other under the lock:
+
+  | Side | Statements | Branches | Functions | Lines | Tests |
+  |------|-----------|----------|-----------|-------|-------|
+  | `main` `000f18708` | 96.41 | 93.54 | 96.91 | 97.46 | 1048 failed, 14117 passed |
+  | branch `283939e64` | 96.42 | 93.55 | 96.88 | 97.46 | 1048 failed, 14224 passed |
+
+  `coverage/coverage-summary.json` places the functions difference in `src/core/index.ts`: 240 of 260 covered against 240 of 259.
+  The added function is the getter of the `escapeControls` re-export, which only `scripts/check-governance.cjs` calls, through
+  `dist/`; no logic lost coverage, and `console-text.ts` is at 100 on every measure. The failures are the launched
+  session's: 130 suites on each side, and the runner's own `tests.passing` and `tests.coverage` passed at this head (run
+  record `refactor/2`).
+
+What else changed since the reject: three `PLANNED` rows in `test/docs/name-resolvability.allowlist.ts` (`db0c8333d`), not one of
+red's files. T4: `git log --first-parent --no-merges --format=%h 4201b5136..HEAD` on red's first two files, and
+`72ad4b928..HEAD` on all three, print nothing; red's `4201b5136` and `72ad4b928` precede green's `d4905fb18` and `7305a922b`.
+`npm run lint` printed no finding.
+
 ### Retrospective
 
 - design: `bug-569` names `verify` as what CI and the pre-push hook print, but both print through
