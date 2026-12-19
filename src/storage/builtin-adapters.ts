@@ -71,7 +71,7 @@ const CLAUDE_CODE: BuiltinAdapterManifest = {
 name: claude-code
 format: 1
 command: claude
-verified_with: "2.1.322 (Claude Code)"
+verified_with: "2.1.353 (Claude Code)"
 version_args: [ --version ]
 launch:
   interactive:
@@ -107,6 +107,9 @@ mcp:
   via: config-file
   template: |
     {"mcpServers": {"wingfoil": {"command": "{mcp_command}", "args": {mcp_args}}}}
+  # Largest size of one MCP read that reached the model whole, found by hand on 2026-12-19 with the
+  # version in verified_with (bug-573, task-392): 65,536 was saved to a file and only a preview was read.
+  max_read_bytes: 49152
 session:
   id: assign
   assign_args: [ --session-id, "{session_id}" ]
@@ -163,7 +166,7 @@ const CODEX_CLI: BuiltinAdapterManifest = {
 name: codex-cli
 format: 1
 command: codex
-verified_with: "codex-cli 0.145.0"
+verified_with: "codex-cli 0.171.0"
 version_args: [ --version ]
 launch:
   interactive:
@@ -198,6 +201,9 @@ mcp:
   # -c merges into a same-named table of a trusted project: exit 0 here (a wingfoil table Codex
   # would load) refuses the launch.
   conflict_args: [ mcp, get, wingfoil ]
+  # Largest size of one MCP read that reached the model whole, found by hand on 2026-12-19 with the
+  # version in verified_with (bug-573, task-392): 49,152 was cut from the middle.
+  max_read_bytes: 32768
 session:
   # A headless run's first --json event (thread.started) carries the id; codex exec resume takes it.
   id: output

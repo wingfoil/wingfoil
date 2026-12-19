@@ -55,7 +55,7 @@ describe('task-337 AC 1 — the built-ins declare their usage sources (spec-016 
   });
 
   it('claude-code: verified_with names the version the by-hand checks H1/H2 ran', () => {
-    expect(parsed('claude-code').verified_with).toBe('2.1.322 (Claude Code)');
+    expect(parsed('claude-code').verified_with).toBe('2.1.353 (Claude Code)');
   });
 
   it('codex-cli: usage.from none and no transcript; its headless output stays jsonl', () => {
