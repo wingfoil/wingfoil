@@ -70,7 +70,9 @@ const waveIncluding = (target: string): string => `name: wave\nkind: sub\nelemen
 const releaseSub = (actions: string): string => `name: release-sub\nkind: sub\nelement: release\nphases:\n  - name: mark\n${actions}`;
 
 const MOVES = "    actions:\n      - 'release.set_state(released)'\n";
-const READS = '    actions:\n      - memory.submit\n';
+// an action that moves nothing: it declares no state evidence on the bound element
+const READS = '    actions:\n      - agent.execute\n';
+const moving = (action: string): string => `    actions:\n      - '${action}'\n`;
 
 function writeProject(root: string, files: Record<string, string>): void {
   const include = Object.keys(files)
@@ -124,6 +126,19 @@ describe('task-390 AC 5 (bug-347; D5 (a)) — a state-moving release-bound sub i
     });
     expect(found(repo).map((d) => d.code)).toEqual([CODE]);
   });
+
+  // the loader and the deduction share one rule (`declaresState`): element.set_state, memory.submit and memory.approve
+  // on the bound element give state evidence too, so a release-bound sub declaring them is refused (spec-017 §4.2, §4.3, §4.6)
+  it.each(['element.set_state(released)', 'memory.submit', 'memory.approve'])(
+    'red-first: a sub whose phase declares %s is refused too, at the path of that phase',
+    (action) => {
+      writeProject(repo, { [MAIN]: cycle(ITERATE_WAVES), [WAVE]: waveIncluding('release-sub'), [RELEASE_SUB]: releaseSub(moving(action)) });
+      const diags = found(repo);
+      expect(diags).toHaveLength(1);
+      expect(diags[0]!.file).toContain('release-sub.yaml');
+      expect(diags[0]!.path).toMatch(/^phases\[0\]/);
+    },
+  );
 
   it('red-first: the refusal is an error, so the load throws', () => {
     writeProject(repo, { [MAIN]: cycle(ITERATE_WAVES), [WAVE]: waveIncluding('release-sub'), [RELEASE_SUB]: releaseSub(MOVES) });
