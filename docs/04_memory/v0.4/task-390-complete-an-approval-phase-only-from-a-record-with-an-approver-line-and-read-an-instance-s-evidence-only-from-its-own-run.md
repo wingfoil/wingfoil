@@ -293,6 +293,30 @@ After the merge: `npm run -s build` and `npm run -s lint` printed nothing; `npm 
 Red's four files: `git log --first-parent --no-merges 08a988b89..HEAD -- <the four files>` printed nothing. The only test files changed since are `task-391`'s, merged from `main`.
 Latency pass of design risk 2: still owed on an idle machine (green's run failed only the idle verdict).
 
+### green (developer, 2026-12-19, after the reject of the review at `a78b097b6`)
+
+Text only, at `5ac85fc11` on the task branch; no test file touched. `npm run -s build` and `npm run -s lint` printed nothing; the four task suites, `workflow-tree-closed` and `test/docs` printed 51 suites passed and 1 failed, `test/docs/reported-by.test.ts`, in the `E_NOT_A_MEMBER` family of the launched session's identity (green's earlier note), not a suite this change touches.
+
+| Finding | Change | 
+|---|---|
+| 1 `workflow-tree.ts` module TSDoc, item 2 | the false sentence replaced: a moved plan still `active` ends its run at the move only when the move leaves it no open instance (new start commit without a marker, a marked start before it, §3.2); otherwise it stays an open instance |
+| 2 `readPathCommits` | the end commit is among them when the plan was at this path when the run ended; `findEnd` follows earlier paths with a `rev` |
+| 3 `deduce.ts` Evidence paragraph and `leaf` | the paragraph names `selection` (own documents only for a type an earlier phase adds, D4 (a)) and says the refusal is reported when no other record completes the step; the `produces` and `selection` comments in `leaf` carry the own-document condition |
+| 4 `docs/cli-reference.md`, `workflow tree` | `exists` says a Memory document counts only when it is the instance's own; `ProducesView.exists` and `PhaseEvidence.produces` carry that meaning in TSDoc, once each |
+| 5 notes | this section; the earlier "latency pass owed" lines of green and refactor are superseded: the previous review ran the latency pass (its evidence) and this round changes no code |
+
+Symbols of `git diff main...HEAD -- src`, TSDoc and inline comments re-read against the code, result:
+
+| File | Symbols | Result |
+|---|---|---|
+| `approval-authority.ts` | the moved config-blob reader, the `Approver:` grammar, the authority check | TSDoc cites `bug-559` and `spec-020` §4.4; matches the code, no change |
+| `governance-check.ts` | removal of the three moved items, import | nothing left to describe, no change |
+| `workflow-core-checks.ts` | module list, `ROWS` entry, `stateInCollectionChecks` | row listed in table order; text states `declaresState`; no change |
+| `workflow-deduction.ts` | module cost paragraph, `WalkCommit`, `readWalkBound`, `readWalk`, `CommitFacts`, `readFacts`, `readHistory`, `readApprovalProblems`, `readPathCommits` | matches the code; `readPathCommits` corrected (finding 2) |
+| `workflow-tree.ts` | module TSDoc item 2, `TreeRequest`, `findEnd` and its inline comments, the plan-document predicate, `workflowTreeAtHead` | item 2 corrected (finding 1); the rest matches |
+| `deduce.ts` | module Evidence paragraph, `W_APPROVAL_RECORD_REFUSED`, `PhaseRecord`, `InstanceHistory`, `Deducer` (`isOwn`, `existsOwn`, `hasRecord`, `leaf` comments), `ProducesView.exists`, `PhaseEvidence.produces`, `deduceWorkflowState` | corrected (findings 3 and 4); the rest matches |
+| `provenance.ts` | `resolveProvenance` (one line) | no description affected |
+
 ### Retrospective
 
 - design: AC 3 repeats `bug-488`'s expected behaviour word for word, and that text contradicts `dl-016` §1 for planning
