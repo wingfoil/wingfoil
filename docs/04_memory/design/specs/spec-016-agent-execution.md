@@ -468,7 +468,7 @@ needs:
 | `name` (file basename) | Agent CLI | `command`, `launch.interactive.args`, `prompt.via`, `mcp.*`, `session.*`, `usage.*` | `verified_with` |
 |---|---|---|---|
 | `claude-code` | Claude Code | `command: claude`; `launch.interactive.args: ["{bootstrap}", --mcp-config, "{mcp_config_file}"]`; `prompt.via: arg`; `mcp.via: config-file`; `session.id: assign` with `[--session-id, "{session_id}"]`, resume `[--resume, "{session_id}"]`; `usage.from: [transcript, output]` (v0.4, `task-337`: the usage table below); launch, MCP and session id checked by hand on 2026-10-14 with 2.1.296 (`task-236`), resume from `--help` only | the pass ran on `2.1.296 (Claude Code)` (`task-236`); the manifest has one `verified_with`, the headless table's |
-| `codex-cli` | Codex CLI | `command: codex`; `launch.interactive.args: [-c, "{mcp_config}", "{bootstrap}"]`; `prompt.via: arg`; `mcp.via: config-arg` with the template `mcp_servers.wingfoil={command = "{mcp_command}", args = {mcp_args}, enabled = true, required = true}` and `mcp.conflict_args: [mcp, get, wingfoil]` (`task-356`, §2.5); `session.id: output` with `session.field: thread_id`, read from the headless launch's `--json` events (the first event, `thread.started`, carries it; `codex exec resume <id>` accepts it) (§2.6; an interactive run records `not-reported`), resume not supported until §7's resume ships; `usage.from: none` (`task-237`; from `codex --help` of `codex-cli 0.145.0`; checked by hand on 2026-10-14 with codex-cli 0.145.0 (ChatGPT sign-in); the conflict check and the session field by hand with `codex-cli 0.145.0`, `task-356`) | `codex-cli 0.145.0` |
+| `codex-cli` | Codex CLI | `command: codex`; `launch.interactive.args: [-c, "{mcp_config}", "{bootstrap}"]`; `prompt.via: arg`; `mcp.via: config-arg` with the template `mcp_servers.wingfoil={command = "{mcp_command}", args = {mcp_args}, enabled = true, required = true}` and `mcp.conflict_args: [mcp, get, wingfoil]` (`task-356`, §2.5); `session.id: output` with `session.field: thread_id`, read from the headless launch's `--json` events (the first event, `thread.started`, carries it; `codex exec resume <id>` accepts it) (§2.6; an interactive run records `not-reported`), resume not supported until §7's resume ships; `usage.from: none` (`task-237`; from `codex --help` of `codex-cli 0.145.0`; checked by hand on 2026-10-14 with codex-cli 0.145.0 (ChatGPT sign-in); the conflict check and the session field by hand with `codex-cli 0.145.0`, `task-356`) | `codex-cli 0.171.0` (`task-392`'s pass H1) |
 
 Each built-in declares `launch.interactive.terminal: required` (§2.2) and carries `verified_with`,
 the agent CLI version whose own help output and documentation its declarations were checked against by
@@ -483,6 +483,11 @@ the approver (ruling R18). Nothing in this repository establishes this capabilit
 If the verification finds either agent CLI unable to meet §2.2 (MCP registration) or the check above,
 the implementing task stops and returns the choice to the approver; R17 is not silently narrowed.
 
+Each built-in also declares `mcp.max_read_bytes` (§2.2): `claude-code` 49,152, `codex-cli` 32,768, the largest size of
+one MCP read that a by-hand pass saw reach the model whole, at the version `verified_with` names (`bug-573`, `task-392`).
+The pass ran on 2026-12-19 with `2.1.353 (Claude Code)` and `codex-cli 0.171.0`, and `verified_with` moves to those
+versions.
+
 **The headless launch of the built-ins (v0.4, `task-335`; `dl-181` Q3 (c), Action 3).** Each built-in gains a
 `launch.headless` block for the work run (§3.5), read from its agent CLI's own help output at the version
 `verified_with` names, keeping `prompt.via: arg` (the bootstrap is the CLI's positional prompt in both launches) and
@@ -493,8 +498,8 @@ is one JSON result document, read for the usage when the transcript yields none 
 
 | `name` | `launch.headless` | Read from | `verified_with` |
 |---|---|---|---|
-| `claude-code` | `args: [-p, "{bootstrap}", --output-format, json, --mcp-config, "{mcp_config_file}"]`, `output: json` (`-p`/`--print`, "print response and exit"; `--output-format json`, which works only with `--print`, added by `task-337`; the prompt before `--mcp-config` for the reason of the interactive launch; `session.assign_args` still closes the list) | `claude --help` of `2.1.310 (Claude Code)`, which still lists every flag of the interactive launch, `--session-id` and `--resume` | `2.1.322 (Claude Code)`, the version the by-hand pass of the headless role map ran (`task-339`) |
-| `codex-cli` | `args: [exec, --json, -c, "{mcp_config}", "{bootstrap}"]`, `output: jsonl` (`codex exec`, "run Codex non-interactively", which takes `-c` and the prompt as its positional; `--json` prints its events to stdout as JSONL, the source of the session id, `task-356`) | `codex exec --help` of `codex-cli 0.145.0` | `codex-cli 0.145.0` |
+| `claude-code` | `args: [-p, "{bootstrap}", --output-format, json, --mcp-config, "{mcp_config_file}"]`, `output: json` (`-p`/`--print`, "print response and exit"; `--output-format json`, which works only with `--print`, added by `task-337`; the prompt before `--mcp-config` for the reason of the interactive launch; `session.assign_args` still closes the list) | `claude --help` of `2.1.310 (Claude Code)`, which still lists every flag of the interactive launch, `--session-id` and `--resume` | `2.1.353 (Claude Code)` (`task-392`'s pass H1; the by-hand pass of the headless role map ran on `2.1.322 (Claude Code)`, `task-339`) |
+| `codex-cli` | `args: [exec, --json, -c, "{mcp_config}", "{bootstrap}"]`, `output: jsonl` (`codex exec`, "run Codex non-interactively", which takes `-c` and the prompt as its positional; `--json` prints its events to stdout as JSONL, the source of the session id, `task-356`) | `codex exec --help` of `codex-cli 0.145.0` | `codex-cli 0.171.0` (`task-392`'s pass H1) |
 
 The by-hand pass of a headless launch, as `task-236` and `task-237` made for the interactive one (the agent starts
 with no terminal, registers the `wingfoil` server, reads the session Resource and exits), is recorded in
@@ -1851,3 +1856,12 @@ neither limit was checked by hand at its `verified_with`. Edited in place withou
 (`bug-569`).** Each `key: value` line's value, `commit` included, escapes `spec-008` §2 rule 2's set, a line break
 included, so a run's text cannot color the terminal or forge a line. JSON and YAML are unchanged. Edited in place
 without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-389`'s design gate.
+
+**Revision (2026-12-19, `task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate`) —
+§2.8: each built-in declares `mcp.max_read_bytes`, measured by hand (`bug-573`).** `claude-code` 49,152 bytes and
+`codex-cli` 32,768 bytes, the largest size of one MCP read that reached the model whole in the approver's pass of
+2026-12-19, at `2.1.353 (Claude Code)` and `codex-cli 0.171.0`. `verified_with` moves to those versions: the
+`verified_with` cells of the `codex-cli` row of the first table and of both rows of the headless table; the `claude-code`
+row of the first table already points at the headless table's. Both figures are at least a session page, so no
+read-limit warning is expected. Edited in place without a supersede or a state change (`dl-047`), by the approver's
+`memory amend` at `task-392`'s design gate.
