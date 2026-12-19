@@ -1,5 +1,5 @@
 # Claude Code, a built-in adapter (spec-016 section 2.8). Every flag below is read from the
-# --help output of the version in verified_with, checked by hand (task-236; headless, task-335;
+# --help output of 2.1.310, checked by hand (task-236; headless, task-335;
 # the headless permissions, task-339; the usage, task-337).
 name: claude-code
 format: 1
@@ -40,8 +40,8 @@ mcp:
   via: config-file
   template: |
     {"mcpServers": {"wingfoil": {"command": "{mcp_command}", "args": {mcp_args}}}}
-  # Largest size of one MCP read that reached the model whole, found by hand on 2026-12-19 with the
-  # version in verified_with (bug-573, task-392): 65,536 was saved to a file and only a preview was read.
+  # Largest size of one MCP read that reached the model whole, found by hand on 2026-12-19 with
+  # 2.1.353 (bug-573, task-392): 65,536 was saved to a file and only a preview was read.
   max_read_bytes: 49152
 session:
   id: assign
@@ -52,7 +52,7 @@ session:
 usage:
   # The session transcript first, which every launch writes under the launch directory's folder
   # and the assigned session id; then a headless run's JSON result (task-337, checked by hand
-  # with the version in verified_with: each assistant message's usage, and the result's usage
+  # with 2.1.322: each assistant message's usage, and the result's usage
   # equal to the transcript's sums).
   from: [ transcript, output ]
   transcript:
