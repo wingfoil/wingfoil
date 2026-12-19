@@ -317,6 +317,10 @@ Symbols of `git diff main...HEAD -- src`, TSDoc and inline comments re-read agai
 | `deduce.ts` | module Evidence paragraph, `W_APPROVAL_RECORD_REFUSED`, `PhaseRecord`, `InstanceHistory`, `Deducer` (`isOwn`, `existsOwn`, `hasRecord`, `leaf` comments), `ProducesView.exists`, `PhaseEvidence.produces`, `deduceWorkflowState` | corrected (findings 3 and 4); the rest matches |
 | `provenance.ts` | `resolveProvenance` (one line) | no description affected |
 
+### refactor (developer, 2026-12-19, after the reject of the review at `a78b097b6`)
+
+No source change: green's text corrections at `5ac85fc11` leave nothing to fold. Re-read the findings 1 to 4 sentences against the code; they match. Merged `main` into the task branch (it carried the red and green records of this round). After the merge: `npm run -s build` and `npm run -s lint` printed nothing; the six task suites (`workflow-state-in-collection`, `workflow-tree-moved-open`, `workflow-provenance-conflict-own`, `workflow-instance-memory-add`, `workflow-tree-closed`, `workflow-deduction`) printed 6 suites, 52 tests passed. Red's files: `git log --first-parent --no-merges --format=%h 08a988b89..HEAD -- test` printed nothing.
+
 ### Retrospective
 
 - design: AC 3 repeats `bug-488`'s expected behaviour word for word, and that text contradicts `dl-016` §1 for planning
