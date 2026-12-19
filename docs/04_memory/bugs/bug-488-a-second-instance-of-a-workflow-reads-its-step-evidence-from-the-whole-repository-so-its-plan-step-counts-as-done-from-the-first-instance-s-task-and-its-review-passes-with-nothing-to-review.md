@@ -68,4 +68,4 @@ because its selection is empty.
 
 ### Retrospective
 
-- None.
+- fix: `task-390` reads an instance's evidence only from its own run: among Memory documents only the instance's own count for `produces`, and a selection reads only own documents for a type an earlier phase of the same workflow adds (rulings D3 (a) and D4 (a) at the design gate, `ff0a90b5f`). Reviewed head `d43b7bbb2`, merged by `5416df7d5`.
