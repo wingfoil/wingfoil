@@ -8,9 +8,11 @@
  *    tree (`deduceWorkflowState(…, { tree: true })`, D4), its frontier built as `workflow status` builds it and the
  *    adoptions that frontier needs (`planAdoptions`, `workflow adopt --plan`'s proposals);
  * 2. an **instance plan** (`plan`, `parent` empty) that is no open instance — the **closed run**: its end commit is the
- *    newest commit of the plan file's history (`git log -- <path>` at `HEAD`) at which the plan's status is not an open
- *    plan's while at its first parent it is; the run is deduced at that first parent, on the snapshot read there
- *    (`readDeductionSnapshotAtCommit`) with `HEAD`'s dirty paths (D5), where the plan must be an open instance;
+ *    newest commit of the plan's history at which the plan is an open instance at the commit's first parent and is
+ *    none at the commit: its status is not an open plan's there, or the file was moved (the history is followed by the
+ *    plan's id across moves, `findEnd`) and the moved file is not an open instance any more, whatever its status. A
+ *    plan moved out of its tree and still `active` ends its run at the move. The run is deduced at that first parent,
+ *    on the snapshot read there (`readDeductionSnapshotAtCommit`) with `HEAD`'s dirty paths (D5);
  * 3. a **phase plan** (`plan`, `parent` set) — `<ref> is a phase plan of <parent>, not a workflow run`;
  * 4. a **loaded workflow** — `workflow is not open: <ref>`, with the `--preview` hint;
  * 5. anything else — `unknown workflow: <ref>`. Each refusal is `NOT_FOUND`, exit `1`.

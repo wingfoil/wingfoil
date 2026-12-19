@@ -16,7 +16,9 @@
  * instances' walks, bounded by the parents of the starts' octopus merge base (one `git merge-base
  * --octopus`), from which each instance's own walk is cut in memory through the parent links; plus one
  * lookup per element a re-entry in the walk names, and one batched read (`git cat-file --batch`) of those
- * elements' files at the bracketless `add` / `submit` commits that name them (task-281, `bug-300`).
+ * elements' files at the bracketless `add` / `submit` commits that name them (task-281, `bug-300`); and, only when a
+ * record in the walk carries an `Approver:` line, one batched read of `dna.yaml` at the first parents of those records,
+ * the authority an approval record is checked against (`readApprovalProblems`, `bug-559`).
  *
  * git is read with `runGitRead` (stderr captured, `bug-093`) and the `git log` walk with
  * `walkGitLogFields` (NUL-framed, `bug-050`); every `git log` passes `--no-show-signature` and checks the
@@ -169,7 +171,7 @@ function readWalkBound(root: string, starts: readonly StartCommit[]): string[] {
 /**
  * The union of the open instances' walks (§4.8): one `git log --topo-order` of the commits reachable
  * from `sha` and not from `bound` (`readWalkBound`), newest first, with each commit's parents, subject
- * and trailers. Every instance's walk lies inside this one.
+ * trailers, author email and body. Every instance's walk lies inside this one.
  */
 function readWalk(root: string, sha: string, bound: readonly string[]): WalkCommit[] {
   const rows = walkGitLogFields(root, ['%H', '%P', '%s', '%(trailers:only,unfold)', '%ae', '%b'], [], ['--topo-order', sha, ...bound]);
@@ -621,7 +623,7 @@ function isInstancePlan(frontmatter: Readonly<Record<string, unknown>>): boolean
 }
 
 /**
- * The commits reachable from `HEAD` that changed the file at `path`, newest first, each with its first parent (`null`
+ * The commits reachable from `rev` (`HEAD` by default) that changed the file at `path`, newest first, each with its first parent (`null`
  * for a root commit): one `git log -- <path>` (task-383, `spec-017` §7.13: a closed run's end commit is among them).
  *
  * @throws `StorageError` when git cannot answer.

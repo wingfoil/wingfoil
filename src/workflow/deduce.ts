@@ -28,7 +28,10 @@
  *   `awaits` and a checkpoint complete by a record; an implicit-owner `produces` is shown and is not
  *   evidence. `created` (a `memory.add`) is satisfied when, for each type the phase adds, the step
  *   created an element at or after the state the phase leaves it in, with each `{ type, path }` entry
- *   committed for it; a step that created nothing leaves the kind to its other evidence, or to a record.
+ *   committed for it; a step that created nothing leaves the kind to its other evidence, or to a record. A Memory
+ *   document counts as `produces` or `created` evidence only when it is the instance's own (`isOwn`, `bug-488`); a
+ *   record completes an `approval:` phase only when its `Approver:` line passes the grammar, role and authority rules
+ *   of `workflow finalize` (`approvalProblem`), else it is reported `W_APPROVAL_RECORD_REFUSED`.
  * - **Provenance** (§4.8, P4.21, task-293): adoption and rekey records are resolved first, over every walk at once
  *   (`resolveProvenance`, `./provenance`): rekeys remap the records of a renamed step key, an adoption counts as a
  *   linkage for `created` evidence only, an orphan (a key the registry does not declare) is evidence of nothing,
@@ -898,7 +901,7 @@ interface WorkflowResult {
   readonly progressed: boolean;
   readonly phases: PhaseProgress[];
   readonly frontier: DeducedStep[];
-  /** The `W_UNRESOLVED_TOKEN`s of the frontier steps, in frontier order. */
+  /** The `W_UNRESOLVED_TOKEN`s and `W_APPROVAL_RECORD_REFUSED`s of the frontier steps, in frontier order. */
   readonly diagnostics: Diagnostic[];
   /** The late elements (§4.7) of the phases that ran, unsorted. */
   readonly late: ElementRef[];
@@ -1025,7 +1028,9 @@ class Deducer {
   /**
    * Whether the Memory document `key` (`<type>:<id>`) is the instance's own (§4.3, `bug-488`): the bound element or the
    * element of an enclosing iteration, one a counted linkage or adoption of the instance names, or one a `wf(<type>): add`
-   * commit of its walk names that no linkage or adoption gives to another instance.
+   * commit of its walk names that no linkage or adoption gives to another instance. A document in a
+   * provenance conflict (`W_PROVENANCE_CONFLICT`) is nobody's, unless a frame or a counted linkage of the instance
+   * itself names it.
    */
   private isOwn(key: string, instanceId: string, startCommit: string, frames: readonly Frame[]): boolean {
     if (frames.some((frame) => frame.kind === 'element' && frame.element !== null && keyOf(frame.element) === key)) return true;
@@ -1881,7 +1886,8 @@ class Deducer {
    * The record of step `stepName` on `scope` the instance's walk holds (§4.8 records) — its `WingFoil-Element` or
    * `WingFoil-Item` — newer than every re-entry that reaches the step (a descendant of each): the newest such record's
    * commit, or `null` when there is none. A self-bound scope also accepts a record with no element, written before the
-   * element existed.
+   * element existed. With `refused` given (the step's phase declares `approval:`), a record whose `approvalProblem` is a
+   * message does not count and is pushed to `refused`; one with no `approvalProblem` counts.
    */
   private hasRecord(
     instanceId: string,
@@ -1977,8 +1983,8 @@ function progress(phase: string, state: PhaseProgress['state'], vacuous: boolean
  * Deduce every open workflow instance at the snapshot's commit (`spec-017` §3–§4): its bound element,
  * its top-level phase progress and its frontier, plus the ordered diagnostics of §1.3 — the registry's,
  * then `W_UNCOMMITTED_INPUTS`, then `W_MEMORY_*` by path, then `W_INSTANCE_WORKFLOW_UNKNOWN` in the
- * start order of the open plans it names (ties by id), then the step-attached `W_UNRESOLVED_TOKEN` in
- * frontier order. An instance is an open plan (`parent` empty) whose workflow is loaded and startable and
+ * start order of the open plans it names (ties by id), then the step-attached `W_UNRESOLVED_TOKEN` and
+ * `W_APPROVAL_RECORD_REFUSED` in frontier order. An instance is an open plan (`parent` empty) whose workflow is loaded and startable and
  * whose start is not `after-marker` (§3.2, task-345). Never throws on a Memory document it cannot use: it
  * leaves the document out and reports it (§1.4). Under `options.tree` each instance also carries its run as a tree
  * ({@link InstanceDeduction.tree}, `spec-017` §7.13, task-383), built in the same evaluation; without it the answer is

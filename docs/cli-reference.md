@@ -1873,8 +1873,10 @@ New in 0.4. Read-only, and it reads `HEAD` from the same deduction as `workflow 
 order:
 
 - an **open instance** (a workflow name or an open instance id, as `workflow status` selects it): its tree at `HEAD`;
-- the id of a **closed instance plan** (a `done` or `deprecated` plan): the run read at its **end** — the newest commit
-  that moved the plan out of `draft`/`active` (`workflow end`'s `wf(plan): finalize`, or a `memory deprecate`) — and
+- the id of a **closed instance plan** (a `done` or `deprecated` plan, or an `active` one that is no open instance
+  any more): the run read at its **end** — the newest commit, the plan being followed by its id across moves, that
+  moved the plan out of `draft`/`active` (`workflow end`'s `wf(plan): finalize`, or a `memory deprecate`), or moved
+  the file so that it is no open instance any more, a move that leaves the plan `active` included — and
   deduced at that commit's first parent, so every status in the answer is the one the run ended with, not today's,
   except the run's `planStatus`, the plan's status at `HEAD`;
 - with `--preview`, a startable workflow's name: what `workflow start <ref>` would deduce, the instance it would record
