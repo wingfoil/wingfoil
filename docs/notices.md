@@ -7,17 +7,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:blocked-trunk-task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate/review/2 -->
-### N-051 · 2026-12-19 · trunk:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-19T18:38:47Z
-- **Line:** trunk
-- **Element:** trunk:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate
-- **Reason:** blocked (run task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate/review/2): the branch is still at 6f4409149, the head the previous review rejected (park d0927dd9e), and both findings are still open (sentences made false by the verified_with move in src/storage/builtin-adapters.ts, .wingfoil/agents/built-in/claude-code.yaml and the title in test/storage/builtin-adapters-usage.test.ts; the CHANGELOG entry without its closing element ids); a park from in-progress reopens only start (spec-017 §4.8), so green never ran again and another park would repeat the loop. The approver can reopen the work by running memory submit on the task, then memory reject from in-review with the reasons in d0927dd9e (text only, no red amendment), and amends the same wording in spec-016 §2.8
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-051 --how "<what solved it>"`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-050 · 2026-12-19 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
 
@@ -288,6 +277,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate/review/2 -->
+### N-051 · 2026-12-19 · trunk:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate
+
+- **Status:** closed 2026-12-19T18:53:46Z — the approver amended spec-016 section 2.8, then ran memory submit and memory reject [in-review → in-progress] with the park's findings, so the task runs again with them
+- **Kind:** blocked
+- **Opened:** 2026-12-19T18:38:47Z
+- **Line:** trunk
+- **Element:** trunk:task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate
+- **Reason:** blocked (run task-392-check-the-session-page-size-against-each-built-in-adapter-s-declared-read-limit-dl-247-ruled-at-its-design-gate/review/2): the branch is still at 6f4409149, the head the previous review rejected (park d0927dd9e), and both findings are still open (sentences made false by the verified_with move in src/storage/builtin-adapters.ts, .wingfoil/agents/built-in/claude-code.yaml and the title in test/storage/builtin-adapters-usage.test.ts; the CHANGELOG entry without its closing element ids); a park from in-progress reopens only start (spec-017 §4.8), so green never ran again and another park would repeat the loop. The approver can reopen the work by running memory submit on the task, then memory reject from in-review with the reasons in d0927dd9e (text only, no red amendment), and amends the same wording in spec-016 §2.8
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-051 --how "<what solved it>"`
 
 <!-- key:blocked-trunk-task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/review/5 -->
 ### N-048 · 2026-12-19 · trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
