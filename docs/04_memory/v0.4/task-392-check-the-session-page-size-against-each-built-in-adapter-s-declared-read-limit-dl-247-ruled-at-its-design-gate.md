@@ -217,6 +217,14 @@ revision naming `task-392`.
    does not measure that.
 2. A CLI update can change its limit without changing the manifest; only a new by-hand pass shows it.
 
+#### Red, after the reject of 2026-12-19
+
+- Review finding 1 (f): the test in `test/storage/builtin-adapters-usage.test.ts` titled "verified_with names the version the
+  by-hand checks H1/H2 ran" now reads "verified_with names 2.1.353, the version of the latest by-hand pass (task-392 H1)"; its
+  pinned value (`2.1.353 (Claude Code)`) is unchanged. Only the title changed (<worktree> commit `3e9e38790`).
+- This round adds no red-first criterion: `tests.failing` has nothing new to show, and `tests.exist` holds (the AC tests are
+  unchanged). The source and manifest comments (a) to (e) and the CHANGELOG entry (finding 2) are left to `green`.
+
 ### Retrospective
 
 - design: instruction (4) of `dev-loop.design` asks for a scratch copy, but a headless step is refused `git clone` and `node -e`. The
