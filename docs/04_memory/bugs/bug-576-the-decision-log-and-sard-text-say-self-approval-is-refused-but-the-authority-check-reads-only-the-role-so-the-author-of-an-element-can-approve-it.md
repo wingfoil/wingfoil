@@ -65,3 +65,5 @@ the approve exits 0.
   `retro-v0.3`, none about the approval authority check.
 
 ### Retrospective
+
+- fix: `task-391` corrected the text, not the check (ruling D1 (a) at the design gate, `6d5b44e05`): approval authority is the `approver` role and the session check, and no check reads who wrote an element. The approver's amend of `dl-231` (`cc1d58767`) and REQ-SEC-03's Rationale now say so; nothing under `src/` changed, since the authority check already did what the corrected text says. Reviewed head `cc0c4776e`, merged by `42bf392e7`.
