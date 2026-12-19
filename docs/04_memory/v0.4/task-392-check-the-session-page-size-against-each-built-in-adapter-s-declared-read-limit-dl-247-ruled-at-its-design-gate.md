@@ -148,8 +148,12 @@ codex -c "mcp_servers.wingfoil={command = \"node\", args = [\"$CLI\", \"mcp\"], 
 
 | Adapter | Version printed | Largest size whole | First size not whole, and what was missing | Headless |
 |---------|-----------------|--------------------|--------------------------------------------|----------|
-| `claude-code` | _to fill_ | _to fill_ | _to fill_ | _to fill_ |
-| `codex-cli` | _to fill_ | _to fill_ | _to fill_ | _to fill_ |
+| `claude-code` | `2.1.353 (Claude Code)` | 49,152 | 65,536: the read was saved to a file and only a 2 KiB preview, with the first code, reached the model ("Output too large (64.9KB)") | 49,152 whole (`claude -p`, `--output-format json`, no permission denial) |
+| `codex-cli` | `codex-cli 0.171.0` | 32,768 | 49,152: codes 11 to 15 of 25 were missing, cut from the middle, and the CLI reported truncated output | 32,768 whole (`codex exec --json`) |
+
+Filled by the approver on 2026-12-19, in a terminal no agent started, with the pinned 0.3.2 as the MCP server. Each size of
+the table was read in a new session. Each interactive Claude Code session made one tool search, to load the resource reader,
+before its one MCP read, and opened no file. Both figures are 32,768 or more, so the page size stays and AC 3 expects no warning.
 
 The kit was run here through a throwaway test, with an MCP client in place of an agent CLI: the pinned 0.3.2 served all eight
 documents at their exact size, with every code and at most 2,184 bytes from one code to the next. The two CLIs' commands were not
