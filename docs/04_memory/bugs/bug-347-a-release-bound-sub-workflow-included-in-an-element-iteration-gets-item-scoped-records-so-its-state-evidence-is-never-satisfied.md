@@ -55,4 +55,4 @@ follow-ups (`dev-loop-rel-v0.3-plan`), re-checked on `main` at `0da232cb` with t
 
 ### Retrospective
 
-None.
+- fix: `task-390` makes the loader refuse, with `E_PHASE_STATE_IN_COLLECTION`, a release-bound sub-workflow that moves its element's state inside an `element:` iteration, a phase that could never complete (ruling D5 (a) at the design gate, `ff0a90b5f`). Reviewed head `d43b7bbb2`, merged by `5416df7d5`.
