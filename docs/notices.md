@@ -7,17 +7,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:blocked-trunk-task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/review/5 -->
-### N-048 · 2026-12-19 · trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-19T15:47:44Z
-- **Line:** trunk
-- **Element:** trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
-- **Reason:** blocked (run task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/review/5): the branch is still at a78b097b6, the head the previous review rejected (park b059dc115), and its five findings (stale or false text in workflow-tree.ts, workflow-deduction.ts, deduce.ts and docs/cli-reference.md, and missing Execution Notes for d2842da82) are all still open; a park from in-progress reopens only start (spec-017 §4.8), so green never ran again and another park would repeat the loop. The approver can reopen the work by running memory submit on the task, then memory reject from in-review with the reasons in b059dc115 (text only, no red amendment)
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-048 --how "<what solved it>"`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
 ### N-033 · 2026-12-18 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
 
@@ -263,6 +252,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/review/5 -->
+### N-048 · 2026-12-19 · trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
+
+- **Status:** closed 2026-12-19T16:05:29Z — the approver ran memory submit and then memory reject [in-review → in-progress] with the park's findings, so the task runs again with them
+- **Kind:** blocked
+- **Opened:** 2026-12-19T15:47:44Z
+- **Line:** trunk
+- **Element:** trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
+- **Reason:** blocked (run task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/review/5): the branch is still at a78b097b6, the head the previous review rejected (park b059dc115), and its five findings (stale or false text in workflow-tree.ts, workflow-deduction.ts, deduce.ts and docs/cli-reference.md, and missing Execution Notes for d2842da82) are all still open; a park from in-progress reopens only start (spec-017 §4.8), so green never ran again and another park would repeat the loop. The approver can reopen the work by running memory submit on the task, then memory reject from in-review with the reasons in b059dc115 (text only, no red amendment)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-048 --how "<what solved it>"`
 
 <!-- key:pre-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run -->
 ### N-047 · 2026-12-19 · trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
