@@ -28,7 +28,12 @@
  *   `awaits` and a checkpoint complete by a record; an implicit-owner `produces` is shown and is not
  *   evidence. `created` (a `memory.add`) is satisfied when, for each type the phase adds, the step
  *   created an element at or after the state the phase leaves it in, with each `{ type, path }` entry
- *   committed for it; a step that created nothing leaves the kind to its other evidence, or to a record.
+ *   committed for it; a step that created nothing leaves the kind to its other evidence, or to a record. A Memory
+ *   document counts as `produces` or `created` evidence only when it is the instance's own (`isOwn`, `bug-488`), and
+ *   `selection` reads own documents only for a type an earlier phase of the same workflow adds (§4.3, ruling D4 (a)); a
+ *   record completes an `approval:` phase only when its `Approver:` line passes the grammar, role and authority rules
+ *   of `workflow finalize` (`approvalProblem`); when no other record completes the step, each refused record is
+ *   reported `W_APPROVAL_RECORD_REFUSED`.
  * - **Provenance** (§4.8, P4.21, task-293): adoption and rekey records are resolved first, over every walk at once
  *   (`resolveProvenance`, `./provenance`): rekeys remap the records of a renamed step key, an adoption counts as a
  *   linkage for `created` evidence only, an orphan (a key the registry does not declare) is evidence of nothing,
@@ -103,6 +108,11 @@ export function uncommittedInputDiagnostic(path: string): Diagnostic {
 export const W_MEMORY_INVALID_STATE = 'W_MEMORY_INVALID_STATE';
 /** `W_UNRESOLVED_TOKEN` (`spec-017` §4.1): a token with no value on the element it resolves against. */
 export const W_UNRESOLVED_TOKEN = 'W_UNRESOLVED_TOKEN';
+/**
+ * `W_APPROVAL_RECORD_REFUSED` (`spec-017` §2, §4.8, `bug-559`): a record names a step of an `approval:` phase and would
+ * otherwise count for it, but has no `Approver:` line the authority rule accepts, while no other record completes the step.
+ */
+export const W_APPROVAL_RECORD_REFUSED = 'W_APPROVAL_RECORD_REFUSED';
 /** `W_INSTANCE_WORKFLOW_UNKNOWN` (`spec-017` §2): an open plan names a workflow the registry does not load; it is no instance. */
 export const W_INSTANCE_WORKFLOW_UNKNOWN = 'W_INSTANCE_WORKFLOW_UNKNOWN';
 
@@ -159,6 +169,11 @@ export interface PhaseRecord extends WalkPosition {
   readonly element: string | null;
   /** `WingFoil-Item`, `<collection>#<key>`, or `null`. */
   readonly item: string | null;
+  /**
+   * Why the record cannot complete a phase that declares `approval:` (`spec-017` §4.8, `bug-559`): it carries no single
+   * `Approver:` line the authority rule accepts. `null` or absent when it does (absent is read as accepted).
+   */
+  readonly approvalProblem?: string | null;
 }
 
 /**
@@ -215,6 +230,8 @@ export interface InstanceHistory {
   readonly adoptions?: readonly AdoptionRecord[];
   /** Its rekey records (§4.8, P4.21), newest first; absent: none. */
   readonly rekeys?: readonly RekeyRecord[];
+  /** The `<type>:<id>` of every element a `wf(<type>): add` commit of its walk names, linked or not (§4.3 "own", `bug-488`); absent: none. */
+  readonly added?: readonly string[];
 }
 
 /**
@@ -324,6 +341,7 @@ export interface ProducesView {
   /** The type that owns it: the workflow's element type, `T` of `{ type: T, path }`, or `null` (no element, or an implicit owner). */
   readonly owner: string | null;
   readonly resolved: readonly string[];
+  /** Whether the paths are committed; a Memory document there counts only when it is the instance's own (`existsOwn`, `bug-488`). */
   readonly exists: boolean;
   /** `false` for an implicit-owner entry, which is shown but is not evidence (§4.3), and for a created-owned one. */
   readonly evidence: boolean;
@@ -480,7 +498,10 @@ export interface PhaseEvidence {
   readonly state: { readonly element: ElementRef; readonly commit: string | null } | null;
   /** The elements the step created (§4.8 linkage or adoption), ascending `(type, id)`. */
   readonly created: readonly ElementRef[];
-  /** Every `produces` entry, implicit-owner and typed ones included, resolved. */
+  /**
+   * Every `produces` entry, implicit-owner and typed ones included, resolved. `exists` is whether the paths are committed;
+   * a Memory document there counts only when it is the instance's own (`existsOwn`, `bug-488`).
+   */
   readonly produces: readonly { readonly pattern: string; readonly resolved: readonly string[]; readonly exists: boolean }[];
   /** The record commit (§7.9) that counts for the step, or `null`. */
   readonly record: string | null;
@@ -886,7 +907,7 @@ interface WorkflowResult {
   readonly progressed: boolean;
   readonly phases: PhaseProgress[];
   readonly frontier: DeducedStep[];
-  /** The `W_UNRESOLVED_TOKEN`s of the frontier steps, in frontier order. */
+  /** The `W_UNRESOLVED_TOKEN`s and `W_APPROVAL_RECORD_REFUSED`s of the frontier steps, in frontier order. */
   readonly diagnostics: Diagnostic[];
   /** The late elements (§4.7) of the phases that ran, unsorted. */
   readonly late: ElementRef[];
@@ -982,6 +1003,8 @@ class Deducer {
     private readonly histories: ReadonlyMap<string, InstanceHistory>,
     /** The elements, by `<type>:<id>`, that have an owner or are in a conflict (§4.8): never adoption candidates. */
     private readonly owned: ReadonlySet<string>,
+    /** The elements, by `<type>:<id>`, in a `W_PROVENANCE_CONFLICT` (§4.3): nobody's own. */
+    private readonly conflicted: ReadonlySet<string>,
     /** Build each run's tree beside its progress (`workflow tree`, task-383, D4). */
     private readonly trees: boolean,
   ) {
@@ -1006,6 +1029,41 @@ class Deducer {
   /** The first element of any type with `id`, in path order. */
   findAny(id: string): Element | null {
     return this.elements.find((element) => element.id === id) ?? null;
+  }
+
+  /**
+   * Whether the Memory document `key` (`<type>:<id>`) is the instance's own (§4.3, `bug-488`): the bound element or the
+   * element of an enclosing iteration, one a counted linkage or adoption of the instance names, or one a `wf(<type>): add`
+   * commit of its walk names that no linkage or adoption gives to another instance. A document in a
+   * provenance conflict (`W_PROVENANCE_CONFLICT`) is nobody's, unless a frame or a counted linkage of the instance
+   * itself names it.
+   */
+  private isOwn(key: string, instanceId: string, startCommit: string, frames: readonly Frame[]): boolean {
+    if (frames.some((frame) => frame.kind === 'element' && frame.element !== null && keyOf(frame.element) === key)) return true;
+    const history = this.history(startCommit);
+    if (history.links.some((link) => link.instance === instanceId && `${link.type}:${link.id}` === key)) return true;
+    if (this.conflicted.has(key) || !(history.added ?? []).includes(key)) return false;
+    for (const other of this.histories.values()) {
+      if (other.links.some((link) => link.instance !== instanceId && `${link.type}:${link.id}` === key)) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Whether the path or directory `path` is committed, for the instance (§4.3 `produces`, `bug-488`): of the files it
+   * matches, a Memory document counts only when it is the instance's own, any other file by existence.
+   */
+  private existsOwn(path: string, instanceId: string, startCommit: string, frames: readonly Frame[]): boolean {
+    if (!this.exists(path)) return false;
+    const files = path.endsWith('/') ? this.snapshot.tree.filter((file) => file.startsWith(path)) : [path];
+    const documents = new Map(this.snapshot.documents.map((document) => [document.path, document]));
+    return files.some((file) => {
+      const document = documents.get(file);
+      if (document === undefined) return true;
+      const type = scalarText(document.frontmatter['type']);
+      const id = scalarText(document.frontmatter['id']);
+      return type === null || id === null || this.isOwn(`${type}:${id}`, instanceId, startCommit, frames);
+    });
   }
 
   private exists(path: string): boolean {
@@ -1508,7 +1566,7 @@ class Deducer {
     // existed, so a linkage written then names the unscoped key.
     const created = this.createdBy(instanceId, startCommit, frame?.selfBound ? [key, stepName] : [key]);
 
-    // produces — every string entry, resolved, names a committed path; implicit owners are shown only. A
+    // produces — every string entry, resolved, names a committed path (a Memory document there counts only when it is the instance's own); implicit owners are shown only. A
     // `{ type: T, path }` entry resolves against each element of `T` the step created and belongs to `created`.
     const produces: ProducesView[] = [];
     let producesEvidence = false;
@@ -1533,7 +1591,7 @@ class Deducer {
       const resolved = resolveTokens(entry, frames);
       report(`phases[${p}].produces[${k}]`, resolved);
       const implicit = isImplicitOwnerProduces(workflow, p, entry);
-      const exists = resolved.value !== null && this.exists(resolved.value);
+      const exists = resolved.value !== null && this.existsOwn(resolved.value, instanceId, startCommit, frames);
       produces.push({
         pattern: entry,
         owner: implicit ? null : (frame?.type ?? null),
@@ -1559,13 +1617,21 @@ class Deducer {
       if (producesMissing) missing.push('produces');
     }
 
-    // selection — no Memory document at HEAD matches the phase's `where`; an archived one never does (§4.11).
+    // selection — no Memory document at HEAD matches the phase's `where` (for a type an earlier phase adds, only the
+    // instance's own documents); an archived one never does (§4.11).
     if (phase.where !== undefined && phase.iterate_over === undefined) {
       kinds.push('selection');
       const wanted = this.wanted(phase, p, frames, report);
       if (wanted !== null) {
+        // A type an earlier phase of this workflow adds is read for the instance's own documents only (§4.3, `bug-488`).
+        const adds = new Set(workflow.phases.slice(0, p).flatMap((earlier) => (earlier.actions ?? []).map(memoryAddType).filter((type): type is string => type !== null)));
         selected = this.elements
-          .filter((element) => !isArchivedStatus(element.status) && wanted.every(([field, values]) => matches(element.frontmatter[field], values)))
+          .filter(
+            (element) =>
+              !isArchivedStatus(element.status) &&
+              wanted.every(([field, values]) => matches(element.frontmatter[field], values)) &&
+              (!adds.has(element.type) || this.isOwn(keyOf(element), instanceId, startCommit, frames)),
+          )
           .map(refOf);
       }
       if (wanted === null || selected.length > 0) missing.push('selection');
@@ -1584,8 +1650,20 @@ class Deducer {
     let record: string | null = null;
     if (recordNeeded) {
       kinds.push('record');
-      record = this.hasRecord(instanceId, startCommit, stepName, scope, frame?.selfBound === true, reentries);
-      if (record === null) missing.push('record');
+      const skipped: PhaseRecord[] = [];
+      record = this.hasRecord(instanceId, startCommit, stepName, scope, frame?.selfBound === true, reentries, phase.approval !== undefined ? skipped : null);
+      if (record === null) {
+        missing.push('record');
+        for (const refused of skipped) {
+          diagnostics.push({
+            code: W_APPROVAL_RECORD_REFUSED,
+            severity: 'warning',
+            file: this.findAny(instanceId)?.path ?? '',
+            path: refused.commit,
+            message: `record ${refused.commit} does not complete ${key}, an approval: phase: ${refused.approvalProblem}`,
+          });
+        }
+      }
     }
 
     const pendingCreated = missing.includes('created') ? this.pendingCreated(exit, created, missingPaths) : [];
@@ -1815,19 +1893,38 @@ class Deducer {
    * The record of step `stepName` on `scope` the instance's walk holds (§4.8 records) — its `WingFoil-Element` or
    * `WingFoil-Item` — newer than every re-entry that reaches the step (a descendant of each): the newest such record's
    * commit, or `null` when there is none. A self-bound scope also accepts a record with no element, written before the
-   * element existed.
+   * element existed. With `refused` given (the step's phase declares `approval:`), a record whose `approvalProblem` is a
+   * message does not count and is pushed to `refused`; one with no `approvalProblem` counts.
    */
-  private hasRecord(instanceId: string, startCommit: string, stepName: string, scope: ScopeRef | null, selfBound: boolean, reentries: readonly WalkPosition[]): string | null {
+  private hasRecord(
+    instanceId: string,
+    startCommit: string,
+    stepName: string,
+    scope: ScopeRef | null,
+    selfBound: boolean,
+    reentries: readonly WalkPosition[],
+    refused: PhaseRecord[] | null = null,
+  ): string | null {
     const element = scope !== null && 'element' in scope ? scopeKey(scope) : null;
     const item = scope !== null && 'item' in scope ? scopeKey(scope) : null;
-    const found = this.history(startCommit).records.find(
-      (record) =>
-        record.phase === stepName &&
-        record.instance === instanceId &&
-        (record.element === element || (selfBound && record.element === null)) &&
-        record.item === item &&
-        this.newerThan(record.commit, reentries),
-    );
+    // On a phase that declares `approval:` (`refused` given) a record counts only with an `Approver:` line the
+    // authority rule accepts (`spec-017` §4.8, `bug-559`); the ones skipped are returned for the warning.
+    const found = this.history(startCommit).records.find((record) => {
+      if (
+        record.phase !== stepName ||
+        record.instance !== instanceId ||
+        !(record.element === element || (selfBound && record.element === null)) ||
+        record.item !== item ||
+        !this.newerThan(record.commit, reentries)
+      ) {
+        return false;
+      }
+      if (refused !== null && record.approvalProblem !== undefined && record.approvalProblem !== null) {
+        refused.push(record);
+        return false;
+      }
+      return true;
+    });
     return found?.commit ?? null;
   }
 
@@ -1893,8 +1990,8 @@ function progress(phase: string, state: PhaseProgress['state'], vacuous: boolean
  * Deduce every open workflow instance at the snapshot's commit (`spec-017` §3–§4): its bound element,
  * its top-level phase progress and its frontier, plus the ordered diagnostics of §1.3 — the registry's,
  * then `W_UNCOMMITTED_INPUTS`, then `W_MEMORY_*` by path, then `W_INSTANCE_WORKFLOW_UNKNOWN` in the
- * start order of the open plans it names (ties by id), then the step-attached `W_UNRESOLVED_TOKEN` in
- * frontier order. An instance is an open plan (`parent` empty) whose workflow is loaded and startable and
+ * start order of the open plans it names (ties by id), then the step-attached `W_UNRESOLVED_TOKEN` and
+ * `W_APPROVAL_RECORD_REFUSED` in frontier order. An instance is an open plan (`parent` empty) whose workflow is loaded and startable and
  * whose start is not `after-marker` (§3.2, task-345). Never throws on a Memory document it cannot use: it
  * leaves the document out and reports it (§1.4). Under `options.tree` each instance also carries its run as a tree
  * ({@link InstanceDeduction.tree}, `spec-017` §7.13, task-383), built in the same evaluation; without it the answer is
@@ -1934,7 +2031,8 @@ export function deduceWorkflowState(snapshot: DeductionSnapshot, options: Deduce
   );
   const owned = new Set([...provenance.owners.keys(), ...provenance.conflicts.map((conflict) => keyOf(conflict.element))]);
   const trees = options.tree === true;
-  const deducer = new Deducer(snapshot, elements, provenance.history, owned, trees);
+  const conflicted = new Set(provenance.conflicts.map((conflict) => keyOf(conflict.element)));
+  const deducer = new Deducer(snapshot, elements, provenance.history, owned, conflicted, trees);
   const provenanceDiagnostics = provenanceDiagnosticsOf(provenance, open, plans);
 
   const stepDiagnostics: Diagnostic[] = [];

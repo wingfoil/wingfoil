@@ -22,8 +22,8 @@
  *   `memory search` and `memory history` per task, `directives list`, then `paths` and `workflow list`
  *   (`bug-133`);
  * - then `workflow start sw-life-cycle`, its two checkpoints recorded with `workflow finalize`, and the
- *   `workflow adopt <instance> --plan` probe (task-294, design D9): exit 0 and an empty plan, since the scaffold's
- *   delivery `plan` step completes through its `produces`;
+ *   `workflow adopt <instance> --plan` probe (task-294, design D9): exit 0 and one blocked step, since the scaffold's
+ *   delivery `plan` step reads its `produces` only from the instance's own run;
  * - the working tree must be clean after EVERY step: each mutation is its own commit, and a refusal
  *   writes nothing.
  *
@@ -249,8 +249,9 @@ function smokeSteps(template) {
     { args: ['paths', 'config', '--list', ...JSON_FORMAT], exit: 0, json: true },
     { args: ['workflow', 'list', ...JSON_FORMAT], exit: 0, json: true },
     // `workflow adopt --plan` (task-294, design D9): the scaffold's `sw-life-cycle`, past its two checkpoints, stops on
-    // `<slug>-delivery.plan`, which the tasks above already complete through its `produces` — so no step is blocked
-    // on a creation, and the plan is empty. The probe writes nothing (the tree stays clean).
+    // `<slug>-delivery.plan`, whose `produces` the tasks above no longer complete: they were added outside this
+    // instance's run, and an instance reads evidence only from its own (task-390, AC 3) — so that one step is blocked
+    // on a creation. The probe writes nothing (the tree stays clean).
     { args: ['workflow', 'start', 'sw-life-cycle', ...JSON_FORMAT], exit: 0, json: true, capture: 'life' },
     { args: ['workflow', 'finalize', '{life.instance.id}', ...JSON_FORMAT], exit: 0, json: true },
     { args: ['workflow', 'finalize', '{life.instance.id}', ...JSON_FORMAT], exit: 0, json: true },
@@ -258,7 +259,7 @@ function smokeSteps(template) {
       args: ['workflow', 'adopt', '{life.instance.id}', '--plan', ...JSON_FORMAT],
       exit: 0,
       json: true,
-      expect: { 'steps.length': 0, 'orphans.length': 0, 'applied.length': 0 },
+      expect: { 'steps.length': 1, 'orphans.length': 0, 'applied.length': 0 },
     },
   ];
 }

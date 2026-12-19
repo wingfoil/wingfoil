@@ -1873,8 +1873,10 @@ New in 0.4. Read-only, and it reads `HEAD` from the same deduction as `workflow 
 order:
 
 - an **open instance** (a workflow name or an open instance id, as `workflow status` selects it): its tree at `HEAD`;
-- the id of a **closed instance plan** (a `done` or `deprecated` plan): the run read at its **end** — the newest commit
-  that moved the plan out of `draft`/`active` (`workflow end`'s `wf(plan): finalize`, or a `memory deprecate`) — and
+- the id of a **closed instance plan** (a `done` or `deprecated` plan, or an `active` one that is no open instance
+  any more): the run read at its **end** — the newest commit, the plan being followed by its id across moves, that
+  moved the plan out of `draft`/`active` (`workflow end`'s `wf(plan): finalize`, or a `memory deprecate`), or moved
+  the file so that it is no open instance any more, a move that leaves the plan `active` included — and
   deduced at that commit's first parent, so every status in the answer is the one the run ended with, not today's,
   except the run's `planStatus`, the plan's status at `HEAD`;
 - with `--preview`, a startable workflow's name: what `workflow start <ref>` would deduce, the instance it would record
@@ -1885,7 +1887,7 @@ order:
 The tree has one node per phase: its state (`complete`, `current`, `pending`, `skipped`); for a phase the deduction
 evaluated (complete or current), a leaf's step key and evidence — the kinds and the missing ones, the element of a
 `state` evidence with the commit that put it in its status (or `null`), the elements the step created, each
-`produces` entry with its paths and whether they exist, and the record commit — a plain `include`'s sub tree, and an
+`produces` entry with its paths and whether they exist (a Memory document counts only when it is the instance's own), and the record commit — a plain `include`'s sub tree, and an
 `iterate_over`'s counts with one entry per complete, entered or eligible candidate, each with its own tree. A pending
 or skipped phase carries nothing more. Then the frontier (the steps `workflow next` would print; none for a closed run)
 and the adoptions it needs (each step blocked on a creation, with its candidates, as `workflow adopt --plan` lists

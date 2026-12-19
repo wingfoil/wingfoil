@@ -16,7 +16,9 @@
  * instances' walks, bounded by the parents of the starts' octopus merge base (one `git merge-base
  * --octopus`), from which each instance's own walk is cut in memory through the parent links; plus one
  * lookup per element a re-entry in the walk names, and one batched read (`git cat-file --batch`) of those
- * elements' files at the bracketless `add` / `submit` commits that name them (task-281, `bug-300`).
+ * elements' files at the bracketless `add` / `submit` commits that name them (task-281, `bug-300`); and, only when a
+ * record in the walk carries an `Approver:` line, one batched read of `dna.yaml` at the first parents of those records,
+ * the authority an approval record is checked against (`readApprovalProblems`, `bug-559`).
  *
  * git is read with `runGitRead` (stderr captured, `bug-093`) and the `git log` walk with
  * `walkGitLogFields` (NUL-framed, `bug-050`); every `git log` passes `--no-show-signature` and checks the
@@ -28,13 +30,13 @@ import { posix } from 'path';
 
 import { isRunLogPath, runLogDirPrefix } from '../agent/run-log';
 import { resolveDnaPath } from '../dna/path';
-import type { DnaYaml } from '../dna/schema';
+import { DnaYaml } from '../dna/schema';
 import { parseBracketHops, parseMemoryOperation } from '../memory/audit';
 import { walkGitLogFields } from '../memory/git-log';
 import { computeMemoryContentRoots, loadMemoryDocumentsAtCommit, type MemoryDocumentSummary } from '../memory/query';
 import type { MemoryYaml } from '../memory/schema';
 import { resolveStateMachine } from '../memory/state-machine';
-import { readRevisionPaths, requireCommitName, runGitRead, splitFrontmatter } from '../storage';
+import { APPROVER_LINE_RE, readRevisionPaths, requireCommitName, runGitRead, splitFrontmatter } from '../storage';
 import { parseYaml, type Diagnostic } from '../validation';
 import {
   deduceWorkflowState,
@@ -56,6 +58,7 @@ import type { BindingsYaml, CollectionEntry } from '../workflow/bindings';
 import { readAdoption, readRekey, type AdoptionRecord, type RekeyRecord } from '../workflow/provenance';
 import { producesPath, type Workflow } from '../workflow/schema';
 
+import { approverGrammarMessages, authorityMessages, type ConfigRead } from './approval-authority';
 import { DIRECTIVES_DIR_PATH, DNA_YAML_PATH, loadDnaYamlAtCommit, loadMemoryYamlAtCommit, MEMORY_YAML_PATH, ROLES_YAML_PATH } from './loaders';
 import { atHeadOr, listPathsAtCommit, resolveRevision } from './revision';
 import { loadWorkflowRegistryAtCommit } from './workflow-registry';
@@ -143,6 +146,9 @@ interface WalkCommit extends WalkPosition {
   readonly parents: readonly string[];
   readonly subject: string;
   readonly trailers: string;
+  /** The author's email and the commit's body, read for the authority of an approval record (`bug-559`). */
+  readonly authorEmail: string;
+  readonly body: string;
 }
 
 /**
@@ -165,18 +171,61 @@ function readWalkBound(root: string, starts: readonly StartCommit[]): string[] {
 /**
  * The union of the open instances' walks (§4.8): one `git log --topo-order` of the commits reachable
  * from `sha` and not from `bound` (`readWalkBound`), newest first, with each commit's parents, subject
- * and trailers. Every instance's walk lies inside this one.
+ * trailers, author email and body. Every instance's walk lies inside this one.
  */
 function readWalk(root: string, sha: string, bound: readonly string[]): WalkCommit[] {
-  const rows = walkGitLogFields(root, ['%H', '%P', '%s', '%(trailers:only,unfold)'], [], ['--topo-order', sha, ...bound]);
+  const rows = walkGitLogFields(root, ['%H', '%P', '%s', '%(trailers:only,unfold)', '%ae', '%b'], [], ['--topo-order', sha, ...bound]);
   // `walkGitLogFields` returns oldest first; the walk position counts from `HEAD`.
-  return rows.reverse().map(([commit, parents, subject, trailers], position) => ({
+  return rows.reverse().map(([commit, parents, subject, trailers, authorEmail, body], position) => ({
     commit: commit!,
     position,
     parents: parents!.split(' ').filter((parent) => parent !== ''),
     subject: subject!,
     trailers: trailers!,
+    authorEmail: authorEmail!,
+    body: body!,
   }));
+}
+
+/**
+ * Why each record of the walk could not complete an `approval:` phase (`spec-017` §4.8, `bug-559`), by commit: the first
+ * message of the grammar, role and authority rule `workflow finalize` applies before it writes the `Approver:` line
+ * (`spec-020` §4.10), the authority read from the `dna.yaml` of the record's first parent (D1 (a)). A record that passes
+ * has no entry. The `dna.yaml` blobs come from one batched read, made only when a record carries the line.
+ */
+function readApprovalProblems(root: string, walk: readonly WalkCommit[]): Map<string, string> {
+  const problems = new Map<string, string>();
+  const withLine: { entry: WalkCommit; lines: string[] }[] = [];
+  for (const entry of walk) {
+    const phase = trailerValue(entry.trailers, PHASE_TRAILER);
+    if (phase === null || !phase.endsWith(RECORD_SUFFIX) || trailerValue(entry.trailers, 'WingFoil-Instance') === null) continue;
+    const lines = entry.body.split('\n').filter((line) => APPROVER_LINE_RE.test(line));
+    if (lines.length === 0) problems.set(entry.commit, 'it has no Approver: line');
+    else withLine.push({ entry, lines });
+  }
+  if (withLine.length === 0) return problems;
+  const parents = [...new Set(withLine.flatMap(({ entry }) => (entry.parents[0] === undefined ? [] : [entry.parents[0]])))].sort();
+  const contents = readRevisionPaths(root, parents.map((rev) => ({ rev, path: DNA_YAML_PATH })));
+  const dnaAt = new Map<string, ConfigRead<DnaYaml> | null>();
+  parents.forEach((rev, index) => {
+    const raw = contents[index]!;
+    if (raw === null) {
+      dnaAt.set(rev, null);
+      return;
+    }
+    try {
+      const result = DnaYaml.safeParse(parseYaml(raw, `${rev}:${DNA_YAML_PATH}`));
+      dnaAt.set(rev, result.success ? { ok: true, value: result.data } : { ok: false, error: result.error.issues[0]!.message });
+    } catch (error) {
+      dnaAt.set(rev, { ok: false, error: (error instanceof Error ? error.message : String(error)).split('\n')[0]! });
+    }
+  });
+  for (const { entry, lines } of withLine) {
+    const parent = entry.parents[0];
+    const messages = [...approverGrammarMessages(lines, entry.body), ...authorityMessages(entry, parent === undefined ? null : (dnaAt.get(parent) ?? null))];
+    if (messages.length > 0) problems.set(entry.commit, messages[0]!);
+  }
+  return problems;
 }
 
 /**
@@ -244,6 +293,8 @@ interface CommitFacts {
   readonly reentries: Reentry[];
   readonly transitions: TransitionCommit[];
   readonly bracketless: BracketlessCommit[];
+  /** The `<type>:<id>` of each element a `wf(<type>): add` subject names (§4.3 "own"). */
+  readonly added: string[];
 }
 
 /**
@@ -264,6 +315,7 @@ function readFacts(entry: WalkCommit, memoryYaml: MemoryYaml | null): CommitFact
           instance,
           element: trailerValue(trailers, 'WingFoil-Element'),
           item: trailerValue(trailers, 'WingFoil-Item'),
+          approvalProblem: null,
         }
       : null;
   const facts: CommitFacts = {
@@ -274,11 +326,13 @@ function readFacts(entry: WalkCommit, memoryYaml: MemoryYaml | null): CommitFact
     reentries: [],
     transitions: [],
     bracketless: [],
+    added: [],
   };
   const operation = parseMemoryOperation(subject);
   if (operation === null) return facts;
   const type = subjectType(subject);
   const ids = subjectIds(subject);
+  if (operation === 'add') facts.added.push(...ids.map((id) => `${type}:${id}`));
   const step = trailerValue(trailers, 'WingFoil-Step');
   if (operation === 'add' && instance !== null && step !== null) {
     for (const id of ids) facts.links.push({ commit, position, instance, step, type, id });
@@ -353,7 +407,11 @@ function readHistory(
   };
   const read: HistoryRead = { history: new Map(), transitions: [], stateTransitions: [], lastChanges: new Map(), parents: new Map(), follows };
   for (const entry of walk) read.parents.set(entry.commit, entry.parents);
-  const facts = walk.map((entry) => readFacts(entry, memoryYaml));
+  const problems = readApprovalProblems(root, walk);
+  const facts = walk.map((entry) => {
+    const fact = readFacts(entry, memoryYaml);
+    return fact.record === null ? fact : { ...fact, record: { ...fact.record, approvalProblem: problems.get(entry.commit) ?? null } };
+  });
   // In walk order (newest first), from the subjects already parsed (task-383, D3 (b)).
   read.stateTransitions.push(...facts.flatMap((fact) => fact.transitions));
 
@@ -367,6 +425,7 @@ function readHistory(
       reentries: inWalk.flatMap((fact) => fact.reentries),
       adoptions: inWalk.flatMap((fact) => (fact.adoption === null ? [] : [fact.adoption])),
       rekeys: inWalk.flatMap((fact) => (fact.rekey === null ? [] : [fact.rekey])),
+      added: inWalk.flatMap((fact) => fact.added),
     };
     for (const reentry of history.reentries) reentered.add(`${reentry.type}:${reentry.id}`);
     read.history.set(start, history);
@@ -564,13 +623,14 @@ function isInstancePlan(frontmatter: Readonly<Record<string, unknown>>): boolean
 }
 
 /**
- * The commits reachable from `HEAD` that changed the file at `path`, newest first, each with its first parent (`null`
- * for a root commit): one `git log -- <path>` (task-383, `spec-017` §7.13: a closed run's end commit is among them).
+ * The commits reachable from `rev` (`HEAD` by default) that changed the file at `path`, newest first, each with its first parent (`null`
+ * for a root commit): one `git log -- <path>` (task-383, `spec-017` §7.13: a closed run's end commit is among them when the
+ * plan was at this path when the run ended; `findEnd` follows earlier paths, calling this again with that path and a `rev`).
  *
  * @throws `StorageError` when git cannot answer.
  */
-export function readPathCommits(root: string, path: string): { readonly commit: string; readonly parent: string | null }[] {
-  return runGitRead(root, ['log', '--no-show-signature', '--format=%H%x00%P', 'HEAD', '--', `:(literal)${path}`])
+export function readPathCommits(root: string, path: string, rev = 'HEAD'): { readonly commit: string; readonly parent: string | null }[] {
+  return runGitRead(root, ['log', '--no-show-signature', '--format=%H%x00%P', rev, '--', `:(literal)${path}`])
     .stdout.split('\n')
     .filter((line) => line !== '')
     .map((line) => {

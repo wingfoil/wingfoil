@@ -7,7 +7,8 @@
  * reported (spec-003).
  *
  * Rows, in table order: `E_PHASE_ROLE_UNKNOWN`, `E_PHASE_APPROVER_UNKNOWN`,
- * `E_WORKFLOW_ELEMENT_TYPE_UNKNOWN`, `E_WORKFLOW_COLLECTION_UNRESOLVED`, `E_PHASE_CADENCE_EVENT_UNKNOWN`
+ * `E_WORKFLOW_ELEMENT_TYPE_UNKNOWN`, `E_WORKFLOW_COLLECTION_UNRESOLVED`, `E_PHASE_STATE_IN_COLLECTION` (a phase's state-in-collection check, decided with
+ * `declaresState`), `E_PHASE_CADENCE_EVENT_UNKNOWN`
  * (spec-003 open question 3: an event that can never fire), then the warnings
  * `W_PHASE_TOKEN_OUT_OF_SCOPE`, `W_PHASE_EXIT_STATE_UNDETERMINED`, `W_PHASE_FALLBACK_STATE_MISMATCH`,
  * `W_PHASE_FALLBACK_NOT_REENTRANT`, `W_WORKFLOW_AGENT_ROLE_UNEXECUTED` (task-340, `dl-202` item 2: an `agent.<x>`
@@ -31,6 +32,7 @@ import type { MemoryYaml } from '../memory/schema';
 import { resolveStateMachine } from '../memory/state-machine';
 import type { Diagnostic } from '../validation';
 import { collectionKeyIssues, memoryAddType, tokenName, typedStateType, type BindingsYaml } from '../workflow/bindings';
+import { declaresState } from '../workflow/deduce';
 import { workflowFacts, type Workflow } from '../workflow/schema';
 
 import { iterationStartState, machineStates, workflowExitStates, type ExitStart, type PhaseExitState } from './workflow-exit-state';
@@ -64,6 +66,7 @@ const ROWS = [
   'E_PHASE_APPROVER_UNKNOWN',
   'E_WORKFLOW_ELEMENT_TYPE_UNKNOWN',
   'E_WORKFLOW_COLLECTION_UNRESOLVED',
+  'E_PHASE_STATE_IN_COLLECTION',
   'E_PHASE_CADENCE_EVENT_UNKNOWN',
   'W_PHASE_TOKEN_OUT_OF_SCOPE',
   'W_PHASE_EXIT_STATE_UNDETERMINED',
@@ -128,6 +131,7 @@ export const W_WORKFLOW_CHECKS_NOT_RUN = 'W_WORKFLOW_CHECKS_NOT_RUN';
 export function workflowCoreDiagnostics(registry: CheckedRegistry, inputs: WorkflowCoreInputs): Diagnostic[] {
   const out = new Collector(registry.include);
   registry.workflows.forEach((workflow, i) => staticChecks(out, i, workflow, registry.bindings, inputs));
+  stateInCollectionChecks(out, registry);
   if (inputs.memoryYaml) contextChecks(out, registry, inputs.memoryYaml, inputs);
   return [...notRunDiagnostics(registry, inputs), ...out.ordered()];
 }
@@ -292,6 +296,38 @@ function eventFires(memoryYaml: MemoryYaml, event: string): boolean {
 }
 
 // ---- the rows that need the include context: tokens, exit states, fallbacks -----------------------
+
+/**
+ * `E_PHASE_STATE_IN_COLLECTION` (`spec-003` "Diagnostics", `spec-017` §4.6 *Limit*, `bug-347`): from each phase that
+ * iterates over `element:<field>`, follow the iterated workflow and its plain includes (stopping at a phase that
+ * iterates over a type) and refuse a phase of a workflow bound to an element type that declares `state` evidence on
+ * that element (`declaresState`, the deduction's own rule): inside the iteration the innermost frame is the collection entry, so the phase's `state`
+ * evidence has no element to read.
+ */
+function stateInCollectionChecks(out: Collector, registry: CheckedRegistry): void {
+  const byName = new Map(registry.workflows.map((workflow, i) => [workflow.name, i] as const));
+  for (const outer of registry.workflows) {
+    for (const outerPhase of outer.phases) {
+      const over = outerPhase.iterate_over;
+      if (over === undefined || !over.startsWith(ELEMENT_COLLECTION) || outerPhase.include === undefined) continue;
+      const seen = new Set<string>();
+      const follow = (name: string): void => {
+        const i = byName.get(name);
+        if (i === undefined || seen.has(name)) return;
+        seen.add(name);
+        const workflow = registry.workflows[i]!;
+        workflow.phases.forEach((phase, p) => {
+          if (workflow.element !== undefined && declaresState(phase, workflow.element)) {
+            const message = `phase '${workflow.name}.${phase.name}' moves its bound ${workflow.element}, but it runs inside the iteration over '${over}' of '${outer.name}.${outerPhase.name}', whose steps run on the entry: its state evidence could never be satisfied`;
+            out.add(i, p, 'E_PHASE_STATE_IN_COLLECTION', `phases[${p}].actions`, message, message);
+          }
+          if (phase.include !== undefined && phase.iterate_over === undefined) follow(phase.include);
+        });
+      };
+      follow(outerPhase.include);
+    }
+  }
+}
 
 /** One walk position: a workflow reached on some include path, with what encloses it there. */
 interface Context {

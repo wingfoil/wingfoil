@@ -38,7 +38,6 @@ import {
   type MemoryTransition,
   MemoryYaml,
   orderCarriesItems,
-  parseApprovalMetadata,
   parseBracketHops,
   parseCarriesContent,
   parseCommitReason,
@@ -55,7 +54,7 @@ import type { MemoryYaml as MemoryYamlValue, StateMachine } from '../memory/sche
 import { AGENT_TRAILER_LINE_RE, APPROVER_LINE_RE, readBlobs, readRevisionPaths, requireCommitName, runGitRead, splitFrontmatter } from '../storage';
 import { isNewerFormatError, MEMORY_TEMPLATE_FORMAT, newerFormatIssue, parseYaml, ValidationError } from '../validation';
 
-import { APPROVER_ROLE, hasApproverRole } from './approval-authority';
+import { approverGrammarMessages, authorityMessages, type ConfigRead } from './approval-authority';
 import { escapeControls } from './console-text';
 import { resolveRevision } from './revision';
 import { loadWorkflowRegistryAtCommit } from './workflow-registry';
@@ -75,8 +74,7 @@ export interface HistoryCommit {
   readonly body: string;
 }
 
-/** A configuration blob read and validated against its schema only: the value, or the first issue's message. */
-export type ConfigRead<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: string };
+export type { ConfigRead };
 
 /** One file change of a non-merge commit, renames followed: `from` `null` for an addition, `to` `null` for a deletion. */
 export interface FileChange {
@@ -390,33 +388,6 @@ function readSubject(commit: HistoryCommit, memoryYaml: ConfigRead<MemoryYamlVal
 
 /** The lines of `body` that start `Approver:`, any letter case. */
 const approverLinesOf = (body: string): string[] => body.split('\n').filter((line) => APPROVER_LINE_RE.test(line));
-
-/** The grammar of a commit's `Approver:` lines (at least one), shared by `body` and `workflow-record-authority`. */
-function approverGrammarMessages(approverLines: readonly string[], body: string): string[] {
-  const messages: string[] = [];
-  const approval = parseApprovalMetadata(body);
-  if (approval === null) messages.push('the Approver: line must be the first body line, as `Approver: Name <email> (role)`');
-  else if (approval.approverRole !== APPROVER_ROLE) messages.push(`the Approver: role is '${approval.approverRole}', not 'approver'`);
-  if (approverLines.length > 1) messages.push(`${approverLines.length} Approver: lines; an approval records one`);
-  return messages;
-}
-
-/** The authority of a commit that records an approval, against the `dna.yaml` of its first parent (§4.4). */
-function authorityMessages(commit: HistoryCommit, dna: ConfigRead<DnaYamlValue> | null): string[] {
-  const messages: string[] = [];
-  if (dna === null) {
-    messages.push(`no ${DNA_YAML_PATH} is committed before this commit, so no approval authority can be established`);
-  } else if (!dna.ok) {
-    messages.push(`the ${DNA_YAML_PATH} committed before this commit does not validate (${dna.error})`);
-  } else if (!hasApproverRole(dna.value, commit.authorEmail)) {
-    messages.push(`the author <${commit.authorEmail}> holds no approver role in team.members (dl-094)`);
-  }
-  const approval = parseApprovalMetadata(commit.body);
-  if (approval !== null && approval.approverEmail.toLowerCase() !== commit.authorEmail.toLowerCase()) {
-    messages.push(`the Approver: line names <${approval.approverEmail}>, but <${commit.authorEmail}> authored the commit (dl-094)`);
-  }
-  return messages;
-}
 
 /** Whether a Memory `wf()` commit records an approval (§4.4): an approval verb, or an `Approver:` line. */
 const recordsApproval = (op: string, body: string): boolean => APPROVAL_VERBS.has(op) || approverLinesOf(body).length > 0;
