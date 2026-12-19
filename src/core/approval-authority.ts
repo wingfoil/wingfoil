@@ -34,6 +34,7 @@
  *   repository's own record, at that very commit, contradicted.
  */
 import { APPROVER_ROLE, type DnaYaml } from '../dna/schema';
+import { parseApprovalMetadata } from '../memory';
 import { ValidationError } from '../validation';
 
 import { refuseAgentContext, type AgentContext } from './agent-context';
@@ -208,4 +209,34 @@ function noApproverHint(committed: DnaYaml, identity: GitIdentity): string | und
     );
   }
   return "no team member holds the 'approver' role yet: add approver to the roles of a team.members entry with 'wingfoil dna update', then retry";
+}
+
+/** A configuration blob read and validated against its schema only: the value, or the first issue's message. */
+export type ConfigRead<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: string };
+
+/** The grammar of a commit's `Approver:` lines (at least one), shared by `body`, `workflow-record-authority` and the deduction (`bug-559`). */
+export function approverGrammarMessages(approverLines: readonly string[], body: string): string[] {
+  const messages: string[] = [];
+  const approval = parseApprovalMetadata(body);
+  if (approval === null) messages.push('the Approver: line must be the first body line, as `Approver: Name <email> (role)`');
+  else if (approval.approverRole !== APPROVER_ROLE) messages.push(`the Approver: role is '${approval.approverRole}', not 'approver'`);
+  if (approverLines.length > 1) messages.push(`${approverLines.length} Approver: lines; an approval records one`);
+  return messages;
+}
+
+/** The authority of a commit that records an approval, against the `dna.yaml` of its first parent (`spec-020` §4.4). */
+export function authorityMessages(commit: { readonly authorEmail: string; readonly body: string }, dna: ConfigRead<DnaYaml> | null): string[] {
+  const messages: string[] = [];
+  if (dna === null) {
+    messages.push(`no ${DNA_YAML_PATH} is committed before this commit, so no approval authority can be established`);
+  } else if (!dna.ok) {
+    messages.push(`the ${DNA_YAML_PATH} committed before this commit does not validate (${dna.error})`);
+  } else if (!hasApproverRole(dna.value, commit.authorEmail)) {
+    messages.push(`the author <${commit.authorEmail}> holds no approver role in team.members (dl-094)`);
+  }
+  const approval = parseApprovalMetadata(commit.body);
+  if (approval !== null && approval.approverEmail.toLowerCase() !== commit.authorEmail.toLowerCase()) {
+    messages.push(`the Approver: line names <${approval.approverEmail}>, but <${commit.authorEmail}> authored the commit (dl-094)`);
+  }
+  return messages;
 }

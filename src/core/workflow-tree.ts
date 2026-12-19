@@ -8,9 +8,12 @@
  *    tree (`deduceWorkflowState(…, { tree: true })`, D4), its frontier built as `workflow status` builds it and the
  *    adoptions that frontier needs (`planAdoptions`, `workflow adopt --plan`'s proposals);
  * 2. an **instance plan** (`plan`, `parent` empty) that is no open instance — the **closed run**: its end commit is the
- *    newest commit of the plan file's history (`git log -- <path>` at `HEAD`) at which the plan's status is not an open
- *    plan's while at its first parent it is; the run is deduced at that first parent, on the snapshot read there
- *    (`readDeductionSnapshotAtCommit`) with `HEAD`'s dirty paths (D5), where the plan must be an open instance;
+ *    newest commit of the plan's history at which the plan is an open instance at the commit's first parent and is
+ *    none at the commit: its status is not an open plan's there, or the file was moved (the history is followed by the
+ *    plan's id across moves, `findEnd`) and the moved file is not an open instance any more, whatever its status. A
+ *    moved plan that is still `active` ends its run at the move only when the move leaves it no open instance: its new
+ *    start commit carries no start marker and a marked start precedes it (§3.2); otherwise it stays an open instance. The run is deduced at that first parent,
+ *    on the snapshot read there (`readDeductionSnapshotAtCommit`) with `HEAD`'s dirty paths (D5);
  * 3. a **phase plan** (`plan`, `parent` set) — `<ref> is a phase plan of <parent>, not a workflow run`;
  * 4. a **loaded workflow** — `workflow is not open: <ref>`, with the `--preview` hint;
  * 5. anything else — `unknown workflow: <ref>`. Each refusal is `NOT_FOUND`, exit `1`.
@@ -46,10 +49,10 @@ import {
   type RunTree,
   type ScopeRef,
 } from '../workflow/deduce';
-import type { Diagnostic } from '../validation';
+import { parseYaml, type Diagnostic } from '../validation';
 import { expandFieldTokens, resolveElementReference, type ElementReferenceResolution } from '../memory';
 import type { MemoryDocumentSummary } from '../memory/query';
-import { readRevisionPaths } from '../storage';
+import { readRevisionPaths, runGitRead, splitFrontmatter } from '../storage';
 import { workflowFacts } from '../workflow/schema';
 
 import { parseElementRef } from './element-ref';
@@ -109,8 +112,12 @@ export interface TreeRequest {
 }
 
 /** The end commit of a closed run and its first parent (§7.13), or `null` when the plan never closed an open run. */
-function findEnd(root: string, path: string): { end: string; parent: string } | null {
-  const rows = readPathCommits(root, path).filter((row): row is { commit: string; parent: string } => row.parent !== null);
+function findEnd(root: string, path: string, id: string, dirty: readonly string[], rev = 'HEAD'): { end: string; parent: string } | null {
+  // Whether plan `id` is an open instance as the commit `at` holds it (§3.2): an end is accepted only from such a commit.
+  const instanceAt = (at: string): boolean =>
+    deduceWorkflowState(readDeductionSnapshotAtCommit(root, at, at, { dirty })).instances.some((entry) => entry.instance.id === id);
+  const all = readPathCommits(root, path, rev);
+  const rows = all.filter((row): row is { commit: string; parent: string } => row.parent !== null);
   if (rows.length === 0) return null;
   // One batched read of the plan at every listed commit and at its first parent (`git cat-file --batch`).
   const contents = readRevisionPaths(
@@ -122,9 +129,48 @@ function findEnd(root: string, path: string): { end: string; parent: string } | 
   );
   const open = (raw: string | null, rev: string): boolean => OPEN_PLAN_STATUSES.includes(frontmatterStatus(raw, `${rev}:${path}`) ?? '');
   for (const [index, row] of rows.entries()) {
-    if (!open(contents[2 * index]!, row.commit) && open(contents[2 * index + 1]!, row.parent)) return { end: row.commit, parent: row.parent };
+    if (!open(contents[2 * index]!, row.commit) && open(contents[2 * index + 1]!, row.parent) && instanceAt(row.parent)) return { end: row.commit, parent: row.parent };
+  }
+  // No end at this path: the plan is followed by its `id` (§7.13, `bug-555`, D6 (a)). The oldest commit listed added
+  // the file at this path; the plan may have come from a path that commit deleted, and a move that also closed it ends the run.
+  const added = all[all.length - 1]!;
+  if (added.parent === null) return null;
+  const deleted = runGitRead(root, ['diff-tree', '--no-commit-id', '--name-only', '-r', '-z', '--no-renames', '--diff-filter=D', added.commit])
+    .stdout.split('\0')
+    .filter((entry) => entry !== '')
+    .sort();
+  const previous = readRevisionPaths(
+    root,
+    deleted.map((old) => ({ rev: added.parent!, path: old })),
+  );
+  const addedContent = readRevisionPaths(root, [{ rev: added.commit, path }])[0]!;
+  for (const [index, old] of deleted.entries()) {
+    if (!isPlanWithId(previous[index]!, id, `${added.parent}:${old}`)) continue;
+    // The move is the end when the plan was an open instance before it and is none after it: it closed the plan, or the
+    // moved file carries no start marker any more (§3.2, §7.13, `bug-555`).
+    if (
+      OPEN_PLAN_STATUSES.includes(frontmatterStatus(previous[index]!, `${added.parent}:${old}`) ?? '') &&
+      instanceAt(added.parent) &&
+      (!open(addedContent, added.commit) || !instanceAt(added.commit))
+    ) {
+      return { end: added.commit, parent: added.parent };
+    }
+    return findEnd(root, old, id, dirty, added.parent);
   }
   return null;
+}
+
+/** Whether `raw` is the plan document with `id`: type `plan`, that id. */
+function isPlanWithId(raw: string | null, id: string, label: string): boolean {
+  if (raw === null) return false;
+  const { frontmatter } = splitFrontmatter(raw);
+  if (frontmatter === null) return false;
+  try {
+    const data = parseYaml(frontmatter, label) as Record<string, unknown> | null;
+    return data?.['type'] === PLAN_TYPE && data['id'] === id;
+  } catch {
+    return false;
+  }
 }
 
 /** The instance-plan and phase-plan documents of `snapshot` with id `ref`. */
@@ -187,7 +233,7 @@ export function workflowTreeAtHead(root: string, request: TreeRequest): CoreResu
   }
 
   if (instancePlanIds(snapshot.documents).includes(ref) && plan !== null) {
-    const ended = findEnd(root, plan.path);
+    const ended = findEnd(root, plan.path, ref, snapshot.dirty);
     const before = ended === null ? null : deduceWorkflowState(readDeductionSnapshotAtCommit(root, ended.parent, ended.parent, { dirty: snapshot.dirty }), { tree: true });
     const entry = before?.instances.find((candidate) => candidate.instance.id === ref) ?? null;
     if (ended === null || before === null || entry === null) return coreErr({ code: 'NOT_FOUND', message: `workflow run never opened: ${ref}`, details: { ref } });

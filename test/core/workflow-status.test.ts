@@ -250,6 +250,26 @@ function record(root: string, instance: string, step: string, scope: string): st
   });
 }
 
+/**
+ * The record of an `approval:` phase as `workflow finalize` writes it: the approver's `Approver:` line, by an author who
+ * holds `approver` in the committed `dna.yaml` (`spec-017` §4.8, `bug-559`).
+ */
+function approvalRecord(root: string, instance: string, step: string, scope: string): string {
+  git(root, [
+    'commit',
+    '--quiet',
+    '--allow-empty',
+    '--author=Morgan <morgan@example.invalid>',
+    '-m',
+    `workflow: finalize ${instance} ${step}`,
+    '-m',
+    'Approver: Morgan <morgan@example.invalid> (approver)',
+    '-m',
+    `WingFoil-Phase: ${step} completed\nWingFoil-Instance: ${instance}\nWingFoil-Element: ${scope}`,
+  ]);
+  return git(root, ['rev-parse', 'HEAD']).trim();
+}
+
 const statusOp = CORE_MODULES.find((module) => module.name === 'workflow')?.operations['workflowStatus'];
 const nextOp = CORE_MODULES.find((module) => module.name === 'workflow')?.operations['workflowNext'];
 
@@ -639,7 +659,7 @@ describe('task-225 AC 5 — an approval no element carries awaits a workflow fin
   });
 
   it('the record completes it: the instance is complete', async () => {
-    record(repo, 'plan-1', 'planning.commit-backlog', 'release:minor-2');
+    approvalRecord(repo, 'plan-1', 'planning.commit-backlog', 'release:minor-2');
     const value = await status(repo);
     expect(value.open.map((entry) => [entry.instance.id, entry.complete, entry.frontier.length])).toEqual([['plan-1', true, 0]]);
     expect(value.pendingApprovals).toEqual([]);
