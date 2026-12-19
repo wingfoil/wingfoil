@@ -55,3 +55,5 @@ a leading line break is shown; `spec-008` §2 "The console rendering" says nothi
   find nothing.
 
 ### Retrospective
+
+- fix: `task-389` drops the empty lines at the start of a block-list item's string, so it prints `- abc` (ruling D2 (a) at the design gate, `dd9af991f`); `--format json` keeps the exact value. Reviewed head `283939e64`, merged by `685eeca45`.
