@@ -321,6 +321,20 @@ Symbols of `git diff main...HEAD -- src`, TSDoc and inline comments re-read agai
 
 No source change: green's text corrections at `5ac85fc11` leave nothing to fold. Re-read the findings 1 to 4 sentences against the code; they match. Merged `main` into the task branch (it carried the red and green records of this round). After the merge: `npm run -s build` and `npm run -s lint` printed nothing; the six task suites (`workflow-state-in-collection`, `workflow-tree-moved-open`, `workflow-provenance-conflict-own`, `workflow-instance-memory-add`, `workflow-tree-closed`, `workflow-deduction`) printed 6 suites, 52 tests passed. Red's files: `git log --first-parent --no-merges --format=%h 08a988b89..HEAD -- test` printed nothing.
 
+### review (reviewer, 2026-12-19, after the reject `3962a5516`)
+
+Head reviewed: `d43b7bbb2`. Verdict: accepted, for the approver's gate. Previous reject, item by item, each read in `git diff a78b097b6..HEAD -- src test docs/cli-reference.md` (four files, comments and documentation only) and against the code:
+
+- Finding 1, `workflow-tree.ts` module TSDoc item 2: resolved. The move ends the run only when it leaves no open instance; this agrees with `startMarker` and with the test `!instanceAt(added.commit)` in `findEnd`.
+- Finding 2, `readPathCommits`: resolved. The end commit is among the rows only when the plan was at this path when the run ended; `findEnd` calls it again with the old path and a `rev`.
+- Finding 3, `deduce.ts` Evidence paragraph and two comments in `leaf`: resolved. They state the `adds` filter of the selection, the own-document condition of `produces`, and the warning only when no other record completes the step.
+- Finding 4, `docs/cli-reference.md` `workflow tree`, `ProducesView.exists` and `PhaseEvidence.produces`: resolved. They state what `existsOwn` returns for a Memory document.
+- Finding 5, these notes: resolved. Green's section answers each finding, supersedes the latency lines and lists the symbols of `git diff main...HEAD -- src`.
+
+Claims re-run: `npm run test:no-identity` (the full suite, BDD included) printed 836 suites and 15328 tests passed. `npm run lint` and `npm run -s build` printed no finding. Red's files are unchanged: `git log --first-parent --no-merges --format=%h 08a988b89^..HEAD -- test` printed only `08a988b89`, red's own commit, so nothing after it touched `test`. `git merge-base --is-ancestor 08a988b89 6250c80d3` exited 0, so red precedes green. The latency pass was not re-run: this round changes no code.
+
+Same class, searched over the whole `git diff main...HEAD -- src`: no other false description found.
+
 ### Retrospective
 
 - design: AC 3 repeats `bug-488`'s expected behaviour word for word, and that text contradicts `dl-016` §1 for planning
