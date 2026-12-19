@@ -21,17 +21,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Evidence:** run task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-043 --reason 'Approved dev-loop.review@task:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log at d88d51c3: run task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
 
-<!-- key:blocked-trunk-task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/review/2 -->
-### N-041 · 2026-12-18 · trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-18T22:01:39Z
-- **Line:** trunk
-- **Element:** trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
-- **Reason:** blocked (run task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/review/2): the branch is still at 28263277d, the head the previous review rejected (76228313b), and all six findings are still open: a moved open plan answers "never opened" (AC 6), the loader check misses element.set_state, memory.submit and memory.approve (AC 5), a document in a provenance conflict still counts as own (AC 3), an absent approvalProblem is refused as "undefined" (AC 2), ruled cases have no tests, and the Execution Notes stop at design. A park from in-progress reopens only start (spec-017 §4.8), so red never ran again and another park would repeat the loop. The approver can reopen red by running memory submit on the task, then memory reject from in-review with the reasons in 76228313b, keeping its Red amendment line
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-041 --how "<what solved it>"`
-
 <!-- key:blocked-trunk-task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break/green/3 -->
 ### N-039 · 2026-12-18 · trunk:task-389-escape-control-characters-in-the-three-console-renderers-outside-the-generic-one-and-render-a-block-list-item-that-starts-with-a-line-break
 
@@ -302,6 +291,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/review/2 -->
+### N-041 · 2026-12-18 · trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
+
+- **Status:** closed 2026-12-19T09:54:52Z — the approver ran memory submit and then memory reject [in-review → in-progress] with the park's findings, so red runs again with its amendment
+- **Kind:** blocked
+- **Opened:** 2026-12-18T22:01:39Z
+- **Line:** trunk
+- **Element:** trunk:task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run
+- **Reason:** blocked (run task-390-complete-an-approval-phase-only-from-a-record-with-an-approver-line-and-read-an-instance-s-evidence-only-from-its-own-run/review/2): the branch is still at 28263277d, the head the previous review rejected (76228313b), and all six findings are still open: a moved open plan answers "never opened" (AC 6), the loader check misses element.set_state, memory.submit and memory.approve (AC 5), a document in a provenance conflict still counts as own (AC 3), an absent approvalProblem is refused as "undefined" (AC 2), ruled cases have no tests, and the Execution Notes stop at design. A park from in-progress reopens only start (spec-017 §4.8), so red never ran again and another park would repeat the loop. The approver can reopen red by running memory submit on the task, then memory reject from in-review with the reasons in 76228313b, keeping its Red amendment line
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-041 --how "<what solved it>"`
 
 <!-- key:pre-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log -->
 ### N-042 · 2026-12-18 · trunk:task-391-make-the-self-approval-rule-and-the-authority-check-agree-the-design-names-which-correct-the-text-or-a-rule-with-its-own-decision-log
