@@ -225,6 +225,33 @@ revision naming `task-392`.
 - This round adds no red-first criterion: `tests.failing` has nothing new to show, and `tests.exist` holds (the AC tests are
   unchanged). The source and manifest comments (a) to (e) and the CHANGELOG entry (finding 2) are left to `green`.
 
+#### Review, after the reject of 2026-12-19 (branch head `f8e65a36c`)
+
+The items of the reject `f7522cf30`, read with `memory history`. The sweep is `git grep -nE "version in verified_with|verified_with. names|at
+.verified_with" <head> -- src .wingfoil test`. At the rejected head `6f4409149` it prints 14 lines: 12 in the two manifests and the TSDoc,
+and 2 about the fake agent of the tests, which are true. At `f8e65a36c` (run case-insensitively, with a wider pattern) it prints 3: those 2 and
+the new test title.
+
+- 1 (a), (b), TSDoc of `CLAUDE_CODE`: resolved. The sweep no longer hits it; `git diff main...HEAD` shows "checked by hand on 2.1.322" and "ran on 2.1.322 (task-339)".
+- 1 (c), header of the `claude-code` manifest, both files: resolved. The same diff shows "`--help` output of 2.1.310".
+- 1 (d), header of the `codex-cli` manifest: resolved. It names `codex-cli 0.145.0`. The folder trust is no flag of the manifest, and the
+  module's TSDoc names `0.167.2` for it.
+- 1 (e), usage comment, both files: resolved. It says "with 2.1.322".
+- 1 (f), test title: resolved. `git show 3e9e38790` changes one line, the title; the pinned value is the same.
+- 1, the class: resolved. The two `max_read_bytes` comments name 2.1.353 and `codex-cli 0.171.0`, and two more sentences of the module's TSDoc
+  that the reject did not list were corrected too. The two `claude-code` manifests are still equal (`builtin-adapter-claude-code.test.ts`, in the full run below).
+- 1, `spec-016` §2.8: resolved by the approver's amend `9aac3e3cf`. The headless, role map, folder trust and usage passages name their versions;
+  `git diff --name-only main...HEAD` lists no spec.
+- 2, CHANGELOG entry: resolved. It ends with "(task-392, bug-573)".
+
+What else changed on this pass: nothing. `git show --stat 2b3a6aacc` lists the two manifests' files and `CHANGELOG.md`, comments and prose only.
+
+Handoff: red's commits `1e50a42bf` and `3e9e38790` precede green's `4a893a84f` and `2b3a6aacc` in turn, and `git diff --stat` of red's three test files from
+red's commits to the head prints nothing (the same command on `main...HEAD` lists all three).
+
+Checks: `npm run typecheck` and `npm run lint` exit 0. `npm run test:no-identity`, the full suite, exits 0: 837 suites and 15337 tests passed.
+The timeouts of the previous review did not come back.
+
 ### Retrospective
 
 - design: instruction (4) of `dev-loop.design` asks for a scratch copy, but a headless step is refused `git clone` and `node -e`. The
