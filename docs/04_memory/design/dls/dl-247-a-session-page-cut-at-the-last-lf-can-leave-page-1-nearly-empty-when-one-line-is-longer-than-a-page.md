@@ -34,6 +34,8 @@ review finding is left only in a report.
 
 ## Decision
 
+**Ruled at `task-392`'s design gate: (c).** The rule stays, and `spec-004` §2.1 states that a page can be short.
+
 The options:
 
 - **(a) Fall back to the code-point cut below a minimum fill.** If the last LF that fits leaves the page's text below
@@ -61,6 +63,4 @@ The options:
 
 ## Actions
 
-- Judged by the approver at v0.4's retrospective, or earlier if a session page is reported short in practice.
-- If (a) or (b) is ruled: a `spec-004` §2.1 amendment and a task that changes `src/core/session-pages.ts` and its
-  tests.
+- `task-392` amends `spec-004` §2.1 and pins the page sizes of the reproduction.
