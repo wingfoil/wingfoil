@@ -31,6 +31,7 @@ import type { MemoryYaml } from '../memory/schema';
 import { resolveStateMachine } from '../memory/state-machine';
 import type { Diagnostic } from '../validation';
 import { collectionKeyIssues, memoryAddType, tokenName, typedStateType, type BindingsYaml } from '../workflow/bindings';
+import { declaresState } from '../workflow/deduce';
 import { workflowFacts, type Workflow } from '../workflow/schema';
 
 import { iterationStartState, machineStates, workflowExitStates, type ExitStart, type PhaseExitState } from './workflow-exit-state';
@@ -298,8 +299,8 @@ function eventFires(memoryYaml: MemoryYaml, event: string): boolean {
 /**
  * `E_PHASE_STATE_IN_COLLECTION` (`spec-003` "Diagnostics", `spec-017` §4.6 *Limit*, `bug-347`): from each phase that
  * iterates over `element:<field>`, follow the iterated workflow and its plain includes (stopping at a phase that
- * iterates over a type) and refuse a phase of a workflow bound to an element type that moves that element with
- * `<type>.set_state`: inside the iteration the innermost frame is the collection entry, so the phase's `state`
+ * iterates over a type) and refuse a phase of a workflow bound to an element type that declares `state` evidence on
+ * that element (`declaresState`, the deduction's own rule): inside the iteration the innermost frame is the collection entry, so the phase's `state`
  * evidence has no element to read.
  */
 function stateInCollectionChecks(out: Collector, registry: CheckedRegistry): void {
@@ -315,7 +316,7 @@ function stateInCollectionChecks(out: Collector, registry: CheckedRegistry): voi
         seen.add(name);
         const workflow = registry.workflows[i]!;
         workflow.phases.forEach((phase, p) => {
-          if (workflow.element !== undefined && (phase.actions ?? []).some((action) => typedStateType(action) === workflow.element)) {
+          if (workflow.element !== undefined && declaresState(phase, workflow.element)) {
             const message = `phase '${workflow.name}.${phase.name}' moves its bound ${workflow.element}, but it runs inside the iteration over '${over}' of '${outer.name}.${outerPhase.name}', whose steps run on the entry: its state evidence could never be satisfied`;
             out.add(i, p, 'E_PHASE_STATE_IN_COLLECTION', `phases[${p}].actions`, message, message);
           }

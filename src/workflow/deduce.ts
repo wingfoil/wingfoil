@@ -166,7 +166,7 @@ export interface PhaseRecord extends WalkPosition {
   readonly item: string | null;
   /**
    * Why the record cannot complete a phase that declares `approval:` (`spec-017` §4.8, `bug-559`): it carries no single
-   * `Approver:` line the authority rule accepts. `null` or absent when it does.
+   * `Approver:` line the authority rule accepts. `null` or absent when it does (absent is read as accepted).
    */
   readonly approvalProblem?: string | null;
 }
@@ -994,6 +994,8 @@ class Deducer {
     private readonly histories: ReadonlyMap<string, InstanceHistory>,
     /** The elements, by `<type>:<id>`, that have an owner or are in a conflict (§4.8): never adoption candidates. */
     private readonly owned: ReadonlySet<string>,
+    /** The elements, by `<type>:<id>`, in a `W_PROVENANCE_CONFLICT` (§4.3): nobody's own. */
+    private readonly conflicted: ReadonlySet<string>,
     /** Build each run's tree beside its progress (`workflow tree`, task-383, D4). */
     private readonly trees: boolean,
   ) {
@@ -1029,7 +1031,7 @@ class Deducer {
     if (frames.some((frame) => frame.kind === 'element' && frame.element !== null && keyOf(frame.element) === key)) return true;
     const history = this.history(startCommit);
     if (history.links.some((link) => link.instance === instanceId && `${link.type}:${link.id}` === key)) return true;
-    if (!(history.added ?? []).includes(key)) return false;
+    if (this.conflicted.has(key) || !(history.added ?? []).includes(key)) return false;
     for (const other of this.histories.values()) {
       if (other.links.some((link) => link.instance !== instanceId && `${link.type}:${link.id}` === key)) return false;
     }
@@ -1904,7 +1906,7 @@ class Deducer {
       ) {
         return false;
       }
-      if (refused !== null && record.approvalProblem !== null) {
+      if (refused !== null && record.approvalProblem !== undefined && record.approvalProblem !== null) {
         refused.push(record);
         return false;
       }
@@ -2016,7 +2018,8 @@ export function deduceWorkflowState(snapshot: DeductionSnapshot, options: Deduce
   );
   const owned = new Set([...provenance.owners.keys(), ...provenance.conflicts.map((conflict) => keyOf(conflict.element))]);
   const trees = options.tree === true;
-  const deducer = new Deducer(snapshot, elements, provenance.history, owned, trees);
+  const conflicted = new Set(provenance.conflicts.map((conflict) => keyOf(conflict.element)));
+  const deducer = new Deducer(snapshot, elements, provenance.history, owned, conflicted, trees);
   const provenanceDiagnostics = provenanceDiagnosticsOf(provenance, open, plans);
 
   const stepDiagnostics: Diagnostic[] = [];
