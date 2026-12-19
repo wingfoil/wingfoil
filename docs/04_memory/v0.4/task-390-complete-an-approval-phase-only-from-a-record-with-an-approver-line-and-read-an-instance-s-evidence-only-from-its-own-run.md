@@ -261,6 +261,23 @@ Tests only, written from the ACs and the specs without reading `src/`. Run: `npm
 
 Older fixtures changed on this branch earlier, for testing T4: `workflow-list-show`, `workflow-status` and `e2e-smoke-adopt-probe` (hand-written approval records gained their `Approver:` line; the adopt probe expects one blocked step, `dl-187`). The red run of AC 1, which design asked for, is in `workflow-approval-record.test.ts`, written at the first red; it was not re-run for this pass. Green still owes the latency pass of design risk 2 (REQ-PERF-03). The path in `E_PHASE_STATE_IN_COLLECTION`'s assertion is a prefix match (`phases[0]`), as the spec fixes only "that phase's".
 
+### green (developer, 2026-12-19, after the reject of the review's park `76228313b`)
+
+Code at `6250c80d3` on the task branch; no test file touched since red's `08a988b89` (`git diff --stat 08a988b89 HEAD` lists three `src/` files).
+`npm run test -- test/core/workflow-state-in-collection.test.ts test/core/workflow-tree-moved-open.test.ts test/core/workflow-provenance-conflict-own.test.ts test/core/workflow-instance-memory-add.test.ts` printed 4 suites, 15 tests passed (red's run: 6 failed, 9 passed). `npm run -s build` and `npm run -s lint` printed nothing.
+
+| Finding | Change | Evidence |
+|---|---|---|
+| 1 open plan moved | `findEnd` (`src/core/workflow-tree.ts`) takes a status end only when the plan is an open instance at its first parent (`instanceAt`, a deduction at that commit); otherwise it follows the id to the commit that added the plan at this path and takes that move as the end when the plan was an open instance before it and is none after it (closed there, or no marker). Else it searches the old path. | `workflow-tree-moved-open.test.ts` 4 passed |
+| 2 loader check | `stateInCollectionChecks` calls `declaresState`, the deduction's own rule | `workflow-state-in-collection.test.ts` passed |
+| 3 conflict is nobody's | `Deducer` takes the `conflicted` set of `resolveProvenance`; `isOwn` returns false for such a key before the add-commit fallback | `workflow-provenance-conflict-own.test.ts` passed |
+| 4 absent `approvalProblem` | kept optional, as red's `provenance.test.ts` builds records without it; `hasRecord` now treats absent as accepted, as the TSDoc says | typecheck clean |
+| 5 | tests are red's; `workflow-instance-memory-add.test.ts` passes | above |
+| 6 | this section | — |
+
+Wider run: `npm run test -- test/workflow test/core/workflow` printed 23 failed suites, 190 failed tests, every failing suite in the `E_NOT_A_MEMBER` family of the launched session's git identity (design's retrospective item); no deduction, tree, status, list-show or next suite is among them.
+Latency pass (design risk 2): `npm run test -- test/core/workflow-next-latency.test.ts test/core/workflow-next-spawn-count.test.ts …` gave 2 failed, 7 passed; the failures are the "otherwise idle" verdict (`inProcessIdleVerdict`), the machine being loaded, so the timing was not taken. The spawn-count suite is not among the failures. The latency pass is still owed on an idle machine.
+
 ### Retrospective
 
 - design: AC 3 repeats `bug-488`'s expected behaviour word for word, and that text contradicts `dl-016` §1 for planning
