@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:lock-trunk-2026-12-20T10:09:20.176Z -->
+### N-067 · 2026-12-20 · trunk:runner
+
+- **Status:** open
+- **Kind:** lock
+- **Opened:** 2026-12-20T10:27:44Z
+- **Line:** trunk
+- **Element:** trunk:runner
+- **Reason:** stale lock (pid 3391260, since 2026-12-20T10:09:20.176Z)
+- **Unblock:** `check that no runner runs (pgrep -af scripts/runner/run.mjs), then rm <trunk checkout>/.git/wingfoil-runner.lock`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry -->
 ### N-066 · 2026-12-20 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
 
