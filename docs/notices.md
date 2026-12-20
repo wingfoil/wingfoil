@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
+### N-063 · 2026-12-20 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-20T08:12:19Z
+- **Line:** trunk
+- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+- **Reason:** dev-loop.design@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file waits for the approver
+- **Ready:** yes
+- **Head:** fa2898a4
+- **Evidence:** run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-063 --reason 'Approved dev-loop.design@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file at fa2898a4: run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping -->
 ### N-062 · 2026-12-20 · trunk:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping
 
