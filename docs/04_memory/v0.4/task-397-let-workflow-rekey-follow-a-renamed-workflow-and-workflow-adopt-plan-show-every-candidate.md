@@ -69,6 +69,205 @@ the single form `workflow adopt <ref> --element bug:<id>` adopts it; the fix nar
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-20)
+
+**Measured at `74c50d114`.** One throwaway test in `<worktree>`, run with `npm run test -- <file>` and then removed.
+
+`bug-424`, on the `rekey-fixture.ts` repository after its workflow `life` was renamed `course`:
+
+| Call | Answer |
+|---|---|
+| deduction | no instance; `W_INSTANCE_WORKFLOW_UNKNOWN` for `life-1-plan` |
+| `workflow next life-1-plan`, and `rekey` `life.seed` → `course.seed` | `workflow is not open: life-1-plan` |
+| `rekey` `life` → `course` | `invalid flag value: --from must be <workflow>.<phase>` |
+
+So the bug's text is out of date on one point: since `task-345` the refusal is "not open", not "is not a step of". A plan
+whose workflow is unknown is no longer an instance, so `rekey` must also find a plan that is not one.
+
+`bug-426`, on a first step that adds a release-line, submits it and has a string `produces`:
+
+| `produces` | Candidate | `--plan` today | Still missing after the adoption |
+|---|---|---|---|
+| `docs/planning/{id}.md` | none | nothing | |
+| `docs/planning/{id}.md` | in `draft` | nothing | `created` |
+| `docs/planning/{id}.md` | in `planning` | listed | nothing |
+| `docs/notes/readme.md` (unrelated) | in `planning` | nothing | `produces` |
+
+#### Rulings proposed for the design gate
+
+- **D1: the command for a renamed workflow (AC 1).** (a) `rekey` with two bare workflow names, `--from bug-ingest --to
+  bug-capture`; (b) `rekey` with two step keys of different workflows; (c) a new verb. *Recommendation: (a).* One record
+  maps every step, and it also follows a renamed sub-workflow, which today needs one `rekey` per phase. (b) is ambiguous:
+  a key already may move to a step of an included workflow without any workflow being renamed. (c) adds a verb for the
+  same fact.
+- **D2: which steps `--plan` lists (AC 5).** (a) every frontier step that adds a type and has created none of it; (b) only
+  those whose other evidence is a `produces` naming the created element. *Recommendation: (a).* It is what `bug-426` asks
+  for, and needs no rule to recognise such a path. It reverses one point of `task-294`'s D1: a step that also waits for an
+  unrelated file is now listed.
+- **D3: a candidate that an adoption alone would not complete (AC 6).** (a) list it with a note that says what would still
+  be missing and gives the single-form command; (b) print the command only. *Recommendation: (a).*
+- **D4: does `--plan --apply` adopt it?** (a) no, as today; (b) yes. *Recommendation: (a).* In the common case the candidate
+  is any unlinked bug of the project, perhaps not this run's. A named adoption is a choice; a bulk one would be a guess.
+- **D5: order with `task-396`.** (a) 396 is merged first, and the approver adds it to this task's `depends_on`; (b) no
+  order. *Recommendation: (a).* Both change `workflow-rekey.ts`, `provenance.ts`, `deduce.ts` and `spec-017` §7.12. The
+  design below holds with or without 396's rulings (see *With `task-396`*).
+
+#### The design: `rekey` of a workflow name
+
+1. **Form.** When `--from` and `--to` are both a bare name (`[a-z][a-z0-9-]*`), it is the workflow form. Anything else is
+   judged as today, with today's messages, so `--from seed --to life.x` still gives
+   `invalid flag value: --from must be <workflow>.<phase>`.
+2. **Record.** The existing one: `workflow: rekey <instance-id> <from> <to>`, `Approver:`, `Reason:`, `WingFoil-Instance`,
+   `WingFoil-Rekey-From`, `WingFoil-Rekey-To`. `readRekey` already reads it, `WORKFLOW_RECORD_RE` of the governance check
+   already matches its subject, and an older build ignores it, because no step key equals a bare name.
+3. **What it maps** (`src/workflow/provenance.ts`), in walk order together with the step rekeys:
+   - every linkage, record and adoption of the instance it descends from that names `<from>.<phase>` reads as
+     `<to>.<phase>`, scope kept. A phase renamed as well becomes an orphan `<to>.<old phase>`, and a step `rekey` maps it;
+   - the workflow the plan names. The **instance's workflow** is the plan's `workflow:` value after these records. The
+     document is not edited, and a plan already amended to the new name is not affected.
+4. **Deduction** (`deduceWorkflowState`). `openPlans` uses that name for the lookup, for `Instance.workflow` and for
+   `W_INSTANCE_WORKFLOW_UNKNOWN`. `readDeductionSnapshotAtCommit` already reads the walk of every open plan, whether or
+   not its workflow loads, so there is no new git call. `workflow show <instance id>` (`instancePlansOf`) must use it too.
+5. **`<ref>`.** An open instance as today, or, in the workflow form only, the id of an open plan that fails §3.2 only
+   because its workflow is not loaded. A workflow name does not select such a plan.
+6. **Refusals**, after the usage errors, the identity and the approver check, in this order:
+
+| Case | Message | Code |
+|---|---|---|
+| `<ref>` selects nothing | as today | `NOT_FOUND` |
+| `<from>` still loaded at `HEAD` | `cannot rekey <from>: it is still declared` | `CONFLICT` |
+| `<to>` not loaded at `HEAD` | `unknown workflow: <to>` | `NOT_FOUND` |
+| `<from>` is the instance's workflow and `<to>` is not startable | `cannot rekey <from>: <to> is not startable` | `CONFLICT` |
+| `<from>` is another workflow and the instance's own is not loaded | `workflow is not open: <ref>` (rekey the instance's workflow first) | `NOT_FOUND` |
+| `<from>` is another workflow and `<to>` is neither the instance's nor one it includes | `<to> is not <workflow> or a workflow it includes` | `CONFLICT` |
+| the same mapping is recorded and no record still names `<from>` | nothing written, `commit: null`, exit `0` | |
+| `<from>` is neither the instance's workflow nor named by a record | `no record of <instance> names <from>` | `CONFLICT` |
+
+7. **Result.** `RekeyResult` keeps its shape. `remapped` counts the entries that named `<from>`; it can be `0` with a
+   commit, when a run has no record yet. In the workflow form, `instance` is the one deduced after the record.
+   `--dry-run` prints the same commit and writes nothing.
+
+**With `task-396`.** If it is merged as proposed, an instance opened with the start marker keeps its start's workflows after
+the rename, so it stays open and is not reported as unknown. This record then moves it to `HEAD`'s workflows under the new
+name, as any `rekey` does there. "Still loaded", "not loaded", startable and included are judged at `HEAD` in both cases.
+
+#### The design: `adopt --plan`
+
+1. `planAdoptions` (`src/workflow/adopt.ts`) lists every frontier step with an addition whose `created` is empty.
+   `onlyCreatedEvidence` goes away.
+2. The simulated adoption of the first candidate stays. When evidence other than `record` is still missing after it, the
+   entry gets `missing: EvidenceKind[]`, those kinds. The field is absent otherwise, so today's entries do not change.
+3. Such an entry is not counted as adopted: the walk stops on its branch, and `--apply` skips it.
+4. `workflow tree` (`TreeResult.adoptions`) uses the same planner, so it lists the same steps with the same field and text.
+5. Console, replacing the line of such an entry. The second form is for several candidates:
+
+```text
+step <key>: 1 candidate <type>:<id>, not applied: <kinds> would still be missing; adopt it with --step <key> --element <type>:<id>
+step <key>: <n> candidates <type>:<id>, …, not applied: <kinds> would still be missing after the first; adopt one with --step <key> --element <type>:<id>
+```
+
+   In the second form `<type>:<id>` after `--element` is printed as it is, a placeholder. `<kinds>` is joined with `, `.
+   `nothing to adopt` stays for a plan with no step, orphan or application.
+
+On this repository the new rule lists nothing more today: in `sw-life-cycle-1-plan` the only steps it concerns are the 14
+`dev-loop.design` steps, and `--plan` already lists them, with 20 candidates each.
+
+#### Acceptance criteria, classified (`dl-014` T1) and red cases
+
+Each can be tested from the registered operations, the CLI, `planAdoptions` and `resolveProvenance`, without reading the
+implementation.
+
+| AC | Class | Cases |
+|---|---|---|
+| 1 | red-first | The commit: subject, body, trailers, no file change. Each refusal above, in order, nothing written. A repeat writes nothing. |
+| 2 | red-first | After the record: one instance named `course`, no `W_INSTANCE_WORKFLOW_UNKNOWN`, `next` gives `course`'s step. A run with no record yet. A plan amended to the new name. Two renames in a row, and a rename back. |
+| 3 | red-first | A linkage, a phase record and an adoption under the old name count after it, scopes kept. A phase renamed too: orphan, then a step `rekey`. A renamed sub-workflow. `--dry-run` shows the same message. |
+| 3 | characterization | The step form: every existing `rekey` suite stays green, messages included. |
+| 4 | documentation | The approver's amend below, before red. |
+| 5 | red-first | No candidate, with a `produces` naming the element, an unrelated one, and the typed form: listed with `candidates: []`. |
+| 5 | characterization | `created` as the only evidence: listed, as today. |
+| 6 | red-first | One candidate in `draft`: listed with `missing: ["created"]` and the text above; `--apply` writes nothing for it; the single form adopts it. Several candidates. The same in `workflow tree`. |
+| 7 | documentation | `docs/cli-reference.md`: `adopt`, `rekey`, and the `adoptions` of `tree`. |
+
+A red case must not assert `W_INSTANCE_WORKFLOW_UNKNOWN` *before* the record on an instance opened with `workflowStart`:
+`task-396` removes it there.
+
+**Scenarios** for `P4.21-element-provenance.feature`, added at red:
+
+```gherkin
+  # bug-424; spec-017 §4.8, §7.12
+  Scenario: Rekey an instance whose workflow was renamed
+    Given "release-line:rl-v1" was adopted into "sw-life-cycle.seed-first-release-line"
+    And the workflow "sw-life-cycle" was renamed "product-life-cycle"
+    When I run "wingfoil workflow rekey sw-life-cycle-1-plan --from sw-life-cycle --to product-life-cycle --reason 'workflow renamed'" as the approver
+    Then one empty commit is written with the subject "workflow: rekey sw-life-cycle-1-plan sw-life-cycle product-life-cycle"
+    And "wingfoil workflow status" reports "sw-life-cycle-1-plan" as an open instance of "product-life-cycle"
+    And "wingfoil workflow next sw-life-cycle-1-plan" does not report "product-life-cycle.seed-first-release-line"
+
+  # bug-426; spec-017 §7.11
+  Scenario: Propose a candidate that an adoption alone would not complete
+    Given the only candidate of the instance's next step is still "draft" and the step also submits it
+    When I run "wingfoil workflow adopt sw-life-cycle-1-plan --plan"
+    Then the step is listed with that candidate, what would still be missing and the command that adopts it
+    And "--plan --apply" writes no commit for it
+```
+
+**Red amendment.** The prototype of the `--plan` rule broke one case: `test/workflow/adopt-plan.test.ts`, "a step whose phase
+declares other evidence than created is not blocked on a creation, and is not listed (design D1)". It must now expect the
+step with `missing: ["produces"]`. The suites in `test/core/` that open an instance could not be judged: in this session
+they stop at `E_NOT_A_MEMBER`, because the agent's git identity is in the environment. The `rekey` part was not prototyped.
+
+#### Checks of the step
+
+- **`dl-015`.** `depends_on` is empty. `ref` names `bug-424`, no decision-log; the bugs lead to `dl-187` and `dl-186` rule 2.
+  `dl-187` was read: this serves its case C5 ("a workflow renamed") and keeps its rule 6, its commit form and rule 7's
+  authority. The design notes of `task-396` were read too.
+- **Tech-specs.** None is missing. `spec-003`, `spec-008`, `spec-017` and `spec-020` are `approved` and cover the scope;
+  `spec-017` and `spec-008` need the revisions below.
+- **Criteria.** They agree with each other and with the specs once those are revised. AC 6 leaves its form to D3.
+- **Pinned build.** No file under `.wingfoil/` changes and this repository's configuration uses no new form, so there is
+  nothing to load with the pinned build.
+
+#### Pending amendments (approver)
+
+To be applied with `memory amend` before `red`. They are text here because the step may leave no uncommitted file. They
+assume every recommendation above.
+
+**`spec-017-workflow-commands-and-state-deduction`**
+
+- §3.1, after "its `workflow` field names the workflow": "(after a rename, the name the instance's workflow rekeys map it
+  to, §4.8)". §3.2's second bullet and §2's `W_INSTANCE_WORKFLOW_UNKNOWN` row: "its `workflow` names" becomes "its workflow
+  (§3.1) is".
+- §4.8, the rekey item, at its end: "From `minor-v0.4` `<from>` and `<to>` may both be a workflow name (`bug-424`): every
+  such entry that names `<from>.<phase>` is read as naming `<to>.<phase>`, and the instance's workflow, when it is
+  `<from>`, is `<to>`. Both forms apply in one walk order. The plan's document is not edited."
+- §7.11, `--plan`, from "every step blocked on a creation" to "may precede the step's other work": "every step whose phase
+  adds a type `T` it created no element of is listed with its candidates, none included, whatever other evidence it
+  declares. When adopting its first candidate would leave evidence other than `record` missing, the entry carries those
+  kinds in `missing`, and the console adds them and the single-form command: such a step stops its branch and `--apply`
+  skips it, because the plan applies only what an adoption alone completes, while a named adoption may precede the step's
+  other work." The same bullet's later "When a step has exactly one candidate" gains "and no `missing`"; the `--apply`
+  bullet's "that has a single candidate" gains "and no `missing`".
+- §7.12: the workflow form: both values bare names, the `<ref>` it accepts, its refusals in the order above, its no-op,
+  and `remapped`, which may be `0` with a commit. §7.13: "as `adopt --plan` lists them" gains "`missing` included".
+- §8: `missing?: EvidenceKind[]` on an entry of `AdoptPlanResult.steps` and of `TreeResult.adoptions`.
+- §10: the new `rekey` rows of the table above.
+- Process Notes: **Revision (2026-12-20, `task-397`) — `rekey` follows a renamed workflow (`bug-424`); `adopt --plan` lists
+  every step that lacks its creation (`bug-426`).** Edited in place without a supersede or a state change (`dl-047`).
+
+**`spec-008-cli-grammar`**, §12's `workflow rekey` row: "From `minor-v0.4` both may instead be a workflow name, one `spec-003`
+name with no `.`; a name with a key is refused as a malformed key." The same dated Revision.
+
+**This task**, if D5 (a) is approved: `depends_on` gains `task-396`'s full id.
+
+#### Risks
+
+1. `task-396` is not approved yet. If its D3 changes, only *With `task-396`* above has to be read again.
+2. A script that reads `--plan --format json` will meet steps that were not listed before. `missing` tells them apart.
+3. `workflow show <id>` of a run that was rekeyed and then closed still looks up the old name, because the walk of a
+   closed plan is not read there. `workflow tree` is not affected: it reads the run while it was open.
+4. Green also adds the two changes to `CHANGELOG.md`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
