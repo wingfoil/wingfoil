@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report -->
+### N-068 · 2026-12-20 · trunk:task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-20T10:34:45Z
+- **Line:** trunk
+- **Element:** trunk:task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report
+- **Reason:** dev-loop.design@task:task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report waits for the approver
+- **Ready:** yes
+- **Head:** 75bc615d
+- **Evidence:** run task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-068 --reason 'Approved dev-loop.design@task:task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report at 75bc615d: run task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry -->
 ### N-066 · 2026-12-20 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
 
