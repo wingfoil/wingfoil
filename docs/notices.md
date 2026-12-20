@@ -128,17 +128,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-024 --reason "<what you checked>" [--reject]`
 
-<!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping -->
-### N-023 · 2026-12-18 · trunk:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-18T14:53:08Z
-- **Line:** trunk
-- **Element:** trunk:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping
-- **Reason:** dev-loop.start@task:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-023 --reason "<what you checked>" [--reject]`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 -->
 ### N-022 · 2026-12-18 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
 
@@ -175,6 +164,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping -->
+### N-023 · 2026-12-18 · trunk:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping
+
+- **Status:** closed 2026-12-20T07:10:12Z — confirmed by the approver: stop-the-line.clear: the task is kind fix, never blocked by the rule (open fix 14 of 32, so feature starts stay held); growth.clear: 96 non-deprecated v0.4 tasks against backlog_committed 96, threshold 120
+- **Kind:** confirm
+- **Opened:** 2026-12-18T14:53:08Z
+- **Line:** trunk
+- **Element:** trunk:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping
+- **Reason:** dev-loop.start@task:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-023 --reason "<what you checked>" [--reject]`
 
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
 ### N-021 · 2026-12-18 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
