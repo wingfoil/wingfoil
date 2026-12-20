@@ -69,6 +69,194 @@ reading: an open instance is deduced against the configuration it started under.
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-20)
+
+**Measured at `e01ff6d81`.** One throwaway test in `<worktree>`, run with `npm run test -- <file>` and then removed. It
+deduced each open instance of this repository twice: with the workflows and bindings at `HEAD`, and with those at the
+instance's start commit. Memory, `memory.yaml` and `dna.yaml` were `HEAD`'s both times.
+
+| Open instance | Start | Marker (`spec-017` §3.2) | With the start's workflows |
+|---|---|---|---|
+| `decision-log-ingest-rel-v0.4-w1-session-page-fill-plan` | `de02b7cae` | marked | same frontier (empty) |
+| `bug-ingest-rel-v0.4-w1-370-review-followups-plan` | `b0c54d3a4` | marked | same frontier (1 step) |
+| `sw-life-cycle-1-plan` | `47d0bf83c`, 2026-11-05 | pre-marker | same 33 step keys and missing evidence, but `dev-loop.red` goes back from `tester` to `qa` |
+| `service-ingest-rel-v0.3-listings-plan` | `bf05de0d4` | pre-marker | does not load: `E_PHASE_PRODUCES_NOT_A_PATH` in `retrospective.yaml` |
+
+Two things follow, and the criteria cover neither:
+
+- **A run can outlive many wanted changes.** `sw-life-cycle` stays open for a whole release-line. If it only ever read its
+  start's workflows, no governance change would reach it, and a workflow with a mistake could not be repaired for a run
+  already open. The rule needs an audited way to move a run on.
+- **An old configuration may not load**, because the checks grow stricter between versions.
+
+#### Rulings proposed for the design gate
+
+- **D1: how the start configuration is read (AC 2).** (a) from the instance's start commit, in git; (b) from a version
+  recorded at start, in a trailer or a plan field. *Recommendation: (a).* The start commit already holds the files and
+  deduction already finds it; (b) stores a second copy of the same fact, which can disagree with the first.
+- **D2: which open instances.** (a) those whose start carries the start marker; a pre-marker instance keeps reading `HEAD`;
+  (b) every one. *Recommendation: (a).* The pre-marker rule is transitory (`bug-515`, v1.0). Under (b) this repository's
+  lifecycle run would return to its 2026-11-05 workflows as soon as the pinned build has this change. **This narrows AC 2**,
+  which says "an open instance": `bug-388`'s own steps, on unmarked instances, would still show the fault for those.
+- **D3: how a run moves to the new workflows.** (a) by an approver's `workflow rekey`: the existing form moves the instance
+  and maps the renamed key; a new flag, `--move`, moves it when no key was renamed; (b) by the existing form only;
+  (c) no way to move, left to another task. *Recommendation: (a).* Under (b) a run could not follow an inserted phase, as
+  `rekey` refuses a `--from` still declared. Under (c) a mistake in a workflow is permanent for its open runs. The cost of
+  (a) is a new CLI flag that no criterion asks for; AC 1 allows it ("or the change states how it moves").
+- **D4: what is read at that commit.** (a) the manifest, the workflow files and `bindings.yaml`; (b) also `memory.yaml`,
+  `dna.yaml`, `roles.yaml` and the directives. *Recommendation: (a).* `US-6-E2` asks for the workflow version. Documents
+  written today must be judged by today's state machines, and a person who left the team must not be routed to.
+- **D5: a configuration that does not load**, alone or against `HEAD`'s `memory.yaml` and `dna.yaml`. (a) the instance is
+  deduced against `HEAD`'s workflows, with a new warning; (b) it is no longer an instance; (c) the command fails.
+  *Recommendation: (a).* The progress may change, but not silently. Under (c) one old run would block every workflow command.
+- **D6: show it.** (a) `workflow status` says when an instance reads other workflows than `HEAD`'s, and from which commit;
+  (b) nothing. *Recommendation: (a).* Otherwise an edit that has no effect on an open run looks like a fault.
+
+#### The design
+
+1. **The configuration commit** of a marked instance is the newest record in its walk that moves it (a `rekey`, with or
+   without `--move`), or else its start commit. "Newest" is §4.8's descends-from rule. When two such records are on
+   unrelated branches, the one first in the walk's `--topo-order` is taken.
+2. **Snapshot** (`src/core/workflow-deduction.ts`, the type in `src/workflow/deduce.ts`): a new optional map from a plan's
+   path to its `{ commit, workflows, workflowFiles, bindings, collections }`. An instance with no entry reads the snapshot's
+   own, so a pure caller that gives none behaves as today. `dna:` collections are read from `HEAD`'s `dna.yaml`.
+   - Each distinct commit is loaded once. The registry's core checks run with `HEAD`'s `memory.yaml`, `dna.yaml` and Memory
+     templates, so `loadWorkflowRegistryAtCommit` must take the templates from another commit than the workflows.
+   - An entry whose files equal `HEAD`'s is left out. The pinned configuration's own warnings are not reported.
+   - The files its `produces` patterns name join the dirty check (§1.2).
+3. **Deduction** (`deduceWorkflowState`): whether the plan is an instance, its binding, its run and the step keys it
+   declares (`resolveProvenance`) use the instance's configuration. `W_INSTANCE_WORKFLOW_UNKNOWN` is raised only when
+   neither that configuration nor `HEAD`'s loads the workflow.
+4. **Readers of a step** must use the step's own instance, not `snapshot.workflows`: `buildStep` (`workflow-next.ts`, so
+   `status`, `tree` and the MCP Resources too), the phase lookup of `workflow-finalize.ts`, and `resolveStartElement`, which
+   reads the active instance's workflow. These stay on `HEAD`: what `start`, `list`, `show`, `create` and `remove` load, and
+   the names `unresolvedRef` knows. `remove` still refuses a workflow with an open instance.
+5. **`workflow rekey`** (`workflow-rekey.ts`, `provenance-record.ts`, `provenance.ts`, `src/core/index.ts`):
+   - `--from` and `--to` are judged against `HEAD`'s workflows, and `remapped` counts what the record will remap once the
+     instance is there. Refusals, messages and the record do not change.
+   - `--move` excludes `--from` and `--to`. Its record is an empty commit, `workflow: rekey <instance-id>`, with `Approver:`
+     and `Reason:` and the trailers `WingFoil-Instance: <id>` and `WingFoil-Move: <workflow>`. `readRekey` already returns
+     `null` for it, as it has no `WingFoil-Rekey-From`, and the governance check already matches its subject.
+   - An instance that already reads `HEAD`'s workflows: nothing written, exit `0`, `commit: null`, as for a repeated rekey.
+   - Records whose key the new workflows do not declare are then reported as `W_PROVENANCE_ORPHAN`, and a `rekey` maps them.
+6. **Status**: `Instance.configuration`, the full sha, present only when the instance reads other workflows than `HEAD`'s.
+   The console adds one line under the instance.
+7. **Closed runs.** `workflow tree` deduces one at its end commit's parent with the same function, so under the same rule.
+8. **Docs, for green**: `docs/cli-reference.md` (`workflow rekey`, `workflow status`), a sentence in the
+   workflow part of `docs/user-guide.md`, and `CHANGELOG.md`: an edit to a workflow no longer reaches runs already open; `--move`
+   does that.
+
+**Messages**, for red and green:
+
+| Case | Text | Exit |
+|---|---|---|
+| D5, `W_INSTANCE_CONFIGURATION_UNREADABLE`, `file` the plan, `path` the commit | `the workflows instance <id> reads, at <sha>, do not load: <first error>; it is deduced against HEAD's` | warning |
+| D6, console line | `    workflows: as of <sha, 9 characters>, not HEAD's; workflow rekey <id> --move takes HEAD's` | |
+| `--move` with `--from` or `--to` | `invalid flag value: --move takes no --from or --to` | `2` |
+| `--move` when `HEAD` does not load the workflow as startable | `cannot move <id>: HEAD does not load workflow '<workflow>' as startable` | `1`, `CONFLICT` |
+
+#### Acceptance criteria, classified (`dl-014` T1) and red cases
+
+Each can be tested from the registered operations, the CLI and `deduceWorkflowStateAtHead`, on a fixture repository, without
+reading the implementation. Instances are opened with `workflowStart`, so they are marked.
+
+| AC | Class | Cases |
+|---|---|---|
+| 1 | documentation | The scenarios below. |
+| 2 | red-first | After a commit that renames the workflow, inserts a phase before the current one, adds evidence to a passed phase, changes the current phase's role or binding, or drops the workflow from the manifest: same frontier, same step. Two instances of one workflow started before and after a change each read their own. A start configuration that no longer loads gives the D5 warning and `HEAD`'s frontier. `rekey` and `--move` each make the instance read `HEAD`'s; a later change does not reach it; `--move` repeated writes nothing; its refusals. `status` shows `configuration` only when it differs. |
+| 2 | characterization | A pre-marker instance follows `HEAD` (D2). A change to `memory.yaml` or `dna.yaml` applies at once (D4). An invalid registry at `HEAD` still fails every command. `workflow start` uses `HEAD`'s workflows. |
+| 3 | red-first | The first scenario below, through `workflow status`, with several open instances and no `W_INSTANCE_WORKFLOW_UNKNOWN`. |
+| 4 | characterization | A `done` plan is in no `status`, before and after the restructuring; the suites of `workflow tree` on a closed run stay green. |
+| 5 | documentation | The spec text is the approver's amend below. |
+
+**Scenarios (AC 1)**, in `P4.13-state-deduction.feature`, with `US-6-E2` added to the P4.13 row of `02_bdd/00_index.md`:
+
+```gherkin
+  # US-6-E2 (bug-388; spec-017 §4.8): a run keeps the workflows it started with until the approver moves it.
+  Scenario: In-flight work keeps the workflow version it started with
+    Given open workflows started with "wingfoil workflow start", each with its current step
+    When a commit renames one of their workflows, inserts a phase before a current step and adds evidence to a completed phase
+    Then "wingfoil workflow status" reports the same current steps as before the commit
+    And no open workflow is reported as naming an unknown workflow
+    And each workflow started after the commit follows the new version
+
+  Scenario: In-flight work moves to the new workflow version only by an approver's record
+    Given an open workflow that still follows the version it started with
+    When I run "wingfoil workflow rekey <instance> --move --reason '<why>'" as the approver
+    Then one commit with no file change, subject "workflow: rekey <instance>", records the move
+    And "wingfoil workflow status" reports its progress against the workflows at HEAD
+```
+
+**Red amendment** (found by reading; the full suite was not run against a prototype, so another may exist). These rename a
+phase under an instance opened with `workflowStart`, and expect the orphan before any record:
+
+- `test/core/workflow-rekey-bdd.test.ts`: before the rekey, `workflow next` is now `life.close` and there is no orphan.
+- Any other suite on `test/core/helpers/rekey-fixture.ts` that reads the state before the rekey. Its refusal cases should
+  hold as they are.
+- The P4.21 scenario "Records naming a step that no longer exists are reported as orphans": its second Given gains "and the
+  workflow was moved to HEAD's version". Its binding is the case of the same name in
+  `test/core/workflow-adopt-bdd.test.ts`, which must move the instance after the rename.
+- Not affected, as their plans carry no start marker: `test/core/workflow-next-spawn-count.test.ts` (20 git processes).
+
+#### Checks of the step
+
+- **`dl-015`.** `depends_on` is empty. `ref` names `bug-388`, whose triage names `dl-164` and `dl-187` D5. Both were read,
+  with `dl-186` Q4. `dl-187` (`ready`) keeps "a version of the configuration pinned per instance" as an option for v0.4:
+  this is that option, and its branch-and-merge remedy still holds, with the move record on the branch. `dl-164` is
+  `in-discussion` (v1.0), so nothing here depends on it: its mapping could later write these same records.
+- **Tech-specs.** None is missing: `spec-003`, `spec-008`, `spec-017` and `spec-020` are `approved` and cover the scope.
+  `spec-017` and `spec-008` need the revisions below.
+- **Criteria.** AC 2 and D2 (a) differ as said above: approving D2 (a) approves the narrower reading.
+- **Pinned build.** The task changes no file under `.wingfoil/` and no form this repository's configuration uses, so there
+  is nothing to load with the pinned build.
+
+#### Pending amendments (approver)
+
+To be applied with `memory amend` before `red`. They are text here because the step may leave no uncommitted file. They
+assume every recommendation above.
+
+**`spec-017-workflow-commands-and-state-deduction`**
+
+- §1.1, after the first paragraph: "One input may come from an older commit: the workflows an open instance is deduced
+  against (§4.8, *The instance's configuration*)."
+- §2, a new row: `W_INSTANCE_CONFIGURATION_UNREADABLE`, warning, with the condition and message above. §1.3 places it
+  after `W_INSTANCE_WORKFLOW_UNKNOWN`, in the same order. The row of `W_INSTANCE_WORKFLOW_UNKNOWN` and §3.2's second bullet:
+  "the registry" becomes "neither the instance's configuration nor the registry at `HEAD`". The row of
+  `W_PROVENANCE_ORPHAN`: "the registry" becomes "the instance's configuration".
+- §4.8, before *Cost*: "**The instance's configuration** (`US-6-E2`, `bug-388`, from `minor-v0.4`). An instance whose start
+  carries the start marker is deduced against `workflows.yaml`, the files it includes and `bindings.yaml` as its
+  **configuration commit** holds them: the newest `rekey` record of the instance in its walk, with or without `--move`
+  (§7.12), or else its start commit. So a commit that renames a workflow, inserts a phase or adds evidence does not change
+  the progress of a run already open. Of two such records on unrelated branches, the first in the walk's `--topo-order`
+  counts. Everything else is read at `HEAD`: the Memory documents, `memory.yaml`, `dna.yaml`, `roles.yaml` and the
+  directives. A configuration that does not load against them is replaced by `HEAD`'s, with
+  `W_INSTANCE_CONFIGURATION_UNREADABLE`. A pre-marker instance (§3.2) reads `HEAD`'s workflows. To adapt in-flight work to
+  a restructured workflow, the approver writes a `rekey` (§7.12). When the old governance must stay in use meanwhile, the
+  restructuring and those records are made on a branch, and its merge carries both (`dl-187` D5)."
+- §4.8, *Cost*: "The configuration is read at that one commit" becomes "The configuration is read at `HEAD`, and the
+  workflows once more per distinct configuration commit of the open marked instances".
+- §7.4 and §8: the console line and `Instance.configuration`.
+- §7.12: `--from` and `--to` are judged against `HEAD`'s workflows; the record moves the instance to them; the `--move`
+  form, its record, its refusals and its no-op. §10 gains its two rows, and §11's `rekey` row is unchanged.
+- Process Notes: **Revision (2026-12-20, `task-396`) — an open instance keeps the workflows it started with (`bug-388`).**
+  Edited in place without a supersede or a state change (`dl-047`).
+
+**`spec-008-cli-grammar`**: §12's `workflow rekey` row gains `--move` (from `minor-v0.4`; a flag, exclusive with `--from`
+and `--to`, which are required without it); §2's list of trailers gains `WingFoil-Move`; the same dated Revision.
+
+#### Risks
+
+1. `task-397` (wave `w2`, also in design) changes `rekey` for a renamed workflow. With this task such an instance is no
+   longer `W_INSTANCE_WORKFLOW_UNKNOWN` before the record, and `--move` refuses it: 397's form is what moves it. The two
+   edit the same files and `spec-017` §7.12, so they should not run `green` in parallel.
+2. Users who relied on an edit reaching an open run must now run `--move`. The CHANGELOG and the status line say so.
+3. `sw-life-cycle-1-plan` is restarted for `bug-515`. From then on each wanted workflow change needs one `--move` by the
+   approver. `bug-515` should also drop D2's exception.
+4. A marked run that closed before this change, after its workflows had been edited, may show another tree in `workflow
+   tree`: it was ended against the edited workflows and is now read against its start's.
+5. Each distinct configuration commit costs one more registry load. In the test above a load took 26 to 39 ms, one run
+   each. The latency gate must be run with marked instances open.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
