@@ -13,13 +13,13 @@
  * manifest schema as a built-in (REQ-SEC-10), then the spec-007 §4 step 5 secret scan.
  *
  * **What ships.** One manifest per `spec-016` §2.8 built-in, each its own task with its `verified_with`
- * pass by hand: every flag a manifest declares is read from that agent CLI's own `--help` output at the
- * version `verified_with` names, never from memory. Listed in name order (REQ-SYS-07):
+ * pass by hand: every flag a manifest declares is read from that agent CLI's own `--help` output, at the
+ * version each manifest's own description below names, never from memory. Listed in name order (REQ-SYS-07):
  * - `claude-code` — Claude Code (task-236; its headless block, task-335).
  * - `codex-cli` — Codex CLI (task-237; its headless block, task-335; its conflict check and session id, task-356).
  *
  * Each declares a `launch.headless` block for the work run (`spec-016` §2.8, §3.5; `dl-181` Q3 (c)), read
- * from its CLI's help at `verified_with`: `claude-code`'s with `output: json` (`--output-format json`, one result
+ * from its CLI's help: `claude-code`'s with `output: json` (`--output-format json`, one result
  * document, read for the usage when the transcript yields none, task-337), `codex-cli`'s with `output: jsonl`, its
  * stdout read for the session id only (`session.id: output`, task-356).
  *
@@ -55,23 +55,23 @@ export interface BuiltinAdapterManifest {
  * from the session transcript first, `~/.claude/projects/<launch directory slug>/<session id>.jsonl`, where each
  * assistant line carries `message.id`, `message.model` and `message.usage` (the place and the keys as `dl-188`
  * describes them for 2.1.301), then from a headless run's `--output-format json` result, whose `usage` holds the
- * run's totals: both checked by hand on 2.1.322, the version `verified_with` names, the result's four counts equal to
+ * run's totals: both checked by hand on 2.1.322, the result's four counts equal to
  * the same session's transcript sums (task-337's design gate, H1 and H2). The headless role map (task-339) is read from the same help of 2.1.310: `--permission-mode
  * <mode>` with its choice `dontAsk`, and `--allowedTools` / `--disallowedTools` ("Comma or space-separated list of
- * tool names", the example `"Bash(git *) Edit"`). Its by-hand pass, one headless run per role, ran on 2.1.322, the
- * version `verified_with` names (task-339). The write roles' `"Bash(wingfoil *)"`, `"Bash(npx *)"` and
+ * tool names", the example `"Bash(git *) Edit"`). Its by-hand pass, one headless run per role, ran on 2.1.322
+ * (task-339). The write roles' `"Bash(wingfoil *)"`, `"Bash(npx *)"` and
  * `"Bash(npm *)"` cover the three forms a project runs its own copy of wingfoil in: bare, `npx wingfoil …` and
  * `npm run wingfoil -- …` (task-339 review, approver ruling 2026-11-12).
  */
 const CLAUDE_CODE: BuiltinAdapterManifest = {
   name: 'claude-code',
   content: `# Claude Code, a built-in adapter (spec-016 section 2.8). Every flag below is read from the
-# --help output of the version in verified_with, checked by hand (task-236; headless, task-335;
+# --help output of 2.1.310, checked by hand (task-236; headless, task-335;
 # the headless permissions, task-339; the usage, task-337).
 name: claude-code
 format: 1
 command: claude
-verified_with: "2.1.322 (Claude Code)"
+verified_with: "2.1.353 (Claude Code)"
 version_args: [ --version ]
 launch:
   interactive:
@@ -107,6 +107,9 @@ mcp:
   via: config-file
   template: |
     {"mcpServers": {"wingfoil": {"command": "{mcp_command}", "args": {mcp_args}}}}
+  # Largest size of one MCP read that reached the model whole, found by hand on 2026-12-19 with
+  # 2.1.353 (bug-573, task-392): 65,536 was saved to a file and only a preview was read.
+  max_read_bytes: 49152
 session:
   id: assign
   assign_args: [ --session-id, "{session_id}" ]
@@ -116,7 +119,7 @@ session:
 usage:
   # The session transcript first, which every launch writes under the launch directory's folder
   # and the assigned session id; then a headless run's JSON result (task-337, checked by hand
-  # with the version in verified_with: each assistant message's usage, and the result's usage
+  # with 2.1.322: each assistant message's usage, and the result's usage
   # equal to the transcript's sums).
   from: [ transcript, output ]
   transcript:
@@ -158,12 +161,12 @@ usage:
 const CODEX_CLI: BuiltinAdapterManifest = {
   name: 'codex-cli',
   content: `# Codex CLI, a built-in adapter (spec-016 section 2.8). Every flag below is read from the
-# --help output of the version in verified_with, checked by hand (task-237; headless, task-335; the
+# --help output of codex-cli 0.145.0, checked by hand (task-237; headless, task-335; the
 # conflict check and the session id, task-356; the headless permissions, task-339).
 name: codex-cli
 format: 1
 command: codex
-verified_with: "codex-cli 0.145.0"
+verified_with: "codex-cli 0.171.0"
 version_args: [ --version ]
 launch:
   interactive:
@@ -198,6 +201,9 @@ mcp:
   # -c merges into a same-named table of a trusted project: exit 0 here (a wingfoil table Codex
   # would load) refuses the launch.
   conflict_args: [ mcp, get, wingfoil ]
+  # Largest size of one MCP read that reached the model whole, found by hand on 2026-12-19 with
+  # codex-cli 0.171.0 (bug-573, task-392): 49,152 was cut from the middle.
+  max_read_bytes: 32768
 session:
   # A headless run's first --json event (thread.started) carries the id; codex exec resume takes it.
   id: output

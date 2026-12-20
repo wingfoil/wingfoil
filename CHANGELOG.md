@@ -14,6 +14,9 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 ## [Unreleased]
 
+- The built-in adapters declare `mcp.max_read_bytes`: `claude-code` 49,152 and `codex-cli` 32,768, found by a by-hand pass
+  on 2026-12-19, so the 32,768-byte session page fits under both. (task-392, bug-573)
+
 ### Upgrading from 0.3.2
 
 - `directives list`, `memory search`, `workflow list` and `agent list` print one compact record per item, in `json`
