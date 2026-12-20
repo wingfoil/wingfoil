@@ -67,7 +67,179 @@ without rewriting history.
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-20)
+
+**Measured at `2fc0348ad`**, with a throwaway suite (`npm run test -- test/core/zz-throwaway-416.test.ts`, deleted before
+this commit), on this repository and on a clone of it:
+
+| # | Question | Result |
+|---|---|---|
+| M1 | `memory validate` on an element already submitted | a finding: `illegal transition approved -> (none) for type 'tech-spec'` (`spec-017`), the same for `dl-238` (`in-discussion`) and `minor-v0.4`. It asks "could this be submitted now?", and these checks run after the submit: as it is, it cannot serve them |
+| M2 | `memory validate` on the pinned build (0.3.2) | exit `2`, `unknown command 'validate'`: it first ships in 0.4.0 |
+| M3 | the script runner and a placeholder in a `run` binding | `checkArgv` returns `{element.path}` and `{step.key}` as written, and `runChecks` executes that. `check-retrospective.cjs "{element.path}"` exits `2` |
+| M4 | the 19 checks against `memory.yaml` | 18 lists equal the subject type's `template.frontmatter.required`. The other is `commit-backlog`'s `[backlog_committed]`. 17 phases add elements; `define-scope` and `commit-backlog` add none and check their release |
+| M5 | open plans with no `### Retrospective` entry | one: `service-ingest-rel-v0.3-listings-plan` (`active`, no such heading) |
+| M6 | the proposed token form, with `manual: true` and with the `run` binding of D3 | pinned and code build load both: 27 workflows, no diagnostics |
+
+The plan template that `wingfoil init` writes has no `### Retrospective` (`memoryTemplateMd`, `src/storage/templates.ts`); this
+repository's has one.
+
+#### Rulings proposed for the design gate
+
+**D1 (AC 1) — the form of the command.**
+(a) A second form of `memory validate`, which takes a step and no document:
+`memory validate --workflow <ref> --step <key> [--require <fields>]`. (b) `memory validate <document> --require <fields>`, one
+element per call: a binding is one command, and no placeholder can hold a list of elements. *Recommendation:* (a). The
+step's created elements are already known from its add commits and adoptions (`spec-017` §4.8).
+
+**D2 (AC 2) — the argument grammar, and the `except` clause.**
+(a) The list becomes a named argument, `frontmatter.required(fields: [title, release, kind])`, and the clause leaves the
+workflows: its ids are already in `memory.yaml`, `release.template.frontmatter.exempt` (`task-279`), which the command reads.
+(b) A grammar for `: […] except <field> for […]`. *Recommendation:* (a). `key: value` is the only argument form `spec-003` has
+(open question 6 settled against positional ones), today's parser reads it, and the exemption keeps one declaration. All 19
+lines are rewritten; `tokenName` still gives `frontmatter.required`.
+
+**D3 (AC 3) — when the token is bound `run`.** AC 3 asks for it in this task, and I recommend against it, so this needs the
+approver's word. The script runner executes bindings today, with the pinned CLI and with placeholders unfilled (M2, M3). Seven
+phases it launches carry the check: `dev-loop.design`, `define-scope`, `record-adrs`, `identify-specs`, `build-backlog`,
+`commit-backlog` and `retrospective.capture`. With a `run` binding each of them would fail on every run.
+(a) Ship the command, the grammar and the placeholders now, and keep `manual: true`. The entry's comment holds the exact `run`
+vector and the two conditions for the switch: the pin has the command, and the runner fills the placeholders.
+(b) Bind `run` now and stop the line at the next design.
+(c) Bind a script that guesses the step from the runner's environment: that environment has the element but neither the step
+nor the check's fields, so the check would pass on less than it claims.
+*Recommendation:* (a), with AC 3 amended (text below). Nothing is lost before v1.0: no other reader runs a binding.
+`retrospective.present` has the same problem, hidden because `dev-loop.done` is a hand step; it must be solved before that phase
+is launched. Both need a new version of the runner, whose files are not edited here (`dl-248` D2).
+
+**D4 (AC 1) — exit `2` in the new form.** `dl-090` Q4 reads `1` as "the gate fails" and `2` as "the binding is wrong".
+(a) In this form an instance or a step that cannot be resolved is exit `2`, an unfilled `{step.key}` included. (b) They stay
+exit `1`, as in `spec-017` §10. *Recommendation:* (a): under (b) a broken binding would send the phase to its `fallback`.
+
+**D5 (AC 4, AC 5) — which plans `workflow end` checks.**
+(a) Every plan, exactly as the governance check does. A project made by `wingfoil init` could then end no workflow, since its
+template has no such section. (b) A plan whose own text, or whose type's template at `HEAD`, has a `### Retrospective` heading
+under a `## …Execution Notes` section. *Recommendation:* (b). Here both rules give the same answer, also for a plan whose
+heading was deleted; elsewhere nothing changes until a project's template asks for the entry.
+
+**D6 (AC 5) — one rule, two files.** `check-retrospective.cjs` must run without a build, so it cannot read the rule from
+`dist/`. (a) The rule is written in `src/memory/` too, and one table of cases runs through both. (b) The script requires `dist/`.
+*Recommendation:* (a).
+
+#### The design (with every recommendation ruled)
+
+1. **The step form of `memory validate`.** Read-only, decided at `HEAD`, with no identity, membership or agent step.
+   - *Operands:* `<ref>` is an open instance (`spec-017` §3.3). `<key>` is a full step key, `<workflow>.<phase>[@<type>:<id>]`, as
+     `workflow next` prints it; the step may be complete. `--require` is a comma-separated list, with or without `[ ]`.
+   - *Elements checked:* if the phase declares a `memory.add`, every element the step created or adopted, by `(type, id)`. If it
+     created none, the list is empty and the check passes: whether it had to create one is the `created` evidence's question. If
+     the phase declares no `memory.add`, the step's scope element.
+   - *Fields checked:* `title`, the type's `template.frontmatter.required`, then each `--require` field not already there, with
+     `memory submit`'s rules (`requireRequiredFields`: `lists`, `not_applicable_allowed`, `exempt`, also for the extra fields).
+   - *Report:* `{ instance, step, require, elements: [{ type, id, path, findings: [{ code, message }] }] }`; a message is `missing
+     required field: <f>, <f>` or `not-applicable value: …`, as `memory submit` words it without "on submit".
+
+   | Exit | When |
+   |---|---|
+   | `0` | no finding, or no element to check; the report on stdout |
+   | `1` | a finding: the report, then `error: required fields not filled in <n> of <m> elements of <key>`; also a project or configuration that cannot be read, with no report |
+   | `2` | no report: a `<document>` together with `--workflow`, `--step` or `--require`; `--workflow` or `--step` alone; `--require` without them; a blank or malformed field list; an instance or a step that does not resolve; a phase with neither a `memory.add` nor a scope element |
+
+   `memory validate <document>` does not change, and neither does its `missing required argument: <document>` (exit `2`).
+2. **Placeholders.** `{step.instance}` and `{step.key}` join `spec-003` Layer 3, for a check binding's `run`. `workflow next` fills
+   them, as it fills them in its own commands; `workflow show` prints them as written.
+3. **`.wingfoil/`** (each version raised once). The 19 lines take `(fields: […])`; the two `except` clauses and their comments go.
+   `memory.yaml`'s alignment comment and `.wingfoil/WORKFLOW.md` show the new form. In `bindings.yaml` the entry stays
+   `manual: true`; its comment says that the command exists from 0.4.0, names D3's two conditions and gives the vector:
+
+   ```yaml
+   frontmatter.required: { run: [npm, run, -s, wingfoil, --, memory, validate, --workflow, "{step.instance}", --step, "{step.key}", --require, "{fields}"], args: { fields: '^\[[a-z0-9_-]+(, [a-z0-9_-]+)*\]$' } }
+   ```
+4. **`workflow end`.** After the completeness check and before any write, under `--dry-run` too, it applies D5's rule to the plan at
+   `HEAD`. The entry rule is `hasRetrospectiveEntry`'s: a line outside HTML comments, "None" included, under the last
+   `### Retrospective` of the running log. Otherwise `VALIDATION`, exit `1`, no commit: `plan <id> has no ### Retrospective entry`,
+   with the hint `write a line under it ("None" counts), commit the plan, then run wingfoil workflow end again`. A template that is
+   missing or unreadable at `HEAD` declares no heading.
+5. **Documents, in `green`.** `docs/cli-reference.md` (both entries), `CHANGELOG.md`, and a scenario in `P4.3-workflow-end.feature`:
+   ending a plan with an empty Retrospective is refused and the workflow stays open.
+
+#### Acceptance criteria, classified (`dl-014` T1)
+
+| AC | Class | Cases |
+|---|---|---|
+| 1 | red-first | each row of the exit table; two created elements, one with a blank field; an adopted element; a step that created none; a phase with no `memory.add`; an extra field, filled and missing; an exempt id; a completed step; an element edited in the working tree only (`HEAD` decides) |
+| 1 | characterization | `memory validate <document>`: report, messages and exits unchanged |
+| 2 | red-first | no workflow file holds `frontmatter.required:` or `except`; each list but `[backlog_committed]` equals its type's `required`; `workflow next` fills `{fields}` and the two step placeholders in a fixture's `run` binding |
+| 3 | characterization | `workflow list`: no `W_WORKFLOW_UNBOUND_TOKEN`; the token is bound `manual`; D3's vector in a fixture's `bindings.yaml` loads with no diagnostic (M6) |
+| 4 | documentation | the text below |
+| 5 | red-first | a template comment alone; a heading deleted while the template has it; `--dry-run`: refused, no commit, plan still `active` |
+| 5 | characterization | an entry, and "None": ends. A project from `wingfoil init`: ends. An incomplete instance keeps its own message |
+| 6 | documentation | `cli-reference.test.ts` passes, and both entries state the exits |
+
+**For `tester`.** Every case can be written from this section. `release-kind-rule.test.ts` and its helper, `define-scope-sweep`,
+`release-waves-config`, `vision-change-workflow`, `service-memory-type`, `retrospective-notes` and `workflow/bindings` assert the old
+form; they change with AC 2. `runner-own-test.test.ts`'s rows do not change under D3 (a). Fixtures that copy this repository's plan
+template and call `workflow end` need an entry.
+
+#### Checks of the step
+
+- **`dl-015`:** `depends_on` is empty, and `ref` names `bug-296`, no decision-log. Read in full all the same: both bugs, `dl-090`
+  (Q3, Q4, Q6) and `dl-238` (`in-discussion`), which orders the commands owed and whose second class is this one.
+- **Tech-specs:** none is missing. `spec-003`, `spec-006`, `spec-008` and `spec-017` are `approved` and need the amendments below.
+- **Criteria:** AC 3 contradicts the way the script runner executes bindings (D3). The others are consistent.
+- **Pinned build:** M6. It reads every proposed form, so there is no `KNOWN_READ_FAILURES` entry to declare.
+
+#### Pending amendments (approver, with `memory amend`, before `red`)
+
+**This task's AC 3**, under D3 (a): "(verification) `.wingfoil/workflows/bindings.yaml` keeps `frontmatter.required` bound
+`manual: true`, its comment giving the `run` vector and the two conditions for the switch (the pinned build has the command, the
+script runner fills placeholders), and `workflow list` reports no `W_WORKFLOW_UNBOUND_TOKEN` (`bug-296`)."
+
+**`spec-003`** § "Check expressions", the frontmatter-gates item:
+
+> Frontmatter gates — `frontmatter.required(fields: [title, scope])`: each element the phase created, or the phase's scope
+> element when it adds none, has its type's `template.frontmatter.required` fields and the fields listed here. An element exempt
+> from a field is named only in its type's `template.frontmatter.exempt` (`spec-001`), never in the check (`bug-296`).
+
+The worked example's `post` takes the same form. Layer 3, the placeholder paragraph, after the sentence on `{element.path}`:
+
+> `{step.instance}` and `{step.key}` (from v0.4, `bug-296`) are the instance id and the full key of the step whose check runs, in a
+> check binding's `run` only; they win over a Memory type named `step`. `workflow next` fills them.
+
+**`spec-008`** §12, the `memory validate` row: "no flag, one required positional" becomes "one positional, `<document>`, or the step
+form", and the row ends with design item 1. §6 gains the exit-`1` line and the exit-`2` cases of the step form. §5's fourth case and
+§11 name it too, its content read at `HEAD`.
+
+**`spec-006`** §3, the `memoryValidate` row: "its step form checks the required fields through `requireRequiredFields`, the function
+`checkMemorySubmit` calls". §6's `HEAD` row: "the step form reads everything at `HEAD`".
+
+**`spec-017`** §6.1, after "Nothing is executed": "A check's `run` is printed with the token's arguments, `{step.instance}` and
+`{step.key}` filled." §7.2, before "Otherwise moves the plan":
+
+> A plan with no `### Retrospective` entry is refused before anything is written (`VALIDATION`, `bug-532`). An entry is a line
+> outside HTML comments, `None` included, under the last `### Retrospective` of a `## …Execution Notes` section: the rule of the
+> governance check's `plan-retrospective`. It applies when the plan, or its type's template at `HEAD`, has that heading, so a project
+> whose plans have no such section ends them as before.
+
+§10, a row after "incomplete at `end`": "no Retrospective entry at `end` (§7.2)", with design item 4's message and hint, `VALIDATION`,
+exit 1. §11, `end`: the plan type's template joins the gating reads.
+
+Each spec's closing notes: **Revision (2026-12-20, `task-416`)**, naming the sections above, `bug-296` and, for `spec-017`,
+`bug-532`. Edited in place without a supersede or a state change (`dl-047`).
+
+#### Risks
+
+- Under D3 (a) this task closes `bug-296` while the token is still manual. The switch needs an owner: `dl-238`, or a bug the approver
+  has captured at this gate for the runner's unfilled placeholders, which would cover `retrospective.present` too.
+- `service-ingest-rel-v0.3-listings-plan` (M5) cannot be ended until it has an entry. The governance check would refuse it anyway.
+- `task-407`, `task-412`, `task-413` and `task-414` amend the same specs, and `task-407` also edits `bindings.yaml`: each amendment
+  starts from the text on `main` at that moment.
+
 ### Retrospective
+
+- design: AC 3 asked for a `run` binding that the script runner could not have executed: it passes placeholders unfilled and
+  calls the pinned CLI, which has no `memory validate` (M2, M3). The planning read `bindings.yaml` as if nothing ran it before v1.0.
+  *Proposal:* a task that binds a check states who executes the binding today, and with which build.
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
