@@ -62,17 +62,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.start@task:task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-030 --reason "<what you checked>" [--reject]`
 
-<!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry -->
-### N-029 · 2026-12-18 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-18T14:53:20Z
-- **Line:** trunk
-- **Element:** trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
-- **Reason:** dev-loop.start@task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-029 --reason "<what you checked>" [--reject]`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
 ### N-025 · 2026-12-18 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
 
@@ -131,6 +120,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry -->
+### N-029 · 2026-12-18 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
+
+- **Status:** closed 2026-12-20T07:10:21Z — confirmed by the approver: stop-the-line.clear: the task is kind fix, never blocked by the rule (open fix 14 of 32, so feature starts stay held); growth.clear: 96 non-deprecated v0.4 tasks against backlog_committed 96, threshold 120
+- **Kind:** confirm
+- **Opened:** 2026-12-18T14:53:20Z
+- **Line:** trunk
+- **Element:** trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
+- **Reason:** dev-loop.start@task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-029 --reason "<what you checked>" [--reject]`
 
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list -->
 ### N-028 · 2026-12-18 · trunk:task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list
