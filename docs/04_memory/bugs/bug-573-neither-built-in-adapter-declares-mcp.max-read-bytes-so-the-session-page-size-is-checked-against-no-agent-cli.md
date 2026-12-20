@@ -55,4 +55,4 @@ Captured on 2026-11-30 by `bug-ingest-rel-v0.4-w1-369-372-design-followups-plan`
 
 ### Retrospective
 
-- None yet.
+- fix: `task-392` makes each built-in adapter declare `mcp.max_read_bytes`, the largest MCP read the approver's by-hand pass of 2026-12-19 saw reach the model whole: `claude-code` 49,152 and `codex-cli` 32,768, with `verified_with` moved to the versions that pass ran (rulings D1 (c), D2 (a) and D3 (a) at the design gate, `80ef97a94`). Both figures are at least a session page, so no read-limit warning fires. The task took one text-only review round (park d0927dd9e) on comments and spec text that named versions by a field the change moved. Reviewed head `f8e65a36c`, merged by `d3ea59ece`.
