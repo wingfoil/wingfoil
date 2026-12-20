@@ -205,17 +205,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.start@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-017 --reason "<what you checked>" [--reject]`
 
-<!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits -->
-### N-016 · 2026-12-18 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-18T14:52:55Z
-- **Line:** trunk
-- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
-- **Reason:** dev-loop.start@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-016 --reason "<what you checked>" [--reject]`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179 -->
 ### N-002 · 2026-12-14 · trunk:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179
 
@@ -241,6 +230,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits -->
+### N-016 · 2026-12-18 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-20T07:09:58Z — confirmed by the approver: stop-the-line.clear: the task is kind fix, never blocked by the rule (open fix 14 of 32, so feature starts stay held); growth.clear: 96 non-deprecated v0.4 tasks against backlog_committed 96, threshold 120
+- **Kind:** confirm
+- **Opened:** 2026-12-18T14:52:55Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** dev-loop.start@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-016 --reason "<what you checked>" [--reject]`
 
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
 ### N-015 · 2026-12-18 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
