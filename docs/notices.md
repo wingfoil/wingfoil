@@ -183,17 +183,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.start@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-019 --reason "<what you checked>" [--reject]`
 
-<!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate -->
-### N-018 · 2026-12-18 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-18T14:52:59Z
-- **Line:** trunk
-- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
-- **Reason:** dev-loop.start@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-018 --reason "<what you checked>" [--reject]`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179 -->
 ### N-002 · 2026-12-14 · trunk:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179
 
@@ -219,6 +208,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate -->
+### N-018 · 2026-12-18 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+
+- **Status:** closed 2026-12-20T07:10:03Z — confirmed by the approver: stop-the-line.clear: the task is kind fix, never blocked by the rule (open fix 14 of 32, so feature starts stay held); growth.clear: 96 non-deprecated v0.4 tasks against backlog_committed 96, threshold 120
+- **Kind:** confirm
+- **Opened:** 2026-12-18T14:52:59Z
+- **Line:** trunk
+- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+- **Reason:** dev-loop.start@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-018 --reason "<what you checked>" [--reject]`
 
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario -->
 ### N-017 · 2026-12-18 · trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
