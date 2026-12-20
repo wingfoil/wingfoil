@@ -66,7 +66,156 @@ that edits a spec.
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-20)
+
+**Measured at `c8b3a283e`, in `<worktree>`.** M3 and M4 come from a throwaway test file, removed afterwards.
+
+| # | What | Result |
+|---|---|---|
+| M1 | `npm run test -- test/cli/format-bytes.characterization.test.ts` | 28 passed |
+| M2 | `npm run test -- test/docs/name-resolvability.test.ts` | 11 passed; the report reads 25 untriaged, 129 stale, 4 planned with every task `done` |
+| M3 | the allowlist against today's findings | 223 entries, 94 still match a finding, 0 findings unlisted |
+| M4 | every run of `formatBytesRuns` written to a temporary directory, `status.json` as two-space JSON with a final newline | 53 files, all byte-identical to the stored ones |
+| M5 | `node --version` in this step | `v22.23.5`. The `cee1bb05c` coverage baseline is `v22.21.0` (`dev-loop-rel-v0.4-plan`, W1.2), and CI runs `22.12.0` |
+
+M5 is `bug-596` happening now: the script runner's steps and the stored baseline use two different Node versions.
+
+#### Rulings proposed for the design gate
+
+- **D1 (AC 3): where the version is declared.** (a) `.nvmrc`, read by a check; (b) an exact `engines.node`.
+  *Recommendation: (a).* `engines.node` ships to users, `spec-015` §1 derives it from the production dependencies, and
+  `publish-pipeline.test.ts` holds it equal to CI's Node.
+- **D2 (AC 3): which version.** (a) `22.21.0`, the stored baseline's; (b) `22.23.5`, what the script runner uses today, with a
+  new baseline; (c) `22.12.0`, CI's. *Recommendation: (a).* It is the only version with a stored baseline. Every full run
+  on this line then prints D3's warning until the approver changes the Node on the script runner's PATH.
+- **D3 (AC 4): what a mismatch does.** (a) A full or coverage run prints one `warning:` line and goes on, and
+  `npm run check:node` exits `1`; (b) the run is refused. *Recommendation: (a).* The floor still allows other versions, and
+  CI uses one on purpose.
+- **D4 (AC 6): does this task switch `MODE` to `'fail'`.** (a) Yes; (b) no, a later task does. *Recommendation: (a).*
+  `dl-116` Q3 (ii) sets the switch for v0.4, and the lists grow again with every wave until it is made.
+- **D5 (AC 6): the owner.** *Recommendation:* the task whose change makes an entry stale, or adds a finding, fixes it on its
+  own branch, where the suite now fails. A `planned` entry belongs to the tasks it cites: each removes it, or gives it
+  another reason, before its review. Until this task merges, the owner is this task. The allowlist's header says so.
+- **D6: the twin switch.** `PARITY_MODE` in `enumeration-parity.allowlist.ts` has the same v0.4 deadline, and no acceptance
+  criterion names it. Its four gates print no report today, so nothing blocks it. (a) Switch it here too; (b) leave it.
+  *Recommendation: (a).* It is one line, plus its header.
+- **D7: the two spec corrections** under *Pending amendments*.
+
+#### The design (with every recommendation ruled)
+
+1. **Capture (`bug-595`).** `test/cli/helpers/format-bytes-fixture.ts` exports `captureFormatBytes(dir: string): string[]`.
+   It builds the fixture, runs every run in both formats, and only then writes `<name>.<format>.stdout`,
+   `<name>.<format>.stderr` and `status.json` (M4's form) into `dir`. It deletes any other file in `dir`, removes the
+   fixture, and returns the written names, sorted. If the fixture's add sha is not the pinned one it throws and writes
+   nothing; the pinned sha moves to the helper as a constant.
+2. **The switch.** With `WINGFOIL_UPDATE_FORMAT_BYTES` equal to `1`, the suite runs one test, which calls
+   `captureFormatBytes(FORMAT_BYTES_DIR)`, and no comparison. With any other value it compares, as today. `status.json` is
+   read only when comparing, so a missing one can be captured again. The header names the command:
+   `WINGFOIL_UPDATE_FORMAT_BYTES=1 npm test -- test/cli/format-bytes.characterization.test.ts`, then `git diff`.
+3. **Node (`bug-596`).** `.nvmrc` holds `22.21.0` and a newline. `scripts/node-version.cjs`, with its `.d.cts`, exports:
+   - `declaredNode(root)`: the version, or `null` when the file is missing or is not `X.Y.Z`;
+   - `nodeMismatch(declared, running)`: `null` when equal, otherwise `this run uses Node <running>, but .nvmrc declares
+     <declared>: do not compare its coverage with the stored baseline`. A leading `v` is ignored in both.
+
+   `npm run check:node` runs the script, which takes `--root <dir>` (default: the repository):
+
+   | Exit | Output |
+   |---|---|
+   | `0` | stdout `node <version>, as .nvmrc declares` |
+   | `1` | stderr `error: ` and the mismatch message |
+   | `2` | stderr `error: .nvmrc is missing or is not a version X.Y.Z` |
+4. **The warning.** `runTests` takes an optional `warnNode: () => void`, called once before the gate of a heavy run and never
+   for a targeted one. `main` passes a function that prints `warning: ` and the message on stderr, or nothing when the
+   versions match, `.nvmrc` is unreadable or `CI=true`. The exit status never changes.
+5. **The allowlist (`bug-286`).** The 129 stale entries go. The other 29 are settled below, and `MODE` becomes `'fail'`.
+   `UNTRIAGED` stays exported, because the check looks for it. The headers of the test and of the allowlist drop the warn
+   stage and state D5.
+6. **Also in green:** `CONTRIBUTING.md` names `.nvmrc` and `npm run check:node`. The CHANGELOG has no entry: nothing
+   shipped changes.
+
+**The triage.** "Deferred" is a new reason: the feature is in tier 2, which `minor-v0.4` moves to `v1.0`, and it has no task
+yet. `scheduledIn` would be false, since `minor-v1.0`'s `features:` does not list these ids.
+
+| Entry | Settled as |
+|---|---|
+| `spec-001`: 2 `E_INVALID_*`; `spec-009`: 4 `E_INVALID_*` | `PLANNED`, `task-394`, whose AC 5 removes them |
+| `spec-006`: `memory import` (3 names), `dna infer` (3 names) | deferred: P1.4, P2.3 |
+| `spec-007`: `wingfoil audit` | deferred: P5.1.3 |
+| `spec-006`, `spec-016`: `.wingfoil/run/` | the process-cache reason its SARD entry already has |
+| `spec-006`, `spec-016`: `agentResolveNext`, `agentAdvanceStep` | historical: a split the specs record as dropped |
+| `spec-007`: `.wingfoil/security-ignore` | an optional file the secret scan reads; this repository has none |
+| `spec-015`: `docs/user-docs-v0.2` | historical: a git branch, not a path |
+| `spec-016`: `gate.report` | the provisional name of the v1.0 verification run's MCP Tool (P4.12) |
+| `spec-016`: `.wingfoil/agents.yaml` | a rejected alternative, named in the settled questions |
+| `spec-016`: `AGENT_NOT_FOUND`, `INVALID_CONTEXT`, `NO_AGENT`, `NO_TERMINAL` (the 4 spent plans) | the spec's own names for rows of its refusal table (§3.7 says so), not code |
+| `spec-008`: `E_UNKNOWN_COMMAND`; `spec-009`: `wingfoil.type` | fixed in the document (D7); entries removed |
+
+`spec-006`'s `wingfoil audit` entry is in none of the three lists, but its reason says P5.1.3 is in `minor-v0.4`'s
+`features:`, which is no longer true. It becomes "deferred", and so does `AUDIT_V04` in the parity allowlist.
+
+#### Acceptance criteria, classified (`dl-014` T1)
+
+| AC | Class | Cases |
+|---|---|---|
+| 1 | red-first | a new test file: `captureFormatBytes` on an empty directory gives the 53 stored files, byte for byte; on one holding a changed file and an extra file, the first is rewritten and the second deleted |
+| 1 | characterization | the suite without the switch: 28 passed, as in M1 |
+| 2 | documentation | the suite's header |
+| 3 | red-first | the repository's `.nvmrc` is `X.Y.Z` and not below the `engines.node` floor; `check:node` is a script of `package.json` |
+| 4 | red-first | the three exits, with `--root` on a temporary directory; `nodeMismatch` with and without `v`; `warnNode` called once for a full and for a coverage run, never for a targeted one, the status unchanged |
+| 5 | red-first | `MODE` set to `'fail'`: the repository test fails on the three lists until green empties them. The task calls this AC a verification; under D4 (a) it has a genuine red |
+| 6 | documentation | the two headers |
+
+**For `tester`.** Every case can be written from this section. Put the new cases in new files and leave the format-bytes suite
+and its helper to green, which has to change both. `name-resolvability.test.ts` is red's: the `MODE` line, its header and the
+report text. No test may require the running Node to be the declared one, because CI's is not. The suite's own reading of the
+switch is **unasserted** (`testing` T1): green and review change one stored file, run the header's command, and show that
+`git status --short` is empty.
+
+#### Checks of the step
+
+- **`dl-015`.** `depends_on` is empty, and `ref` names a bug, not a decision-log. Read all the same: the three bugs, `dl-116`
+  and `task-394`'s design.
+- **Tech-specs.** None is missing. `spec-015` §2 covers the npm scripts and needs the sentence below. The fixture and the
+  allowlist are test support, with no spec of their own.
+- **Criteria.** AC 3's second option, an exact `engines.node`, contradicts `spec-015` §1 (D1). No other contradiction found.
+- **Pinned build.** This task changes no `.wingfoil/` file, so there is nothing to load.
+
+#### Pending amendments (approver, with `memory amend`, before `red`)
+
+**`spec-008`** §1, the "Unknown `<noun>`" item: "produce `E_UNKNOWN_COMMAND` (exit `2`, REQ-INT-04) with a closest-match
+suggestion" becomes "are refused with `unknown command '<token>'` (exit `2`, REQ-INT-04) and a closest-match suggestion". No
+file under `src/` holds that code: `grep -rn E_UNKNOWN_COMMAND src test` finds only the allowlist and a test comment.
+
+**`spec-009`** §1, Pass 2, "Cross-file": `wingfoil.type` becomes `type`, and `wingfoil.status` becomes `status`. An element's
+frontmatter has both keys at its top level.
+
+**`spec-015`** §2, at the end of the `test` item:
+
+> The local Node version is declared in `.nvmrc`: the one the stored coverage baselines are measured on. It is neither the
+> `engines.node` floor nor CI's Node. Outside CI, a run with no suite filter on another version prints one warning line and
+> goes on; `npm run check:node` exits `1` on a mismatch (`bug-596`).
+
+Each spec's closing notes: **Revision (2026-12-20, `task-419`)**, naming the section and the bug (`bug-286`, or `bug-596` for
+`spec-015`). Edited in place without a supersede or a state change (`dl-047`). The notes must not put the removed names in
+backticks, or the check reports them again.
+
+#### Risks
+
+1. `bug-608` is open: git 2.56 prints `memory history` timestamps in another form. A capture on such a machine would store bytes
+   that fail on older ones, so whoever captures reads `git diff` first.
+2. Once `MODE` is `'fail'`, any branch that ships an allowlisted name must remove its entry. Branches in flight that edit the
+   allowlist will conflict with the 129 removals, so this task should merge early.
+3. `task-394` edits the same six entries. Either order works: if it merges first, the six are already gone and green adds
+   nothing for them.
+4. A `planned` entry whose last task reaches `done` with the name still unresolved fails on `main` after the finalize, not on
+   the task's branch. D5's rule for cited tasks is there to prevent it.
+
 ### Retrospective
+
+- design: the script runner's steps run on Node `v22.23.5` while the stored coverage baseline is `v22.21.0` (M5), and nothing
+  reported it. *Proposal:* the line's setup takes its Node from `.nvmrc` once this task merges.
+- design: two allowlist reasons had become false without entering any of the three lists: P5.1.3 left `minor-v0.4`'s
+  `features:` on 2026-11-05, and both still cite it. *Proposal:* a check that a `scheduledIn` reason matches the release.
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
