@@ -40,8 +40,8 @@ them.
 2. (documentation) `build-backlog`'s comment and `description` and §4.2 agree on what `element.set_release` acts on
    (`bug-294`).
 3. (documentation) §4.3 gives a typed `set_state` on created elements an evidence that can be false before the phase
-   runs, or states why a checkpoint is intended; and a literal `produces` path counts only when a commit in the
-   instance's walk changed it, or the two docs phases declare no `produces`; the design gate rules which (`bug-295`).
+   runs, or states why a checkpoint is intended; and §4.3 states what a literal `produces` path proves, and by which
+   evidence the two docs phases complete (`bug-295`).
 4. (red-first) A parity test compares §12's figures with the conformance measurement, or §12 drops them and points at
    the conformance test; the design gate rules which; the mid-release paragraph names four records (`bug-315`).
 5. (documentation) Each bare line-number citation of `06_features.md` and `initial-design.yaml` names its section,
