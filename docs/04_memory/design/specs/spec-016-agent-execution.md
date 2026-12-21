@@ -969,6 +969,7 @@ in what ends them (`dl-181`):
 | `MCP_SERVER_DECLARED` (step 4: `mcp.conflict_args` exited `0`; §2.5, `bug-372`) | `CONFLICT` | `1` | `adapter '<name>': the agent's own configuration declares an MCP server named 'wingfoil', which it would merge into the server agent execute registers: remove or rename it`; `details` holds `adapter` and `argv` |
 | git identity missing | as `requireGitIdentity` | `1` | as `requireGitIdentity` |
 | `NO_RUN_LOG` | `VALIDATION` | `1` | `dna.yaml declares no run log (paths.runs)` |
+| the run log lies in an off-limits location (REQ-SEC-06) | `VALIDATION` | `1` | `cannot write '<path>': it lies in '<location>', which is off-limits to Memory documents and the run log. Nothing has been written; change dna.yaml paths.runs.` (refused at step 6, nothing spawned) |
 | run-log file modified | `CONFLICT` | `1` | `run log <path> has uncommitted changes` |
 | `INVALID_CONTEXT` | `VALIDATION` | `1` | `invalid execution context: missing '<section>' section` (P5.4.4 sc. 3) |
 | the MCP server's command or an argument holds an unpaired surrogate (step 10, §2.3) | `VALIDATION` | `1` | `mcp.template cannot carry the MCP server's command: it holds an unpaired surrogate (U+<XXXX>)` / `… the MCP server's argument <n>: …`, `<n>` counted from 1, `<XXXX>` the first unpaired code unit in upper-case hex (`task-355`, `bug-371`) |
@@ -1009,6 +1010,8 @@ The upper-case names in the first column are this spec's identifiers for tests. 
   repository's `paths.runs` lies inside its `paths.docs` (`.wingfoil/dna.yaml`; approver ruling, W3 B1
   triage, 2026-10-07): a run-log file then belongs to both categories: it lies under the directory `wingfoil paths runs`
   prints and under one `wingfoil paths docs` prints. Nothing reads the overlap as an error.
+- `paths.runs` may not place the log in a location REQ-SEC-06 declares off-limits; the recorder refuses it
+  (§3.7). `agent show` and `agent list` still read a log committed there.
 
 #### 4.2 Format
 
@@ -1874,3 +1877,7 @@ headless launch and the role map now name the help of the table's Read from colu
 the field table's `trust` and `mcp.max_read_bytes` rows no longer tie the reading to `verified_with`.
 Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` after `task-392`'s
 review.
+
+**Revision (2026-12-20, `task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure`)
+— the in-root locations off-limits to Memory documents and the run log (`bug-279`).**
+Edited in place without a supersede or a state change (`dl-047`).
