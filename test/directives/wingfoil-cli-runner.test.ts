@@ -126,3 +126,61 @@ describe('task-428 AC 4 — wingfoil-cli §6 states only dev-loop.done\'s hold (
     expect(comment).toMatch(/(?:\(prev |; )2\.0 §6/);
   });
 });
+
+/** The inline code spans and fenced code blocks of `text` that contain `--watch`. */
+function watchCommands(text: string): string[] {
+  const fenced = [...text.matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map((m) => String(m[1]));
+  const outside = text.replace(/```[^\n]*\n[\s\S]*?```/g, '');
+  const inline = [...outside.matchAll(/`([^`\n]+)`/g)].map((m) => String(m[1]));
+  return [...fenced, ...inline].filter((code) => code.includes('--watch'));
+}
+
+/**
+ * task-429 AC 5 (the approver's design-gate rulings of 2026-12-21, D1): `wingfoil-cli` §6 describes the continuous loop
+ * of the script runner 1.2.30. Pinned, inside `section(6)`: at least one code span or block names a `--watch` command,
+ * and none of them carries `--until-idle`, `--stop-on-notice` or `--max-steps` (the loop runs until the approver stops
+ * it); §6 names `--resume`, a daily restart (a paragraph naming a restart and "daily", "every day" or "once a day") and
+ * `sync.mjs`, the approver's push. The directive's version is 2.2 or later, its newest clause, the comment text before
+ * the 2.1 clause (`2.1 §6`), names task-429, and the 2.1 clause is kept. `AGENTS.md` describes the loop too: it names a
+ * `--watch` command, `--resume` and `sync.mjs`. No other wording is pinned.
+ */
+describe('task-429 AC 5 — wingfoil-cli §6 and AGENTS.md describe the continuous loop (D1)', () => {
+  it('red-first: §6 names a --watch command, and none carries --until-idle, --stop-on-notice or --max-steps', () => {
+    const commands = watchCommands(section(6));
+    expect(commands).not.toEqual([]);
+    expect(commands.filter((code) => /--until-idle|--stop-on-notice|--max-steps/.test(code))).toEqual([]);
+  });
+
+  it('red-first: §6 says a halt is resumed with --resume', () => {
+    expect(section(6)).toContain('--resume');
+  });
+
+  it('red-first: a paragraph of §6 names the daily restart', () => {
+    const paragraphs = section(6).split(/\n\s*\n/);
+    expect(paragraphs.filter((p) => /restart/i.test(p) && /\bdaily\b|\bevery day\b|\bonce a day\b/i.test(p))).not.toEqual([]);
+  });
+
+  it("red-first: §6 names sync.mjs, the approver's push", () => {
+    expect(section(6)).toContain('sync.mjs');
+  });
+
+  it('red-first: `version:` is "2.2" or later, its newest clause, before the 2.1 clause, names task-429, and the 2.1 clause is kept', () => {
+    const line = /^version:\s*"?([0-9.]+)"?[^#\n]*#(.*)$/m.exec(TEXT);
+    expect(line).not.toBeNull();
+    expect(versionNumber(line![1] ?? '')).toBeGreaterThanOrEqual(2002);
+    const comment = line![2] ?? '';
+    const cut = comment.indexOf('2.1 §6');
+    expect(cut).toBeGreaterThan(0);
+    expect(comment.slice(0, cut)).toContain('task-429');
+    expect(comment).toMatch(/(?:\(prev |; )2\.1 §6/);
+  });
+
+  it('red-first: AGENTS.md names a --watch command without --until-idle, --stop-on-notice or --max-steps, --resume and sync.mjs', () => {
+    const agents = readFileSync(join(ROOT, 'AGENTS.md'), 'utf-8');
+    const commands = watchCommands(agents);
+    expect(commands).not.toEqual([]);
+    expect(commands.filter((code) => /--until-idle|--stop-on-notice|--max-steps/.test(code))).toEqual([]);
+    expect(agents).toContain('--resume');
+    expect(agents).toContain('sync.mjs');
+  });
+});

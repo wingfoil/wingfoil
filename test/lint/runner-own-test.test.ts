@@ -62,6 +62,21 @@
  *   task-424 AC 3's rows are 45 again (the 10 rows of `start`, `design` and `review` come back) and AC 4's held rows 11
  *   (the two `dev-loop.start` rows), `HELD_TOKENS` unchanged.
  * - task-428 AC 6 (characterization): task-422 AC 1's case, unchanged, on the script runner 1.2.26.
+ * - task-429 AC 2 (characterization, its design gate of 2026-12-21): task-422 AC 1's and task-423 AC 5's cases,
+ *   unchanged, on the script runner 1.2.30; the two 1.2.30 subtests on the loop and on the review's reject pass.
+ * - task-429 AC 3 (red-first, D1): `loop` is exactly `{ stop_on: line, on_halt: wait, on_failure: wait, max_hours: 24 }`
+ *   and `manual_checks` is `{ hold: <the 9 ruled tokens>, reask: change }`: task-424 AC 4's case is widened to it.
+ * - task-429 AC 4 (red-first, D2 (b)): `review.reject_route` is `fallback`; characterization: `task`'s `returns` in
+ *   `.wingfoil/memory.yaml` stays exactly `{ in-progress: backlog }`, `in-review`'s reject lands on `in-progress`, and
+ *   `dev-loop.review`'s `fallback:` is `{ step: red, set_state: in-progress }`, so the approver's reject of the
+ *   `review-reject-…` notice takes the task back to `red`. That the script runner submits the task and opens the notice
+ *   is the 1.2.30 subtest of AC 2, read from the TAP.
+ * - task-429 AC 8 (red-first, D3, D4): `lines.trunk.agent` is `Claude Code`, a `dna.yaml` `team.agents` entry on the
+ *   machine account's address, so the trailer reads `Co-Authored-By: Claude Code <that address>`; task-423 AC 2's
+ *   characterization of the `Claude` trailer is replaced by it. `co_author` stays `{ mode: agent, runner_commits: true }`
+ *   and has no `emails`. The `team.agents` entry itself is pinned in `test/dna/agent-identity.test.ts`.
+ * - task-429 AC 9 (red-first, D5 (b)): `sync_checks` holds a command `node scripts/check-signature.cjs …`; the script's
+ *   behaviour is pinned in `test/cli/check-signature.test.ts`.
  *
  * Black-box (`testing` T3): this suite reads `config/runner.yaml` (through js-yaml and as raw text), `.wingfoil/dna.yaml`
  * and the file names under `.wingfoil/directives/`, and the exit status and output of the spawned runner test and of
@@ -85,6 +100,9 @@ const DIRECTIVES_DIR = join(ROOT, '.wingfoil', 'directives');
 const RUNNER_TEST = join(ROOT, 'scripts', 'runner', 'runner.test.mjs');
 const RUN_MJS = join(ROOT, 'scripts', 'runner', 'run.mjs');
 const PINNED_STEP = 'release-planning.advance-pinned-build';
+
+/** The machine account's address the `Claude Code` entry signs with (task-429 AC 8, the service svc-024). */
+const MACHINE_EMAIL = '352896614+wingfoil-dev@users.noreply.github.com';
 
 /** The manual checks `manual_checks.hold` names, as task-424's design gate ruled them (D2), in the ruled order. */
 const HELD_TOKENS = [
@@ -169,6 +187,9 @@ const MANUAL_CHECKS: ReadonlyArray<{ readonly row: string; readonly held: boolea
 /** The parts of `config/runner.yaml` this suite checks, as js-yaml reads them. */
 interface RunnerConfig {
   readonly co_author?: unknown;
+  readonly loop?: unknown;
+  readonly review?: { readonly reject_route?: unknown };
+  readonly sync_checks?: unknown;
   readonly hand_records?: unknown;
   readonly release_workflows?: unknown;
   readonly manual_checks?: unknown;
@@ -321,11 +342,12 @@ describe('task-423 AC 2 — the co-author line of a launched step (R2, dl-248)',
     expect(config().co_author).toEqual({ mode: 'agent', runner_commits: true });
   });
 
-  it("characterization: the trunk line's agent is a dna.yaml team.agents entry with an email, so its trailer reads Co-Authored-By: Claude <noreply@anthropic.com>", () => {
+  it(`red-first (task-429 AC 8, replacing the Claude trailer): the trunk line's agent is the dna.yaml team.agents entry Claude Code on the machine account, so its trailer reads Co-Authored-By: Claude Code <${MACHINE_EMAIL}>`, () => {
     const agent = config().lines?.trunk?.agent;
+    expect(agent).toBe('Claude Code');
     const entry = ((load(readFileSync(DNA_FILE, 'utf8')) as Dna).team?.agents ?? []).find((a) => a.name === agent);
-    expect(entry?.email).toBe('noreply@anthropic.com');
-    expect(`Co-Authored-By: ${String(entry?.name)} <${String(entry?.email)}>`).toBe('Co-Authored-By: Claude <noreply@anthropic.com>');
+    expect(entry?.email).toBe(MACHINE_EMAIL);
+    expect(`Co-Authored-By: ${String(entry?.name)} <${String(entry?.email)}>`).toBe(`Co-Authored-By: Claude Code <${MACHINE_EMAIL}>`);
   });
 
   it("red-first: the 1.2.17 runner test's trailer subtest passes", () => {
@@ -417,8 +439,8 @@ describe('task-424 AC 3 — --check-config lists the manual checks of the launch
 });
 
 describe('task-424 AC 4 — the manual checks held for the approver (D2)', () => {
-  it('red-first: config/runner.yaml holds exactly the manual checks the design gate ruled held', () => {
-    expect(config().manual_checks).toEqual({ hold: HELD_TOKENS });
+  it('red-first (widened by task-429 AC 3): config/runner.yaml holds exactly the manual checks the design gate ruled held, and re-asks a rejected one on a change', () => {
+    expect(config().manual_checks).toEqual({ hold: HELD_TOKENS, reask: 'change' });
   });
 
   it('red-first: --check-config marks exactly those rows as held, 11 under task-428 (the 2 dev-loop.start rows back), and attests every other row', () => {
@@ -584,5 +606,73 @@ describe('task-428 AC 2 — the records the script runner writes (hand_records; 
     expect(body).toEqual(expect.stringContaining('{approved}'));
     expect(body).toEqual(expect.stringContaining('{merge}'));
     expect(body).toEqual(expect.stringContaining('dl-242'));
+  });
+});
+
+/** The parts of `.wingfoil/memory.yaml` and of the `dev-loop` workflow task-429 AC 4 reads. */
+interface MemoryYaml {
+  readonly types?: Record<string, { readonly states?: { readonly gates?: Record<string, { readonly reject?: unknown }>; readonly returns?: unknown } }>;
+}
+interface Workflow {
+  readonly phases?: ReadonlyArray<{ readonly name?: unknown; readonly fallback?: unknown }>;
+}
+
+describe('task-429 AC 2 — the script runner 1.2.30\'s own subtests on the loop and the review\'s reject (characterization)', () => {
+  it.each([
+    ['1.2.30: a halt pauses the line and a failure sleeps or holds one step (loop.on_halt, loop.on_failure)'],
+    ['1.2.30: a rejected confirmation waits for a change; a step that cannot launch is not asked; the review rejects by the fallback'],
+  ])('characterization: the subtest "%s" passes', (title) => {
+    expect(subtestResults(title)).toEqual([expect.stringMatching(/^ok \d+ - /)]);
+  });
+});
+
+describe('task-429 AC 3 — the continuous loop (D1)', () => {
+  it('red-first: loop is exactly { stop_on: line, on_halt: wait, on_failure: wait, max_hours: 24 }', () => {
+    expect(config().loop).toEqual({ stop_on: 'line', on_halt: 'wait', on_failure: 'wait', max_hours: 24 });
+  });
+
+  it('red-first: manual_checks.reask is change', () => {
+    expect((config().manual_checks as { reask?: unknown } | undefined)?.reask).toBe('change');
+  });
+});
+
+describe('task-429 AC 4 — the review\'s reject through the workflow\'s fallback (D2 (b))', () => {
+  it('red-first: review.reject_route is fallback', () => {
+    expect(config().review?.reject_route).toBe('fallback');
+  });
+
+  it("characterization: task's returns in .wingfoil/memory.yaml stays exactly { in-progress: backlog }", () => {
+    const memory = load(readFileSync(join(ROOT, '.wingfoil', 'memory.yaml'), 'utf8')) as MemoryYaml;
+    expect(memory.types?.['task']?.states?.returns).toEqual({ 'in-progress': 'backlog' });
+  });
+
+  it("characterization: the approver's reject at in-review lands on in-progress, and dev-loop.review's fallback takes the task to red", () => {
+    const memory = load(readFileSync(join(ROOT, '.wingfoil', 'memory.yaml'), 'utf8')) as MemoryYaml;
+    expect(memory.types?.['task']?.states?.gates?.['in-review']).toEqual({ reject: 'in-progress' });
+    const devLoop = load(readFileSync(join(ROOT, '.wingfoil', 'workflows', 'custom', 'dev-loop.yaml'), 'utf8')) as Workflow;
+    const review = (devLoop.phases ?? []).find((phase) => phase.name === 'review');
+    expect(review?.fallback).toEqual({ step: 'red', set_state: 'in-progress' });
+  });
+});
+
+describe('task-429 AC 8 — the line signs as Claude Code (D3, D4)', () => {
+  it("red-first: lines.trunk.agent is Claude Code", () => {
+    expect(config().lines?.trunk?.agent).toBe('Claude Code');
+  });
+
+  it('characterization: co_author stays { mode: agent, runner_commits: true }, with no co_author.emails', () => {
+    expect(config().co_author).toEqual({ mode: 'agent', runner_commits: true });
+    expect((config().co_author as { emails?: unknown } | undefined)?.emails).toBeUndefined();
+  });
+});
+
+describe('task-429 AC 9 — the signature check runs before every push (D5 (b))', () => {
+  it('red-first: sync_checks holds a command that runs node scripts/check-signature.cjs', () => {
+    const checks = config().sync_checks;
+    expect(Array.isArray(checks)).toBe(true);
+    const signature = ((checks ?? []) as unknown[]).filter(
+      (command) => Array.isArray(command) && command[0] === 'node' && command[1] === 'scripts/check-signature.cjs',
+    );
+    expect(signature).toHaveLength(1);
   });
 });
