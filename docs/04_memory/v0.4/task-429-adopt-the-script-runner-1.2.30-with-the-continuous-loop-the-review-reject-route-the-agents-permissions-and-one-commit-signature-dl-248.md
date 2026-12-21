@@ -66,9 +66,11 @@ It is the first task of `w2`'s remaining start order: no other task is launched 
 5. `wingfoil-cli` §6 and `AGENTS.md` describe the continuous loop: the `--watch` command without `--until-idle`,
    `--stop-on-notice` or `--max-steps`, its daily restart, and that a halt is resumed with `--resume` while the loop
    stays up; and the approver's push through `sync.mjs`.
-6. `dev-loop.done` runs under the agent integration end to end on a copy of the line (start to the finalize
-   `[approved → done]` with its merge and bug syncs). If it passes, `launch.manual` no longer holds `dev-loop.done`;
-   otherwise it stays, its comment citing what failed, and a bug records it.
+6. `dev-loop.done` stays in `launch.manual` at the adoption, its comment saying why and when it moves. Its first run
+   under the agent integration, from the start to the finalize `[approved → done]` with its merge and bug syncs, is
+   made on the first real task the approver takes to `approved` after the adoption. For that round the approver moves
+   it to `launch.allow`, watches the line, and pushes only after checking it. The outcome is filed then: the move to
+   `launch.allow` if it passes, otherwise a bug.
 7. The sessions' permissions, in `.claude/settings.json`, committed (`.gitignore` keeps the rest of `.claude/` out), are
    the common software base the script runner's maintainers sent, plus this repository's extras: `git push` denied in all
    four forms (`git push`, `git push *`, `git -C * push`, `git -C * push *`), `workflow end` asked, `--no-index` denied,
