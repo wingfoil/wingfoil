@@ -184,7 +184,11 @@ message }`, one array named `diagnostics`; for these codes `file` is repository-
 | `W_PROVENANCE_CONFLICT` | warning | two or more claims on one element in the walks — linkages and adoptions, at least one of them an adoption — none descending from another (§4.8); the element counts as created by none of them |
 | `W_APPROVAL_RECORD_REFUSED` | warning | a record names a step of an `approval:` phase, would otherwise count for it, and has no `Approver:` line the authority rule accepts (§4.8), while no other record completes the step. `file` is the instance's plan, `path` the record's commit, the message `record <sha> does not complete <step key>, an approval: phase: <problem>`; in §1.3's order it is a step-attached code (`bug-559`) |
 
-An error among `spec-003`'s diagnostics makes every workflow operation exit `1` (`VALIDATION`, §10).
+An error among `spec-003`'s diagnostics makes every workflow operation exit `1` (`VALIDATION`, §10), except that
+`list`, `show`, `next`, `status`, `tree` and `agent list` (`spec-016` §5) answer when the only error is
+`E_WORKFLOW_NEITHER_STARTABLE_NOR_INCLUDABLE`, and carry it in `diagnostics`. The workflow stays in the registry,
+neither startable nor includable. Every command that writes, `workflow start --dry-run`, `memory add --workflow`,
+`adopt --plan` and `agent execute` refuse.
 "Startable" and "includable" are `dl-109` K1 (a)'s two booleans; `kind: main` reads as startable-only
 and `kind: sub` as includable-only, which is the alias `dl-109` ratified.
 
@@ -1337,7 +1341,7 @@ every operation it does not hand-register (`spec-014` §3); serving it waits for
 
 | Case | Message | `CoreError.code` | Exit |
 |---|---|---|---|
-| any `spec-003` error | the first error's message, in `spec-003`'s order; every diagnostic in `details` | `VALIDATION` | 1 |
+| any `spec-003` error (for a read, §2's exception) | the first error's message, in `spec-003`'s order; every diagnostic in `details` | `VALIDATION` | 1 |
 | unknown workflow name (`start`, `show`, `remove`, a name `<ref>`); a `<ref>` that names neither a loaded workflow nor an instance plan at `HEAD` — a phase plan's id included (§3.1) | `unknown workflow: <name>` | `NOT_FOUND` | 1 |
 | not startable | `cannot start a sub workflow directly: <name>` | `VALIDATION` | 1 |
 | no `plan` type in `memory.yaml` | `memory type 'plan' is not declared in memory.yaml; workflow start records an instance as a plan element` | `VALIDATION` | 1 |
@@ -2266,3 +2270,9 @@ state change (`dl-047`), by the approver's `memory amend` at `task-397`'s design
 tree once and reads the configuration files in one batch; §10 refuses a `workflows.yaml` that cannot be read or
 whose `version:` cannot be raised. Edited in place without a supersede or a state change (`dl-047`), by the
 approver's `memory amend` at `task-400`'s design gate.
+
+**Revision (2026-12-20, `task-407`)
+— the loader's and the bindings' misuse reported (`bug-293`, `bug-305`, `bug-441`, `bug-421`, `bug-436`,
+`bug-482`).** §2: the reads answer when the only `spec-003` error is `E_WORKFLOW_NEITHER_STARTABLE_NOR_INCLUDABLE`,
+and the writes refuse; §10's row of a `spec-003` error points at that exception. No `format` bump. Edited in place
+without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-407`'s design gate.
