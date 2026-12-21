@@ -104,6 +104,10 @@ unrecognized key does not fail Pass 1 — it is preserved on the parsed object. 
 compatibility is only useful if the operator is actually told about the unknown key; the warning
 must fire, not silently pass.
 
+**What the warning means.** An unknown key is kept as the document holds it and no rule of WingFoil
+uses it. A command that prints the document prints the key: `dna show` and
+`wingfoil://dna/{section}` read it as any other (`spec-008` §9). Writing one is refused.
+
 **A typed catchall declares its extra keys.** One object schema is open by design rather than by
 tolerance: `spec-002`'s `Paths`, where a project may add its own category, takes
 `.catchall(z.array(z.string()))` instead of `.passthrough()`. Its extra keys are declared — each is
@@ -192,7 +196,7 @@ export function emitUnknownFieldWarning(
 ): void {
   const unknown = collectUnknownFields(raw, schema, '')
   if (unknown.length > 0) {
-    reportWarning(`${filePath}: unknown field(s) ignored: ${unknown.join(', ')}`)
+    reportWarning(`${filePath}: unknown field(s) kept but not used: ${unknown.join(', ')}`)
   }
 }
 ```
@@ -206,7 +210,7 @@ that itself is an object schema (`.passthrough()`, or one with a typed catchall)
 inside nested config blocks are reported too, not only at the document root.
 
 The warning is never written from inside a loader: `emitUnknownFieldWarning` raises it
-(`<file>: unknown field(s) ignored: <paths>`) through the warning sink of `src/validation/warning.ts`
+(`<file>: unknown field(s) kept but not used: <paths>`) through the warning sink of `src/validation/warning.ts`
 (`reportWarning`), and the surface running the operation renders it. The CLI renders it at once, on
 stderr, through its one warning renderer (`spec-008` §6) in the active `--format` — `warning: <text>`,
 `{"warning": "<text>"}` or a YAML document — so diagnostic text never mixes into structured stdout and
@@ -328,3 +332,7 @@ Edited in place without a supersede or a state change (`dl-047`), pending the ap
 **Revision (2026-12-20, `task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes`) —
 §1 and §3: the `values` key and the schema's error codes (`bug-195`, `bug-205`).** Edited in place without a supersede
 or a state change (`dl-047`).
+
+**Revision (2026-12-20, `task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling`) —
+reading and raising configuration files (`bug-454`, `bug-425`, `bug-297`, `bug-605`).** Edited in place without a
+supersede or a state change (`dl-047`).
