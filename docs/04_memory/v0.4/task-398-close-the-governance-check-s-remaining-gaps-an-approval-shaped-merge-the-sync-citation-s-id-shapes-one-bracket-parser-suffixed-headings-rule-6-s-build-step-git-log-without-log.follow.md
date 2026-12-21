@@ -35,9 +35,8 @@ as well as basename. `bug-560`: no `git log` reader of one path in `src/` passes
 
 ## Acceptance Criteria
 
-1. (red-first) `approver-line` judges a merge whose subject is a `wf()` or `workflow:` record carrying an `Approver:`
-   line, by applying its subject exclusion to non-merges only, or `spec-020` states that this form is unchecked and
-   why; the design gate rules which (`bug-564`).
+1. (red-first) `approver-line` judges a merge whose subject is a `workflow:` record carrying an `Approver:` line; a
+   merge with a `wf()` subject stays with §4.4 (`bug-564`).
 2. (red-first) The short-form shape comes from each type's `id_pattern` in the project's `memory.yaml`, so `us2-7` and
    `7` count as short forms of `us2-7-login` and `7-login`, while a value such as `type: task` never counts (`bug-565`).
 3. (red-first) The sixth row counts only the fields that list what a reject sends back (the task's own id and its
@@ -49,7 +48,7 @@ as well as basename. `bug-560`: no `git log` reader of one path in `src/` passes
    under `--base` (`bug-563`).
 6. (documentation) Step (1) of `git-conventions` §1 rule 6 runs `npm ci` and `npm run build`, so step (3) runs the
    governance check without an error (`bug-554`).
-7. (red-first) The test helper names a reject's document by its basename only, as `spec-020` §4.5 and the git reader
+7. (test-only) The test helper names a reject's document by its basename only, as `spec-020` §4.5 and the git reader
    do (`bug-562`).
 8. (red-first) Each `git log` of one path that does not mean to follow renames passes `--no-follow` (or
    `-c log.follow=false`), and a test pins one reader, `workflow tree` on a merge-ended run, under `log.follow=true`;
