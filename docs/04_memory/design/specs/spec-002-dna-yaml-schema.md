@@ -190,7 +190,7 @@ export type DnaYaml = z.infer<typeof DnaYaml>;
 `version` is the file's content revision (`dl-047`); `format` (`dl-149`) is the format the file is
 written in. It is optional and an absent key reads as format `1`, so a file written before the key
 existed loads unchanged. A value that is not a positive integer is a schema error on `format`
-(`E_VALIDATION`). `dna.yaml`'s format is bumped **only** on a backward-incompatible change of its shape;
+(`E_INVALID_DNA_YAML_SCHEMA`). `dna.yaml`'s format is bumped **only** on a backward-incompatible change of its shape;
 an additive, optional field does not bump it. The highest format this build reads is
 `DNA_YAML_FORMAT` (`1`), declared once in `src/validation/format.ts` beside every other file kind's. A
 file whose `format` is higher is refused by the loader **before** the structural pass, as the one issue
@@ -610,3 +610,7 @@ sentence counts ten bound roles. No schema change and no `format` bump: a `teste
 `description`, which the pinned build 0.3.2 reads with no new warning (checked at `task-385`'s design on a scratch
 clone, `dl-205` Q1 (a)). Edited in place without a supersede or a state change (`dl-047`), pending the approver's
 `memory amend` at `task-385`'s design gate.
+
+**Revision (2026-12-20, `task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes`) —
+the `values` key and the schema's error codes (`bug-195`, `bug-205`).** Edited in place without a supersede or a state
+change (`dl-047`).
