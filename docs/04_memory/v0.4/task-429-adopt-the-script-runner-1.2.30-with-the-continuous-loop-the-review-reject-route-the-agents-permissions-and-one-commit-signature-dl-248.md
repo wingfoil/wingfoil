@@ -420,6 +420,43 @@ Green from the red commit `7828de0b7`: eleven commits, ending at `f42530dcb`. Th
 - D6, the `dev-loop.done` exercise on a copy (the approver's).
 - If it passes, `dev-loop.done` moves to `launch.allow` in a refactor commit.
 
+### refactor (developer, 2026-12-21)
+
+Refactor from green's `f42530dcb`: one commit, `bbc917d45`, carrying the new pair. It changes the following, and no
+behaviour:
+- `config/runner.yaml`: the comment above `- dev-loop.done` under `launch.manual` follows AC 6 as amended (`a0c842f09`).
+  It no longer describes the copy exercise; it describes the first run on the first real task the approver takes to
+  `approved` after the adoption, watched and pushed after checking. The task-428 lines above it, pinned by
+  `runner-own-test`, are unchanged.
+- `wingfoil-cli` §6 said `dev-loop.done` stays manual "until a version of the script runner writes its records under
+  the agent integration". 1.2.27 already does, so it now states the same ruling. The clause is added to the 2.2 note,
+  with no second bump.
+- AC 6 as amended replaces the design's D6 copy exercise; the design text stays as it was approved.
+- Green's diff needed no other clean-up: `check-signature.cjs` has no dead code and its header matches the code.
+
+**Gates** (heavy runs through the heavy-gate slot):
+- Full suite at `bbc917d45`, after `npm run build`: `Test Suites: 839 passed, 839 total`, `Tests: 15390 passed, 15390
+  total`, the documentation-parity suites included.
+- `npm run test:coverage`: 99.09% statements, 97.14% branches, 98.84% functions, 99.54% lines.
+  - `collectCoverageFrom` covers `src/**/*.ts` only, so `scripts/check-signature.cjs` has no figure. Its 12 fixture
+    cases are in `test/cli/check-signature.test.ts`.
+  - One failure in that run, `test/cli/build-info.test.ts`, came from a commit made while it ran (`dist/build-info.json`
+    stamped at `f42530dcb`). The full suite after the rebuild is green.
+- `npm run typecheck`, `npm run lint` (`lint.clean`) and `npm run docs:api`: exit 0.
+- `node scripts/runner/run.mjs --check-config`: `ok (49 warning(s))`.
+- `node scripts/check-signature.cjs --since 2474b611f…`: no output, exit 0.
+- `npm run -s check:governance -- --base 7828de0b7`: exit 0, 0 findings.
+
+**For the review:**
+- Whether the `wingfoil-cli` §6 sentence changed here stays.
+- `.claude/settings.json` does not deny `memory amend`, `memory deprecate` or `workflow rekey` under the code build,
+  though the base denies them under the pinned build (green's point).
+- The coverage log printed `error: gpg.ssh.allowedSignersFile needs to be configured` from a fixture repository's
+  run. It failed no test.
+- `done`'s merge commit must carry an author and a pair `check-signature` accepts, or the first `sync.mjs` after the
+  merge refuses the push.
+- "States the signature by commit kind" (AC 9) is not asserted by a test (red's notes): the review reads it.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
