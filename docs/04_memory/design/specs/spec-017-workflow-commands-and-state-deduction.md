@@ -85,7 +85,8 @@ baseline rules are `spec-006` §6's.
 **1.1 One baseline.** Every operation of this spec reads the repository **as committed at `HEAD`**:
 `workflows.yaml` and the files it includes, `bindings.yaml`, `memory.yaml`, `dna.yaml`, `roles.yaml`,
 the directive files, every Memory document's frontmatter, the existence of `produces:` artefacts, and
-the commit history walk of §4.8. The normative rule is `spec-006` §6 (`dl-080` (B)):
+the commit history walk of §4.8. One input may come from an older commit: the workflows an open instance is
+deduced against (§4.8, *The instance's configuration*). The normative rule is `spec-006` §6 (`dl-080` (B)):
 
 - The mutating operations (`start`, `end`, `finalize`, `create`, `remove`) gate on what they read, so
   item 1 ("a read that gates resolves at `HEAD`") applies.
@@ -132,7 +133,7 @@ checks that its target file does not exist on disk.
 | elements a step created or awaits | ascending `(type, id)` |
 | directives | ascending id (`spec-012` §5) |
 | approvers routed to | ascending `(name, email)` |
-| diagnostics | load-time diagnostics in `spec-003`'s order, then this spec's: `W_UNCOMMITTED_INPUTS` first, then `W_MEMORY_*` by path, then `W_INSTANCE_WORKFLOW_UNKNOWN` in the start order of the plans it names (§3.3's order, ties by id), then step-attached codes in frontier order; `workflow status` appends its own after them, `W_INSTANCE_PRE_MARKER` last, in the order of its `open` (§2, transitory, §3.2) |
+| diagnostics | load-time diagnostics in `spec-003`'s order, then this spec's: `W_UNCOMMITTED_INPUTS` first, then `W_MEMORY_*` by path, then `W_INSTANCE_WORKFLOW_UNKNOWN` in the start order of the plans it names (§3.3's order, ties by id), then `W_INSTANCE_CONFIGURATION_UNREADABLE` in the same order, then step-attached codes in frontier order; `workflow status` appends its own after them, `W_INSTANCE_PRE_MARKER` last, in the order of its `open` (§2, transitory, §3.2) |
 
 - Memory documents are enumerated from `HEAD`'s tree in sorted path order, never by directory
   listing order.
@@ -174,11 +175,12 @@ message }`, one array named `diagnostics`; for these codes `file` is repository-
 | `W_MEMORY_INVALID_STATE` | warning | §1.4, P4.13 sc. 3 |
 | `W_MEMORY_UNREADABLE` | warning | §1.4 |
 | `W_UNRESOLVED_TOKEN` | warning | a token of a `where`, `produces` or action argument has no value on the element it resolves against (§4.1) — the element lacks the field, or the field is blank |
-| `W_INSTANCE_WORKFLOW_UNKNOWN` | warning | an open plan — a plan with `parent` empty and status `draft` or `active` (§3.2) — names a workflow the registry does not load, whoever added it; the plan is not an instance (§3.2): it is never the active instance, no `<ref>` selects it, and the warning is how `workflow list`, `status` and `next` report it |
+| `W_INSTANCE_WORKFLOW_UNKNOWN` | warning | an open plan — a plan with `parent` empty and status `draft` or `active` (§3.2) — names a workflow neither the instance's configuration nor the registry at `HEAD` loads, whoever added it; the plan is not an instance (§3.2): it is never the active instance, no `<ref>` selects it, and the warning is how `workflow list`, `status` and `next` report it |
+| `W_INSTANCE_CONFIGURATION_UNREADABLE` | warning | from `minor-v0.4` (`bug-388`): the workflows an open instance reads at its configuration commit (§4.8, *The instance's configuration*) do not load, alone or against `HEAD`'s `memory.yaml` and `dna.yaml`; the instance is deduced against `HEAD`'s workflows. `file` is the instance's plan, `path` the configuration commit, the message `the workflows instance <id> reads, at <sha>, do not load: <first error>; it is deduced against HEAD's` |
 | `W_APPROVAL_ROLE_WITHOUT_AUTHORITY` | warning | a member an approval is routed to does not hold the `approver` role (§5.1) |
 | `W_INSTANCE_PRE_MARKER` | warning | `workflow status` only, transitory (§3.2): an open instance it reports is kept only by the pre-marker rule — its start commit carries no start marker. `file` is the instance's plan, `path` is empty, the message is `instance <id> is kept by the pre-marker rule: restart it with workflow start`; one per such instance, in the order of the payload's `open`, after every other diagnostic of the payload |
 | `W_ACTION_ARGUMENT_NOT_PASSED` | warning | `workflow list` only (§7.5): a `memory.add` action declares an argument `memory add` has no way to take (§6.1): neither `type`, `title` or `tags`, nor a token of the type's `id_pattern` or `path` that can be passed. `file` is the workflow's file, `path` is `phases[<p>].actions[<a>]`, the message is `memory.add argument '<name>' cannot be passed: type '<type>' has no token {<name>} in its id_pattern or path`, for a name `--set` reserves (§6.1), `memory.add argument '<name>' cannot be passed: memory add --set reserves the name '<name>'`, and for any other numeric token (§6.1), `memory.add argument '<name>' cannot be passed: memory add generates the numeric token {<name>}`; one per such argument, by workflow in registry order, then phase, action and argument in declared order, after every other diagnostic of the payload |
-| `W_PROVENANCE_ORPHAN` | warning | a linkage, record or adoption in an instance's walk names a `<workflow>.<phase>` the registry does not declare and no `rekey` maps (§4.8); it is evidence of nothing. Not raised for a plan whose workflow the registry does not load: that plan is no instance (§3.2), its walk is not read, and `W_INSTANCE_WORKFLOW_UNKNOWN` reports it |
+| `W_PROVENANCE_ORPHAN` | warning | a linkage, record or adoption in an instance's walk names a `<workflow>.<phase>` the instance's configuration does not declare and no `rekey` maps (§4.8); it is evidence of nothing. Not raised for a plan whose workflow neither the instance's configuration nor the registry at `HEAD` loads: that plan is no instance (§3.2), its walk is not read, and `W_INSTANCE_WORKFLOW_UNKNOWN` reports it |
 | `W_PROVENANCE_CONFLICT` | warning | two or more claims on one element in the walks — linkages and adoptions, at least one of them an adoption — none descending from another (§4.8); the element counts as created by none of them |
 | `W_APPROVAL_RECORD_REFUSED` | warning | a record names a step of an `approval:` phase, would otherwise count for it, and has no `Approver:` line the authority rule accepts (§4.8), while no other record completes the step. `file` is the instance's plan, `path` the record's commit, the message `record <sha> does not complete <step key>, an approval: phase: <problem>`; in §1.3's order it is a step-attached code (`bug-559`) |
 
@@ -210,17 +212,19 @@ commits.
 **3.2 Open.** A plan whose `parent` is empty is an **open instance** when all three hold:
 
 - its status is `draft` or `active` (an **open plan**);
-- its `workflow` names a workflow the registry loads and that is startable;
+- its `workflow` names a workflow that the instance's configuration (§4.8) or the registry at `HEAD` loads and that
+  is startable;
 - `workflow start` opened it: its start commit (§3.3) carries the start marker, or — a plan added before the
   marker existed — carries none and no marked start is an ancestor of it (the **pre-marker rule**, transitory as
   stated below, which keeps the instances already open, `dl-217`'s ratification). A plan added without the marker once a marked start is in its
   history — by `memory add --type plan`, by hand, or by a build older than the marker — is not an instance,
   whatever it names and whatever its status.
 
-An open plan naming a workflow the registry does not load is no instance and is reported
-`W_INSTANCE_WORKFLOW_UNKNOWN` (§2), whether or not it carries the marker; one naming a loaded workflow that is not
-startable, and a phase plan (`parent` set), are ignored without a diagnostic. A plan that is no instance is never
-the active instance, no `<ref>` selects it (§10: `workflow is not open: <ref>`), and no walk is read for it (§4.8).
+An open plan naming a workflow neither the instance's configuration nor the registry at `HEAD` loads is no instance
+and is reported `W_INSTANCE_WORKFLOW_UNKNOWN` (§2), whether or not it carries the marker; one naming a loaded
+workflow that is not startable, and a phase plan (`parent` set), are ignored without a diagnostic. A plan that is no
+instance is never the active instance, no `<ref>` selects it (§10: `workflow is not open: <ref>`), and no walk is
+read for it (§4.8).
 A plan moved to another path starts at the commit that moved it (§3.3), which carries no marker: once a marked start
 precedes it, moving an instance's plan ends it as an instance.
 
@@ -525,6 +529,17 @@ Four things are found there.
 A commit older than the start commit is outside the walk: a record, linkage or reject from before
 the instance was started does not count for it.
 
+**The instance's configuration** (`US-6-E2`, `bug-388`, from `minor-v0.4`). An instance whose start carries the start
+marker is deduced against `workflows.yaml`, the files it includes and `bindings.yaml` as its **configuration
+commit** holds them: the newest `rekey` record of the instance in its walk, with or without `--move` (§7.12), or else
+its start commit. So a commit that renames a workflow, inserts a phase or adds evidence does not change the progress
+of a run already open. Of two such records on unrelated branches, the first in the walk's `--topo-order` counts.
+Everything else is read at `HEAD`: the Memory documents, `memory.yaml`, `dna.yaml`, `roles.yaml` and the directives.
+A configuration that does not load against them is replaced by `HEAD`'s, with `W_INSTANCE_CONFIGURATION_UNREADABLE`.
+A pre-marker instance (§3.2) reads `HEAD`'s workflows. To adapt in-flight work to a restructured workflow, the
+approver writes a `rekey` (§7.12). When the old governance must stay in use meanwhile, the restructuring and those
+records are made on a branch, and its merge carries both (`dl-187` D5).
+
 **Cost** (REQ-PERF-03, `workflow next` < 1,000 ms p95). One deduction reads `HEAD`'s tree once and the
 Memory frontmatter once. It reads history with one `git merge-base --octopus` over every open instance's
 start commit and one `git log` over the union of the open instances' walks: the commits reachable from
@@ -534,9 +549,10 @@ the bracketless `add` and `submit` commits that name them. The merge base is an 
 start, so no commit any instance's walk holds is cut off. The oldest start alone would cut one off in a
 branching history: a commit on another branch that precedes the oldest start. When a record carries an `Approver:`
 line, one more batched read gives the `dna.yaml` of those records' first parents.
-Nothing scales with the full history. The configuration is read at that one commit, resolved once: no loader
-resolves the revision again, `memory.yaml` and `dna.yaml` are read once each, and the Memory templates, the
-Memory documents and the directives are each read in one batch, never one read per file. The number of git
+Nothing scales with the full history. The configuration is read at `HEAD`, and the workflows once more per
+distinct configuration commit of the open marked instances, resolved once: no loader resolves the revision again,
+`memory.yaml` and `dna.yaml` are read once each, and the Memory templates, the Memory documents and the directives
+are each read in one batch, never one read per file. The number of git
 processes one `workflow next` starts is pinned by a test on a fixed fixture, so it cannot creep back. The fit
 criterion is verified by timing tests in the implementing task, on this repository's history, in-process and
 as the spawned command; it is not measured here.
@@ -766,6 +782,7 @@ wingfoil workflow remove   <ref>
 wingfoil workflow adopt    <ref> [--step <key>] [--element <type>:<id>] --reason <text>
 wingfoil workflow adopt    <ref> --plan [--apply --reason <text>]
 wingfoil workflow rekey    <ref> --from <workflow>.<phase> --to <workflow>.<phase> --reason <text>
+wingfoil workflow rekey    <ref> --move --reason <text>
 wingfoil workflow tree     <ref>
 wingfoil workflow tree     <name> --preview [--element <type>:<id>|none]
 ```
@@ -845,7 +862,10 @@ Its diagnostics are presented as `next`'s are (§7.3, `dl-176` (a)): in the payl
 warning each, with nothing about them on stdout. While the transitory pre-marker rule lasts (§3.2), each reported
 instance that only that rule keeps open carries `W_INSTANCE_PRE_MARKER` (§2), the last of the payload's
 diagnostics, so its stderr line is the last of them; with a `<ref>`, only for the instance it selects. Exit `0` as
-before.
+before. From `minor-v0.4` an instance that reads other workflows than `HEAD`'s (§4.8, *The instance's
+configuration*) carries `configuration`, the full sha of its configuration commit, and the console prints under the
+instance the line `    workflows: as of <sha, 9 characters>, not HEAD's; workflow rekey <id> --move takes HEAD's`
+(`bug-388`).
 
 *The ungated elements* (from `minor-v0.4`, `bug-341`, `bug-487`). The payload lists every ungated element in
 `ungated`, ascending `(type, id)`, a held one with its `heldBy` (§5.1), and counts them per type in `ungatedByType`,
@@ -1046,6 +1066,22 @@ subject `workflow: rekey <instance-id> <from> <to>`, the trailers of §4.8, `App
 adoption, the `Approver:` line judged by `wingfoil verify`'s `workflow-record-authority` check (`spec-020` §4.10). Output: `remapped`, the number of the instance's entries the commit remaps (one per element a linkage
 names, one per record, one per adoption), and the instance's new next step.
 
+From `minor-v0.4` (`bug-388`) `--from` and `--to` are judged against `HEAD`'s workflows, whatever configuration
+the instance reads (§4.8, *The instance's configuration*), and the record moves the instance to them: it is its new
+configuration commit, and `remapped` counts what the record remaps once the instance is there. The refusals,
+their messages and the record do not change.
+
+**`--move`** (from `minor-v0.4`, `bug-388`). `workflow rekey <ref> --move --reason <text>` moves the instance to
+`HEAD`'s workflows when no key was renamed. It takes no `--from` or `--to` (`invalid flag value: --move takes no
+--from or --to`, exit `2`). After the usage errors, the git identity, approver authority and the instance, it is
+refused when `HEAD` does not load the instance's workflow as startable: `cannot move <id>: HEAD does not load
+workflow '<workflow>' as startable` (`CONFLICT`). An instance that already reads `HEAD`'s workflows writes nothing
+and exits `0` (`commit: null`), as a repeated rekey does. Otherwise one commit with no file change: subject
+`workflow: rekey <instance-id>`, `Approver:` and `Reason:` as on the step form, and the trailers
+`WingFoil-Instance: <instance-id>` and `WingFoil-Move: <workflow>`, before `WingFoil-Version:`. It carries no
+`WingFoil-Rekey-From`, so it maps no key. Records whose key `HEAD`'s workflows do not declare are then
+`W_PROVENANCE_ORPHAN` (§2), and a `rekey` maps them.
+
 **7.13 `tree`** (P4.5, `bug-485`; from `minor-v0.4`). Reads one workflow run as a tree and writes nothing. Three forms:
 
 - **An open run.** `<ref>` selects an open instance as §3.3 does (a workflow name or an open instance id; `tree` has
@@ -1106,6 +1142,7 @@ interface Instance {
   id: string; workflow: string; element: ElementRef | null; context: ElementRef | null;
   created: ElementRef[]; planStatus: "draft" | "active"; startCommit: string;
   active: boolean; abandoned: boolean;
+  configuration?: string;        // full sha, only when not HEAD's workflows (§4.8, §7.4), from minor-v0.4
 }
 interface TrailEntry { workflow: string; phase: string; scope: ScopeRef | null }
 interface ActionView {
@@ -1316,6 +1353,8 @@ every operation it does not hand-register (`spec-014` §3); serving it waits for
 | `rekey` in an agent's session (`spec-018` §1 markers) | `E_AGENT_CONTEXT: 'workflow rekey' needs the approver and does not run in an agent's session (<markers>): …` (`spec-018` §3.2, with its `hint:`), before the authority check | `VALIDATION` | 1 |
 | `--from` still declared, or named by no record of the instance; `--to` not declared (`rekey`) | `cannot rekey <from>: it is still declared` / `no record of <instance> names <from>` / `unknown step: <to>` | `CONFLICT` | 1 |
 | `--to` is not a step of the instance's workflow or of a workflow it includes, directly or indirectly (`rekey`) | `<to> is not a step of <workflow> or of a workflow it includes` | `CONFLICT` | 1 |
+| `rekey --move` with `--from` or `--to` (§7.12) | `invalid flag value: --move takes no --from or --to` | — | 2 |
+| `rekey --move` when `HEAD` does not load the instance's workflow as startable (§7.12) | `cannot move <id>: HEAD does not load workflow '<workflow>' as startable` | `CONFLICT` | 1 |
 | dirty write target, missing git identity, an identity outside `team.members` (`start`, `end`, `finalize`, `adopt` but `--plan` alone, `rekey`, `create`, `remove`) | the existing messages of `write-guard.ts` and REQ-SEC-01; `E_NOT_A_MEMBER: …` (`spec-006` §7, "Membership") | as today; `VALIDATION` | 1 |
 | missing `<name>`; malformed `--element` (`spec-008` §7); a `--set` name other than `phase` / `scope` on `start`; invalid `<name>` syntax; `--kind` with `--startable`/`--includable`; `create` with neither; unknown flag; on `adopt`, `--apply` without `--plan`, `--plan` with `--step` or `--element`, a missing or blank `--reason` (`dl-067`) where one is required; on `rekey`, a missing `--from`, `--to` or `--reason`; on `tree`, a missing `<ref>` or `--element` without `--preview` | `spec-008` §2/§5/§12 messages | — | 2 |
 
@@ -2177,3 +2216,11 @@ table, a selection of a type no earlier phase adds still sweeping the repository
 registry's refusal `E_PHASE_STATE_IN_COLLECTION`; §4.8's Records and Cost state the authority rule and its one batched
 read; §7.13 follows a moved plan by its `id`. Edited in place without a supersede or a state change (`dl-047`), by the
 approver's `memory amend` at `task-390`'s design gate.
+
+**Revision (2026-12-20, `task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario`)
+— an open instance keeps the workflows it started with (`bug-388`).** §1.1 names the one input read at an older
+commit; §1.3 and §2 add `W_INSTANCE_CONFIGURATION_UNREADABLE`, and §2's `W_INSTANCE_WORKFLOW_UNKNOWN` and
+`W_PROVENANCE_ORPHAN` rows and §3.2 read the instance's configuration; §4.8 defines *The instance's configuration*
+and its *Cost*; §7.4 and §8 report `configuration`; §7.12 judges `--from` and `--to` at `HEAD` and adds `--move`, with
+its two rows in §10. Edited in place without a supersede or a state change (`dl-047`), by the approver's
+`memory amend` at `task-396`'s design gate.
