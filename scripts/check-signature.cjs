@@ -6,7 +6,9 @@
  * this repository's identities. Read-only.
  *
  * **Usage.** `node scripts/check-signature.cjs --since <rev>`, run in the repository it checks: it judges every commit
- * of `git rev-list <rev>..HEAD` (`<rev>` itself is not judged). `config/runner.yaml` `sync_checks` runs it before every
+ * of `git rev-list --ancestry-path <rev>..HEAD`, the descendants of `<rev>` that `HEAD` reaches (`<rev>` itself is not
+ * judged). A commit made in parallel on another branch and merged in later, which is no descendant of `<rev>`, is not
+ * judged: it may carry the signature of before the adoption. `config/runner.yaml` `sync_checks` runs it before every
  * push the approver makes with `sync.mjs`, the adoption commit as `<rev>`.
  *
  * **The identities** are read from the checked repository's `.wingfoil/dna.yaml`, never written here: the machine
@@ -24,7 +26,7 @@
  * `<sha> <reason>` with the sha's first 12 characters, and exit 1. A wrong command line, a `<rev>` git cannot resolve,
  * or a `dna.yaml` without the machine account's entry or an approver: a message on stderr, exit 2.
  *
- * Deterministic: the commits in `git rev-list` order, no clock, no network.
+ * Deterministic: the commits in `git rev-list --ancestry-path` order, no clock, no network.
  */
 'use strict';
 
@@ -116,7 +118,7 @@ function main() {
   const base = git(['rev-parse', '--verify', '--quiet', `${since}^{commit}`]);
   if (base === null) usage(`--since ${since}: not a commit of this repository`);
   const ids = identities();
-  const log = git(['log', '--no-show-signature', '--format=%H%x00%an%x00%ae%x00%B%x1e', `${base.trim()}..HEAD`]);
+  const log = git(['log', '--no-show-signature', '--ancestry-path', '--format=%H%x00%an%x00%ae%x00%B%x1e', `${base.trim()}..HEAD`]);
   if (log === null) usage('git log failed');
   const report = [];
   for (const record of log.split('\x1e')) {

@@ -168,12 +168,11 @@ review:
   reject_route: fallback
 
 # task-429, the design gate of 2026-12-21 (D4, D5 (b)): sync.mjs runs these checks in the line's checkout before it
-# asks to push, and pushes nothing when one fails. check-signature.cjs judges every commit from the adoption of the
-# one signature (git-conventions §7); its start is the merge of task-429 into main, which exists only after done's
-# merge: <adoption-merge> is replaced by that merge's sha in the first commit after it, and until then the check fails
-# and sync.mjs pushes nothing.
+# asks to push, and pushes nothing when one fails. check-signature.cjs judges the one signature (git-conventions §7) on
+# the descendants of the adoption point: the commit that removed the old entry from dna.yaml team.agents. From it on,
+# every commit carries the single signature; commits made in parallel and merged in later are not its descendants.
 sync_checks:
-  - [node, scripts/check-signature.cjs, --since, <adoption-merge>]
+  - [node, scripts/check-signature.cjs, --since, 2474b611f2705a09d3a731b6849190c0e30c4df8]
 
 # dl-248 D3 "Integration", after dl-242: dev-loop.done is the integrate phase; the task branch is merged with
 # --no-ff and brought up to date by merge.
