@@ -930,6 +930,9 @@ anything is read, so they are usage errors (§5), each with its own message:
 | A `--set` value for a field the type's `references` rule names (`spec-001`) that no document of the named type committed at `HEAD` and not `deprecated` holds in the named field | `error: --set <name>: no committed <type> has <field> "<value>" (known: <values>)`, the known values sorted, without repeats, `(known: none)` with none — for this repository's `release`, `--set release-line: no committed release-line has version "v9" (known: v1)` | `1` |
 | A segment of the rendered path longer than 255 bytes in UTF-8 (a long `--set` value or git author name), checked before the path is resolved on disk | `error: the document's path holds a name of <N> bytes, over the limit of 255: "<its first 40 characters>…" (path '<path>', id_pattern '<id_pattern>')` | `1` |
 | The committed `path`, rendered and normalized, leaves the type's folder — the part of `path` up to the last `/` before its first `{` — while staying in the project root (a token value that carries the rendered path out of the folder; a `path` holding a literal `..` is refused when `memory.yaml` loads, `spec-001`) | `error: E_PATH_OUTSIDE_TYPE_FOLDER: Memory entries must reside in their type's folder: '<rendered>' resolves to '<normalized>', outside '<folder>' (path '<path>': {<token>}="<value>", …)` | `1` |
+| The committed `path`, rendered, textually or once symbolic links are resolved, lies in an off-limits location (REQ-SEC-06) | `error: cannot write '<path>': it lies in '<location>', which is off-limits to Memory documents and the run log. Nothing has been written; change memory.yaml types.<type>.path.` | `1` |
+
+The Memory transition verbs refuse a document in such a location with the same message.
 
 The rows with exit `1` depend on the committed `memory.yaml` (`dl-080` (B): a gating read at `HEAD`), which
 is what separates them from the rows with exit `2` — the same malformed-versus-unresolvable line §5 draws for a
@@ -1992,3 +1995,7 @@ state change (`dl-047`).
 **Revision (2026-12-20, `task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate`) —
 `rekey` follows a renamed workflow (`bug-424`); `adopt --plan` lists every step that lacks its creation
 (`bug-426`).** Edited in place without a supersede or a state change (`dl-047`).
+
+**Revision (2026-12-20, `task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure`) —
+the in-root locations off-limits to Memory documents and the run log (`bug-279`).** Edited in place without a
+supersede or a state change (`dl-047`).
