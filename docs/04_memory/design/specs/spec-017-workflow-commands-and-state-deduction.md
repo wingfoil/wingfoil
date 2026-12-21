@@ -705,7 +705,8 @@ prints the same commands with a placeholder for every operand that depends on an
 give, since no instance is involved; a value the action declares as a literal stays as declared (§7.6).
 
 *The arguments of `memory.add`.* The command carries each argument the action declares, in this order: `--type <T>`;
-`--title` with the action's `title`, else `<title>`; `--tags` with the action's `tags` joined by commas; one
+`--title` with the action's `title`, else `<title>`; `--tags` with the action's `tags` joined by commas, and no
+`--tags` operand when they join to nothing (`tags: []`): the action declares that the element has no tags; one
 `--set <name>=<value>` per other argument that names a token of the type's `id_pattern` or `path` that can be passed,
 in declared order; one `--set <name>=<<name>>` per such token the action does not give, in the order the
 `id_pattern` then the `path` name them, because the command fails without it; then `--workflow` and `--step` (§4.8).
@@ -715,8 +716,11 @@ Two kinds of token cannot be passed. `--set` reserves `id`, `type`, `status`, `t
 reported by `workflow list`
 (`W_ACTION_ARGUMENT_NOT_PASSED`, §2); it stays a rule of `workflow adopt`'s candidates (§7.11). A value
 fills one whole argv element, and each interpolated value in it must match `spec-009`'s ID character class (`dl-090`
-Q3 (a)): a value that has none, or that fails the class, is printed as the placeholder `<<name>>`. The console quotes an
-element a POSIX shell would misread, a declared value spelled like a placeholder included, and never a placeholder.
+Q3 (a)): a value that has none, or that fails the class, is printed as the placeholder `<<name>>` (an empty `tags`
+aside). The console quotes an element a POSIX shell would misread, a declared value spelled like a placeholder
+included, and never a placeholder. The first element of a command is also quoted when it holds `=` or is a word a
+shell reserves, since a shell would read it as an assignment or a keyword: POSIX's reserved words, and bash's
+`function`, `select`, `time` and `coproc`.
 
 *One command per element.* A Memory transition verb acts on one document per call (`spec-008` §1), so an action with
 several targets offers one command per target: the binding's `argv` is the first and its `commands` lists them all, in
@@ -835,7 +839,8 @@ commit and §3.2 admits a `draft` plan; `end` refuses it until it is submitted (
 (P4.2 sc. 2; the others stay open). The output is the instance, its first frontier step ("its first step is
 initialized", P4.2 sc. 1) and the command that submits the plan, `wingfoil memory submit <id>` (§8 `submit`; on the
 console, the line `plan <id> is draft: write its body, then run wingfoil memory submit <id>` after the `started`
-line). A project whose `memory.yaml` declares no `plan` type is refused (§10).
+line). The `started` line, `started <name> as <id>`, names no state. A project whose `memory.yaml` declares no
+`plan` type is refused (§10).
 
 **7.2 `end`** (P4.3). Resolves the instance (§3.3); with none open: `no active workflow to end`
 (P4.3 sc. 3). A plan still in `draft` is refused with `workflow '<name>' was not submitted: run
@@ -2276,3 +2281,9 @@ approver's `memory amend` at `task-400`'s design gate.
 `bug-482`).** §2: the reads answer when the only `spec-003` error is `E_WORKFLOW_NEITHER_STARTABLE_NOR_INCLUDABLE`,
 and the writes refuse; §10's row of a `spec-003` error points at that exception. No `format` bump. Edited in place
 without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-407`'s design gate.
+
+**Revision (2026-12-20, `task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument`)
+— §6.1 and §7.1: an empty `tags`, a command's first word and the `started` line (`bug-582`, `bug-584`,
+`bug-580`).** The payload changes in one point: the `argv` of a `memory add` whose action declares an empty `tags` no
+longer holds `--tags <tags>`. Edited in place without a supersede or a state change (`dl-047`), by the approver's
+`memory amend` at `task-410`'s design gate.
