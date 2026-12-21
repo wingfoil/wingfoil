@@ -110,6 +110,7 @@ export interface CoreOperation {
   readonly example?: string;                   // one complete invocation shown under "Example:" (spec-008 §8)
   readonly renderConsole?: (value: unknown, call?: { flags: Readonly<Record<string, boolean>> }) => string; // the command's own --format console text, where its spec defines one (spec-008 §2); `call` carries the invocation's flags, for a console-only flag (`workflow status --full`, from minor-v0.4)
   readonly readsProject?: false;               // false: it reads no project, so no registrar resolves a root for it (spec-019 §1)
+  readonly approverGated?: { readonly when?: string }; // its calls (or those `when` describes) need the approver (spec-018 §3.1); it describes, the shared check enforces
 }
 
 export interface CorePositional {
@@ -1160,4 +1161,8 @@ unchanged. Edited in place without a supersede or a state change (`dl-047`), pen
 
 **Revision (2026-12-20, `task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling`)
 — reading and raising configuration files (`bug-454`, `bug-425`, `bug-297`, `bug-605`).**
+Edited in place without a supersede or a state change (`dl-047`).
+
+**Revision (2026-12-20, `task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping`)
+— the served channels and the approver-gated Tools (`bug-574`, `bug-557`, `bug-558`).**
 Edited in place without a supersede or a state change (`dl-047`).
