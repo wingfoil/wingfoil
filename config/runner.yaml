@@ -131,7 +131,9 @@ launch:
     # until a version of the script runner writes its records (the finalize and the bug syncs) under the agent
     # integration; 1.2.26 writes them only under the scripted integration.
     # task-429, the design gate of 2026-12-21 (D6): 1.2.27 writes them under the agent integration; dev-loop.done stays
-    # here until the approver's run of it on a copy of the line passes.
+    # here at the adoption. Its first run under the agent integration is made on the first real task the approver takes
+    # to approved after the adoption: the approver moves it to launch.allow for that round, watches it, and pushes only
+    # after checking; the outcome is filed then.
     - dev-loop.done
     - wave.wave-checks
     - e2e-smoke.fresh-init
