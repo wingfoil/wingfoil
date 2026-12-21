@@ -457,6 +457,69 @@ behaviour:
   merge refuses the push.
 - "States the signature by commit kind" (AC 9) is not asserted by a test (red's notes): the review reads it.
 
+### review (reviewer, 2026-12-21)
+
+Review of the branch `3d68fb1d0..bbc917d45`, then a delta check of the review fix `836352e61`. The verdict covers head
+`836352e615c2dbb411fd0e43d71134ed0efceb8e`: **APPROVE**, with no must-fix item.
+
+**Gates at `bbc917d45`** (heavy runs through the heavy-gate slot):
+- Full suite: `Test Suites: 839 passed, 839 total`, `Tests: 15390 passed, 15390 total`. This covers unit, BDD and
+  `docs.parity`: `bindings.yaml` binds `tests.bdd.passing` to `npm test`, and the documentation-parity suites are part
+  of it.
+- `npm run typecheck` and `npm run lint`: exit 0.
+- `node scripts/runner/run.mjs --check-config`: `ok (49 warning(s))`.
+- `manifest.mjs --check --digest sha256:771c425b…`: `ok: runner 1.2.30`.
+- `check-signature --since 2474b611f…`: no output.
+- `npm run -s check:governance -- --base 3d68fb1d0`: 0 findings.
+- `git diff --stat 3d68fb1d0..HEAD -- scripts/runner scripts/checks scripts/lib`: empty.
+
+**ACs:**
+- 1, 2, 3, 5, 7, 8 and 9 are met.
+- 4 is met with an indirect test: the configuration is pinned, and the script runner's own 1.2.30 subtest covers the
+  fallback's submit and notice.
+- 6 is met as configuration: the run itself is after the adoption.
+
+**Rulings on the points earlier phases left to the review:**
+1. The test edits outside red's set (`f42530dcb`, `f4fba0a7a`) are accepted as consequences of AC 8 and AC 9. They
+   rename the entry or change a fixture value, and no expectation is loosened.
+2. `.claude/settings.json`: align the code build with the base's pinned-build denies (fixed, below).
+   - Its reach blocks nothing a documented workflow needs an agent to do.
+   - The base's `run.mjs *` deny also blocks an agent's `--check-config`, which jest's `runner-own-test` covers. It is
+     left as the base has it.
+3. The `wingfoil-cli` §6 edit of the refactor stays: `dev-loop.done` is described once, consistently with
+   `config/runner.yaml`. Its wording is fixed below.
+4. AC 9's "by commit kind" is stated for every kind in `git-conventions` §7 and AGENTS.md §5.1, with no address
+   literal. Both called the adoption "the merge", while `sync_checks` uses the removal of the old entry (fixed, below).
+5. `done`'s merge, measured on a scratch clone without a remote. The governance check reads a merge's `dna.yaml` at
+   its first parent (main's), and `check-signature` reads today's.
+   - An approver-authored merge with no agent pair passes both, and so does a machine-authored merge with no pair.
+   - A merge with the old pair fails `check-signature`; a merge with the new pair fails the governance check's
+     co-author identity.
+   - This is a one-time effect of the transition, not a defect. The adoption merge is the approver's own, `--no-ff`,
+     with no agent pair, and every commit after it carries the new pair.
+6. The `gpg.ssh.allowedSignersFile` line in the coverage log comes from the signed-commit fixtures. They isolate the
+   git configuration, so it is noise and the run stays deterministic.
+7. `check-signature.cjs` is correct for its contract. Its hardening is a bug, filed in the same run as these notes
+   ("check-signature judges the checkout's HEAD and working-tree dna.yaml instead of the pushed head, and reads an
+   Approver line case-sensitively"). Its test cases belong to red's file, so they are not changed in this task.
+8. Confidentiality: the added lines name no other project, path outside the repository, or session.
+
+**Review fix** (developer), `836352e61`, carrying the new pair:
+- `.claude/settings.json` denies `node dist/cli.js memory amend *`, `memory deprecate *` and `workflow rekey *`.
+- `git-conventions` §7 and AGENTS.md §5.1 name the adoption point as the commit that removed the old `team.agents`
+  entry, the one `sync_checks` names. Its descendants carry the single signature, the merge into `main` included.
+- `wingfoil-cli` §6 and the `config/runner.yaml` comment say `dev-loop.done` is what moves to `launch.allow` for that
+  round, citing AC 6 as amended.
+- No version bump: 3.5 and 2.2 are this branch's.
+- The full suite at `836352e61`: `839 passed`, `15390 passed`. Lint, `check-signature` and the governance check are
+  clean.
+
+**Delta check** (reviewer) of `836352e61`: **APPROVE**. The commit fixes the three items and changes nothing else.
+- `npx jest test/lint/claude-settings.test.ts test/directives test/lint/version-bump.test.ts test/docs`: `Tests: 1056
+  passed, 1056 total`.
+- The typecheck and lint exit 0; `check-signature` prints nothing; the governance check reports 0 findings.
+- The "(D6)" in `wingfoil-cli`'s 2.2 version note records the design gate as it was, and stays.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
