@@ -369,6 +369,55 @@ the design record's `Reason:` (`59b60d57e`). No file under `src/` or `scripts/` 
 - `test/dna/agent-identity.test.ts` and `test/directives/git-conventions.test.ts` encoded the old entry and the old §7,
   so red changed them with the other files of the set.
 
+### green (developer, 2026-12-21)
+
+Green from the red commit `7828de0b7`: eleven commits, ending at `f42530dcb`. The nine red files were not changed.
+
+**Commits, in order:**
+
+1. `0cdad153f`, `wf(dna): add team.agents Claude Code`. Written by the code build: `version` 2.9 → 3.0 and the old pair (D3).
+2. `7291b1944`, `config/runner.yaml`, and the new `scripts/check-signature.cjs`:
+   - `loop` and `manual_checks.reask` (D1);
+   - `review.reject_route: fallback` (D2 (b));
+   - `lines.trunk.agent: Claude Code`;
+   - the `sync_checks` entry (D5 (b));
+   - `dev-loop.done` stays in `launch.manual` until D6's exercise on a copy.
+3. `136c3d605`: `.claude/settings.json` and `.gitignore` (`.claude/*`, `!.claude/settings.json`) (D7).
+4. `8331a30f7`: `wingfoil-cli` §6, 2.2. It covers the continuous `--watch`, `--resume`, the daily restart with `--stop`, `sync.mjs`, and the review reject route closed with `gate.mjs --element <id> --reject`.
+5. `390edeb8d`: `git-conventions` §7, 3.5. It states one commit signature by commit kind, with the address read from `dna.yaml` `team.agents`.
+6. `4931193bd`: AGENTS.md §2 (`runner-1.2.30`), §3 and §5.1, and `.wingfoil/WORKFLOW.md`. `.wingfoil/README.md` needed no change.
+7. `057be078d`: the `adapter:` comment of the `Claude Code` entry is restored by hand, and the `email:` comment now names the machine account (`svc-024`). No second version bump, because the branch already raised it.
+8. `f4fba0a7a`: `check-signature.cjs` reads `git log --no-show-signature`, and `test/lint/git-log-readers.test.ts` lists it as a reader. That gate pins every git-log reader, so this test outside red's set changes with the script.
+9. `2474b611f`, `wf(dna): remove team.agents.Claude`. Written by the code build, `version` 3.0 → 3.1, with the old pair: the last commit carrying it (D4).
+10. `df20cfd8b`: the `sync_checks` entry runs `node scripts/check-signature.cjs --since 2474b611f2705a09d3a731b6849190c0e30c4df8`, and the script walks `--ancestry-path`. It carries the new pair.
+    - The adoption point is the commit that removed the old entry. Its descendants, `done`'s merge included, are checked.
+    - Main's commits made in parallel carry the old pair. They are not its descendants, so they are left out.
+    - The first form, a placeholder replaced after `done`'s merge, made `sync.mjs` refuse every push until a further edit, the merge's own push included, so it was dropped.
+11. `f42530dcb`: five suites outside red's set read this repository's `dna.yaml` and still named `Claude`: `test/agent/repository-agent-roles.test.ts`, `test/storage/builtin-adapter-claude-code.test.ts`, and the fixtures of `test/cli/check-phase-report.test.ts`, `check-phase-report-approver.test.ts` and `check-governance-plan-retrospective.test.ts`. They now name `Claude Code` on the machine address. No assertion changes what it checks. Red missed them, and the review rules on these edits. The new pair.
+
+**Commits after the remove carry the new pair.** From `2474b611f`, every commit on this branch (refactor, review fixes) ends with `Co-Authored-By: Claude Code <352896614+wingfoil-dev@users.noreply.github.com>` and its `AI-Model:`, because the branch's `dna.yaml` no longer knows `Claude`. Memory commits on the integration branch keep the old pair until `done`'s merge (D4).
+
+**Choices the design did not fix:**
+- `check-signature.cjs`:
+  - an author is accepted if it is an approver (by email), or a `team.agents` entry on the machine address (by name and email);
+  - the pair lines are read anywhere in the body, ignoring case;
+  - an approval is any line starting with `Approver:`;
+  - it prints `<12-char sha> <reason>`;
+  - it exits 2 when `--since` is missing or does not resolve, or when `dna.yaml` has no `Claude Code` entry or no approver.
+- `.claude/settings.json`: the four `push` forms are only in `deny`. With the code build only `memory approve` and `memory reject` are denied, as D7 says; `memory amend`, `memory deprecate` and `workflow rekey` are not, though the base denies them under the pinned build. The verbs that need the approver refuse an agent's session anyway (`E_AGENT_CONTEXT`). A point for the review.
+
+**Runs** (heavy runs through the heavy-gate slot):
+- The nine red files and `git-log-readers`: `Tests: 224 passed, 224 total`.
+- The full suite at `f42530dcb`, `jest --maxWorkers=2`: `Test Suites: 839 passed, 839 total`, `Tests: 15390 passed, 15390 total`.
+- `npm run typecheck` and `npm run lint`: exit 0.
+- `node scripts/runner/run.mjs --check-config`: `ok (49 warning(s))`, the same as the design's.
+- `node scripts/check-signature.cjs --since 2474b611f…`: prints nothing, exit 0.
+- `npm run -s check:governance -- --base 7828de0b7`: exit 0, `gated: 0 findings`, `history: 0 findings`.
+
+**Next:**
+- D6, the `dev-loop.done` exercise on a copy (the approver's).
+- If it passes, `dev-loop.done` moves to `launch.allow` in a refactor commit.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
