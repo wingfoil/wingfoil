@@ -114,7 +114,10 @@
       "Bash(git -C * push)",
       "Bash(git -C * push *)",
       "Bash(node dist/cli.js memory approve *)",
-      "Bash(node dist/cli.js memory reject *)"
+      "Bash(node dist/cli.js memory reject *)",
+      "Bash(node dist/cli.js memory amend *)",
+      "Bash(node dist/cli.js memory deprecate *)",
+      "Bash(node dist/cli.js workflow rekey *)"
     ]
   }
 }

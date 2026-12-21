@@ -287,8 +287,10 @@ The script runner's own commits carry no agent pair on purpose: the records it w
 the body line `Written by the runner (directive runner).`, its scripted integration and the approver's gate decisions
 (`git-conventions` §7, the design gate of 2026-12-16, `task-428`).
 
-**One signature, by commit kind** (`git-conventions` §7, `task-429`), from the merge of `task-429` into `main`: every
-agent signs as its tool, the `team.agents` entry `Claude Code` on the one machine account whose address `dna.yaml`
+**One signature, by commit kind** (`git-conventions` §7, `task-429`), from the adoption, the commit that removed the
+old entry from `dna.yaml` `team.agents` (the one `config/runner.yaml` `sync_checks` names): every commit descending
+from it, the merge of `task-429` into `main` included, carries the one signature, and `main`'s commits made in
+parallel, which do not descend from it, are not held to it. Every agent signs as its tool, the `team.agents` entry `Claude Code` on the one machine account whose address `dna.yaml`
 `team.agents` declares (the service `svc-024`), the model only on `AI-Model:`. An agent's commit, authored by the
 approver or the machine account, carries that pair; the script runner's records and scripted integration, authored by
 the machine account, carry none; the approver's own commits carry none; an approval carries no agent pair. Never half

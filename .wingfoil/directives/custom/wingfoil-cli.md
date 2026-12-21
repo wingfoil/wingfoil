@@ -136,8 +136,8 @@ script runner".
   lists them under `launch.manual`, every launched or gated phase under `launch.allow`. `dev-loop.done` is also
   in `launch.manual` and run by hand (the design gate of 2026-12-16, `task-428`). The script runner writes its
   records under the agent integration from 1.2.27; its first run there is made on the first real task the approver
-  takes to `approved` after the adoption, which the approver moves to `launch.allow` for that round, watches, and
-  pushes only after checking (the design gate of 2026-12-21, D6, `task-429`). An excluded phase moves to launched
+  takes to `approved` after the adoption: for that round the approver moves `dev-loop.done` to `launch.allow`,
+  watches it, and pushes only after checking (the design gate of 2026-12-21, AC 6 as amended, `task-429`). An excluded phase moves to launched
   or gated only by a change to `config/runner.yaml`, through this repository's workflow.
 - **What a launched agent may do.** It works in its step's worktree under its role's directives. It never
   approves, rejects, amends or rules a gate (the verbs refuse its session, `spec-018` §3), never pushes (`push` is
