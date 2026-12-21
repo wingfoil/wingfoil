@@ -106,6 +106,200 @@ It is the first task of `w2`'s remaining start order: no other task is launched 
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-21)
+
+Design of the adoption of the script runner 1.2.30 (`dl-248` D2; `task-428`'s notes; `wingfoil-cli` §6;
+`git-conventions` §4, §7, §9; `svc-024`). Read on `HEAD` `ebc37e4a2`, the task branch's start. No `src/` change is
+proposed: the one finding that would need one (D2) is left to a bug.
+
+#### The update (AC 1, AC 2)
+
+- The release patch from 1.2.26 to 1.2.30 has the sha256 `0c8aaf18fc62c305a30342ce4165c4ef0e92b9558c824e7e5a6a2998bf3fb768`.
+  On a scratch clone of `HEAD`, `git apply --check` and `git apply` pass. They change `MANIFEST.sha256`, `VERSION`,
+  `gate.mjs`, `lib.mjs`, `manifest.mjs`, `run.mjs` and `runner.test.mjs`, and add `sync.mjs`: 7 files changed, 1562
+  insertions and 125 deletions, plus the new file. `node scripts/runner/manifest.mjs --check --digest
+  sha256:771c425b95483dabce44bb4d8d86c7268219d91366d97623cfeb339120dcd18a` prints `ok: runner 1.2.30, the 15 common
+  files match the manifest, 4 machine file(s) left out` and `ok: manifest sha256 771c425b…`.
+- `--update` refuses an agent's shell, so the update commit is the approver's, made in the runner home as for
+  `task-428`. It writes the branch `runner-update-1.2.30` from the home's `HEAD`. The home is at `e293e51ad`, an
+  ancestor of `HEAD`, and `git diff --stat e293e51ad HEAD -- scripts/runner scripts/checks scripts/lib` prints
+  nothing, so the merge into this branch is clean.
+- `--check-config` with 1.2.30:
+  - with today's configuration: `ok (49 warning(s))`;
+  - with D1–D4 applied, and again with `dev-loop.done` moved to `launch.allow`: `ok (49 warning(s))` both times.
+  - In every case the 49 warnings are the manual checks, the two `produces` phases and `checkout`/`worktrees`, which a
+    clone without `config/runner.local.yaml` lacks. None names a phase that cannot move its element.
+- The script runner's own test, 1.2.30 with D1–D4, through the heavy-gate slot: `node --test --test-reporter=tap
+  scripts/runner/runner.test.mjs` exits 0 with `# tests 236`, `# pass 236`, `# fail 0`.
+
+#### Decisions for the approver
+
+- **D1. The loop (AC 3).** In `config/runner.yaml`, `loop:` takes `on_halt: wait`, `on_failure: wait` and
+  `max_hours: 24`, beside `stop_on: line`. `manual_checks:` takes `reask: change`. The approver chose `on_failure: wait`.
+  - I agree, for now. `step` keeps the line moving past a step that fails before its launch, which pays only with
+    many tasks in parallel. With `wait`, a failure stays visible as one notice until a clean round closes it.
+  - Revisit `step` at `w2`'s re-plan if failures before launch keep holding the line.
+  - The repository ships no scheduled restart (`install-schedule.sh` and the systemd unit are machine files left out),
+    so the daily restart is the approver's: they stop the loop with `--stop` and launch the same `--watch` again.
+- **D2. The review reject route (AC 4).** The `returns:` row would break the governance check.
+  - `in-review → in-progress` is `task`'s `gates` reject edge. A `returns:` row on the same edge makes it both a
+    reject edge and a return edge.
+  - `checkVerbEdge` (`src/core/governance-check.ts:736–750`, `spec-020` §4.6) requires every hop that a verb other
+    than `approve`, `start`, `finalize` or `reject` makes along a reject edge to cite the approver's reject commit by
+    sha.
+  - The `park` the script runner writes for a rejected review cites none, and red's bug syncs would cite the park,
+    which `rejectCitation` does not accept as a reject.
+  - Every review reject would therefore be flagged by the pre-push hook, by the required CI check (`svc-022`) and by
+    `sync_checks`.
+  - A rejection by the reviewer agent alone would also move the task off its `in-review` gate without the approver,
+    while every gate reject is the approver's (`spec-018` §3, `dl-212` D1).
+  - Measured on a scratch clone with the row committed: pinned `memory park` gives `[in-review → in-progress]`, and
+    without the row it is refused (`illegal park from "in-review": not a returns state`). The schema accepts two
+    `returns` keys (`src/memory/schema.ts:128–142`).
+
+  Options:
+  - (a) Add the row, and change `spec-020` §4.6 and the check so that a park along an edge that is also a `returns`
+    edge needs no citation and a park counts as the citation. This changes `src/` and a spec, and it lets an agent
+    reject at a gate.
+  - (b) Set `review.reject_route: fallback` and add no row. The reviewer answers `rejected` without moving the task,
+    the script runner submits it to `in-review` and opens the `review-reject-…` notice, and the approver closes it with
+    `gate.mjs --element <id> --reject`. That writes the approver's `memory reject`, `dev-loop.review`'s `fallback:`
+    takes the task to `red`, and red's syncs cite that reject.
+  - (c) Leave the key off. A rejected review parks the task to `backlog` and `start` runs again, as for `task-389`.
+
+  **Recommendation: (b).** It ends `task-389`'s hand submit and reject, keeps the approver on every gate decision,
+  and needs no change to `src/` or to a spec. AC 4 changes (pending amendments below). A bug records (a), with the reason above.
+  - **Gate action:** after the gate, an agent session files that bug with `memory add` and `memory submit` (to
+    `open`), in series.
+  - Its text says that (a) needs a change of `spec-020` §4.6 and of `src/core/governance-check.ts`, and that a reject
+    an agent makes at a gate conflicts with `spec-018` §3.
+- **D3. The `team.agents` entry (AC 8).** `dna update` cannot rename an entry (`--entry-name` does not exist), and
+  `dna set team.agents.Claude.name` cannot apply in place.
+  - On a scratch clone the pinned build ran `dna add team.agents --value "Claude Code" --entry-email
+    352896614+wingfoil-dev@users.noreply.github.com --entry-executes_as
+    developer,reviewer,qa,architect,facilitator,coordinator,tester --entry-approval_authority false --entry-adapter
+    claude-code`, then `dna remove team.agents.Claude`. That is two `wf(dna)` commits, raising `version` 2.9 → 3.0 →
+    3.1.
+  - The only loss is the inline comment on `adapter:`, which green restores by hand in the same branch.
+  - The governance check reads `team.agents` from the `dna.yaml` committed before each commit (`check-governance.cjs:337–368`),
+    so the history keeps its old pair valid. A replay on the clone printed no finding for the two `dna` commits.
+
+  **Recommendation:** add, then remove, with the code build.
+  - AC 8's clause "the agent adapters name the entry, not the model" cannot hold as worded. `.wingfoil/agents/custom/
+    claude-opus.yaml` and `claude-sonnet.yaml` are the script runner's tier adapters, copied and never edited
+    (`dl-248` D2). They carry no identity: a `name`, the `claude` command and `--model claude-opus-5-5` /
+    `claude-sonnet-5-5` in their launch arguments, which is what a tier is. The built-in `claude-code` adapter names no
+    model.
+  - The identity is the entry name, held in `team.agents` and `lines.trunk.agent` only, with the model only in
+    `AI-Model:`. The tier adapters keep their names and model arguments as the script runner ships them. AC 8 is
+    amended to say so (pending amendments below).
+- **D4. The adoption date: when the pair changes.** Main keeps `Claude <noreply@anthropic.com>` until this branch is
+  merged, and a commit with that pair after the `dna remove` on the branch would be flagged.
+  - Green runs the `dna add` early, so both entries are valid on the branch, and the `dna remove` as the branch's last
+    content commit before `review`. Memory commits stay on the integration branch, where the old entry still holds.
+  - The adoption date is `done`'s merge into `main`. From that commit, every agent signs `Co-Authored-By: Claude Code
+    <352896614+wingfoil-dev@users.noreply.github.com>` with its `AI-Model:`.
+  - The signature check (D5) runs from that date.
+- **D5. Where the signature check runs (AC 9).**
+  - (a) In the governance check: `src/core/governance-check.ts`, which `wingfoil verify` ships (`spec-020`), so a spec
+    change.
+  - (b) As a repository script, `scripts/check-signature.cjs`, holding the shared rule as sent: author the approver or
+    the machine account, a runner author being a tool entry, no half pair, the co-author a tool entry on the machine
+    account, approvals without an agent. It takes the adoption commit as its start, and `config/runner.yaml`
+    `sync_checks` runs it before every push, beside the governance check.
+  - (c) By hand only, for the report.
+
+  **Recommendation: (b).** The shared rule stays word for word the one every project runs, and the shipped check does
+  not change.
+  - The script and its tests name no other project and no repository of the process between projects. Its header
+    attributes the rule to the script runner's maintainers only.
+  - The machine address is read from `dna.yaml` `team.agents` (the `Claude Code` entry), and the approver's address
+    from `dna.yaml` `team.members` (the `approver` role). Neither is written in the file.
+- **D6. `dev-loop.done` under the agent integration (AC 6).** `run.mjs` refuses an agent's shell, so the exercise on a
+  copy is the approver's.
+  - After green, a Q-script prepares a throwaway home and line, cloned from this branch's head with D1–D4. It carries
+    one dummy task to `approved` on that line (the approver's approve there) and runs `run.mjs --line <copy> --watch
+    --max-steps 1` with `dev-loop.done` in `launch.allow`.
+  - It passes when the copy's main gets the `--no-ff` merge, the finalize `[approved → done]` whose body cites the
+    approved head and the merge, and no failure notice.
+  - The throwaway copy has no push remote (its `origin` is removed), and the dummy approve is made only there.
+  - If it passes, green's change moves `dev-loop.done` to `launch.allow`. Otherwise it stays in `launch.manual`, with
+    a comment and a bug.
+- **D7. The permissions (AC 7).** These are the interactive sessions' permissions, a `.claude/settings.json` (`dl-024`
+  of the script runner's maintainers' process). The launches' own deny list (`git push`, `git -C`) is the script
+  runner's, already in place.
+  - `.gitignore` ignores the whole `.claude` folder (line 7), so the file can only be committed if that line becomes
+    `.claude/*` plus `!.claude/settings.json`.
+  - The file is the common software base as sent: 43 allow, 13 ask and 44 deny rules, with its `_note` dropped
+    because it names other projects. On top come this repository's extras:
+    - `git push` and `git -C * push` denied, in both forms each;
+    - `node dist/cli.js *` allowed, with `memory approve`/`reject` under it denied;
+    - `npm run -s check:*`, `node scripts/check-*`, and `npx --no-install jest *`/`tsc *` allowed;
+    - `WebSearch` and `WebFetch(domain:github.com)` kept.
+  - `settings.local.json` is not versioned. Cleaning it, as the common base's proposal lists (`Bash(git *)`,
+    `Bash(python3 *)`, the transcript read, …), is the approver's own edit: an agent does not edit its own permissions.
+    The ruling here is only when the approver clears them.
+
+  - **Its reach.** A committed `.claude/settings.json` applies to every Claude session opened in a checkout of this
+    repository, not only to launches: every interactive session on the shared tree and any contributor's session.
+    Its 13 ask and 44 deny rules can block or prompt for what those sessions
+    do today, for example `git commit --amend`, `git stash`, `git push`, `workflow end`, and `npm publish`, which is
+    denied. The approver rules on that reach.
+  - **Its content.** Green checks, and a red test pins, that no rule and no key of the file names another project, a
+    path outside this repository or the coordination process between projects.
+
+  **Recommendation:** commit the shared file in this task, and leave the local clean-up to the approver's own edit.
+
+#### Per AC: classification
+
+| AC | Class | What `tester` pins |
+|---|---|---|
+| 1 | characterization (after the merge) | `manifest.mjs --check --digest sha256:771c425b…` exit 0, `ok: runner 1.2.30`; `runner-common-files.test.ts` and AGENTS.md §2 name 1.2.30 |
+| 2 | characterization | the script runner's own test passes (236); `--check-config` answers `ok` with no phase that cannot move its element |
+| 3 | red-first | `loop` equals `{ stop_on: line, on_halt: wait, on_failure: wait, max_hours: 24 }`; `manual_checks.reask` is `change` |
+| 4 | red-first | after D2 (b): `review.reject_route` is `fallback`; `task`'s `returns` stays `{ in-progress: backlog }` |
+| 5 | red-first | `wingfoil-cli` §6 names the `--watch` command without `--until-idle`/`--stop-on-notice`/`--max-steps`, `--resume`, the daily restart and `sync.mjs` |
+| 6 | characterization | the copy exercise of D6, recorded by its Q-script's output |
+| 7 | red-first | `.claude/settings.json` is tracked, parses, holds the base and the extras of D7, and denies the four `push` forms |
+| 8 | red-first | `team.agents` has `Claude Code` on the machine address, no `Claude`; `lines.trunk.agent` is `Claude Code`; `co_author` unchanged; no `co_author.emails` |
+| 9 | red-first | AGENTS.md §5.1 and `git-conventions` §7 name no address and point to `dna.yaml`; `scripts/check-signature.cjs` exists, `sync_checks` runs it, and on a fixture history it prints each non-conforming commit with its reason |
+
+#### Files and version bumps
+
+- `config/runner.yaml` (no version field).
+- `.wingfoil/dna.yaml`, through the two CLI writes (3.1), plus the hand restoration of the comment.
+- `.wingfoil/directives/custom/wingfoil-cli.md` §6, 2.1 → 2.2.
+- `.wingfoil/directives/custom/git-conventions.md` §7, 3.4 → 3.5.
+- AGENTS.md §2, §3, §5.1.
+- `.gitignore` and the new `.claude/settings.json`.
+- The new `scripts/check-signature.cjs`.
+- The tests:
+  - `test/lint/runner-common-files.test.ts` and `test/lint/runner-own-test.test.ts`;
+  - `test/directives/wingfoil-cli-runner.test.ts`;
+  - `test/directives/coordinator.test.ts`, which runs on this repository and expects a run of `Claude`;
+  - the new tests of AC 7–9.
+- `.wingfoil/memory.yaml` is untouched under D2 (b). Under (a) it would need `version` 3.7 → 3.8: the governance
+  replay on the clone flagged the edit without the bump.
+
+#### Risks
+
+- The `dna remove` must be the branch's last content commit (D4). If anything follows it, the commit carries the new
+  pair, which main's `dna.yaml` does not know until the merge.
+- The copy exercise (D6) launches one real step and costs one agent run.
+- `on_halt: wait` keeps the loop running through a halt. The approver's `--resume` is then the only way the line
+  moves on, and `--resume` may exit 3 while a round holds the lock: run it again.
+
+#### Pending amendments (approver)
+
+- `task-429` AC 4, under D2 (b): "`config/runner.yaml` sets `review.reject_route: fallback`, and `task`'s `returns:` in
+  `.wingfoil/memory.yaml` stays `{ in-progress: backlog }`. A rejected review leaves the task in `in-review` with a
+  `review-reject-…` notice, which the approver closes with `gate.mjs --element <id> --reject`. Adding `in-review:
+  in-progress` waits for the governance check to accept a `park` along a reject edge, which a bug records."
+- `task-429` AC 7: "… in `.claude/settings.json`, committed (`.gitignore` keeps the rest of `.claude/` out)".
+- `task-429` AC 8: in place of "the agent adapters name the entry, not the model": "the entry name is held only in
+  `team.agents` and `lines.trunk.agent`, and the model only in `AI-Model:`; the tier adapters keep their names and
+  model arguments as the script runner ships them".
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
