@@ -466,7 +466,11 @@ Normatively, for every `CoreOperation`:
    changes one of them sets its `version:` to the next content revision (`dl-047`) in the same commit: the value
    plus 0.1, read as a number (`1.2 → 1.3`, `1.9 → 2.0`, `dl-174` (a)), the value written in the file's existing quoting, and the line's trailing comment kept as it is — the tool adds no
    history entry, the `wf()` commit is the record (approver ruling 2026-10-21, `release-planning-rel-v0.3.1-plan`).
-   A file with no `version:` gains none. Each tool write is a revision of its own: `doc-versioning`'s
+   A file with no `version:` gains none. The value raised is the one YAML reads for the top-level `version:`,
+   whatever its numeric spelling, and is written as a decimal; a `version:` line inside a string is never touched.
+   When the raise cannot be made in place (a tag, an anchor used elsewhere, a flow mapping, an indented root, a merge
+   key, a value 0.1 does not increase), the operation is refused as `VALIDATION` and writes nothing (`spec-008` §6).
+   Each tool write is a revision of its own: `doc-versioning`'s
    one-bump-per-branch rule applies to hand edits, and the task implementing this item states that in the
    directive. The operations: `dnaSet`, `dnaAdd`, `dnaUpdate`, `dnaRemove` (`spec-002`, `--force` included),
    `directiveAssign` (`spec-011`, the one writer of an existing `roles.yaml`), `workflowCreate` and `workflowRemove` (`workflows.yaml`, `spec-017` §7.7–§7.8). A file the operation writes
@@ -1153,3 +1157,7 @@ unchanged. Edited in place without a supersede or a state change (`dl-047`), pen
 **Revision (2026-12-20, `task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses`)
 — §6 items 1 and 2, its table, and §7 step 3: a duplicated id, a hidden edit and an undone commit (`bug-503`,
 `bug-494`).** Edited in place without a supersede or a state change (`dl-047`).
+
+**Revision (2026-12-20, `task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling`)
+— reading and raising configuration files (`bug-454`, `bug-425`, `bug-297`, `bug-605`).**
+Edited in place without a supersede or a state change (`dl-047`).
