@@ -554,8 +554,9 @@ branching history: a commit on another branch that precedes the oldest start. Wh
 line, one more batched read gives the `dna.yaml` of those records' first parents.
 Nothing scales with the full history. The configuration is read at `HEAD`, and the workflows once more per
 distinct configuration commit of the open marked instances, resolved once: no loader resolves the revision again,
-`memory.yaml` and `dna.yaml` are read once each, and the Memory templates, the Memory documents and the directives
-are each read in one batch, never one read per file. The number of git
+the tree is listed once and filtered in memory, the manifest, the workflow files, the bindings, `memory.yaml`,
+`dna.yaml` and the Memory templates are read in one batch, and the Memory documents and the directives in one batch
+each, never one read per file. `workflow next` lists the directives' folder with one more `ls-tree`. The number of git
 processes one `workflow next` starts is pinned by a test on a fixed fixture, so it cannot creep back. The fit
 criterion is verified by timing tests in the implementing task, on this repository's history, in-process and
 as the spawned command; it is not measured here.
@@ -1364,6 +1365,7 @@ every operation it does not hand-register (`spec-014` §3); serving it waits for
 | open instance (`remove`) | `cannot remove '<name>': open instance <id>` | `CONFLICT` | 1 |
 | the registry the commit would leave has a `spec-003` error (`create`, `remove`) | `workflow '<name>' would not load: <first error>` / `cannot remove '<name>': the workflows would not load: <first error>`; every diagnostic in `details` | `VALIDATION` | 1 |
 | `workflows.yaml` cannot be edited in place (`create`, `remove`) | `workflows.yaml cannot be edited in place: <reason>` | `CONFLICT` | 1 |
+| `workflows.yaml` cannot be read, or its `version:` cannot be raised (`create`, `remove`) | the messages of `spec-008` §6 | `IO` / `VALIDATION` | 1 |
 | element already owned (`adopt`, §4.8) | `<type>:<id> is already owned by <instance> <key>; move it with workflow transfer` | `CONFLICT` | 1 |
 | element of another type than the step adds (`adopt`) | `<key> adds a <T>, not a <type>` | `VALIDATION` | 1 |
 | the step adds no element, or its `created` evidence is not missing (`adopt`) | `<key> adds no element to adopt` / `<key> already has its created element` | `CONFLICT` | 1 |
@@ -2258,3 +2260,9 @@ and the plan such a row reports is selected by rekey's workflow form; §4.8's re
 lists every step whose phase adds a type it created none of, with `missing`; §7.12 adds the workflow form, its
 refusals and its no-op, with its rows in §10; §7.13 and §8 carry `missing`. Edited in place without a supersede or a
 state change (`dl-047`), by the approver's `memory amend` at `task-397`'s design gate.
+
+**Revision (2026-12-20, `task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling`)
+— reading and raising configuration files (`bug-454`, `bug-425`, `bug-297`, `bug-605`).** §4.8's *Cost* lists the
+tree once and reads the configuration files in one batch; §10 refuses a `workflows.yaml` that cannot be read or
+whose `version:` cannot be raised. Edited in place without a supersede or a state change (`dl-047`), by the
+approver's `memory amend` at `task-400`'s design gate.
