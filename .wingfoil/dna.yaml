@@ -8,7 +8,7 @@
 #   [AUTHORING] = authoring addition: coherent with the specs but not mandated by them.
 # Spec-required top-level sections: modules, stacks, team (BDD P2.4-project-dna-config); paths (P2.5).
 # Sections/fields without a [SPEC] ref are [AUTHORING].
-version: 3.0                     # [AUTHORING] content revision (WingFoil convention, dl-047): every wingfoil write raises it by one tenth in its own commit (dl-174), a hand edit once per branch (doc-versioning); its history is the file's git log, never this comment (bug-543). The file's FORMAT is the separate `format:` key [SPEC: spec-002, dl-149], absent here and so read as 1
+version: 3.1                     # [AUTHORING] content revision (WingFoil convention, dl-047): every wingfoil write raises it by one tenth in its own commit (dl-174), a hand edit once per branch (doc-versioning); its history is the file's git log, never this comment (bug-543). The file's FORMAT is the separate `format:` key [SPEC: spec-002, dl-149], absent here and so read as 1
 
 # [AUTHORING] section — not required by P2.4; identity/strategy values sourced from the Product Brief.
 project:
@@ -139,11 +139,6 @@ team:
     # signs the commits of the agent `agent execute` launches (dl-158 Rule 2 (ii), task-260). A blank
     # name, or an email on an RFC 2606 reserved TLD or git's guessed `.(none)` domain, is refused: the
     # attribution audit rejects it (bug-261).
-    - name: Claude
-      email: noreply@anthropic.com
-      executes_as: [developer, reviewer, qa, architect, facilitator, coordinator, tester]
-      approval_authority: false
-      adapter: claude-code     # [SPEC: spec-016 §2.1] the built-in adapter agent execute launches it with (task-236)
     - name: Claude Code
       email: 352896614+wingfoil-dev@users.noreply.github.com
       executes_as: [developer, reviewer, qa, architect, facilitator, coordinator, tester]
