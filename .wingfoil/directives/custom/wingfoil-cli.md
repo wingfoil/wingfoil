@@ -6,13 +6,13 @@ kind: custom
 title: "Which WingFoil build runs which command in this repository"
 tags: [custom, process, cli, determinism]
 scope: global
-version: "2.1"   # 2.1 §6: only `dev-loop.done` stays in `launch.manual`, a hand step until a version of the script runner writes its records under the agent integration; `dev-loop.start`, `design` and `review` are back in `launch.allow` with the script runner 1.2.26 (the design gate of 2026-12-16, D1 (b), task-428); 2.0 §6: the launch.manual stopgap for dev-loop.start, design, review and done until the next adoption of the script runner (dl-248's revision of 2026-12-14, task-427); 1.9 §6: the script runner's section, the runner directive its common files cite, with D7's exception to §1 (dl-248 D5, D7, task-385); 1.8 §1: `verify` runs on the code build until the pin has it, and the governance script always runs it on the code build, so it is not a pinned-build read (spec-020 §6.3, OQ-6 (a), task-365); 1.7 §3: the tag is added later only by a memory amend the approver runs from their own terminal, never by an agent; §2: approvals, rejections and amendments are the approver's own, never an agent's (spec-018 §3, task-367); 1.6 §2: a form the pinned build cannot read is used at once and declared before red (dl-205 Q2 (ii), task-348) (prev 1.5 §1: the pin is per line (dl-159 A2 item 5): a line whose pin is 0.3.1 or later runs the workflow reads on the pinned build, a line still pinned at 0.3.0 on the code build; main moved its pin to 0.3.2 at v0.4 planning (release-planning v0.4) (prev 1.4 §1: the pin is 0.3.1, which reads the `manual: true` check binding, so the workflow reads and the `wingfoil://workflows` Resources are back on the pinned build; `workflow adopt` and `rekey` named with the workflow commands that write a commit (release-planning v0.3.2, advance-pinned-build to 0.3.1) (prev 1.3 §1: while the pin is 0.3.0 the workflow reads run on the code build, because 0.3.0 refuses the `manual: true` check binding (`dl-172` (a), task-298), until the pin reaches 0.3.1 (prev 1.2 §1: the workflow reads (`workflow list`, `show`, `next`, `status`) return to the pinned build, which reads this repository's `{ type, path }` produces from 0.3.0; the workflow commands that write a commit (`start`, `finalize`, `end`, `create`, `remove`) stay on the code build with the Memory operations (release-planning v0.3.1, advance-pinned-build to 0.3.0) (prev 1.1 §1: the workflow commands, `workflow list` included, run on the code build (the pinned 0.2.2 refuses this repository's `{ type, path }` produces); a fix reaches the code build of its integration branch, `main` or `release/X.Y` (task-252, dl-159; approver ruling 2026-10-17))))))
+version: "2.2"   # 2.2 §6: the continuous loop of the script runner 1.2.30 — one `--watch` launched by the approver, a halt resumed with `--resume` while the loop stays up, a daily restart under `loop.max_hours: 24`, the push through `sync.mjs` and its `sync_checks` — and the review's reject by the workflow's fallback, closed by the approver's `gate.mjs --element <id> --reject` (the design gate of 2026-12-21, D1, D2 (b), D5 (b), task-429); 2.1 §6: only `dev-loop.done` stays in `launch.manual`, a hand step until a version of the script runner writes its records under the agent integration; `dev-loop.start`, `design` and `review` are back in `launch.allow` with the script runner 1.2.26 (the design gate of 2026-12-16, D1 (b), task-428); 2.0 §6: the launch.manual stopgap for dev-loop.start, design, review and done until the next adoption of the script runner (dl-248's revision of 2026-12-14, task-427); 1.9 §6: the script runner's section, the runner directive its common files cite, with D7's exception to §1 (dl-248 D5, D7, task-385); 1.8 §1: `verify` runs on the code build until the pin has it, and the governance script always runs it on the code build, so it is not a pinned-build read (spec-020 §6.3, OQ-6 (a), task-365); 1.7 §3: the tag is added later only by a memory amend the approver runs from their own terminal, never by an agent; §2: approvals, rejections and amendments are the approver's own, never an agent's (spec-018 §3, task-367); 1.6 §2: a form the pinned build cannot read is used at once and declared before red (dl-205 Q2 (ii), task-348) (prev 1.5 §1: the pin is per line (dl-159 A2 item 5): a line whose pin is 0.3.1 or later runs the workflow reads on the pinned build, a line still pinned at 0.3.0 on the code build; main moved its pin to 0.3.2 at v0.4 planning (release-planning v0.4) (prev 1.4 §1: the pin is 0.3.1, which reads the `manual: true` check binding, so the workflow reads and the `wingfoil://workflows` Resources are back on the pinned build; `workflow adopt` and `rekey` named with the workflow commands that write a commit (release-planning v0.3.2, advance-pinned-build to 0.3.1) (prev 1.3 §1: while the pin is 0.3.0 the workflow reads run on the code build, because 0.3.0 refuses the `manual: true` check binding (`dl-172` (a), task-298), until the pin reaches 0.3.1 (prev 1.2 §1: the workflow reads (`workflow list`, `show`, `next`, `status`) return to the pinned build, which reads this repository's `{ type, path }` produces from 0.3.0; the workflow commands that write a commit (`start`, `finalize`, `end`, `create`, `remove`) stay on the code build with the Memory operations (release-planning v0.3.1, advance-pinned-build to 0.3.0) (prev 1.1 §1: the workflow commands, `workflow list` included, run on the code build (the pinned 0.2.2 refuses this repository's `{ type, path }` produces); a fix reaches the code build of its integration branch, `main` or `release/X.Y` (task-252, dl-159; approver ruling 2026-10-17))))))
 ref: [P3.5, P3.7, REQ-SYS-08]
 ---
 
 # Directive — Which WingFoil build runs which command in this repository
 
-**Date:** 2026-12-03
+**Date:** 2026-12-21
 
 Custom WingFoil rule. Applies to **every role**: whoever runs a `wingfoil` command in this repository —
 a `developer` submitting a task, the `approver` whose approve commit is written by a verb, a
@@ -152,6 +152,30 @@ script runner".
   `scripts/heavy-gate.cjs`.
 - **How the approver rules.** Gates, decisions and notices are ruled from `<runner home>` with its `gate.mjs`,
   which runs the CLI of `<runner home>`, never the CLI of the line's checkout, which agents can modify.
+- **The continuous loop** (the design gate of 2026-12-21, D1, `task-429`). The approver launches one loop for the
+  line from `<runner home>` and leaves it up:
+
+  ```
+  node scripts/runner/run.mjs --line trunk --watch
+  ```
+
+  It runs until the approver stops it, so it takes no `--until-idle`, `--stop-on-notice` or `--max-steps`.
+  `config/runner.yaml` `loop` keeps `stop_on: line` and sets `on_halt: wait`: a halt pauses the line, the loop stays
+  up, and the approver resumes the line with `node scripts/runner/run.mjs --line trunk --resume` once the halt is
+  ruled (it may exit 3 while a round holds the lock: run it again). `on_failure: wait` keeps a failure of the script
+  runner as one notice while the loop sleeps, until a clean round closes it. `manual_checks.reask: change` asks a
+  rejected confirmation again only once its element changes. The approver otherwise acts only through `gate.mjs` and
+  `sync.mjs`.
+- **The daily restart.** `loop.max_hours: 24` is the loop's safety limit. This repository ships no scheduled restart,
+  so the approver restarts the loop once a day: they stop it with `node scripts/runner/run.mjs --line trunk --stop` and
+  launch the same `--watch` again.
+- **The review's reject** (D2 (b)). With `review.reject_route: fallback`, a reviewer who rejects answers `rejected`
+  without moving the task; the script runner submits it to `in-review` and opens a `review-reject-…` notice. The
+  approver closes it with `gate.mjs --element <id> --reject`, which writes their `memory reject`, and
+  `dev-loop.review`'s `fallback:` takes the task back to `red`. `task`'s `returns:` stays `{ in-progress: backlog }`.
+- **The push** (D5 (b)). A branch or a tag reaches `origin` only by the approver's `node scripts/runner/sync.mjs --line trunk`
+  from `<runner home>`. Before it asks, it runs `config/runner.yaml` `sync_checks` in the line's checkout, among
+  them `scripts/check-signature.cjs`, the signature check of `git-conventions` §7, and pushes nothing when one fails.
 - **How a new version arrives** (`dl-248` D1, D2). The common files (`scripts/runner/`, `scripts/checks/`,
   `scripts/lib/`, pinned by `scripts/runner/MANIFEST.sha256` and its digest) are never edited, reformatted or
   linted into shape here; a defect in them goes to the runner's maintainers. A new version arrives only as the
