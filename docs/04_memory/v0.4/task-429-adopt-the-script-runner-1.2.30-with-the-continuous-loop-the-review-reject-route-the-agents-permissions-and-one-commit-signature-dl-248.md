@@ -303,6 +303,72 @@ proposed: the one finding that would need one (D2) is left to a bug.
   `team.agents` and `lines.trunk.agent`, and the model only in `AI-Model:`; the tier adapters keep their names and
   model arguments as the script runner ships them".
 
+### red (tester, 2026-12-21)
+
+Black-box red, from the ACs as amended at the design gate (`a4f20cb04`), the design above and the approver's rulings in
+the design record's `Reason:` (`59b60d57e`). No file under `src/` or `scripts/` was opened for it.
+- The branch head at the start was `3d68fb1d0`, the merge of the approver's update commit `0255bbb15` (runner 1.2.30).
+- The worktree's `node_modules` links to the line checkout's: the same `package-lock.json`, with `wingfoil-released`
+  0.3.2. `npm run build` ran because the coordinator case runs `dist/cli.js`. Both are ignored by git.
+- Red commit: `7828de0b7176abb0851ee500c9b9c7990c7f5994`.
+
+**Files (T4's set):**
+- New: `test/cli/check-signature.test.ts` and `test/lint/claude-settings.test.ts`.
+- Changed:
+  - `test/lint/runner-common-files.test.ts` and `test/lint/runner-own-test.test.ts`;
+  - `test/directives/wingfoil-cli-runner.test.ts`, `test/directives/git-conventions-records-on-the-line.test.ts`,
+    `test/directives/git-conventions.test.ts` and `test/directives/coordinator.test.ts`;
+  - `test/dna/agent-identity.test.ts`.
+
+**Per AC:**
+
+| AC | Class | Cases | First run |
+|---|---|---|---|
+| 1 | characterization | the manifest pins: `ok: runner 1.2.30`, digest `771c425b…` | pass (they failed before the re-pin) |
+| 1 | red-first | AGENTS.md §2 names `runner-1.2.30` and not `runner-1.2.26` | fail: §2 names 1.2.26 |
+| 2 | characterization | the script runner's own test; `--check-config` answers `ok` with no `problem` line, 45 manual-check rows and 11 held; the two 1.2.30 subtests (a halt pauses the line, a rejected confirmation waits for a change) report `ok` | pass |
+| 3 | red-first | `loop` deep-equals `{ stop_on: line, on_halt: wait, on_failure: wait, max_hours: 24 }`; task-424's `manual_checks` case widened with `reask: change` | fail: `loop` is `{ stop_on: line }`, no `reask` |
+| 4 | red-first | `review.reject_route` is `fallback` | fail: undefined |
+| 4 | characterization | task's `returns` is exactly `{ in-progress: backlog }`; `gates.in-review` is `{ reject: in-progress }`; `dev-loop.review`'s `fallback` is `{ step: red, set_state: in-progress }` | pass |
+| 5 | red-first | `wingfoil-cli` §6 has a `--watch` command without `--until-idle`, `--stop-on-notice` or `--max-steps`, names `--resume`, a daily restart and `sync.mjs`; `version` ≥ 2.2 with a task-429 clause before `2.1 §6`; AGENTS.md names the same `--watch` command, `--resume` and `sync.mjs` | fail: none of them yet |
+| 6 | characterization | no test: the approver's exercise after green (D6), recorded by its script's output | — |
+| 7 | red-first | `.claude/settings.json` is tracked, parses and is not ignored. It holds every rule of the common base, copied into the test without its note. Base ask rules are in `ask` or `deny`. The extras: the four `push` forms denied, `workflow end` asked in both builds, the four `--no-index` forms denied, `Bash(node dist/cli.js *)` allowed, `memory approve`/`reject` denied. No identity variable or `GIT_` prefix in a rule, no `/home/`, `~/` or absolute path, and no `_` top-level key | fail: no file (12 cases) |
+| 7 | characterization | `.claude/settings.local.json` and any other `.claude/` file stay ignored; the embedded base has 43, 13 and 44 rules | pass |
+| 8 | red-first | `lines.trunk.agent` is `Claude Code`; the trunk agent's entry carries the machine address in the trailer case (task-423's, replaced); `team.agents` has `Claude Code` on the machine address, `approval_authority: false` and no `Claude` (agent-identity); coordinator's expected `agent` is `Claude Code` | fail: the entry is `Claude` on `noreply@anthropic.com` |
+| 8 | characterization | `co_author` is `{ mode: agent, runner_commits: true }`, no `emails` | pass |
+| 9 | red-first | `git-conventions` §7 holds no address literal (bug-240's case inverted, the `<id>+<login>@users.noreply.github.com` form kept); `version` ≥ 3.5 with a task-429 clause before `3.4 §7`; `sync_checks` holds one `node scripts/check-signature.cjs …` entry; `check-signature` on a fixture history (12 cases) | fail: §7 names `noreply@anthropic.com`, 3.4, no entry, no script |
+| 9 | characterization | §7 and AGENTS.md §5.1 point to `dna.yaml` `team.agents`; AGENTS.md §5.1 holds no address literal | pass |
+
+**The `check-signature.cjs` contract the tests fix** (the design left it open):
+- It runs as `node scripts/check-signature.cjs --since <rev>`, in the repository it checks, over `git rev-list
+  <rev>..HEAD`.
+- It reads the machine address from the `Claude Code` entry of `team.agents`, and the approvers' from every
+  `team.members` entry with the `approver` role.
+- When every commit conforms it prints nothing and exits 0. Otherwise it prints one line per commit that breaks the
+  rule, with the short sha and a reason, and exits 1. Without `--since` it exits 2.
+- The fixture is a temporary repository with fixed dates and fake addresses:
+  - 5 conforming commits: an approver commit, an approver commit with the pair, a machine commit with the pair, a
+    runner record with no pair, and an approval with no pair;
+  - 7 bad commits: an author not in `dna.yaml`, a non-approver member, two half pairs, a vendor co-author, `Claude
+    Code` on the real machine address (so no address is written in the script), and an approval carrying the pair.
+- A throwaway implementation, deleted afterwards, passed all 12 cases, so the tests can be met.
+
+**Runs:**
+- The nine files, through the heavy-gate slot: `Tests: 43 failed, 178 passed, 221 total`. Each of the 43 failures is a
+  red-first case above, failing on an assertion.
+- `npm run typecheck`: exit 0. eslint on the nine files: clean.
+
+**Not asserted (T1):**
+- The `--since` value in `sync_checks`, because the adoption commit exists only after `done`'s merge (D4).
+- "States the signature by commit kind" in AGENTS.md §5.1 and `git-conventions` §7, because the design fixes no wording;
+  the review reads it.
+- The `--doctor` and `--dry-run` parts of AC 2, because they need the line's machine files.
+
+**Notes for green:**
+- The extras' exact strings for the code build are those D7 names, and the test pins them.
+- `test/dna/agent-identity.test.ts` and `test/directives/git-conventions.test.ts` encoded the old entry and the old §7,
+  so red changed them with the other files of the set.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
