@@ -37,8 +37,9 @@ without rewriting history.
    `[title, release, kind]`), exiting `0`/`1`/`2` as `dl-090` Q4 requires (`bug-296`).
 2. (red-first) The argument lists that carry prose (`define-scope`'s `except kind for […]` clause) get an argument
    grammar, or the clause moves into `memory.yaml`; the design gate rules which (`bug-296`).
-3. (verification) `.wingfoil/workflows/bindings.yaml` binds `frontmatter.required` with `run` to that command in place
-   of its `manual: true` entry, and `workflow list` reports no `W_WORKFLOW_UNBOUND_TOKEN` (`bug-296`).
+3. (verification) `.wingfoil/workflows/bindings.yaml` keeps `frontmatter.required` bound `manual: true`, its comment
+   giving the `run` vector and the two conditions for the switch (the pinned build has the command, the script runner
+   fills placeholders), and `workflow list` reports no `W_WORKFLOW_UNBOUND_TOKEN` (`bug-296`).
 4. (documentation) `spec-017` §7.2 states that `workflow end` checks the plan's `### Retrospective` entry, by the same
    rule as the governance check's `plan-retrospective` (`bug-532`).
 5. (red-first) `workflow end` on a plan whose `### Retrospective` holds no line outside HTML comments refuses before
