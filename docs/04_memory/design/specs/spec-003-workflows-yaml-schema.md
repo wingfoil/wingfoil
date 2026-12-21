@@ -141,12 +141,12 @@ Each **`Phase`** object:
 | `actions`       | string[]                      | no       | Ordered **atomic** actions (P4.10 / REQ-INT-06), each an action expression (see below). Executed in order.                                                             |
 | `include`       | string (a workflow `name`)    | no       | Compose another workflow here (P4.16). Mutually the composition counterpart of `actions`: an `include:` phase delegates its body to the named workflow. The value is a workflow **name**, never a file path (`bug-144`); it must resolve to a loaded workflow (`bug-145`) that is includable (`dl-109` K3) — see § "Diagnostics". |
 | `iterate_over`  | string: a memory type, or a collection reference | no | With `include`, run the composed workflow **once per matching element** of this type (P4.16) instead of once; the element is bound as the included workflow's `element`. Or, per `dl-104` D2 (b), once per entry of a collection declared in versioned configuration (§ "Collections"). |
-| `where`         | map<string, scalar \| scalar[]> | no     | With `iterate_over`: the filter over the candidates, a live query over current Memory frontmatter (REQ-SYS-03) or over collection entries. Without `iterate_over`: the phase's **selection** (§ "Selections", `dl-016` §1). Each key is a frontmatter field (or entry field); a scalar value matches an equal value, a list value matches membership, and when the frontmatter field is itself a list it matches when the two share at least one element; values are compared as text, and a field the document does not carry reads as `""` (so `release: ["", "{release.version}"]` selects an element with no `release`). Values may interpolate `{<field>}` / `{element.<field>}` / `{<type>.<field>}` from the enclosing scope. |
+| `where`         | map<string, scalar \| scalar[]> | no     | With `iterate_over`: the filter over the candidates, a live query over current Memory frontmatter (REQ-SYS-03) or over collection entries. Without `iterate_over`: the phase's **selection** (§ "Selections", `dl-016` §1). Each key is a frontmatter field (or entry field); a scalar value matches an equal value, a list value matches membership, and when the frontmatter field is itself a list it matches when the two share at least one element; values are compared as text, and a field the document does not carry reads as `""` (so `release: ["", "{release.version}"]` selects an element with no `release`). Values may interpolate `{<field>}` / `{element.<field>}` / `{<type>.<field>}` from the enclosing scope. Under a Memory `iterate_over`, a `type` key may only repeat the iterated type (`E_PHASE_WHERE_TYPE_MISMATCH`). |
 | `produces`      | (string \| `{ type, path }`)[] | no      | Deliverable artifact path patterns the phase creates/updates, used to deduce phase completion by artifact existence. A string entry is owned by the workflow's `element`; `{ type: T, path }` is owned by the elements of type `T` the phase creates (`dl-104` D3; § "Evidence"). Every entry's path must be a path pattern (`E_PHASE_PRODUCES_NOT_A_PATH`). |
 | `checks`        | `{ pre?: string[], post?: string[] }` | no | Guard conditions. `pre` must hold before the phase runs; `post` must hold for it to complete. Each entry is a check expression (see below).                              |
 | `approval`      | `{ by_role: string }` \| `{ by_person: string }` | no | Marks an approval gate: the phase completes only when the approval is given (P4.14). Exactly one of `by_role` (a `dna.yaml` role) or `by_person` (a `team.members[]` `name` or `email`, P4.14 sc. 2). Routing names who is asked; the authority to approve stays with the `approver` role (P1.7, REQ-SEC-03; agents never self-approve). |
 | `awaits`        | `{ party: string, evidence: string }` | no | The phase waits on an actor outside the project (`dl-104` D4) — `party` names it (e.g. the npm registry, a GitHub environment reviewer), `evidence` is a check token (Layer 3) that observes the outcome. Distinct from `approval:`, which names one of the project's own roles or members. |
-| `fallback`      | `{ step: string, set_state?: string }` | no | On rejection/failure, route back to the named phase (`step`) and optionally reset the active element's state to `set_state` before retrying.                             |
+| `fallback`      | `{ step: string, set_state?: string }` | no | On rejection/failure, route back to the named phase (`step`) and optionally reset the active element's state to `set_state` before retrying. No other key: the reject path's actions go first in the fallback step's own `actions`.                             |
 | `mode`          | `fresh` \| `resume` \| `reference` (default `fresh`) | no | Which non-fresh execution mode the phase **allows** for the agent run that executes it (`dl-135` point 3 and 4; `dl-134` §4 (a)). See § "Execution independence". |
 | `distinct_from` | string[] (phase names)        | no       | Phases of the **same workflow** whose runs this phase's run must never share an agent session with, whatever `mode` is set (`dl-134` §4 (b)). See § "Execution independence". |
 | `launch`        | `interactive` \| `headless` \| `any` (default `interactive`) | no | The launch kind an agent run of the phase takes by default (`dl-183` Q1 (a), from v0.4): `interactive`, the agent owns a terminal and the user works in its session; `headless`, a work run with no terminal that the agent finishes alone (`spec-016` §3.5); `any`, the phase does not care, so the caller's option or the adapter decides, `interactive` first. `agent execute --headless` / `--interactive` overrides it, with a warning when it contradicts a declared `interactive` or `headless` (`spec-016` §3.2 step 7). An absent `launch` reads as `interactive` but stays absent in the parsed phase, so `workflow show` and `workflow next` report it as declared (`spec-017` §6.3). Separate from `mode` (`adr-012` point 4); an executor attribute like `mode` and `distinct_from` (§ "Diagnostics", `E_PHASE_EXECUTOR_WITHOUT_ROLE`). No value relaxes the two fixed cases: a verification run is always headless (v1.0, P4.12), and a phase whose `role` is human-only (`spec-002` § "Role binding": `approver` always) is never launched. |
@@ -190,7 +190,7 @@ const Phase = z.object({
     z.object({ by_person: z.string() }).strict(),
   ]).optional(),
   awaits: z.object({ party: z.string().min(1), evidence: Check }).strict().optional(),
-  fallback: z.object({ step: z.string(), set_state: z.string().optional() }).optional(),
+  fallback: z.object({ step: z.string(), set_state: z.string().optional() }).strict().optional(),
   mode: z.enum(["fresh", "resume", "reference"]).optional(),   // absent reads as `fresh`; the
                                                                // checks below run on the raw value
   distinct_from: z.array(z.string()).optional(),
@@ -279,6 +279,7 @@ deprecates (both since `task-199`). The
 phase's untyped Memory actions (`memory.approve`, …) act on every selected element. Because `type` is
 itself a frontmatter field of every Memory document, a selection names the type(s) it selects with a
 `type` key; a selection without one would select across every type and is `E_PHASE_SELECTION_UNTYPED`.
+An empty `type` list names no type and is the same error.
 In the phase's action arguments, each selected type is in scope: `{bug.id}` in `build-backlog`'s
 `memory.add(type: task, …, bug: "{bug.id}")` names each selected bug (`spec-017` §4.1). A selection is
 complete when no document matches it (`spec-017` §4); an archived document (`deprecated`, or `superseded`)
@@ -657,7 +658,7 @@ own, "manual until a command", each entry naming the command owed, until a `run`
 | `CheckBinding.manual`  | `true`                   | one of   | From `patch-v0.3.1` (`dl-172` (a)): the check is confirmed by a human, on purpose, not by a command. Exactly one of `run` / `manual`, as for actions. It raises no `W_WORKFLOW_UNBOUND_TOKEN`; `workflow next` reports it `manual`, `evaluated: false` (`spec-017` §6.1); from v1.0 the engine waits for the confirmation instead of failing closed. `severity` and `args` do not apply to it. |
 | `CheckBinding.severity`| `warn` \| `reject`       | no       | Default `reject` (`dl-090` Q4). |
 | `ActionBinding.run`    | string[] (min 1)         | one of   | As for checks. |
-| `ActionBinding.manual` | `true`                   | one of   | The step has no command; the engine waits for a human to confirm it (`dl-090` Q2 (c)). Exactly one of `run` / `manual`. |
+| `ActionBinding.manual` | `true`                   | one of   | The step has no command; the engine waits for a human to confirm it (`dl-090` Q2 (c)). Exactly one of `run` / `manual`. `args` does not apply to it. |
 | `*.args`               | map<placeholder, pattern>| no       | A declared pattern per interpolated argument, where `spec-009`'s ID class is too narrow. |
 
 A placeholder — `{<key>}` for a token's `key: value` argument, `{element.field}` or `{<type>.field}`
@@ -706,6 +707,9 @@ deduction raises (`spec-017` §2), in the same shape.
 (`--format json|yaml`), and print warnings on stderr in console format (`dl-050`). An error makes the
 operation fail with `VALIDATION` (exit `1`, `spec-005-cli-command-contract` §1): the first error, in
 the order below, is the `reason`, and every diagnostic is in `details` (`dl-055`).
+One exception, from `minor-v0.4`: a command that only reads reports `E_WORKFLOW_NEITHER_STARTABLE_NOR_INCLUDABLE` in
+`diagnostics` and answers, when it is the only error; a command that writes still fails (`bug-482`; the commands are
+`spec-017` §2's).
 
 **Order.** Diagnostics come out in one deterministic order (REQ-SYS-07): `workflows.yaml` first,
 then each workflow file in manifest `include` order, then `bindings.yaml`; within a file,
@@ -747,6 +751,16 @@ each missing file adds one `W_WORKFLOW_CHECKS_NOT_RUN` warning, ahead of the cor
 failures keep `spec-009`'s structural codes (the manifest's is `E_INVALID_WORKFLOWS_YAML_SCHEMA`, every other file's
 `E_VALIDATION`), except the named `kind` refusal: a phase `launch` outside `interactive`, `headless` and `any`, like a
 `mode` outside its three values, is one structural `E_VALIDATION` error at `phases[<i>].launch` (`dl-183` Q1 (a)).
+An unknown key in `fallback`, `produces`, `approval` or `awaits` is one `E_VALIDATION` at that object's path, with
+WingFoil's own message, which names the key and the accepted shape, so it does not depend on the zod release. The
+four messages:
+
+- `fallback`: `fallback takes only step and set_state (unknown key '<key>'): the reject path's actions go first in the
+  fallback step's own actions`;
+- `produces[<k>]`: `a produces entry must be a path or { type, path } with no other key`, then ` (unknown key '<key>')`
+  when there is one;
+- `approval`: `approval must be either { by_role } or { by_person } with no other key`, then the same suffix;
+- `awaits`: `awaits takes only party and evidence (unknown key '<key>')`.
 
 | Code | Severity | Runs in | Rule | Source |
 |---|---|---|---|---|
@@ -772,7 +786,8 @@ failures keep `spec-009`'s structural codes (the manifest's is `E_INVALID_WORKFL
 | `E_PHASE_EXECUTOR_WITHOUT_ROLE` | error | loader | a phase without `role` declares `mode`, `distinct_from` or `launch`, on the raw declaration (an absent `mode` or `launch` is not declared); one per field, in that order, path `phases[<i>].mode` / `phases[<i>].distinct_from` / `phases[<i>].launch`, message `phase '<name>' declares <field> but has no role (it has no executor)` | open question 4, settled; `launch` from v0.4 (`dl-183`) |
 | `E_PHASE_PRODUCES_NOT_A_PATH` | error | loader | a `produces` path is not a path pattern | `dl-104` D3 |
 | `E_PHASE_PRODUCES_OWNER_NOT_CREATED` | error | loader | a `{ type: T, path }` entry in a phase that does not `memory.add(type: T)` | `dl-104` D3 |
-| `E_PHASE_SELECTION_UNTYPED` | error | loader | `where` without `iterate_over` and without a `type` key | § "Selections"; `dl-016` |
+| `E_PHASE_SELECTION_UNTYPED` | error | loader | `where` without `iterate_over` and without a `type` key, or with an empty `type` list (path `phases[<i>].where.type`) | § "Selections"; `dl-016` |
+| `E_PHASE_WHERE_TYPE_MISMATCH` | error | loader | under a Memory `iterate_over: T` (a collection `iterate_over` is not checked, and a value carrying a `{…}` token is not decided), a `where.type` value other than `T`: path `phases[<i>].where.type`, or `phases[<i>].where.type[<k>]` in a list, one per value, message `where.type '<value>' is not the iterated type '<T>'`; or an empty `type` list: path `phases[<i>].where.type`, message `where.type is an empty list: it matches no <T>` | `bug-293` |
 | `E_BINDING_PARTIAL_INTERPOLATION` | error | loader | a placeholder that is not a whole `run` element | `dl-090` Q3 |
 | `E_BINDING_BUILTIN_TOKEN` | error | loader | a project binding for a built-in token | `dl-090` Q5 |
 | `E_BINDING_AGENT_CHECK` | error | loader | a check bound to `wingfoil agent execute` | `dl-090` Q6 |
@@ -784,6 +799,7 @@ failures keep `spec-009`'s structural codes (the manifest's is `E_INVALID_WORKFL
 | `E_PHASE_STATE_IN_COLLECTION` | error | core | a phase of a workflow included, directly or through other plain includes, by a workflow iterated over `element:<field>` has an action that moves its bound element (`spec-017` §4.3 `state`, §4.6); `file` and `path` are that phase's; message `phase '<w>.<p>' moves its bound <type>, but it runs inside the iteration over '<ref>' of '<w2>.<p2>', whose steps run on the entry: its state evidence could never be satisfied` | `bug-347`; `task-390` |
 | `E_PHASE_CADENCE_EVENT_UNKNOWN` | error | core | a `cadence: { recurring: { on } }` event splits into no `<memory-type>-<state>` whose type `memory.yaml` registers and whose state an element of that type can enter (a `sequence` state, a reject or return target, or `deprecated`); path `phases[<i>].cadence.recurring.on`, message `cadence event '<on>' names no memory.yaml type and state (<memory-type>-<state>)` | open question 3, settled |
 | `W_WORKFLOW_UNBOUND_TOKEN` | warning | loader | an action or check token has neither a built-in nor a `bindings.yaml` binding (a `manual: true` binding is a binding, for checks from `patch-v0.3.1`) | `dl-090` Q2 (c); open question 1, settled |
+| `W_BINDING_KEY_UNUSED` | warning | loader | a `checks` or `actions` key of `workflows/bindings.yaml` equals the `tokenName` of no token of its own section in a loaded workflow (the check tokens are `checks.pre`, `checks.post` and `awaits.evidence`; a workflow neither startable nor includable counts as loaded); path `checks.<key>` or `actions.<key>`, after the entry's error rows, message `<check\|action> binding '<key>' names no <check\|action> token of a loaded workflow`. Not decided while an included file is missing, is not YAML or fails its structural pass; a built-in token's key is left to `E_BINDING_BUILTIN_TOKEN`, and `collections` are not checked | `bug-436` |
 | `W_PHASE_PRODUCES_OWNER_IMPLICIT` | warning | loader | a string `produces` entry with an `{id}` or `{<field>}` token in a phase that `memory.add`s (not a self-creating workflow's creating phase) | `dl-104` D3 |
 | `W_PHASE_ACTION_UNTARGETED` | warning | loader | an untyped Memory action (`memory.submit\|approve\|reject\|deprecate`, `element.*`) with no element to act on: the workflow binds none, no `memory.add` precedes it in the phase, and the phase has no selection | `spec-017` §4.2 |
 | `W_PHASE_TOKEN_OUT_OF_SCOPE` | warning | core | a `{<type>.<field>}` token in `where`, `produces` or an action argument whose `<type>` is no enclosing scope's element type on some include path from a startable workflow (in an action argument, nor a type the phase's selection selects, § "Selections"), or whose `<field>` the type's template does not declare (a self-creating workflow's `{id}` before its element exists is not reported) | `spec-017` §4.1 |
@@ -1232,3 +1248,7 @@ state change (`dl-047`), by the approver's `memory amend` at `task-390`'s design
 **Revision (2026-12-20, `task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes`) —
 the `values` key and the schema's error codes (`bug-195`, `bug-205`).** Edited in place without a supersede or a state
 change (`dl-047`).
+
+**Revision (2026-12-20, `task-407`) —
+the loader's and the bindings' misuse reported (`bug-293`, `bug-305`, `bug-441`, `bug-421`, `bug-436`, `bug-482`).**
+No `format` bump. Edited in place without a supersede or a state change (`dl-047`).
