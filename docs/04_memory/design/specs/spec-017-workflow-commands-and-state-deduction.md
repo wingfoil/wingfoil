@@ -14,7 +14,7 @@ tmpl_version: 260703   # Orignal template version
 ## Context
 
 `minor-v0.3` ("WingFoil v0.3 - Project Workflow") lists P4.1–P4.9, P4.11, P4.13–P4.16, X1.1 and X1.2
-among its `features:` (`docs/04_memory/planning/rl-v1/minor-v0.3.md:8`). Its Scope says that in v0.3
+among its `features:` (`docs/04_memory/planning/rl-v1/minor-v0.3.md`'s `features:`). Its Scope says that in v0.3
 WingFoil "tells humans and agents what to do next and tracks it" but does not execute steps (P4.10) or
 run checks (P4.12), both v1.0 (ruling R3, `release-planning-rel-v0.3-plan`). Two of its Success
 Criteria bind this spec directly: "`workflow next` names the current step's verb, role and element",
@@ -34,15 +34,15 @@ notifications to v0.4 (R13), and fold `dl-104` into the `spec-003` revision revi
 (`dl-187` "What changes elsewhere"; approver ruling 2026-10-21, `release-planning-rel-v0.3.1-plan`).
 
 **What ships today.** One workflow operation, `workflowList`, registered under the `workflow` module
-(`src/core/index.ts:1840-1851`). It returns `loadWorkflowsYaml`'s result verbatim
-(`src/core/loaders.ts:196-233`): the manifest plus every included file, validated against
+(`src/core/index.ts`, operation `workflowList`). It returns `loadWorkflowsYaml`'s result verbatim
+(`loadWorkflowsYaml`, `src/core/loaders.ts`): the manifest plus every included file, validated against
 `spec-003-workflows-yaml-schema`'s two layers, with two semantic checks, `E_WORKFLOW_FILE_NOT_FOUND`
 and `E_NO_MAIN_WORKFLOW`. No check resolves a phase's `include:` against the loaded names (`bug-145`),
 which is why the Kanban scaffold's include-by-path (`bug-144`) passes. The production MCP server
 registers the read-only Resources `wingfoil://workflows` and `wingfoil://workflows/{name}`
-(`src/mcp/workflow-resource.ts:34-37`, wired by `registerReadOnlyResources`, `src/mcp/read-only-resources.ts:28-34`)
-and deliberately does not call `registerCoreModules` (`src/mcp/server.ts:19-26`), so the mechanical
-`wingfoil://workflow/list` URI exists only in tests.
+(`registerWorkflowResources`, `src/mcp/workflow-resource.ts`, wired by `registerReadOnlyResources`,
+`src/mcp/read-only-resources.ts`) and deliberately does not call `registerCoreModules` (`createMcpServer`,
+`src/mcp/server.ts`), so the mechanical `wingfoil://workflow/list` URI exists only in tests.
 
 **What is undefined.** Nothing states where an open main workflow is recorded, what "the current step"
 is, how a phase's completion is known, how an `iterate_over` phase is walked, how a pending approval
@@ -55,7 +55,7 @@ different "next steps" from one commit — the failure REQ-SYS-07 and REQ-STATE-
 **What this spec does not redefine.** The YAML schema, its load-time diagnostics (codes, order, shape)
 and the built-in token bindings are `spec-003`'s, as revised on 2026-09-30 with `dl-090`, `dl-104`,
 `dl-105`, `dl-109`, `dl-134` and `dl-135`; until the code implements that revision, the fields it adds
-reach the loader through `.passthrough()` (`src/workflow/schema.ts:73-91`). State machines are
+reach the loader through `.passthrough()` (the phase schema of `src/workflow/schema.ts`). State machines are
 `spec-001`'s; directive resolution is `spec-012` §5's; exit codes and formats are `spec-005`'s; the
 grammar is `spec-008`'s; the MCP naming is `spec-004`'s; the operation table is `spec-006` §3's; the
 baseline rules are `spec-006` §6's.
@@ -196,7 +196,7 @@ and `kind: sub` as includable-only, which is the alias `dl-109` ratified.
 
 **3.1 The record of an open main — a `plan` element.** A started workflow is a **workflow
 instance**, recorded as a Memory element of type `plan` (`dl-019`; `memory.yaml` `plan`,
-`.wingfoil/memory.yaml:198-210`): its `workflow` field names the workflow (after a rename, the name the instance's
+`.wingfoil/memory.yaml`, type `plan`): its `workflow` field names the workflow (after a rename, the name the instance's
 workflow rekeys map it to, §4.8); its `element` field holds
 the bound element's id when the workflow declares `element:`, or the context element's id (§3.5)
 when it does not; its `parent` field (a new optional plan field) is empty. A plan whose `parent` is set
@@ -268,9 +268,9 @@ criterion).
   (`spec-008` §7). When the argument is absent, the bound element of the active instance is inherited
   if its type is `T`; otherwise `start` refuses. The element must exist at `HEAD`; the `<id>` may be a short reference (`spec-008` §7), resolved among the documents of `T` at `HEAD`, and the instance binds the element's full id.
 - **Self-creating.** A startable workflow that declares no `element` and whose own phases contain a
-  `memory.add(type: T)` — the four ingest mains (`bug-ingest.yaml:9-11`: "No fixed `element:`"),
+  `memory.add(type: T)` — the four ingest mains (the header comment of `bug-ingest.yaml`: "No fixed `element:`"),
   `vision-change` (`capture`, a `change-proposal`, `dl-132`) and `sw-life-cycle`
-  (`seed-first-release-line`, `sw-life-cycle.yaml:31-38`) — starts **unbound**. Its
+  (`seed-first-release-line`, `sw-life-cycle.yaml`) — starts **unbound**. Its
   **creating phase** is the first of its own phases that declares a `memory.add`, and `T` is that
   action's type. The instance's element is **bound when its first element is created**: it is the
   element of type `T` that the creating phase's step created (§4.8, linkage) with the oldest add
@@ -320,7 +320,9 @@ value, a `produces` pattern or an action argument:
   `{T.<field>}` for a type `T` the selection selects resolves against each selected element of type
   `T`, so the action runs once per such element (`release-planning.build-backlog`'s
   `memory.add(type: task, …, bug: "{bug.id}")`: one fix task per selected bug); `{element.<field>}`
-  still names the innermost bound element.
+  still names the innermost bound element. An action names at most one selected type. One that names several
+  (`dl: "{decision-log.id}", bug: "{bug.id}"`) is not expanded into pairs: it is offered once, without those
+  arguments and with no diagnostic. Write one action per type, as `build-backlog` does (`bug-294`).
 
 A token with no value leaves its pattern unresolved: the evidence that uses it is not satisfied, and
 `W_UNRESOLVED_TOKEN` names it. A token whose type is in no enclosing scope is caught at load time
@@ -359,6 +361,14 @@ A phase that declares none of the first six is a **checkpoint**: its only eviden
 with `approval:` also needs what §5.1 says. The evidence of a completed phase is not re-checked in any
 other way: files are not diffed, checks are not run (P4.12, v1.0).
 
+**Evidence that can be false** (`bug-295`). A typed `<T>.set_state(s)` on elements an earlier step created is not
+evidence by itself. A phase that only approves such an element declares a selection that stops matching once the
+approval is given, and lists every state before it: `retrospective.approve` selects `retro-{release.version}` in
+`draft` or `in-discussion`, so a decision-log never submitted does not complete it. A literal `produces` path proves
+that the file exists, not that the phase changed it. A phase whose files exist before it runs therefore needs another
+evidence: `user-docs.align-user-docs` and `agent-docs.align-agent-docs` declare `approval:` and complete by the
+approver's record (§5.1).
+
 **Own documents** (`bug-488`). A Memory document is an instance's **own** when one of these holds:
 - a counted linkage or adoption (§4.8) of the instance names it;
 - it is the bound element, or the element of an enclosing iteration, of the step;
@@ -392,7 +402,7 @@ phase is complete when every phase of the sub is complete or skipped (§4.10).
 other key is the **scope filter**. Candidates are the documents of type `iterate_over`, at `HEAD`,
 whose frontmatter matches the scope filter by `spec-003`'s match rule (an equal value; membership in a
 list value; a list-valued field matches when the two lists share an element —
-`release-cycle.yaml:27`'s `tags: ["{release.version}"]` against a task's `tags:` list). A candidate is:
+`release-cycle.yaml`'s `tags: ["{release.version}"]` against a task's `tags:` list). A candidate is:
 - **eligible** when it also matches the entry filter and no phase of the sub before its current phase is
   complete other than vacuously;
 - **entered** when a phase of the sub before the sub's current phase (§4.9) is complete for it other than
@@ -605,7 +615,7 @@ approval on every element its actions move through a `gates` state — its **car
 
 | Carrier | Awaiting while |
 |---|---|
-| the bound element | it sits in a gate state the phase's actions pass through: the state an approve edge leaves (`memory.approve`, or a `set_state` to a gate's approve target — `release-line-cycle.approve`, release-line `planning`, `.wingfoil/memory.yaml:89`), or the gate state a `memory.submit` enters (`dev-loop.review`, task `in-review`) |
+| the bound element | it sits in a gate state the phase's actions pass through: the state an approve edge leaves (`memory.approve`, or a `set_state` to a gate's approve target — `release-line-cycle.approve`, release-line `planning`, `.wingfoil/memory.yaml`, `release-line`'s `gates`), or the gate state a `memory.submit` enters (`dev-loop.review`, task `in-review`) |
 | the selection (`spec-003` § "Selections") | each selected element sits in a gate state of its type (`release-planning.triage-bugs`: bugs `open`; `reconcile-governance`: decision-logs `in-discussion`, ADRs `pending`; `end-of-life.approve`: the decision-log tagged `end-of-life`, `in-discussion`) |
 | the created elements | each element the step created sits in a gate state the phase's later actions pass through (`identify-specs`, `record-adrs`, `dev-loop.design`: `tech-spec`/`adr` `pending`) |
 | the run elements of a typed `<T>.set_state(s)` | each targeted element (§4.2) sits in the gate whose approve target is `s` (`release-planning.commit-backlog`: tasks `pending → backlog`) |
@@ -615,9 +625,9 @@ The approval is given when no carried element awaits any more — by `memory app
 **no** element through a gate has its approval recorded by `workflow finalize` with approver
 authority (§7.9): the step awaits that record once its other evidence is satisfied. On this repository
 those are `wave.re-plan` (since `task-230`), `user-docs.align-user-docs`, `agent-docs.align-agent-docs` (included by `user-docs` and
-`release-line-cycle`), `e2e-smoke.gate`, `release-submit.approve-release`, `release-publishing.publish`
-and `retrospective.additional-points` (§12); `retrospective.approve` carries its decision-log since
-`task-199` (`decision-log.set_state(ready)`, the run elements row).
+`release-line-cycle`), `e2e-smoke.gate`, `release-submit.approve-release`, `release-publishing.publish`,
+`release-publishing.merge-forward` and `retrospective.additional-points` (§12); `retrospective.approve` carries its
+decision-log through its selection.
 
 A **pending approval** is a frontier step with at least one awaiting carried element, or awaiting its
 approval record. It is routed per `spec-003`'s `approval`: `by_role: R` to every `dna.yaml`
@@ -626,10 +636,10 @@ approval record. It is routed per `spec-003`'s `approval`: `by_role: R` to every
 approval carries `routedTo: []` and `routingError: "no approver found for role '<R>' in dna.yaml"`
 (P4.14 sc. 3); this is reported, not an exit `1`, because `status` and `next` do not refuse on it.
 Routing reports who is asked and does not change who may decide: authority stays with the `approver`
-role (REQ-SEC-03, `APPROVER_ROLE`, `src/core/approval-authority.ts:43`), so a routed member who lacks
-it is flagged `W_APPROVAL_ROLE_WITHOUT_AUTHORITY` (`file` `.wingfoil/dna.yaml`, `path` `team.members[<i>].roles`,
-one per step and member, by `next` and `status` alike). The routed members are reported (`routedTo`), not
-recorded anywhere: nothing in Memory changes when an approval becomes pending.
+role (REQ-SEC-03, `APPROVER_ROLE`, `src/dna/schema.ts` (re-exported by `src/core/approval-authority.ts`)), so a
+routed member who lacks it is flagged `W_APPROVAL_ROLE_WITHOUT_AUTHORITY` (`file` `.wingfoil/dna.yaml`, `path`
+`team.members[<i>].roles`, one per step and member, by `next` and `status` alike). The routed members are reported
+(`routedTo`), not recorded anywhere: nothing in Memory changes when an approval becomes pending.
 
 Separately, `status` lists **ungated elements**: Memory elements sitting in a `gates` state of their
 type that no pending approval of an open instance carries. A state that is also `waiting` is left out: its
@@ -658,7 +668,7 @@ phase whose gate the newest reaching re-entry left), and on any other step its o
 `memory.yaml`'s reject target, written by `memory reject`. When the reject target already equals
 `set_state` (true of the three reject-reachable fallbacks with `set_state` in this repository:
 `dev-loop.review`, `release-planning.triage-bugs`, `release-planning.reconcile-governance`, checked
-against `.wingfoil/memory.yaml:120-121,137-138,153-154,187-188`), the reject itself produced it; a
+against the `gates` of those types in `.wingfoil/memory.yaml`), the reject itself produced it; a
 difference is `spec-003`'s load-time `W_PHASE_FALLBACK_STATE_MISMATCH`. A reject whose target lies
 forward (`bug-ingest.triage`: bug `open → closed`) completes the phase instead of re-entering it; a
 `fallback.step` naming an earlier phase there is `spec-003`'s `W_PHASE_FALLBACK_NOT_REENTRANT`
@@ -757,7 +767,7 @@ source is in its last — and otherwise needs no commit yet; a move back (after 
 
 **6.2 Role and directives** (P4.4, P3.6, REQ-STATE-05). The step reports its `role`, the members who
 hold it (§5.1 ordering), and the role's directives resolved by `spec-012` §5 (`resolveRoleDirectives`,
-`src/core/context.ts:159`): ids and titles, role-bound and global, plus that resolution's warnings.
+`src/core/context.ts`): ids and titles, role-bound and global, plus that resolution's warnings.
 The warnings are the step's `directiveWarnings`.
 Directive content is not inlined; it is `agent execute`'s (`spec-012` §7). A phase references
 directives only through its role (`dl-066` option 1).
@@ -766,7 +776,7 @@ directives only through its role (`dl-066` option 1).
 phase's `mode` allows (`fresh` always, plus the declared non-fresh mode), and `mode` is the mode that
 runs — `fresh` in every v0.3 run, because `--resume`/`--ref` are v0.4. `distinct_from` (phase names) is
 reported as declared. `agentRole: true` marks a role listed in `dna.yaml`
-`team.agents[].executes_as` (`.wingfoil/dna.yaml:127`), which is the predicate `dl-135` point 1 uses
+`team.agents[].executes_as` (`.wingfoil/dna.yaml`), which is the predicate `dl-135` point 1 uses
 for `agent list --waiting`. Nothing enforces them in v0.3. `launch` is the phase's declared launch kind
 (`spec-003` Layer 2, `dl-183` Q1 (a)) — `interactive`, `headless` or `any` — or `null` when the phase declares
 none, which reads as `interactive`; it is reported as declared, so a reader can tell a declared kind from the
@@ -810,8 +820,8 @@ option exists (§ Consequences, BDD amendment).
 **7.1 `start`** (P4.2). Refuses unless `<name>` is a startable workflow
 (`cannot start a sub workflow directly: <name>`, P4.2 sc. 3). Resolves the element (§3.4, §3.5).
 Derives the plan's `id_pattern`/`path` tokens (`{workflow}-{phase}-plan`,
-`docs/05_plans/{scope}/{id}.md`, `.wingfoil/memory.yaml:199-200`) by a declared rule, each overridable
-with `--set` (`spec-008` §10, whose invalid-value errors apply unchanged):
+`docs/05_plans/{scope}/{id}.md`, `.wingfoil/memory.yaml`, `plan`'s `path` and `id_pattern`) by a declared rule,
+each overridable with `--set` (`spec-008` §10, whose invalid-value errors apply unchanged):
 - `phase` = the bound element's id; with no bound element, the context element's id; with neither,
   `1` (approver ruling R18, 2026-09-30, `release-planning-rel-v0.3-plan`). When the resulting plan id exists at `HEAD` or on any ref `dl-101` names, the lowest suffix
   `-<n>` (`n ≥ 2`) that makes it free is appended to `phase`. A `--set phase=` value that collides is
@@ -847,7 +857,7 @@ line). The `started` line, `started <name> as <id>`, names no state. A project w
 wingfoil memory submit <id>` (`INVALID_TRANSITION`). An instance whose deduction is not complete is
 refused: `workflow '<name>' is not complete: current step <key>`, with the hint that
 `memory deprecate <id>` abandons it. Otherwise moves the plan `active → done` — the `waiting` edge
-`memory.yaml` declares for `plan` (`.wingfoil/memory.yaml:210`) — writing
+`memory.yaml` declares for `plan` (`.wingfoil/memory.yaml`, `plan`'s `waiting`) — writing
 `wf(plan): finalize <id> [active → done]` (`dl-079` (A)'s `finalize`, as the 20 practised commits
 write it). The output names the ended instance and the instance now active, or none.
 
@@ -902,7 +912,8 @@ trail of some open instance's frontier step (§4.9), ancestors included, or of t
 it is an `iterate_over` phase reported as the leaf, even one with no eligible candidate. This replaces today's payload, which is the raw loader result (§ Consequences).
 With no manifest: `no workflows defined`, exit `0` (P4.6 sc. 4; `spec-003` Layer 1, "an absent
 manifest is an empty registry"). `list` alone reports `W_ACTION_ARGUMENT_NOT_PASSED` (§2), for every loaded workflow
-with or without `--all`, and exits `0`.
+with or without `--all`, and exits `0`. Each diagnostic of the payload is also a success warning on stderr, under
+every format (`spec-008` §2, `bug-589`).
 
 **7.6 `show`** (P4.7). The workflow's declaration resolved: each phase with role, the role's
 directive ids (§6.2), actions and checks with their bindings (§6.1), `produces` with its owner,
@@ -914,7 +925,8 @@ the whole command of §6.1 with placeholders: `wingfoil memory submit <id>`, `wi
 <T> --title <title> … --workflow <instance-id> --step <key>` and `wingfoil agent execute --workflow <instance-id> --step
 <key>`. An argument the action declares as a literal stays as declared; one that interpolates a value is written
 `<<name>>` as a whole, a list included. Unknown name:
-`unknown workflow: <name>` (P4.7 sc. 3). No instance state is involved.
+`unknown workflow: <name>` (P4.7 sc. 3). No instance state is involved. Each diagnostic of the payload is also a
+success warning on stderr, under every format (`spec-008` §2, `bug-589`).
 
 *An instance plan's id* (from `minor-v0.4`, `bug-359`). `<ref>` may be the id of any instance plan at `HEAD` (type
 `plan`, `parent` empty, §3.1), in any status: it stands for the workflow its `workflow` field names, and the payload
@@ -929,7 +941,7 @@ maps through `dl-109`'s alias), optional `element` and `description`, `version: 
 `name: step-1` (Layer 2 requires one); and appends `workflows/custom/<name>.yaml` to `workflows.yaml`
 `include`, raising `workflows.yaml`'s `version:` in the same commit (`spec-006` §6, the configuration writers'
 version rule, `dl-174` (a), from `patch-v0.3.1`). One commit with both files, subject `wf(workflow): create <name>`, on the precedent of
-`wf(directive): create <name>` (`src/core/index.ts:1378`). Refused when a workflow of that name is
+`wf(directive): create <name>` (`src/core/index.ts`, the directive writer). Refused when a workflow of that name is
 loaded at `HEAD`, or when the target file exists on disk (`dl-086`):
 `workflow already exists: <name>` (P4.8 sc. 3); the write guard refuses a modified `workflows.yaml`.
 `<name>` must match `spec-003`'s name class `[a-z][a-z0-9-]*` (else exit `2`). Instances in flight
@@ -1317,12 +1329,13 @@ reconcile `workflowList` in place.
 | `workflowTree` | `workflow` | false | `wingfoil workflow tree` | none served (below) — from `minor-v0.4` |
 
 **The two v0.3 Resources** (ruling R12) extend the already-shipping `wingfoil://workflows…` family
-(`src/mcp/workflow-resource.ts:34-37`) without colliding with `wingfoil://workflows/{name}`: their
+(`registerWorkflowResources`, `src/mcp/workflow-resource.ts`) without colliding with
+`wingfoil://workflows/{name}`: their
 second segment is `-`, which no workflow name can be (`spec-003` names start with a letter), and they
 have a third segment, which the single-segment `{name}` template never matches. A workflow named
 `next` or `status` stays `wingfoil://workflows/next` / `wingfoil://workflows/status`. The payloads are
 `NextResult` and `StatusResult`, read at `HEAD` (§1.1, ruling R15). Because the production server serves
-only `registerReadOnlyResources` (`src/mcp/server.ts:19-26`), both are registered there, next to
+only `registerReadOnlyResources` (`createMcpServer`, `src/mcp/server.ts`), both are registered there, next to
 `registerWorkflowResources`, with the same read-only refusal. Unifying the workflow URIs with
 `spec-006`'s `wingfoil://workflow/…` form is `dl-040`'s (v0.4).
 
@@ -1418,172 +1431,39 @@ error or an unresolvable `<ref>`/name (`spec-005` §1's read-only rule).
 
 ### 12. Conformance of this repository
 
-The minor-v0.3 criterion "load … with zero errors" is measured by running `workflow list --all` and
-`workflow show` on each workflow at the release's `HEAD`, and requires zero `spec-003` **errors**;
-warnings are reported and counted.
+The minor-v0.3 criterion "load … with zero errors" is measured by loading the committed configuration at `HEAD` and
+requires zero `spec-003` **errors**; warnings are reported and counted.
 
-**Method.** Measured at `997e8998` (branch `design/release_planning_v0.3`; `git diff --stat 35a4c044
-997e8998 -- .wingfoil src` is empty, so the drafts' earlier citations still hold). The files were
-read with `git show 997e8998:.wingfoil/<path>`, and `spec-003`'s diagnostics table, §3.4 and §4.2–§5.1
-were applied to them statically by a script written for this review (not part of the repository; the
-characterization test below is its repository-side replacement). `npm run -s wingfoil -- workflow
-list --format json` with the pinned build 0.2.2 loads the same 23 workflows and 85 phases, exit `0`.
+**Figures.** This section states none. `test/core/workflow-repository-conformance.test.ts` measures them through
+`loadWorkflowRegistryAtHead` and pins them: the workflows and phases, the errors, the exact warning set, the checkpoint
+phases, the approvals recorded by `workflow finalize` and the `{ type, path }` owners. A task that changes one updates
+the test in the same commit. The earlier measurements are in this file's git history.
 
-**Load-time diagnostics** (`spec-003` table): **1 error, 103 warnings.**
-- Error: `E_PHASE_PRODUCES_NOT_A_PATH` on `retrospective.explore`
-  (`.wingfoil/workflows/custom/retrospective.yaml:23`, "retrospective friction inventory
-  (source-cited, grouped by theme)"). **The criterion fails at `997e8998`** until the
-  workflow-alignment task gives the phase a path (`dl-104` Action 2).
-- `W_WORKFLOW_UNBOUND_TOKEN` × 90: 17 action occurrences (the list names 10 distinct tokens and 13 of the occurrences; the measurement at `997e8998` is historical and is not re-run here) (`npm.pin_advance`,
-  `git.create_branch`, `git.create_worktree`, `tests.bdd.run`, `git.merge`, `git.remove_worktree`,
-  `cli.run` in three `e2e-smoke` phases, `git.commit` in two phases, `git.tag`,
-  `approver.execute`) and 73 check entries — no `bindings.yaml` exists.
-- `W_PHASE_PRODUCES_OWNER_IMPLICIT` × 9: `initial-design.seed-releases|seed-adrs|seed-dls|seed-specs`
-  (`initial-design.yaml:33,46,60,77`), `release-line-cycle.plan-next-release-line` (`:50`),
-  `release-planning.record-adrs|identify-specs|build-backlog` (`release-planning.yaml:80,98,125`),
-  `dev-loop.design` (`dev-loop.yaml:54`).
-- `W_PHASE_TOKEN_OUT_OF_SCOPE` × 2: `release-planning.yaml:118,120` (`build-backlog`'s third and fifth
-  actions; `:123,125` at `4fd77678`; `{dl.id}` names no Memory type;
-  no enclosing scope is a `bug` for `{bug.id}`).
-- `W_PHASE_ACTION_UNTARGETED` × 1: `end-of-life.deprecate` (`end-of-life.yaml:25`).
-- `W_PHASE_FALLBACK_NOT_REENTRANT` × 1: `bug-ingest.triage` (bug `open` rejects to `closed`, forward;
-  `bug-ingest.yaml:30`).
-- No other code fires: every `include` resolves to an includable workflow, no cycle, every
-  `fallback.step` exists, every name matches the class and none is `adhoc`, every `role`/`by_role` is
-  one of `dna.yaml`'s eight roles, every type is a `memory.yaml` type, every include is
-  element-compatible, both selections declare `type`, no exit state is undetermined, and every
-  `fallback.set_state` equals its reject target.
-
-**Consequence for deduction** (§3.4, §4, §5.1).
-- *Self-creating instances:* `sw-life-cycle` (`release-line`), `bug-ingest`, `decision-log-ingest`,
-  `adr-ingest`, `service-ingest`, `vision-change` (`change-proposal`, `task-212`) bind the element their
-  creating phase creates, so their capture, approve and triage phases (and `vision-change`'s
-  `impact-analysis` and `schedule`) deduce from it and each instance can end.
-- *Checkpoints:* 29 phases declare no evidence and complete by `workflow finalize`: the 11 phases of
-  `user-story-mapping`, `specification-by-examples`, `volere-requirements` and `backlog-export`;
-  `release-planning.advance-pinned-build`; `dev-loop.red|green|refactor`;
-  `user-docs.check-implementation-complete`; `e2e-smoke.fresh-init|drive-cli|mcp-registration`;
-  `release-submit.pre-release-checks|approve-release`; `release-publishing.release-commit|tag|publish`; `release-health.propose`;
-  `retrospective.additional-points|approve`; `end-of-life.archive`; `vision-change.update-vision`
-  (`task-212`). So a `sw-life-cycle`
-  instance passes `specification` only by finalizing those 11 steps, and `dev-loop` passes
-  `red`/`green`/`refactor` by one `finalize` each.
-- *Approvals recorded by `finalize` with approver authority* (no element carried, §5.1): 6 phases,
-  listed in §5.1 (7 before `task-199`, when `retrospective.approve` was one). The other 15 approval phases
-  are carried by Memory: `bug-ingest.triage`, the three ingest `approve` phases, `release-line-cycle.approve`,
-  `release-planning.triage-bugs|reconcile-governance|record-adrs|identify-specs|commit-backlog`,
-  `dev-loop.design|review`, `retrospective.approve` (its decision-log), `end-of-life.approve` (its selection, the decision-log tagged `end-of-life`, since `task-351`), and
-  `vision-change.impact-analysis` (`task-212`).
-- *Implicit owners:* `{id}` in a phase that adds an element is ambiguous until the entry takes
-  `dl-104` D3's `{ type, path }` form. Until the alignment task rewrote the nine entries (`task-199`,
-  below), they were not evidence (§4.3): `dev-loop.design`, `release-planning.record-adrs|identify-specs|build-backlog`
-  and the four `initial-design` seeds complete through their `created` evidence (or, having created
-  nothing, through `finalize`), and `plan-next-release-line` through its `state` evidence
-  (release-line `done`). Read with D3's default instead, `dev-loop.design`'s pattern would name a
-  task-named spec that never exists (dev-loop would stop at `design`) and `plan-next-release-line`'s
-  the release-line's own file (satisfied from the start); `build-backlog`'s `{release}` is a field the
-  release template does not declare.
-- *Instances today.* Under §3, the only open instance at `997e8998` is
-  `service-ingest-rel-v0.3-listings-plan` (`status: active`, `workflow: service-ingest`);
-  `release-planning-rel-v0.3-plan` is a plan of a sub and is not an instance. It was started by hand,
-  so no add commit carries its linkage trailers (`git log --format='%(trailers:key=WingFoil-Instance)'`
-  prints none in the whole history): its frontier is `service-ingest.capture` with `element: null`,
-  and it cannot be ended by `workflow end`. It is closed the way it was opened, by hand
-  (`wf(plan): finalize`, as the 20 practised commits do), before the v0.3 commands ship; the three
-  services it captured (`svc-010`…`svc-012`, e.g. `e284968b wf(service): submit
-  svc-010-github-release-v0.2.1`) also show that practice captures several elements per ingest
-  instance, where §3.4 binds one (ruling R16): under the v0.3 commands each is its own instance, or
-  is added without `--workflow`. No `sw-life-cycle` instance exists until someone starts one.
-
-**Re-measured after the alignment** (`task-199`, at its `HEAD`, through `loadWorkflowRegistryAtHead`
-— the loader and the core checks at one commit). The configuration is 24 workflows and 87 phases:
-`agent-docs` (one phase, `align-agent-docs`, `dl-025`) is new, and `release-line-cycle` includes it
-before `plan-next-release-line`.
-- Load-time diagnostics: **0 errors, 61 warnings**, every one a `W_WORKFLOW_UNBOUND_TOKEN` on a
-  check that no command asserts yet (`frontmatter.required: […]` × 17, `spec-review.passed` × 4, the
-  specification-phase quality criteria × 12, the release-state queries × 4, …; the task's Execution
-  Notes give each a reason). Every action token resolves, built in or through the first
-  `workflows/bindings.yaml`. The nine implicit owners take the `{ type, path }` form, the two
-  out-of-scope tokens are rewritten against `build-backlog`'s selection (§4.1),
-  `end-of-life.deprecate` selects what it deprecates, and `bug-ingest.triage` has no fallback (§5.2).
-- *A selection that never empties:* `build-backlog`'s selection matches its `ready` decision-logs
-  after the phase too (a decision-log stays `ready`, `dl-017`, and keeps its `release`), so its
-  `selection` evidence is never satisfied on its own. The phase completes through §4.7 once
-  `commit-backlog`'s `state` evidence holds (the release `in-development`); until then `status` and
-  `next` show `build-backlog` on the frontier (approver ruling 2026-10-07, `task-199` review).
-- *Late decision-logs (known consequence, approver ruling at `task-202`'s review):* because
-  `build-backlog`'s selection never empties, an instance whose release passed `commit-backlog` lists every
-  matching `ready` decision-log in its `late` (§4.7) — on this repository 124 late elements, 87 of them
-  `ready` decision-logs (reviewer's probe, `task-202` review) — until `dl-160`'s actions (post-v0.3) let a
-  decision-log leave the selection.
-- *Instances started mid-release:* records before an instance's start commit do not count (§4.8), so an
-  instance started after some tasks are done puts each done task's record checkpoints (`dev-loop.red|green|
-  refactor`) back on the frontier (§4.9) unless the task's state evidence completes the sub. An adoption
-  (§7.11) does not change this: it is `created` evidence only, and `red`/`green`/`refactor` are checkpoints, so each
-  still completes by `workflow finalize` (`dl-187` rule 4; approver ruling 2026-10-21,
-  `release-planning-rel-v0.3.1-plan`, settling `dl-187`'s item "to verify while specifying").
-- *Checkpoints:* 27 phases — the 28 of the list above as it stood before `task-212` added `vision-change.update-vision`, less `end-of-life.deprecate`, whose selection (the closing
-  release-line's releases not yet released) is evidence.
-  `retrospective.approve` stays one: its `decision-log.set_state(ready)` acts on the decision-log
-  `capture` created (§4.2), which none of §4.3's kinds observes, so it completes by `workflow
-  finalize` once the decision-log is approved.
-- *Approvals recorded by `finalize` with approver authority:* 6 phases, listed in §5.1 —
-  `retrospective.approve` now carries its decision-log, and `align-agent-docs` lives in `agent-docs`.
-- *Implicit owners, rewritten:* `dev-loop.design`'s entry is `{ type: tech-spec, path:
-  ".../{tech-spec.id}.md" }`, so it names the specs the step creates, never a task-named file;
-  `plan-next-release-line`'s is `{ type: release-line, path: ".../{release-line.id}.md" }`, the
-  release-line the step creates, never the iterated one's own file; `build-backlog`'s owner is the
-  task, whose `release` field the template declares (`{task.release}`); `seed-releases` files under
-  `rl-{release-line.version}/` (`bug-224`).
-
-The pinned build 0.2.2 did not load the workflow files (the pin reached 0.3.0, which loads them, at
-`release-planning-rel-v0.3.1-plan`'s `advance-pinned-build`): its schema reads a `produces` entry as a
-string only, so `workflow list` exits `1` on the four `{ type, path }` entries of `initial-design.yaml`
-(`E_VALIDATION`), and the `.mcp.json` server of the same build fails `wingfoil://workflows`; the
-measurement above is the code build's, and the pinned build reads the workflows again once
-`advance-pinned-build` moves the pin past 0.2.2.
-
-`test/core/workflow-repository-conformance.test.ts` pins these figures against the committed
-configuration (zero errors, the exact warning set, the two phase lists, the `{ type, path }` owners),
-so a regression in either the files or the loader is caught.
-
-**To re-measure in `patch-v0.3.1`.** Three of its tasks change these figures, and each re-measures them and updates
-the conformance test in the same commit: the specification sub-workflows gain `produces` (`bug-389`), so their 11
-phases stop being checkpoints; a check may be bound `manual: true` (`dl-172` (a)), and the prose checks this
-repository confirms by hand are declared so (`dl-186` Q6), which removes their `W_WORKFLOW_UNBOUND_TOKEN`.
-
-**Re-measured at `task-298`** (2026-10-25, on `release/0.3` with `task-293` and `task-299` merged, through
-`loadWorkflowRegistryAtHead`): 27 workflows, 105 phases, **0 errors and 86 warnings**, every one a
-`W_WORKFLOW_UNBOUND_TOKEN` on a check — 87 before `demo.rendered` was bound `manual: true` in
-`workflows/bindings.yaml` 2.5 (`dl-172` (a)). `test/core/workflow-repository-conformance.test.ts` lists the 86.
-The pinned 0.3.0 again does not load the workflow files, because it refuses the `manual: true` check binding: the
-figures are the code build's, and `npm run check:mcp` declares the three `wingfoil://workflows` Resources known
-failures of 0.3.0 until the pin reaches 0.3.1.
-
-**Re-measured at `task-301`** (2026-10-26, `bug-389`, on `release/0.3` at `ae9da384` plus the task's commits, through
-`loadWorkflowRegistryAtHead`): 27 workflows, 105 phases, **0 errors and 86 warnings**, unchanged — every one a
-`W_WORKFLOW_UNBOUND_TOKEN` on a check. The eleven phases of `user-story-mapping`, `specification-by-examples`,
-`volere-requirements` and `backlog-export` (each file 1.1) declare their module's output directory as `produces`
-(`docs/02_requirements/01_user_story_map/`, `docs/02_requirements/02_bdd/features/`, `docs/02_requirements/03_sard/`,
-`docs/03_backlog/04_backlog/`), so they are no longer checkpoints: **17 checkpoint phases** (28 before), and a
-`sw-life-cycle` instance completes `specification` by `produces` evidence at `HEAD`. The six v0.1 plans carry their
-frontmatter (§1.4), so a workflow read reports 86 diagnostics, none `W_MEMORY_UNREADABLE` (92 before).
-`test/core/workflow-repository-conformance.test.ts` lists the 17. Two consequences: the four directories are
-`produces` patterns, so an uncommitted edit under them is `W_UNCOMMITTED_INPUTS` on every read (§1.2); and
-`vision-change`'s optional `downcast-stories`, `downcast-scenarios` and `downcast-requirements` include the same
-sub-workflows, so once `update-vision` is complete they complete at once, by the existence of those directories, and
-the frontier no longer offers the delta downcast beside `schedule` (approver ruling D3, 2026-10-26, at `task-301`'s
-design gate; the evidence of a delta downcast is follow-up F38).
-
-**Re-measured at `task-303`** (2026-10-26, `dl-186` Q6, on `release/0.3` at `98fccec0` plus the task's commits, through
-`loadWorkflowRegistryAtHead`): 27 workflows, 105 phases, **0 errors and 65 warnings**, every one a
-`W_WORKFLOW_UNBOUND_TOKEN` on a check, over 44 check names — 86 before. `workflows/bindings.yaml` 2.6 binds
-`manual: true` the 17 prose checks whose condition is a reading or a judgement no program can decide (21
-occurrences: the specification quality criteria, `spec-review.passed`, `acceptance-criteria.consistent`, the
-reviewer's two re-checks, the user-docs alignment reading, the `wingfoil-cli` re-check and the retrospective's three
-dispositions), keyed by their prose (`dl-172` (a)); with `demo.rendered`, 22 check occurrences are manual. The 65 left
-are checks a command could decide but none does yet, so they still fail closed at v1.0 until a `run` binding names
-their command. The checkpoint phases stay 17. `test/core/workflow-repository-conformance.test.ts` lists the 65.
+**Consequences for deduction** (§3.4, §4, §5.1).
+- *Self-creating instances:* `sw-life-cycle` (`release-line`), `bug-ingest`, `decision-log-ingest`, `adr-ingest`,
+  `service-ingest` and `vision-change` (`change-proposal`) bind the element their creating phase creates, so their
+  later phases deduce from it and each instance can end.
+- *A selection that never empties:* `build-backlog`'s selection matches its `ready` decision-logs after the phase too
+  (`dl-017`), so its `selection` evidence is never satisfied on its own. The phase completes through §4.7 once
+  `commit-backlog`'s `state` evidence holds; until then `status` and `next` show it on the frontier (approver ruling
+  2026-10-07).
+- *Late decision-logs:* for the same reason, an instance whose release passed `commit-backlog` lists every matching
+  `ready` decision-log in its `late` (§4.7), until `dl-160`'s actions let one leave the selection.
+- *Instances started mid-release:* records before an instance's start commit do not count (§4.8), so an instance
+  started after some tasks are done puts each done task's four records (`dev-loop.design|red|green|refactor`) back on
+  the frontier (§4.9), unless the task's state evidence completes the sub. `design`'s record needs the approver's
+  authority (§5.1). An adoption (§7.11) does not change this: it is `created` evidence only, so each still completes
+  by `workflow finalize` (`dl-187` rule 4; approver ruling 2026-10-21).
+- *Specification directories:* the phases of `user-story-mapping`, `specification-by-examples`, `volere-requirements`
+  and `backlog-export` declare their output directory as `produces`, so `specification` completes by the existence of
+  those directories, and an uncommitted edit under them is `W_UNCOMMITTED_INPUTS` on every read (§1.2). The optional
+  downcasts of `vision-change` include the same workflows and complete at once after `update-vision` (approver ruling
+  2026-10-26, `task-301` D3).
+- *End of life* (`dl-161` (A)): `end-of-life.deprecate` retires releases only. An ADR or a tech-spec is retired when a
+  later one that names it in `supersedes:` is approved, a decision-log by `memory deprecate` with a reason that names
+  its replacement; `end-of-life` sweeps neither. `sw-life-cycle` is bound to the release line
+  `seed-first-release-line` created, so `sunset` resolves `{release-line.version}` to that first line even when later
+  lines have run. The unreleased releases of a later line are retired with `memory deprecate` by hand.
 
 ### 13. Open questions
 
@@ -1628,8 +1508,8 @@ their command. The checkpoint phases stay 17. `test/core/workflow-repository-con
   which is a precondition of running `release-cycle` end to end.
 - **Changes other documents must receive**, each through its own owner and carried to a task:
   - `spec-003`: revised in the same review (ruling R14) — nothing further.
-  - `spec-004` §4.1: its `workflow.next` row reads "advances/reads active step" as a Tool
-    (`spec-004:159`), but in v0.3 `workflowNext` is `mutates: false` and a Resource; the row moves to
+  - `spec-004` §4.1: its `workflow.next` row reads "advances/reads active step" as a Tool,
+    but in v0.3 `workflowNext` is `mutates: false` and a Resource; the row moves to
     v1.0's step advancement.
   - `spec-004` §2.1: the URI scheme gains `wingfoil://workflows/-/next` and
     `wingfoil://workflows/-/status` (ruling R12), with the non-collision rule of §9 (a `-` second
@@ -1647,7 +1527,7 @@ their command. The checkpoint phases stay 17. `test/core/workflow-repository-con
     both ruling R16, in a task.
   - `memory.yaml` / plan template: the optional `parent` field (§3.1); `src/storage/templates.ts`:
     the `plan` type in `wingfoil init`'s scaffold, which it does not declare today
-    (`src/storage/templates.ts:171`).
+    (`src/storage/templates.ts`).
   - `dl-079`'s declared list: nothing for this spec's Memory commits (`wf(plan): add|submit|finalize`
     are listed). The configuration subjects `wf(workflow): create|remove` join `wf(directive): …` as
     non-Memory `wf()` scopes the `dl-079` task declares so `memory history` ignores them; the phase
@@ -1680,7 +1560,7 @@ their command. The checkpoint phases stay 17. `test/core/workflow-repository-con
     runs); interactive creation (the `workflow create` row) is not in v0.3; `workflow list` shows startable/includable,
     not `kind`; `workflow finalize` and `memory add --workflow` are added.
   - `docs/01_vision/06_features.md`: `dl-109` Action 3 (the P4.2 / P4.6 descriptions for startable and
-    includable); P4.8's "interactive" (`:87`) marked post-v0.3.
+    includable); the `P4.8` row of its feature list ("interactive post-v0.3").
   - `docs/cli-reference.md`: one entry per new command (`test/docs/cli-reference.test.ts` enforces
     it), with the baseline each reads (`dl-084` (A)).
 - **Breaking change:** `workflow list`'s CLI payload changes from the loader result to `ListResult`, and
@@ -2287,3 +2167,12 @@ without a supersede or a state change (`dl-047`), by the approver's `memory amen
 `bug-580`).** The payload changes in one point: the `argv` of a `memory add` whose action declares an empty `tags` no
 longer holds `--tags <tags>`. Edited in place without a supersede or a state change (`dl-047`), by the approver's
 `memory amend` at `task-410`'s design gate.
+
+**Revision (2026-12-20, `task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list`)
+— §4.1, §4.3, §5.1, §7.5, §7.6, §12 and the line citations.**
+§4.1 states that an action naming several selected types is not expanded (`bug-294`); §4.3 says which evidence can
+be false before a phase runs (`bug-295`); §5.1 lists `release-publishing.merge-forward`; §7.5 and §7.6 state `list`'s
+and `show`'s stderr (`bug-589`); §12 drops its figures for the conformance test that pins them, names the four records
+of `dev-loop` (`bug-315`) and states how ADRs, tech-specs and decision-logs are retired (`dl-161`). The body cites
+symbols, keys and headings instead of line numbers (`bug-517`, `bug-542`, `dl-075`). Edited in place without a
+supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-413`'s design gate.
