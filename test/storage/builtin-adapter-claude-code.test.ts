@@ -99,9 +99,10 @@ describe('AC 1 (e) — wingfoil init (no seam) installs claude-code in the init 
 });
 
 describe('AC 4 (static half) — this repository launches the shipped claude-code adapter', () => {
-  it("AC 4: .wingfoil/dna.yaml team.agents entry 'Claude' names adapter: claude-code", () => {
+  // task-429 AC 8: the entry is `Claude Code` on the machine account, which replaced `Claude`.
+  it("AC 4: .wingfoil/dna.yaml team.agents entry 'Claude Code' names adapter: claude-code", () => {
     const dna = DnaYaml.parse(loadYaml(readFileSync(join(repoRoot, '.wingfoil', 'dna.yaml'), 'utf-8')));
-    const claude = (dna.team.agents ?? []).find((agent) => agent.name === 'Claude');
+    const claude = (dna.team.agents ?? []).find((agent) => agent.name === 'Claude Code');
     expect(claude).toBeDefined();
     expect(claude!.adapter).toBe(NAME);
   });
