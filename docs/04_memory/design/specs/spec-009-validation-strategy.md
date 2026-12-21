@@ -58,8 +58,8 @@ elsewhere:
   as a per-field Zod `.regex()`/`.min()` because it compares one array's contents against
   another's; it runs as a `.superRefine()` step (still inside the Zod schema, logically Pass 2)
   or as a caller-supplied semantic-check function once Pass 1 has produced a typed object.
-- Cross-file — e.g. (Memory frontmatter) *"`wingfoil.type` must be a key registered in
-  `memory.yaml`"*, *"`wingfoil.status` must be a state of that type's machine — a member of its
+- Cross-file — e.g. (Memory frontmatter) *"`type` must be a key registered in
+  `memory.yaml`"*, *"`status` must be a state of that type's machine — a member of its
   `sequence`, a `gates` reject target, or `deprecated`"* (`spec-001`'s `sequence`/`gates`/`waiting`
   encoding, or `defaults.states` for a type that declares none): these
   require the caller to have already loaded `memory.yaml`, so they run as a list of
@@ -336,3 +336,7 @@ or a state change (`dl-047`).
 **Revision (2026-12-20, `task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling`) —
 reading and raising configuration files (`bug-454`, `bug-425`, `bug-297`, `bug-605`).** Edited in place without a
 supersede or a state change (`dl-047`).
+
+**Revision (2026-12-20, `task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report`) —
+§1: an element's type and status are named by the keys its frontmatter holds at its top level, `type` and `status`
+(`bug-286`).** Edited in place without a supersede or a state change (`dl-047`).
