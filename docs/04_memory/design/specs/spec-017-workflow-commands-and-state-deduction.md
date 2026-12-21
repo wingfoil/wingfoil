@@ -708,6 +708,7 @@ and not on the instance's first (approver ruling R16, 2026-09-30, `release-plann
 `unbound`, never passed (`dl-090` Q2 (c)); a check bound `manual: true` (`spec-003` Layer 3, `dl-172` (a), from
 `patch-v0.3.1`) is reported with binding kind `manual` and `evaluated: false`, and raises no
 `W_WORKFLOW_UNBOUND_TOKEN`: it is a deliberate human confirmation, not a missing binding. Nothing is executed.
+A check's `run` is printed with the token's arguments, `{step.instance}` and `{step.key}` filled.
 
 A printed `wingfoil` argv is a whole command: what only the user can give is a placeholder — `<id>` for a
 target not known yet, `--title <title>` on `memory add`, `--reason <reason>` on `approve` / `reject`. `workflow show`
@@ -856,7 +857,11 @@ line). The `started` line, `started <name> as <id>`, names no state. A project w
 (P4.3 sc. 3). A plan still in `draft` is refused with `workflow '<name>' was not submitted: run
 wingfoil memory submit <id>` (`INVALID_TRANSITION`). An instance whose deduction is not complete is
 refused: `workflow '<name>' is not complete: current step <key>`, with the hint that
-`memory deprecate <id>` abandons it. Otherwise moves the plan `active → done` — the `waiting` edge
+`memory deprecate <id>` abandons it. A plan with no `### Retrospective` entry is refused before anything is written
+(`VALIDATION`, `bug-532`). An entry is a line outside HTML comments, `None` included, under the last
+`### Retrospective` of a `## …Execution Notes` section: the rule of the governance check's `plan-retrospective`. It
+applies when the plan, or its type's template at `HEAD`, has that heading, so a project whose plans have no such
+section ends them as before. Otherwise moves the plan `active → done` — the `waiting` edge
 `memory.yaml` declares for `plan` (`.wingfoil/memory.yaml`, `plan`'s `waiting`) — writing
 `wf(plan): finalize <id> [active → done]` (`dl-079` (A)'s `finalize`, as the 20 practised commits
 write it). The output names the ended instance and the instance now active, or none.
@@ -1373,6 +1378,7 @@ every operation it does not hand-register (`spec-014` §3); serving it waits for
 | an instance plan with no end commit, or no open instance at its end commit's first parent (`tree`, §7.13) | `workflow run never opened: <ref>` | `NOT_FOUND` | 1 |
 | plan in `draft` at `end` | `workflow '<name>' was not submitted: run wingfoil memory submit <id>` | `INVALID_TRANSITION` | 1 |
 | incomplete at `end` | `workflow '<name>' is not complete: current step <key>` — with an empty frontier, `…: it is abandoned: its element <type>:<id> is <status>`; the hint `wingfoil memory deprecate <id> abandons it` | `CONFLICT` | 1 |
+| no Retrospective entry at `end` (§7.2) | `plan <id> has no ### Retrospective entry`, with the hint `write a line under it ("None" counts), commit the plan, then run wingfoil workflow end again` | `VALIDATION` | 1 |
 | step not on the frontier (`finalize`, `memory add --step`, `adopt --step`, `agent execute --step`) | `step '<key>' is not on the frontier of <instance>`; `details.frontier` holds the frontier's keys in frontier order (`task-330`, `bug-340`) | `CONFLICT` | 1 |
 | an unscoped `--step` key names several frontier steps (`finalize`, `memory add --step`, `adopt --step`, `agent execute --step`; §4.9, `bug-468`) | `step '<key>' names <N> steps of <instance>: give --step, one of: <key>, <key>` (the keys in frontier order, also in `details.steps`) | `CONFLICT` | 1 |
 | no frontier step adds the type (`memory add --workflow`, §7.10; `adopt` without `--step`, §7.11) | `no step of <instance> adds a <type>` | `CONFLICT` | 1 |
@@ -1416,7 +1422,7 @@ error or an unresolvable `<ref>`/name (`spec-005` §1's read-only rule).
 | Operation | Gating reads (at `HEAD`) | Reads on the filesystem | Writes (guarded by `requireUnmodifiedTarget`) |
 |---|---|---|---|
 | `start` | registry, `memory.yaml`, `dna.yaml`, the element, existing plans (id collision, `dl-101`) | — | the new plan file (one commit) |
-| `end` | registry, the plan, deduction | — | the plan file |
+| `end` | registry, the plan, deduction, the plan type's template | — | the plan file |
 | `finalize` | registry, deduction, `dna.yaml` (authority) | — | nothing (an empty commit) |
 | `create` | registry (name uniqueness) | target file existence (`dl-086`) | the new file, `workflows.yaml` |
 | `remove` | registry, referrers, open instances | — | the removed file, `workflows.yaml` |
@@ -2176,3 +2182,10 @@ and `show`'s stderr (`bug-589`); §12 drops its figures for the conformance test
 of `dev-loop` (`bug-315`) and states how ADRs, tech-specs and decision-logs are retired (`dl-161`). The body cites
 symbols, keys and headings instead of line numbers (`bug-517`, `bug-542`, `dl-075`). Edited in place without a
 supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-413`'s design gate.
+
+**Revision (2026-12-20, `task-416`)
+— §6.1, §7.2, §10 and §11: a check's step placeholders and the Retrospective entry at `end` (`bug-296`,
+`bug-532`).** §6.1 fills `{step.instance}` and `{step.key}` in a check's `run`; §7.2 refuses to end a plan with no
+`### Retrospective` entry when the plan or its type's template has that heading, with its row in §10; §11 adds the
+plan type's template to `end`'s gating reads. Edited in place without a supersede or a state change (`dl-047`), by
+the approver's `memory amend` at `task-416`'s design gate.
