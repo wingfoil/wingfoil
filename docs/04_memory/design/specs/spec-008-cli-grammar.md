@@ -53,7 +53,7 @@ wingfoil [global-flags] <noun> [args] [flags]              # flat command: `init
   and `--set phase=<v>` / `--set scope=<v>` (§12).
 - Global flags (§2) may appear anywhere after `wingfoil` — before or after `<noun>`/`<verb>`. If a flag is
   repeated, the last occurrence wins.
-- Unknown `<noun>` or `<noun> <verb>` tokens produce `E_UNKNOWN_COMMAND` (exit `2`, REQ-INT-04) with a
+- Unknown `<noun>` or `<noun> <verb>` tokens are refused with `unknown command '<token>'` (exit `2`, REQ-INT-04) and a
   closest-match suggestion when Levenshtein distance ≤ 2 (ground-truth BDD:
   `p5-interaction/P5.1.4-cli-ux.feature` — `wingfoil memroy add` → `"unknown command 'memroy'"` suggests
   `"memory"`, exit `2`). The suggestion is matched against the commands at the level the token was
@@ -2015,3 +2015,8 @@ supersede or a state change (`dl-047`).
 **Revision (2026-12-20, `task-416`) —
 §5, §6, §11 and §12: the step form of `memory validate` (`bug-296`).** Edited in place without a supersede or a
 state change (`dl-047`).
+
+**Revision (2026-12-20, `task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report`) —
+§1: an unknown command is refused with its own message, not a code (`bug-286`).** The "Unknown `<noun>`" item no
+longer names E_UNKNOWN_COMMAND, which no file under `src/` holds. Edited in place without a supersede or a state
+change (`dl-047`).
