@@ -533,10 +533,9 @@ Assertion strings, evaluated to a boolean gate. Observed forms:
   v1.0). It compares only the branch's own non-merge commits since the named phase: a change brought
   in by an inward `Merge branch 'main' into task/…` commit is excluded (until v1.0 the reviewer runs
   `git log --first-parent --no-merges --format=%h <phase-commit>..HEAD -- <its test files>`, empty).
-- Frontmatter gates — `frontmatter.required: [title, scope]`. A gate may exempt named elements from
-  one field: `frontmatter.required: [<fields>] except <field> for [<id>, …]` — the listed ids need not
-  carry `<field>`; every other element needs every field (`release-planning`'s `define-scope` and
-  `initial-design`'s `seed-releases`, for the releases added before `dl-092`, `bug-175`).
+- Frontmatter gates — `frontmatter.required(fields: [title, scope])`: each element the phase created, or the phase's scope
+  element when it adds none, has its type's `template.frontmatter.required` fields and the fields listed here. An element exempt
+  from a field is named only in its type's `template.frontmatter.exempt` (`spec-001`), never in the check (`bug-296`).
 - Element-state gates — `tech-spec.approved`, `"all releases where release-line={release-line.version} are status: released"`.
 
 **Every check resolves through a declared binding, and an unbound check fails closed** (`dl-090` Q2
@@ -583,7 +582,7 @@ phases:
       - { type: release-line, path: "docs/04_memory/planning/{release-line.id}.md" }   # D3 form
     checks:
       pre: ["all releases where release-line={release-line.version} are status: released"]
-      post: ["frontmatter.required: [title, version]"]
+      post: ["frontmatter.required(fields: [title, version])"]
 ```
 
 (The file on disk also runs `align-agent-docs` before `plan-next-release-line` (`dl-025`) and writes
@@ -666,8 +665,10 @@ for the scope, and `{element.path}` or `{<type>.path}` for the repository-relati
 element's file (from v0.4, `bug-320`) — may stand only as a **whole** element of `run` (`E_BINDING_PARTIAL_INTERPOLATION`
 otherwise). The path is the file the deduction read the element from, under its type's `memory.yaml` `path`;
 `path` is no frontmatter field, and in a placeholder it always names the file. It belongs to a binding's `run`
-only: in a `where` value, a `produces` pattern or an action argument the type's pattern is the path itself. A project binding may not rebind a built-in token
-(`E_BINDING_BUILTIN_TOKEN`), and a check binding whose program is `wingfoil agent execute` is refused
+only: in a `where` value, a `produces` pattern or an action argument the type's pattern is the path itself.
+`{step.instance}` and `{step.key}` (from v0.4, `bug-296`) are the instance id and the full key of the step whose check runs, in a
+check binding's `run` only; they win over a Memory type named `step`. `workflow next` fills them. A project binding may not
+rebind a built-in token (`E_BINDING_BUILTIN_TOKEN`), and a check binding whose program is `wingfoil agent execute` is refused
 (`E_BINDING_AGENT_CHECK`).
 
 **Who may change a binding** (`dl-090` Q5 (c)): only through a task reviewed at `dev-loop`'s
@@ -1252,3 +1253,8 @@ change (`dl-047`).
 **Revision (2026-12-20, `task-407`) —
 the loader's and the bindings' misuse reported (`bug-293`, `bug-305`, `bug-441`, `bug-421`, `bug-436`, `bug-482`).**
 No `format` bump. Edited in place without a supersede or a state change (`dl-047`).
+
+**Revision (2026-12-20, `task-416`) —
+§ "Check expressions", with its worked example, and Layer 3's placeholders: the frontmatter gate's `fields:` argument
+and `{step.instance}` and `{step.key}` (`bug-296`).** Edited in place without a supersede or a state change
+(`dl-047`).
