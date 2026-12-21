@@ -312,7 +312,8 @@ A forced rewrite keeps no comment and says so in a warning on the success (`spec
 first: `--force` cannot make it valid.
 
 **Every write raises the file's `version:`** (`dl-174` (a), from `patch-v0.3.1`): the four verbs' commit — in place
-or forced — sets `dna.yaml`'s `version:` to its next content revision, by the rule `spec-006` §6 item 7 states once.
+or forced — sets `dna.yaml`'s `version:` to its next content revision, or refuses the write when it cannot, by the
+rule `spec-006` §6 item 7 states once.
 
 ### Categories (P2.5)
 
@@ -614,3 +615,7 @@ clone, `dl-205` Q1 (a)). Edited in place without a supersede or a state change (
 **Revision (2026-12-20, `task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes`) —
 the `values` key and the schema's error codes (`bug-195`, `bug-205`).** Edited in place without a supersede or a state
 change (`dl-047`).
+
+**Revision (2026-12-20, `task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling`) —
+reading and raising configuration files (`bug-454`, `bug-425`, `bug-297`, `bug-605`).** Edited in place without a
+supersede or a state change (`dl-047`).
