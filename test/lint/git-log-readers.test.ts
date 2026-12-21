@@ -109,6 +109,8 @@ describe('every git log reader in src/ and scripts/ passes --no-show-signature (
       'src/memory/history.ts',
       'scripts/check-governance.cjs',
       'scripts/check-phase-report.cjs',
+      // task-429: the signature check's commit reader (D5 (b)).
+      'scripts/check-signature.cjs',
       'scripts/e2e-smoke.cjs',
       'scripts/release-health/measure.cjs',
     ]);

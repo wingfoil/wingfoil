@@ -116,7 +116,7 @@ function main() {
   const base = git(['rev-parse', '--verify', '--quiet', `${since}^{commit}`]);
   if (base === null) usage(`--since ${since}: not a commit of this repository`);
   const ids = identities();
-  const log = git(['log', '--format=%H%x00%an%x00%ae%x00%B%x1e', `${base.trim()}..HEAD`]);
+  const log = git(['log', '--no-show-signature', '--format=%H%x00%an%x00%ae%x00%B%x1e', `${base.trim()}..HEAD`]);
   if (log === null) usage('git log failed');
   const report = [];
   for (const record of log.split('\x1e')) {
