@@ -406,6 +406,11 @@ declaration the CLI registers (`spec-006` §2, `dl-040` option 1), so neither is
   schema admits no other property (`additionalProperties: false`). An operation that declares no
   parameter has an empty schema.
 
+A Tool's description is `<module> <verb> (mutating)`. When the operation is declared approver-gated (`spec-006` §2),
+it says so: `<module> <verb> (mutating; approver only: a call through MCP never succeeds, E_AGENT_CONTEXT)`, or, when
+only some calls are gated, `(mutating; approver only <when>, where a call through MCP never succeeds,
+E_AGENT_CONTEXT)`. The six are those of `spec-018` §3.1.
+
 Before the operation runs, the arguments are checked against the schema, and the first finding is the
 refusal, a usage refusal (exit-equivalent `2`): an argument the schema does not name
 (`unknown argument: <name>`, the first in sorted order), then, in property order, a value of the wrong
@@ -826,4 +831,8 @@ approver's `memory amend` at `task-392`'s design gate.
 
 **Revision (2026-12-20, `task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling`)
 — reading and raising configuration files (`bug-454`, `bug-425`, `bug-297`, `bug-605`).**
+Edited in place without a supersede or a state change (`dl-047`).
+
+**Revision (2026-12-20, `task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping`)
+— the served channels and the approver-gated Tools (`bug-574`, `bug-557`, `bug-558`).**
 Edited in place without a supersede or a state change (`dl-047`).
