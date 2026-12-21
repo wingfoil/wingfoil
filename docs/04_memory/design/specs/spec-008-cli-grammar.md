@@ -367,7 +367,8 @@ rules). Which types may be amended is the type's `amendable` key
 missing or blank `--reason` exits `2` (§2 above); a type that is not amendable, a document that no
 commit holds, a document with no uncommitted change, an edit that changes one of those six fields
 (the message names the field), and an edit that empties a required field past the initial state
-(`missing required field on amend: <fields>`) exit `1`, as does a caller without approval authority,
+(`missing required field on amend: <fields>`) or gives a field a value outside its declared set
+(`value not allowed on amend: …`, `spec-010`) exit `1`, as does a caller without approval authority,
 with `approve`'s own message, checked as soon as the document is located. Other modified or staged files are not committed and are left as they were.
 
 ```
@@ -1970,3 +1971,7 @@ the approver's `memory amend` at `task-389`'s design gate.
 **Revision (2026-12-20, `task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses`) —
 §6, §7 and §12: a duplicated id, a hidden edit and an undone commit (`bug-503`, `bug-494`).** Edited in place
 without a supersede or a state change (`dl-047`).
+
+**Revision (2026-12-20, `task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes`) —
+the `values` key and the schema's error codes (`bug-195`, `bug-205`).** Edited in place without a supersede or a
+state change (`dl-047`).
