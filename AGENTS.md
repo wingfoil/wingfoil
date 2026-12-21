@@ -68,7 +68,7 @@ Layer (CLI + MCP)**.
 | `src/`                                    | **The implementation.** One directory per `dna.yaml` module (§4) — `core, validation, storage, memory, dna, directives, workflow, cli, mcp, agent` — plus `cli.ts`, the `bin` entry point                                                                                                                       |
 | `test/`                                   | Jest suites, mirroring `src/` one directory per module, plus `release-health/`, `docs/` (the documentation-parity gates: API docs, `cli-reference`, `workflow-md`, `llms-txt`, `community-health`, the enumeration parities, …) and `lint/` (the `lint.clean` and version-bump gates)                          |
 | `scripts/`                                | Repository tooling run by npm scripts and CI: `integration-branch.cjs` (a branch's integration branch, `dl-159`), `npm-dist-tag.cjs` (the dist-tag a publish takes), `check-governance.cjs` (`npm run check:governance`), `lint-claims.cjs`, `e2e-smoke.cjs`, `build-site.cjs`, `changelog-section.cjs`, `release-health/`, … |
-| `scripts/runner/`, `scripts/checks/`, `scripts/lib/` | **The script runner's common files** (`runner-1.2.26`, `dl-248` D1, D2), pinned by `scripts/runner/MANIFEST.sha256` and its digest: copied, never edited, reformatted or linted into shape here (`eslint.config.js` ignores them); a new version arrives only as the runner's maintainers' patch. The rules are `wingfoil-cli` §6 |
+| `scripts/runner/`, `scripts/checks/`, `scripts/lib/` | **The script runner's common files** (`runner-1.2.30`, `dl-248` D1, D2), pinned by `scripts/runner/MANIFEST.sha256` and its digest: copied, never edited, reformatted or linted into shape here (`eslint.config.js` ignores them); a new version arrives only as the runner's maintainers' patch. The rules are `wingfoil-cli` §6 |
 | `config/`                                 | The script runner's settings: `config/runner.yaml` (the line, its tiers, what it launches, gates and excludes, the bans, `dl-248` D3, D4), `config/runner.local.example.yaml` (the shape of this machine's paths, placeholders only) and `config/runner.local.yaml` (this machine's paths, ignored by git, never committed) |
 | `docs/notices.md`                         | What the script runner holds for the approver and what was ruled, written by the script runner alone between its `runner:open` and `runner:closed` markers; nobody edits it by hand (`dl-248` D2) |
 | `.githooks/`, `.github/`                  | The opt-in `pre-push` hook (the governance check, `git-conventions` §9); CI, publishing and Pages workflows (`.github/workflows/`, incl. `pages.yml`) and the issue/PR templates                                                                                                                                |
@@ -117,6 +117,12 @@ the move. Start from `.wingfoil/README.md`.
 - **The script runner is the one exception** (`wingfoil-cli` §6, `dl-248` D7): `config/runner.yaml` `cli:` names
   the pinned build for every command its steps run, Memory operations included, so a fix merged into `main` reaches
   those steps only when the pin advances. Outside the script runner, the table above holds.
+- **The script runner's continuous loop** (`wingfoil-cli` §6, `task-429`). The approver launches one loop for the line
+  from `<runner home>`, `node scripts/runner/run.mjs --line trunk --watch`, and leaves it up: a halt pauses the line and
+  is resumed with `--resume` while the loop stays up, the approver restarts the loop once a day (`--stop`, then the
+  same `--watch`), rules gates and notices with `gate.mjs` — a review's reject included, a `review-reject-…` notice
+  closed with `gate.mjs --element <id> --reject`, `dev-loop.review`'s `fallback:` taking the task to `red` — and pushes
+  with `sync.mjs`, which runs `config/runner.yaml` `sync_checks` first. An agent runs none of these commands.
 - The workflow reads (`workflow list`, `show`, `next`, `status`, the MCP resource `wingfoil://workflows`) run on
   the pinned build since the pin reached a build that reads the `{ type, path }` form of a `produces` entry
   (`dl-104` D3); the workflow commands that write a commit stay on the code build with the Memory operations.
@@ -280,6 +286,13 @@ its own CLI has only this file.
 The script runner's own commits carry no agent pair on purpose: the records it writes before a launch, recognised by
 the body line `Written by the runner (directive runner).`, its scripted integration and the approver's gate decisions
 (`git-conventions` §7, the design gate of 2026-12-16, `task-428`).
+
+**One signature, by commit kind** (`git-conventions` §7, `task-429`), from the merge of `task-429` into `main`: every
+agent signs as its tool, the `team.agents` entry `Claude Code` on the one machine account whose address `dna.yaml`
+`team.agents` declares (the service `svc-024`), the model only on `AI-Model:`. An agent's commit, authored by the
+approver or the machine account, carries that pair; the script runner's records and scripted integration, authored by
+the machine account, carry none; the approver's own commits carry none; an approval carries no agent pair. Never half
+a pair. `scripts/check-signature.cjs`, run by `config/runner.yaml` `sync_checks` before every push, checks it.
 
 > **All Memory verbs ship and run on this repository** through the code build (§3): `memory add`, `submit`,
 > `approve`, `reject`, `deprecate`, `amend`, `park` (P1.6–P1.9, `dl-108`, `dl-110`), with the read-only

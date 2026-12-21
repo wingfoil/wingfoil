@@ -269,6 +269,12 @@ While the script runner runs the line, `review` writes no bug sync (the same des
 starts from `in-progress` (`in-progress → in-review → resolved → closed`, `hand_records` `phases.done`). By hand,
 `review` syncs the bugs to `in-review` as the diagram below shows.
 
+A reviewer the script runner launched rejects without moving the task (`config/runner.yaml` `review.reject_route:
+fallback`, the design gate of `task-429`, 2026-12-21, D2 (b)): the script runner submits the task to `in-review` and
+opens a `review-reject-…` notice, the approver closes it with `gate.mjs --element <id> --reject`, which writes their
+`memory reject`, and `review`'s `fallback:` takes the task back to `red`, whose sync cites that reject. `task`'s
+`returns:` stays `{ in-progress: backlog }`.
+
 Separation of duties (`dl-134`, v1.5; `dl-248` D6): `red` is `tester`'s, black-box, and `green` and `refactor` leave
 the files `red`'s commit touched unchanged (`tests.unchanged(since: red)`, evaluated from v1.0).
 `green` never shares an agent session with `red`, `refactor` may resume `green`'s, and `review`
