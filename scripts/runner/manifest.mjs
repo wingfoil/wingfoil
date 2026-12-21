@@ -13,7 +13,7 @@ import { versionLine } from '../lib/version.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const COMMON = [
-  'scripts/runner/VERSION', 'scripts/runner/lib.mjs', 'scripts/runner/run.mjs', 'scripts/runner/gate.mjs', 'scripts/runner/manifest.mjs', 'scripts/runner/journal.mjs',
+  'scripts/runner/VERSION', 'scripts/runner/lib.mjs', 'scripts/runner/run.mjs', 'scripts/runner/gate.mjs', 'scripts/runner/sync.mjs', 'scripts/runner/manifest.mjs', 'scripts/runner/journal.mjs',
   'scripts/runner/runner.test.mjs', 'scripts/runner/install-schedule.sh',
   'scripts/runner/systemd/runner@.service', 'scripts/runner/systemd/runner@.timer',
   'scripts/checks/tests.mjs', 'scripts/checks/red-tests-untouched.mjs', 'scripts/checks/commit-trailers.mjs',
