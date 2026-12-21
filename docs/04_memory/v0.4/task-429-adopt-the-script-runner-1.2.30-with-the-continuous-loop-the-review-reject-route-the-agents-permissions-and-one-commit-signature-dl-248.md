@@ -58,24 +58,27 @@ It is the first task of `w2`'s remaining start order: no other task is launched 
    each remaining warning and why it stays.
 3. `config/runner.yaml` sets `loop.on_halt: wait` and `manual_checks.reask: change`, keeps `loop.stop_on: line`, and
    sets `loop.on_failure` to the value the design gate rules.
-4. `.wingfoil/memory.yaml` gives `task` the return `in-review: in-progress` beside `in-progress: backlog`, and
-   `config/runner.yaml` sets `review.reject_route: fallback`. A test shows a rejected review of a task going back to
-   `red` through `memory park`, and `memory park` on a task in `in-review` moves it to `in-progress` with the code build
-   and with the pinned build.
+4. `config/runner.yaml` sets `review.reject_route: fallback`, and `task`'s `returns:` in `.wingfoil/memory.yaml` stays
+   `{ in-progress: backlog }`. A rejected review leaves the task in `in-review` with a `review-reject-…` notice, which the
+   approver closes with `gate.mjs --element <id> --reject`; a test shows `dev-loop.review`'s `fallback:` taking the task
+   back to `red` from that reject. Adding `in-review: in-progress` waits for the governance check to accept a `park`
+   along a reject edge, which a bug records (design gate, D2 (b)).
 5. `wingfoil-cli` §6 and `AGENTS.md` describe the continuous loop: the `--watch` command without `--until-idle`,
    `--stop-on-notice` or `--max-steps`, its daily restart, and that a halt is resumed with `--resume` while the loop
    stays up; and the approver's push through `sync.mjs`.
 6. `dev-loop.done` runs under the agent integration end to end on a copy of the line (start to the finalize
    `[approved → done]` with its merge and bug syncs). If it passes, `launch.manual` no longer holds `dev-loop.done`;
    otherwise it stays, its comment citing what failed, and a bug records it.
-7. The launch permissions are the common software base the script runner's maintainers sent, plus this repository's
-   extras: `git push` denied in all four forms (`git push`, `git push *`, `git -C * push`, `git -C * push *`),
-   `workflow end` asked, `--no-index` denied, and no identity variable or `GIT_*` prefix in a command.
+7. The sessions' permissions, in `.claude/settings.json`, committed (`.gitignore` keeps the rest of `.claude/` out), are
+   the common software base the script runner's maintainers sent, plus this repository's extras: `git push` denied in all
+   four forms (`git push`, `git push *`, `git -C * push`, `git -C * push *`), `workflow end` asked, `--no-index` denied,
+   and no identity variable or `GIT_*` prefix in a command.
 8. `.wingfoil/dna.yaml` `team.agents` has the entry `Claude Code` on the machine account's address
    (`352896614+wingfoil-dev@users.noreply.github.com`), `approval_authority: false`, written with `wingfoil dna`; the
    account is the service `svc-024`, approved to `active` before the design gate, which the design cites;
    `config/runner.yaml` sets `lines.trunk.agent: Claude Code`, `co_author.mode: agent`, `co_author.runner_commits: true`
-   and no `co_author.emails`; the agent adapters name the entry, not the model.
+   and no `co_author.emails`; the entry name is held only in `team.agents` and `lines.trunk.agent`, and the model only in
+   `AI-Model:`, while the tier adapters keep their names and model arguments as the script runner ships them.
 9. `AGENTS.md` §5.1 and `git-conventions` §7 state the signature by commit kind and read the address from `dna.yaml`,
    naming no address of their own; the signature check, run on the commits from the adoption date, prints nothing,
    and the design says where it runs (a `sync_checks` entry or the governance check).
