@@ -175,7 +175,7 @@ message }`, one array named `diagnostics`; for these codes `file` is repository-
 | `W_MEMORY_INVALID_STATE` | warning | §1.4, P4.13 sc. 3 |
 | `W_MEMORY_UNREADABLE` | warning | §1.4 |
 | `W_UNRESOLVED_TOKEN` | warning | a token of a `where`, `produces` or action argument has no value on the element it resolves against (§4.1) — the element lacks the field, or the field is blank |
-| `W_INSTANCE_WORKFLOW_UNKNOWN` | warning | an open plan — a plan with `parent` empty and status `draft` or `active` (§3.2) — names a workflow neither the instance's configuration nor the registry at `HEAD` loads, whoever added it; the plan is not an instance (§3.2): it is never the active instance, no `<ref>` selects it, and the warning is how `workflow list`, `status` and `next` report it |
+| `W_INSTANCE_WORKFLOW_UNKNOWN` | warning | an open plan — a plan with `parent` empty and status `draft` or `active` (§3.2) — whose workflow (§3.1) is one neither the instance's configuration nor the registry at `HEAD` loads, whoever added it; the plan is not an instance (§3.2): it is never the active instance, no `<ref>` selects it except rekey's workflow form (§7.12), and the warning is how `workflow list`, `status` and `next` report it |
 | `W_INSTANCE_CONFIGURATION_UNREADABLE` | warning | from `minor-v0.4` (`bug-388`): the workflows an open instance reads at its configuration commit (§4.8, *The instance's configuration*) do not load, alone or against `HEAD`'s `memory.yaml` and `dna.yaml`; the instance is deduced against `HEAD`'s workflows. `file` is the instance's plan, `path` the configuration commit, the message `the workflows instance <id> reads, at <sha>, do not load: <first error>; it is deduced against HEAD's` |
 | `W_APPROVAL_ROLE_WITHOUT_AUTHORITY` | warning | a member an approval is routed to does not hold the `approver` role (§5.1) |
 | `W_INSTANCE_PRE_MARKER` | warning | `workflow status` only, transitory (§3.2): an open instance it reports is kept only by the pre-marker rule — its start commit carries no start marker. `file` is the instance's plan, `path` is empty, the message is `instance <id> is kept by the pre-marker rule: restart it with workflow start`; one per such instance, in the order of the payload's `open`, after every other diagnostic of the payload |
@@ -192,7 +192,8 @@ and `kind: sub` as includable-only, which is the alias `dl-109` ratified.
 
 **3.1 The record of an open main — a `plan` element.** A started workflow is a **workflow
 instance**, recorded as a Memory element of type `plan` (`dl-019`; `memory.yaml` `plan`,
-`.wingfoil/memory.yaml:198-210`): its `workflow` field names the workflow; its `element` field holds
+`.wingfoil/memory.yaml:198-210`): its `workflow` field names the workflow (after a rename, the name the instance's
+workflow rekeys map it to, §4.8); its `element` field holds
 the bound element's id when the workflow declares `element:`, or the context element's id (§3.5)
 when it does not; its `parent` field (a new optional plan field) is empty. A plan whose `parent` is set
 (`<workflow>.<phase>`) is a **phase plan**, not an instance. The instance id is the plan's id. No
@@ -212,7 +213,7 @@ commits.
 **3.2 Open.** A plan whose `parent` is empty is an **open instance** when all three hold:
 
 - its status is `draft` or `active` (an **open plan**);
-- its `workflow` names a workflow that the instance's configuration (§4.8) or the registry at `HEAD` loads and that
+- its workflow (§3.1) is a workflow that the instance's configuration (§4.8) or the registry at `HEAD` loads and that
   is startable;
 - `workflow start` opened it: its start commit (§3.3) carries the start marker, or — a plan added before the
   marker existed — carries none and no marked start is an ancestor of it (the **pre-marker rule**, transitory as
@@ -223,8 +224,8 @@ commits.
 An open plan naming a workflow neither the instance's configuration nor the registry at `HEAD` loads is no instance
 and is reported `W_INSTANCE_WORKFLOW_UNKNOWN` (§2), whether or not it carries the marker; one naming a loaded
 workflow that is not startable, and a phase plan (`parent` set), are ignored without a diagnostic. A plan that is no
-instance is never the active instance, no `<ref>` selects it (§10: `workflow is not open: <ref>`), and no walk is
-read for it (§4.8).
+instance is never the active instance, no `<ref>` selects it (§10: `workflow is not open: <ref>`) except rekey's
+workflow form (§7.12), and no walk is read for it (§4.8).
 A plan moved to another path starts at the commit that moved it (§3.3), which carries no marker: once a marked start
 precedes it, moving an instance's plan ends it as an instance.
 
@@ -479,7 +480,9 @@ Four things are found there.
     and adoption of that instance that the rekey commit descends from and that names `<from>` (with any `@<scope>`
     suffix, which is kept) is read as naming `<to>`. Rekeys apply in walk order, so a chain `a → b`, `b → c`
     maps `a` to `c`; the mapping stays in the commit, so a reader comparing phases across releases can follow it
-    (`dl-187` "Constraints on every reader").
+    (`dl-187` "Constraints on every reader"). From `minor-v0.4` `<from>` and `<to>` may both be a workflow name
+    (`bug-424`): every such entry that names `<from>.<phase>` is read as naming `<to>.<phase>`, and the instance's
+    workflow, when it is `<from>`, is `<to>`. Both forms apply in one walk order. The plan's document is not edited.
 
   **One owner** (`dl-187` rule 3). An element is owned by the step whose linkage its add commit carries, or by
   the step an adoption names. When two adoptions of one element are found in the open instances' walks, the one
@@ -781,7 +784,7 @@ wingfoil workflow create   <name> (--kind main|sub | [--startable] [--includable
 wingfoil workflow remove   <ref>
 wingfoil workflow adopt    <ref> [--step <key>] [--element <type>:<id>] --reason <text>
 wingfoil workflow adopt    <ref> --plan [--apply --reason <text>]
-wingfoil workflow rekey    <ref> --from <workflow>.<phase> --to <workflow>.<phase> --reason <text>
+wingfoil workflow rekey    <ref> --from <workflow>[.<phase>] --to <workflow>[.<phase>] --reason <text>
 wingfoil workflow rekey    <ref> --move --reason <text>
 wingfoil workflow tree     <ref>
 wingfoil workflow tree     <name> --preview [--element <type>:<id>|none]
@@ -1021,12 +1024,12 @@ element counts as created by, without changing the element or rewriting history.
   Listed in id order.
 - **`--plan`** (rule 6). Writes nothing. First lists the instance's adoptions that own their element (not orphaned,
   not in a conflict), oldest first, `recorded: true`, the element as the one candidate (`task-294` design D3). Then
-  walks the instance from its frontier: every step blocked on a creation is listed with its candidates — its phase
-  adds `T`, it created no element of `T`, and adopting a candidate empties its missing evidence other than `record`,
-  which a `produces` path naming the created element meets (approver ruling 2026-10-25 on `task-294`'s review, D1
-  re-ruled); a step with no candidate is listed when `created` is its only declared evidence besides `record`. This is
-  stricter than the single form, which only needs `created` missing: the plan proposes what an adoption alone
-  completes, while a named adoption may precede the step's other work. When a step has exactly one candidate, the walk
+  walks the instance from its frontier: every step whose phase adds a type `T` it created no element of is listed with
+  its candidates, none included, whatever other evidence it declares. When adopting its first candidate would leave
+  evidence other than `record` missing, the entry carries those kinds in `missing`, and the console adds them and the
+  single-form command: such a step stops its branch and `--apply` skips it, because the plan applies only what an
+  adoption alone completes, while a named adoption may precede the step's other work (`bug-426`, from `minor-v0.4`).
+  When a step has exactly one candidate and no `missing`, the walk
   counts that adoption and deduces again, one adoption per deduction, so two frontier steps sharing a candidate never
   both get it; it stops when no listed step has a single candidate or the frontier stops on other evidence (an
   adoption proves creation only, so a gate, a `state` or a `record` stops the walk there). Steps with zero or several
@@ -1034,8 +1037,9 @@ element counts as created by, without changing the element or rewriting history.
   byte-identical when run twice on one commit (REQ-STATE-11 fit criterion). §8 gives the result no `diagnostics`: the
   `W_UNCOMMITTED_INPUTS` of §11's working-tree read go out as success warnings (`spec-008` §6), in the active
   `--format`'s shape (`task-294` design D5).
-- **`--plan --apply`** writes one adoption commit per listed step that has a single candidate, in the order the
-  walk listed them, each as the single form would write it at its own `HEAD` (so its step is on the frontier then);
+- **`--plan --apply`** writes one adoption commit per listed step that has a single candidate and no `missing`, in the
+  order the walk listed them, each as the single form would write it at its own `HEAD` (so its step is on the frontier
+  then);
   a pair already recorded writes nothing (re-running is a no-op). Bulk application needs the approver role (rule 7,
   REQ-SEC-03, the check `memory approve` makes), checked even when nothing is left to write, so the result does not
   depend on the state, and a `--reason`, which every commit carries.
@@ -1082,6 +1086,22 @@ and exits `0` (`commit: null`), as a repeated rekey does. Otherwise one commit w
 `WingFoil-Rekey-From`, so it maps no key. Records whose key `HEAD`'s workflows do not declare are then
 `W_PROVENANCE_ORPHAN` (§2), and a `rekey` maps them.
 
+**The workflow form** (from `minor-v0.4`, `bug-424`). When `--from` and `--to` are both a bare name of `spec-003`'s
+name class (no `.`), the rekey follows a renamed workflow (§4.8); any other value is judged as above, with the same
+messages. Its `<ref>` is an open instance, or the id of an open plan that fails §3.2 only because its workflow is not
+loaded; a workflow name does not select such a plan. The record is the step form's, subject
+`workflow: rekey <instance-id> <from> <to>`. After the usage errors, the git identity and approver authority, the
+refusals run in this order, each before any write: a `<ref>` that selects nothing (as above, `NOT_FOUND`); `<from>`
+still loaded at `HEAD`, `cannot rekey <from>: it is still declared` (`CONFLICT`); `<to>` not loaded at `HEAD`,
+`unknown workflow: <to>` (`NOT_FOUND`); `<from>` the instance's workflow and `<to>` not startable, `cannot rekey
+<from>: <to> is not startable` (`CONFLICT`); `<from>` another workflow while the instance's own is not loaded,
+`workflow is not open: <ref>` (`NOT_FOUND`: rekey the instance's workflow first); `<from>` another workflow and `<to>`
+neither the instance's nor one it includes, `<to> is not <workflow> or a workflow it includes` (`CONFLICT`); the
+same mapping already recorded while no record still names `<from>`, nothing written, `commit: null`, exit `0`;
+`<from>` neither the instance's workflow nor named by a record, `no record of <instance> names <from>`
+(`CONFLICT`). `remapped` counts the entries that named `<from>`; it can be `0` with a commit, when the run has no
+record yet. `instance` is the one deduced after the record. `--dry-run` prints the same commit and writes nothing.
+
 **7.13 `tree`** (P4.5, `bug-485`; from `minor-v0.4`). Reads one workflow run as a tree and writes nothing. Three forms:
 
 - **An open run.** `<ref>` selects an open instance as §3.3 does (a workflow name or an open instance id; `tree` has
@@ -1117,8 +1137,8 @@ carries nothing more: deduction does not evaluate it. The run itself carries the
 plan's status at `HEAD`, its start commit and its end commit (`null` for an open run and a preview), and the commit the
 tree was deduced at; then the frontier (§8 `Step`, as `next` builds it; `[]` for a closed run) and the **adoptions**
 the frontier needs — each frontier step blocked on a `created` evidence with no linkage, its type and its candidates,
-as `adopt --plan` lists them (§7.11; `[]` for a closed run). WingFoil records no parent step for an instance: the
-element a run was started in is its `context` (§3.5).
+as `adopt --plan` lists them, `missing` included (§7.11; `[]` for a closed run). WingFoil records no parent step
+for an instance: the element a run was started in is its `context` (§3.5).
 
 `<ref>` resolution, in order: an open instance; a closed instance plan; a phase plan's id — `<ref> is a phase plan of
 <parent>, not a workflow run` (`NOT_FOUND`, exit `1`), naming the plan's `parent`; a loaded workflow with no open
@@ -1208,7 +1228,8 @@ interface TreeResult     { baseline: Baseline;
                            run: { instance: Instance; open: boolean; planStatus: string | null;   // null: a preview
                                   startCommit: string | null; endCommit: string | null; deducedAt: string };
                            preview: boolean; tree: RunTree; frontier: Step[];
-                           adoptions: { step: string; type: string; candidates: ElementRef[] }[];
+                           adoptions: { step: string; type: string; candidates: ElementRef[];
+                                        missing?: EvidenceKind[] }[];                       // §7.11, from minor-v0.4
                            diagnostics: Diagnostic[] }                                      // §7.13, from minor-v0.4
 interface StartResult    { baseline: Baseline; instance: Instance; next: Step | null; commits: string[];   // the add commit
                            submit: string }                     // "wingfoil memory submit <id>" (§7.1)
@@ -1219,7 +1240,8 @@ interface RemoveResult   { baseline: Baseline; name: string; file: string; commi
 interface Adoption       { step: string; element: ElementRef; commit: string | null }   // null: proposed, or already recorded
 interface AdoptResult    { baseline: Baseline; instance: Instance; adopted: Adoption[]; next: Step | null }
 interface AdoptPlanResult { baseline: Baseline; instance: Instance;
-                           steps: { step: string; type: string; candidates: ElementRef[]; recorded: boolean }[];
+                           steps: { step: string; type: string; candidates: ElementRef[]; recorded: boolean;
+                                    missing?: EvidenceKind[] }[];      // §7.11, from minor-v0.4
                            orphans: { commit: string; key: string; element: ElementRef | null }[];
                            applied: Adoption[] }          // empty without --apply
 interface RekeyResult    { baseline: Baseline; instance: Instance; from: string; to: string; remapped: number;
@@ -1353,6 +1375,10 @@ every operation it does not hand-register (`spec-014` §3); serving it waits for
 | `rekey` in an agent's session (`spec-018` §1 markers) | `E_AGENT_CONTEXT: 'workflow rekey' needs the approver and does not run in an agent's session (<markers>): …` (`spec-018` §3.2, with its `hint:`), before the authority check | `VALIDATION` | 1 |
 | `--from` still declared, or named by no record of the instance; `--to` not declared (`rekey`) | `cannot rekey <from>: it is still declared` / `no record of <instance> names <from>` / `unknown step: <to>` | `CONFLICT` | 1 |
 | `--to` is not a step of the instance's workflow or of a workflow it includes, directly or indirectly (`rekey`) | `<to> is not a step of <workflow> or of a workflow it includes` | `CONFLICT` | 1 |
+| `--to` names a workflow not loaded at `HEAD` (`rekey`, workflow form, §7.12) | `unknown workflow: <to>` | `NOT_FOUND` | 1 |
+| `--from` is the instance's workflow and `--to` is not startable (`rekey`, workflow form) | `cannot rekey <from>: <to> is not startable` | `CONFLICT` | 1 |
+| `--from` is another workflow while the instance's own is not loaded (`rekey`, workflow form) | `workflow is not open: <ref>` | `NOT_FOUND` | 1 |
+| `--from` is another workflow and `--to` is neither the instance's nor one it includes (`rekey`, workflow form) | `<to> is not <workflow> or a workflow it includes` | `CONFLICT` | 1 |
 | `rekey --move` with `--from` or `--to` (§7.12) | `invalid flag value: --move takes no --from or --to` | — | 2 |
 | `rekey --move` when `HEAD` does not load the instance's workflow as startable (§7.12) | `cannot move <id>: HEAD does not load workflow '<workflow>' as startable` | `CONFLICT` | 1 |
 | dirty write target, missing git identity, an identity outside `team.members` (`start`, `end`, `finalize`, `adopt` but `--plan` alone, `rekey`, `create`, `remove`) | the existing messages of `write-guard.ts` and REQ-SEC-01; `E_NOT_A_MEMBER: …` (`spec-006` §7, "Membership") | as today; `VALIDATION` | 1 |
@@ -2224,3 +2250,11 @@ commit; §1.3 and §2 add `W_INSTANCE_CONFIGURATION_UNREADABLE`, and §2's `W_IN
 and its *Cost*; §7.4 and §8 report `configuration`; §7.12 judges `--from` and `--to` at `HEAD` and adds `--move`, with
 its two rows in §10. Edited in place without a supersede or a state change (`dl-047`), by the approver's
 `memory amend` at `task-396`'s design gate.
+
+**Revision (2026-12-20, `task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate`)
+— `rekey` follows a renamed workflow (`bug-424`); `adopt --plan` lists every step that lacks its creation
+(`bug-426`).** §3.1, §3.2 and §2's `W_INSTANCE_WORKFLOW_UNKNOWN` row read an instance's workflow after its rekeys,
+and the plan such a row reports is selected by rekey's workflow form; §4.8's rekey item maps a workflow name; §7.11
+lists every step whose phase adds a type it created none of, with `missing`; §7.12 adds the workflow form, its
+refusals and its no-op, with its rows in §10; §7.13 and §8 carry `missing`. Edited in place without a supersede or a
+state change (`dl-047`), by the approver's `memory amend` at `task-397`'s design gate.
