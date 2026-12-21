@@ -60,10 +60,17 @@ limits:
     dev-loop.refactor: 90
     dev-loop.review: 90
 
-# dl-248 D3 "Limits": the loop keeps the default stop_on: line. Phase 1 is run with
-# --until-idle --stop-on-notice, so the line stops after any step that opens a new notice.
+# dl-248 D3 "Limits": the loop keeps the default stop_on: line.
+# task-429, the design gate of 2026-12-21 (D1): the continuous loop of 1.2.30, one --watch per project that the approver
+# does not relaunch per step. A halt pauses the line and the loop goes on once the approver's --resume closes it
+# (on_halt: wait); a failure of the script runner stays one notice and the loop sleeps until a clean round closes it
+# (on_failure: wait). max_hours is the safety limit: the approver stops the loop with --stop and launches the same
+# --watch again once a day (wingfoil-cli §6).
 loop:
   stop_on: line
+  on_halt: wait
+  on_failure: wait
+  max_hours: 24
 
 # dl-248 D4: every launched or gated phase of release-cycle's sub-workflows is in launch.allow, except
 # release-planning.advance-pinned-build (below); a gated phase is held for the approver's ruling at gate.mjs, never
@@ -123,6 +130,8 @@ launch:
     # task-428, the design gate of 2026-12-16 (D1 (b)): dev-loop.done stays a hand step, held with a manual- notice,
     # until a version of the script runner writes its records (the finalize and the bug syncs) under the agent
     # integration; 1.2.26 writes them only under the scripted integration.
+    # task-429, the design gate of 2026-12-21 (D6): 1.2.27 writes them under the agent integration; dev-loop.done stays
+    # here until the approver's run of it on a copy of the line passes.
     - dev-loop.done
     - wave.wave-checks
     - e2e-smoke.fresh-init
@@ -147,6 +156,24 @@ manual_checks:
     - "all bugs where tags=[{release.version}] are status"
     - proposals.disposed
     - proposals.outcome-chosen
+  # task-429, the design gate of 2026-12-21 (D1): a confirmation the approver rejected is asked again only once its
+  # element changes, not at every round of the continuous loop.
+  reask: change
+
+# task-429, the design gate of 2026-12-21 (D2 (b)): a reviewer who rejects answers rejected without moving the task; the
+# script runner submits it to in-review and opens a review-reject- notice, which the approver closes with
+# gate.mjs --element <id> --reject. That writes the approver's memory reject, and dev-loop.review's fallback takes the
+# task back to red. task's returns stays { in-progress: backlog } (.wingfoil/memory.yaml).
+review:
+  reject_route: fallback
+
+# task-429, the design gate of 2026-12-21 (D4, D5 (b)): sync.mjs runs these checks in the line's checkout before it
+# asks to push, and pushes nothing when one fails. check-signature.cjs judges every commit from the adoption of the
+# one signature (git-conventions §7); its start is the merge of task-429 into main, which exists only after done's
+# merge: <adoption-merge> is replaced by that merge's sha in the first commit after it, and until then the check fails
+# and sync.mjs pushes nothing.
+sync_checks:
+  - [node, scripts/check-signature.cjs, --since, <adoption-merge>]
 
 # dl-248 D3 "Integration", after dl-242: dev-loop.done is the integrate phase; the task branch is merged with
 # --no-ff and brought up to date by merge.
@@ -209,7 +236,9 @@ lines:
   trunk:
     release_line: rl-v1
     branch: main
-    agent: Claude
+    # task-429, the design gate of 2026-12-21 (D3, D4): the dna.yaml team.agents entry on the machine account
+    # (svc-024), whose name and email every launched step signs with (git-conventions §7).
+    agent: Claude Code
     weekly_token_budget: 50000000
     tiers:
       high: claude-opus
