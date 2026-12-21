@@ -265,7 +265,7 @@ the parity; rewording them for consumers is a later revision, not v0.4. `.wingfo
 - **Documents at `HEAD`**, where a check says so (`state`'s consistency walk, `supersedes-pair`).
 - **Historical configuration reads are silent.** A `dna.yaml` or `memory.yaml` read at a first parent is parsed and
   validated against its schema only, as the script's `configReader` does (`:449-465`, `schema.safeParse`), without the
-  loaders' unknown-field reporter (`src/validation/warning.ts:214-223`, `<file>: unknown field(s) ignored: …`): an
+  loaders' unknown-field reporter (`emitUnknownFieldWarning`, `<file>: unknown field(s) kept but not used: …`): an
   unknown field in a historical blob prints no warning. The check judges commits, not the hygiene of configuration
   that has since changed, and the silence keeps the stderr of T-27 and T-28 independent of what old blobs hold. A blob
   that does not validate is still the finding its check states (§4.4, §4.5).
@@ -1289,4 +1289,8 @@ at `task-390`'s design gate.
 **Revision (2026-12-20, `task-398`)
 — §4.6 and §4.16: the short form comes from `id_pattern` (`bug-565`), only `bug:` links a citation (`bug-566`), a
 `workflow:`-shaped merge with an `Approver:` line is judged (`bug-564`).**
+Edited in place without a supersede or a state change (`dl-047`).
+
+**Revision (2026-12-20, `task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling`)
+— reading and raising configuration files (`bug-454`, `bug-425`, `bug-297`, `bug-605`).**
 Edited in place without a supersede or a state change (`dl-047`).
