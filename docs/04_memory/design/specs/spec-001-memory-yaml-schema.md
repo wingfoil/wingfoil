@@ -67,7 +67,7 @@ Because it is a number, `version` is compared numerically, and a bump must incre
 **`format`** (`dl-149`). `version` is the file's content revision; `format` is the format the file is
 written in, a separate key. It is optional, and an absent key reads as format `1`, so every file
 written before the key existed loads unchanged. A value that is not a positive integer is a schema
-error on `format` (`E_VALIDATION`). The format of a file kind is bumped **only** on a
+error on `format` (`E_INVALID_MEMORY_YAML_SCHEMA`). The format of a file kind is bumped **only** on a
 backward-incompatible change of that kind; an additive, optional field does not bump it. Each kind has
 its own counter, declared once in `src/validation/format.ts` (`MEMORY_YAML_FORMAT`, `1`). A file whose
 `format` is greater than the highest this build reads is refused by the loader **before** the
@@ -105,8 +105,8 @@ and the audit reader skips their commits; a type that took one would have every 
 read as configuration. The list is `RESERVED_TYPE_NAMES` in `src/memory/schema.ts`, which the audit
 reader's `CONFIGURATION_SCOPES` is. A reserved name fails validation with
 `type name '<name>' is reserved: wf(<name>) commits record configuration, not Memory`
-(BDD P1.13, `bug-177`); the loader reports it as `E_VALIDATION`, exit 1, as it reports every other
-schema refusal.
+(BDD P1.13, `bug-177`); the loader reports it as `E_VALIDATION`, exit 1, as it reports every named
+rule of this schema outside the state machine.
 
 ### Sub-schema: `StateMachine` — the sequence/gates/waiting format (REPLACES `transitions`)
 
@@ -167,8 +167,9 @@ written. The move is a commit of its own, whose subject is `spec-008` §2's (`fi
 of `sequence` than its key; every `limits` value is a positive integer. A `gates.<state>.reject` target need **not** be a member of `sequence`: it may
 revert into the chain (e.g. `pending: { reject: draft }`) or name an off-chain decline state reached by
 no forward edge (e.g. `bug`'s `open: { reject: closed }`). The only universal constraint on any state
-name anywhere is that none may be `"deprecated"`. Errors: `E_INVALID_MEMORY_SCHEMA` (Zod shape),
-`E_INVALID_STATE_GRAPH` (gate/waiting not in sequence, or `"deprecated"` declared explicitly).
+name anywhere is that none may be `"deprecated"`. Errors: `E_INVALID_MEMORY_YAML_SCHEMA` (a shape failure Zod itself
+raises, anywhere in the file), `E_INVALID_STATE_GRAPH` (any rule of this paragraph: a `gates`, `waiting`, `returns` or
+`limits` state not in `sequence`, a `returns` target that is not earlier, or `"deprecated"` declared explicitly).
 
 ### Sub-schema: `MemoryTypeEntry`
 
@@ -190,6 +191,7 @@ const TemplateConfig = z.object({
     not_applicable_allowed: z.array(z.string()).optional(),  // required fields that may hold "n/a — <reason>" (dl-124)
     lists:                  z.array(z.string()).optional(),  // required fields whose value is a list; [] is filled there (bug-147)
     exempt:                 z.record(z.string(), z.array(z.string())).optional(),  // required field -> ids of the documents that do not carry it (bug-342)
+    values:                 z.record(z.string(), z.array(z.string()).min(1)).optional(),  // field -> the values it may hold (bug-195)
   }),
   file:        z.string(),                                   // scaffold path, relative to config root
 }).passthrough();
@@ -244,6 +246,11 @@ exempt. The same two semantic checks as `not_applicable_allowed` apply to each k
 (`exempt may not list 'title': spec-010 requires it of every type`). It is the one declaration of an
 exemption: a workflow check that restates it (this repository's `define-scope` and `seed-releases`) is
 held equal to it, never read in its place.
+
+**`values` — which values a field may hold** (`bug-195`, `task-394`). A mapping from a frontmatter field, required or
+not, to the non-empty list of strings it may hold. `memory submit`, and `memory amend` past the initial state, refuse
+any other value, naming the field and the allowed values (`spec-010` § Validation rules). Absent means no field is
+restricted.
 
 ### `id_pattern` placeholder notation
 
@@ -702,3 +709,7 @@ unreadable revision for `memory history` and a refusal for a strict reader. Both
 `E_VALIDATION`, exit `1`, like every other refusal of this schema; `src/storage`'s path guards stay as defence
 in depth. Edited in place without a supersede or a state change (`dl-047`), pending the approver's `memory
 amend` at `task-313`'s review.
+
+**Revision (2026-12-20, `task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes`) —
+the `values` key and the schema's error codes (`bug-195`, `bug-205`).** Edited in place without a supersede or a state
+change (`dl-047`).
