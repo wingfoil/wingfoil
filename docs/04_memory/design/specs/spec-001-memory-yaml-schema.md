@@ -212,6 +212,10 @@ could place a document outside its type's folder or the project root, so the fil
 document is created. An empty segment is not refused, nor a segment that only contains dots beside other
 text (`v0.1`, `{id}.md`).
 
+A `path` that places a document in a location REQ-SEC-06 declares off-limits (`.git/`,
+`.wingfoil/{directives,workflows,agents}/built-in/`, `.wingfoil/run/`) loads, and is refused when a document is
+written, `spec-008` §10: only then are the token values and the symbolic links on the way known.
+
 **`amendable` — which types `memory amend` may correct** (`dl-108` A3, `task-127`). `true` lets
 `memory amend` record a content correction on the type's documents in any state, with no state
 change (`spec-008` §2, `spec-010` § Field-write ownership). Absent or `false`, the verb refuses the
@@ -729,3 +733,7 @@ change (`dl-047`).
 **Revision (2026-12-20, `task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits`) —
 the counter's highest number, the slug's bound and the `references` key (`bug-215`, `bug-277`, `bug-229`, `dl-189`).**
 Edited in place without a supersede or a state change (`dl-047`).
+
+**Revision (2026-12-20, `task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure`) —
+the in-root locations off-limits to Memory documents and the run log (`bug-279`).** Edited in place without a
+supersede or a state change (`dl-047`).
