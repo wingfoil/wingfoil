@@ -681,7 +681,8 @@ written in. The manifest, the workflow files and `workflows/bindings.yaml` are t
 counters, `WORKFLOWS_YAML_FORMAT`, `WORKFLOW_FORMAT` and `BINDINGS_YAML_FORMAT` (all `1`; the third
 by `dl-153` (A)), declared once in `src/validation/format.ts`.
 The key is optional and an absent one reads as format `1`, so every file written before it loads
-unchanged. A value that is not a positive integer is a structural error on `format` (`E_VALIDATION`).
+unchanged. A value that is not a positive integer is a structural error on `format` (`E_INVALID_WORKFLOWS_YAML_SCHEMA` on
+the manifest, `E_VALIDATION` on the other two kinds).
 A kind's format is bumped **only** on a backward-incompatible change of that kind: an additive,
 optional field (such as `task-185`'s `mode`, `distinct_from` and `cadence`) does not bump it. A file
 whose `format` is greater than the highest this build reads is reported **instead of** its structural
@@ -743,9 +744,9 @@ when the loader reported no error. A core check is not decided when its input is
 token, exit state or fallback, and without a type's template no token field. The first two skips are reported:
 each missing file adds one `W_WORKFLOW_CHECKS_NOT_RUN` warning, ahead of the core rows, so an empty
 `diagnostics` means the checks ran and found nothing (`bug-281`). Structural (Zod)
-failures keep `spec-009`'s structural codes, except the named `kind` refusal: a phase `launch` outside
-`interactive`, `headless` and `any`, like a `mode` outside its three values, is one structural `E_VALIDATION`
-error at `phases[<i>].launch` (`dl-183` Q1 (a)).
+failures keep `spec-009`'s structural codes (the manifest's is `E_INVALID_WORKFLOWS_YAML_SCHEMA`, every other file's
+`E_VALIDATION`), except the named `kind` refusal: a phase `launch` outside `interactive`, `headless` and `any`, like a
+`mode` outside its three values, is one structural `E_VALIDATION` error at `phases[<i>].launch` (`dl-183` Q1 (a)).
 
 | Code | Severity | Runs in | Rule | Source |
 |---|---|---|---|---|
@@ -1227,3 +1228,7 @@ approver's `memory amend` at `task-385`'s design gate.
 when it runs inside an `element:` iteration through plain includes, where its `state` evidence could never be satisfied
 (`spec-017` §4.6). No field, token or verb rule changes, and no `format` bump. Edited in place without a supersede or a
 state change (`dl-047`), by the approver's `memory amend` at `task-390`'s design gate.
+
+**Revision (2026-12-20, `task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes`) —
+the `values` key and the schema's error codes (`bug-195`, `bug-205`).** Edited in place without a supersede or a state
+change (`dl-047`).
