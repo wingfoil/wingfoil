@@ -420,11 +420,17 @@ Normatively, for every `CoreOperation`:
    (`memory.yaml`), role bindings (`roles.yaml`), the element's committed `status`, and the id or
    path a verb is about to create. Use `loadDnaYamlAtHead` / `loadMemoryYamlAtHead`
    (`src/core/loaders.ts`), which call `readPathAtRev` (`src/storage/commit.ts`); both return `null`
-   when no commit carries the path, and each operation states what that means for it.
+   when no commit carries the path, and each operation states what that means for it. An id two or more files
+   committed at `HEAD` declare names no element: a transition refuses it, naming every file (`bug-503`).
 2. **A write refuses while its target carries modifications the operation does not own** —
    `requireUnmodifiedTarget` / `requireUnmodifiedTargets` (`src/core/write-guard.ts`) — and the
    commit it produces is proved to have touched only its declared scope (`verifyCommittedScope`,
-   `src/core/memory-transition.ts`).
+   `src/core/memory-transition.ts`). 'Unmodified' compares the blob at `HEAD`, in the index and in the working tree
+   under git's own filters, so an edit `git status` hides (`assume-unchanged`, `skip-worktree`, `core.ignoreStat`) is
+   refused too; an operation whose content is the working tree's (`memorySubmit`, `memoryAmend`) refuses only such a
+   hidden edit and a divergent stage. When the commit of a Memory transition carries more than its scope (a git hook
+   changed it), the operation undoes it — the branch, the written paths and their index entries — before it fails,
+   unless the branch has moved since, and then says the commit is still there (`bug-494`).
 3. **A refusal under either half is a domain failure**: it reaches the caller as a `CoreResult` error
    (§2) and exits `1` per `spec-005-cli-command-contract` §1 — never `2`, which stays for malformed
    invocations, and never a throw.
@@ -483,7 +489,7 @@ users is `spec-008-cli-grammar` §11):
 
 | Baseline | Operations |
 |----------|------------|
-| `HEAD`, gating (item 1) | `memoryAdd` (type registry and scaffold; its `{n}` counter reads the wider baseline `command-baseline` declares, which can only raise the id), `memorySubmit`, `memoryApprove`, `memoryReject`, `memoryDeprecate`, `memoryAmend` (the WIP-limit holder count of `memoryAdd`, `memorySubmit` and `memoryApprove` reads the decided commit plus every local and remote-tracking branch tip and its merge-base with that commit, the second baseline `command-baseline` declares, `dl-156` Q1 (a); state machine, the document their `<id>` names and its committed `status` — `findMemoryDocumentByIdAtRev` at the one sha `prepareMemoryTransition` resolves — and approver authority on the gated verbs; the working tree supplies the content `memorySubmit` and `memoryAmend` commit and is checked to be the element `HEAD` records); `dnaSet`, `dnaAdd`, `dnaUpdate`, `dnaRemove` (`dna.yaml`, read only after item 2 has refused any difference from `HEAD`); `directiveAssign` (role catalogue, directive inventory, bindings); `directiveRemove` (the directive its `<name>` names, `loadDirectiveInventoryAtHead`, the working tree only wording a refusal; and its referrer check, `roles.yaml`, `loadRolesYamlAtHead`); `workflowNext`, from the task that ships it in v0.3; `memoryValidate` (`minor-v0.4`: what `memorySubmit` reads, through `checkMemorySubmit`, its path operand's file on the working tree; the answer decides its exit code, `failed` in §2, and gates no write) |
+| `HEAD`, gating (item 1) | `memoryAdd` (type registry and scaffold; its `{n}` counter reads the wider baseline `command-baseline` declares, which can only raise the id), `memorySubmit`, `memoryApprove`, `memoryReject`, `memoryDeprecate`, `memoryAmend` (the WIP-limit holder count of `memoryAdd`, `memorySubmit` and `memoryApprove` reads the decided commit plus every local and remote-tracking branch tip and its merge-base with that commit, the second baseline `command-baseline` declares, `dl-156` Q1 (a); state machine, the document their `<id>` names and its committed `status` — every committed document declaring it, read at the one sha `prepareMemoryTransition` resolves — and approver authority on the gated verbs; the working tree supplies the content `memorySubmit` and `memoryAmend` commit and is checked to be the element `HEAD` records); `dnaSet`, `dnaAdd`, `dnaUpdate`, `dnaRemove` (`dna.yaml`, read only after item 2 has refused any difference from `HEAD`); `directiveAssign` (role catalogue, directive inventory, bindings); `directiveRemove` (the directive its `<name>` names, `loadDirectiveInventoryAtHead`, the working tree only wording a refusal; and its referrer check, `roles.yaml`, `loadRolesYamlAtHead`); `workflowNext`, from the task that ships it in v0.3; `memoryValidate` (`minor-v0.4`: what `memorySubmit` reads, through `checkMemorySubmit`, its path operand's file on the working tree; the answer decides its exit code, `failed` in §2, and gates no write) |
 | `HEAD`, declared (item 6) | `workflowStatus`, `workflowList`, `workflowShow`, `workflowTree` (`minor-v0.4`), `agentList`, `agentShow`, the two v0.3 workflow Resources — each from the task that ships it in v0.3 |
 | working tree, gating nothing (item 4) | `dnaShow`, `paths`, `directivesList`, `directiveShow` (`minor-v0.4`), `memorySearch`, `memoryHistory` (its log is git's, its `memory.yaml` the working tree's; its unverified mark is item 9's), `memoryShow` and `memoryTypes` (`minor-v0.4`), the shipped MCP Resources and the role Prompts |
 | filesystem, predicting an effect (item 5) | the confinement and symlink guards of every writing or deleting operation, and `directiveCreate`'s check that its target file does not exist |
@@ -511,7 +517,7 @@ the single write, so "the state is unchanged" holds on every refusal by construc
      agent markers of the invocation once and hands the result on, never re-read. An approver-gated
      operation (`spec-018` §0) calls it in its gated form: it computes the markers only, reads no
      `team.agents` entry, and neither refuses nor warns here; the refusal is step 4's.
-3. **Transition legality** — the document located, its type and state resolved against the
+3. **Transition legality** — the document located (one file only, §6 item 1), its type and state resolved against the
    `memory.yaml` committed at `HEAD` (§6), the verb's edge resolved (`dl-032`, `dl-053`) → exit `1`.
    When the target state declares a WIP limit (`spec-001` `limits`) that the documents of the type
    already reach — counted in that commit and at every local and remote-tracking branch tip, each
@@ -1143,3 +1149,7 @@ after `verify`. The test-only registrar derives `wingfoil://memory/show/{id}`, `
 `target` is one of the generic argument names `bug-128`'s ban refuses on every command, and the report key `target` is
 unchanged. Edited in place without a supersede or a state change (`dl-047`), pending the approver's
 `memory amend` at `task-372`'s design gate.
+
+**Revision (2026-12-20, `task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses`)
+— §6 items 1 and 2, its table, and §7 step 3: a duplicated id, a hidden edit and an undone commit (`bug-503`,
+`bug-494`).** Edited in place without a supersede or a state change (`dl-047`).
