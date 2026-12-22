@@ -231,6 +231,17 @@ assume every recommendation above.
 3. `task-396` also changes `workflow-deduction.ts`. The edits here are one argument per call, so no order is needed.
 4. `green` also adds the changes to `CHANGELOG.md`.
 
+### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
+
+`bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
+and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 tests that are not this task's fail on
+`main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
+- make every test run (`npm test` included) with the four unset, e.g. `env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL
+  -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL npm test`, and say so in this task's notes for the step;
+- change no code and no test because of those failures;
+- the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
+  explained.
+
 ### Retrospective
 
 - `bug-564` was filed on the claim that §4.4's checks skip merges; they do not, and AC 1 inherited it. Evidence: the first
