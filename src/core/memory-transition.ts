@@ -29,13 +29,14 @@ import {
   DEPRECATED_STATE,
   E_INVALID_TRANSITION,
   findMemoryDocumentById,
-  findMemoryDocumentByIdAtRev,
+  findMemoryDocumentsByIdAtCommit,
   loadMemoryDocumentsAtRev,
   loadMemoryDocumentSummary,
   loadMemoryDocumentSummaryAtRev,
   loadTypeDocumentCopiesAtRevs,
   ambiguousReferenceError,
   refBaselineCommits,
+  refuseNewerElement,
   resolveElementReference,
   resolveStateMachine,
   resolveSupersedeTarget,
@@ -231,6 +232,7 @@ function resolveReferenceAtSha(
   memoryYaml: MemoryYaml,
   reference: string,
   unreadable: Diagnostic[],
+  op: TransitionResolution,
 ): CoreResult<MemoryDocumentSummary> | undefined {
   const scanned: Diagnostic[] = [];
   const documents = loadMemoryDocumentsAtRev(root, sha, memoryYaml, { onDiagnostic: (diagnostic) => scanned.push(diagnostic) });
@@ -239,8 +241,28 @@ function resolveReferenceAtSha(
   }
   const resolution = resolveElementReference(documents, memoryYaml, reference);
   if (resolution.kind === 'missing') return undefined;
-  if (resolution.kind === 'ambiguous') return coreErr(ambiguousReferenceError(reference, resolution.candidates));
+  if (resolution.kind === 'ambiguous') {
+    const ids = new Set(resolution.candidates.map((candidate) => String(candidate.frontmatter.id)));
+    // Every candidate carries one id: the duplicate refusal replaces "ambiguous reference" (task-393, `spec-008` §7).
+    if (ids.size === 1) return duplicateIdRefusal(op, [...ids][0] as string, resolution.candidates);
+    return coreErr(ambiguousReferenceError(reference, resolution.candidates));
+  }
   return coreOk(resolution.document);
+}
+
+/**
+ * The refusal of an id that two or more files committed at `HEAD` declare (task-393, `bug-503`, `spec-008` §6):
+ * `CONFLICT`, exit `1`, naming every file relative to the repository root, in path order.
+ */
+function duplicateIdRefusal(op: TransitionResolution, id: string, documents: readonly MemoryDocumentSummary[]): CoreResult<never> {
+  const paths = documents.map((document) => document.path).sort((a, b) => Number(a > b) - Number(a < b));
+  return coreErr({
+    code: 'CONFLICT',
+    message:
+      `refusing to ${op} ${id}: ${paths.length} files committed at HEAD declare this id: ${paths.join(', ')}. ` +
+      'An id names one element: remove the extra file or give it its own id, commit that, then retry.',
+    details: { issues: paths.map((detail) => ({ detail })) },
+  });
 }
 
 /**
@@ -360,15 +382,18 @@ export function prepareMemoryTransitionAtRev(
   // transition of another element. It is skipped and reported; the verb's success carries it as a
   // warning, and a miss names it, since the id may be in it.
   const unreadable: Diagnostic[] = [];
-  let found: ReturnType<typeof findMemoryDocumentByIdAtRev>;
+  let found: MemoryDocumentSummary | undefined;
+  const declaring = findMemoryDocumentsByIdAtCommit(root, sha, memoryYaml, id, { onDiagnostic: (diagnostic) => unreadable.push(diagnostic) });
+  // An id two committed files declare names no element (task-393, `bug-503`): refused before anything else.
+  if (declaring.length > 1) return duplicateIdRefusal(op, id, declaring);
   try {
-    found = findMemoryDocumentByIdAtRev(root, sha, memoryYaml, id, { onDiagnostic: (diagnostic) => unreadable.push(diagnostic) });
+    found = declaring[0] === undefined ? undefined : refuseNewerElement(declaring[0]);
   } catch (error) {
     // The lookup throws only the `dl-149` refusal of the element it names (task-257, `bug-241`).
     return newerFormatRefusal(op, id, 'HEAD', error);
   }
   if (!found && options.resolveReference === true) {
-    const resolved = resolveReferenceAtSha(root, sha, memoryYaml, reference, unreadable);
+    const resolved = resolveReferenceAtSha(root, sha, memoryYaml, reference, unreadable, op);
     if (resolved !== undefined && !resolved.ok) return resolved;
     if (resolved !== undefined) {
       found = resolved.value;

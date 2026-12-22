@@ -25,7 +25,7 @@ export type { CommitAttribution, CommitOptions, PathChange } from './commit';
 export { captureDryRun, isDryRunActive, planDiff } from './dry-run';
 export type { DryRunOutcome, DryRunPlan } from './dry-run';
 export { formatVersionTrailer, readBuildIdentity, readBuildStamp, WINGFOIL_VERSION_TRAILER_KEY } from './build-stamp';
-export { GIT_READ_MAX_BUFFER, requireCommitName, runGitRead, runGitReadBytes } from './git-read';
+export { GIT_READ_MAX_BUFFER, grepPathsAtCommit, requireCommitName, runGitRead, runGitReadBytes } from './git-read';
 export type { GitReadOptions, GitReadResult } from './git-read';
 export { initStorage, scaffoldFiles, WINGFOIL_DIR, INIT_COMMIT_MESSAGE } from './layout';
 export type { ScaffoldFile } from './layout';
