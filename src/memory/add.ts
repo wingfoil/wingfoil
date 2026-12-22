@@ -38,6 +38,38 @@ export function slugifyTitle(title: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+/** The largest number a `{n}` counter holds (`spec-001` "Counter algorithm", `bug-215`, `task-395`). */
+export const MAX_SEQUENCE_NUMBER = 9_999_999;
+
+/** The longest `{slug}` a new id holds, in characters (`dl-189`, `bug-277`, `task-395`). */
+export const MAX_SLUG_LENGTH = 40;
+
+/** The longest name a path segment may have, in UTF-8 bytes (`bug-277`, `task-395`). */
+export const MAX_NAME_BYTES = 255;
+
+/**
+ * The bounded slug of a title: {@link slugifyTitle}, cut to its leading whole `-`-separated words that fit in
+ * {@link MAX_SLUG_LENGTH}. Deterministic. When the first word alone is longer, answers `{ tooLong: <its length> }`.
+ */
+export function boundedSlug(title: string): { readonly slug: string } | { readonly tooLong: number } {
+  const slug = slugifyTitle(title);
+  if (slug.length <= MAX_SLUG_LENGTH) return { slug };
+  const words = slug.split('-');
+  const first = words[0] as string;
+  if (first.length > MAX_SLUG_LENGTH) return { tooLong: first.length };
+  let kept = first;
+  for (const word of words.slice(1)) {
+    if (kept.length + 1 + word.length > MAX_SLUG_LENGTH) break;
+    kept += `-${word}`;
+  }
+  return { slug: kept };
+}
+
+/** The first segment of a repository-relative path longer than {@link MAX_NAME_BYTES} UTF-8 bytes, or `undefined`. */
+export function overlongName(path: string): string | undefined {
+  return path.split('/').find((segment) => Buffer.byteLength(segment, 'utf8') > MAX_NAME_BYTES);
+}
+
 /**
  * Parse the CLI `--tags "a,b,c"` value into a trimmed, non-empty string array, or `undefined` when the
  * option is absent or contributes no tags (so `renderAddDocument` leaves the scaffold's `tags` at its
@@ -139,7 +171,10 @@ export function highestSequenceNumber(paths: Iterable<string>, pathPattern: stri
   let highest = 0;
   for (const path of paths) {
     const digits = re.exec(path)?.[1];
-    if (digits !== undefined) highest = Math.max(highest, Number.parseInt(digits, 10));
+    if (digits === undefined) continue;
+    const value = Number.parseInt(digits, 10);
+    // A value above the ceiling was not produced by a `{n}` (an 8-digit `{date}` of an earlier pattern, `bug-215`).
+    if (value <= MAX_SEQUENCE_NUMBER) highest = Math.max(highest, value);
   }
   return highest;
 }
@@ -210,7 +245,17 @@ export function refBaselineCommits(root: string): string[] {
  */
 export function nextSequenceNumber(root: string, pathPattern: string, idPattern: string): number {
   const prefix = literalPrefix(pathPattern);
-  return highestSequenceNumber(sequenceCandidatePaths(root, prefix), pathPattern, idPattern) + 1;
+  const next = highestSequenceNumber(sequenceCandidatePaths(root, prefix), pathPattern, idPattern) + 1;
+  if (next > MAX_SEQUENCE_NUMBER) {
+    throw new ValidationError([
+      {
+        code: 'E_INVALID_ID',
+        message: `no number left for token {n}: the counter holds at most ${MAX_SEQUENCE_NUMBER}`,
+        path: 'id_pattern',
+      },
+    ]);
+  }
+  return next;
 }
 
 /**
