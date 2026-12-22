@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/green/2 -->
+### N-072 · 2026-12-22 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-22T09:08:43Z
+- **Line:** trunk
+- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+- **Reason:** blocked (run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/green/2): I could not confirm the suite is green: most remaining failures come from this shell's git identity (`E_NOT_A_MEMBER`, not a team member), and I could not rule out the others against the base commit. Both manual checks are unconfirmed (`gate.slot-free` not read, `tests.unchanged` reasoned only), so I am not claiming completion. The fix for the real `memory-submit` failure is committed as `f3ff618ba`. Please re-run `tests.passing` in the runner's environment.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-072 --how "<what solved it>"`
+
 <!-- key:blocked-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/2 -->
 ### N-071 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
 
