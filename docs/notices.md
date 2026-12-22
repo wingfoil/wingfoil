@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
+### N-080 · 2026-12-22 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-22T17:22:48Z
+- **Line:** trunk
+- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+- **Reason:** dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes waits for the approver
+- **Ready:** no: the last run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/1 ended rejected; open notices: N-079
+- **Head:** 4f3d7929
+- **Evidence:** run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-080 --reason 'Approved dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes at 4f3d7929: run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/1 rejected'`
+
 <!-- key:review-reject-trunk-task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
 ### N-079 · 2026-12-22 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
 
