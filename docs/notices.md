@@ -18,17 +18,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** blocked (run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/1): red tests cannot pass on git 2.43.0 or against the `dnaSet` signature. Red amendment (trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses design D6, AC 2): in the `ignoreStat` cases, add the file to the index after `git config core.ignoreStat true` so git actually hides the edit; in the `dna set` case, pass `positionals: ['paths.sources']`. test/core/memory-transition-hidden-edit-and-undo.test.ts
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-070 --how "<what solved it>"`
 
-<!-- key:confirm-trunk-dev-loop.start@task:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179 -->
-### N-069 · 2026-12-22 · trunk:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-22T07:49:45Z
-- **Line:** trunk
-- **Element:** trunk:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179
-- **Reason:** dev-loop.start@task:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179 of line trunk, each launches once)
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-069 --reason "<what you checked>" [--reject]`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-050 · 2026-12-19 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
 
@@ -131,6 +120,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179 -->
+### N-069 · 2026-12-22 · trunk:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179
+
+- **Status:** closed 2026-12-22T08:16:19Z — rejected by the approver: stop-the-line.clear fails: task-361 is kind feature and the rule fires, open fix 14 of 32 open v0.4 tasks (43.75 %, above 30 %), so feature starts stay held until enough of the 14 fix tasks reach done; growth.clear holds: 97 non-deprecated v0.4 tasks against backlog_committed 97, threshold 121.25.
+- **Kind:** confirm
+- **Opened:** 2026-12-22T07:49:45Z
+- **Line:** trunk
+- **Element:** trunk:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179
+- **Reason:** dev-loop.start@task:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-069 --reason "<what you checked>" [--reject]`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
 ### N-054 · 2026-12-20 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
