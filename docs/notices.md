@@ -18,17 +18,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** blocked (run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/2): the full suite fails with E_NOT_A_MEMBER in this run's git identity (130 suites, unrelated to task-395), so tests.passing and tests.coverage cannot pass until the runner launches with an identity listed in team.members
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-074 --how "<what solved it>"`
 
-<!-- key:blocked-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/3 -->
-### N-073 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-22T10:46:42Z
-- **Line:** trunk
-- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
-- **Reason:** blocked (run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/3): the approver's run form (`env -u GIT_AUTHOR_* -u GIT_COMMITTER_* npm run test -- …`, or a `unset …;` before `npm run test`) is refused in a headless run, and without it the suites fail with E_NOT_A_MEMBER. I can't verify green or attest the manual checks. Please allow that command form, or unset those four variables in the runner's step environment.
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-073 --how "<what solved it>"`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-050 · 2026-12-19 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
 
@@ -131,6 +120,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/3 -->
+### N-073 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-22T12:03:32Z — bug-616, fixed by task-430: the runner exports the agent identity in GIT_AUTHOR_* and GIT_COMMITTER_*, and the fixtures' team has no such member. Run the tests as `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage). It runs what `npm test` runs, with the git identity variables dropped, and a headless run allows it. On main, the two transition suites pass 46/46 that way under the agent identity. The `env -u` form in the Execution Notes note is refused in a headless run: use test:no-identity instead. A failure that remains under test:no-identity is yours to explain. Record the command you ran in the Execution Notes. gate.slot-free and tests.unchanged are manual checks of this step: attest them, and the runner re-checks them.
+- **Kind:** blocked
+- **Opened:** 2026-12-22T10:46:42Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** blocked (run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/3): the approver's run form (`env -u GIT_AUTHOR_* -u GIT_COMMITTER_* npm run test -- …`, or a `unset …;` before `npm run test`) is refused in a headless run, and without it the suites fail with E_NOT_A_MEMBER. I can't verify green or attest the manual checks. Please allow that command form, or unset those four variables in the runner's step environment.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-073 --how "<what solved it>"`
 
 <!-- key:blocked-trunk-task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/green/2 -->
 ### N-072 · 2026-12-22 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
