@@ -278,6 +278,30 @@ Black-box from the ACs and the approved `spec-017` / `spec-008` revisions; no `s
   at once (D4) need a hand-built start commit; the other `rekey-fixture.ts` suites (`workflow-rekey.test.ts`, `-edges`, `-review`,
   the CLI integration) were read for pre-rekey state assertions and none was found, so they were left unchanged.
 
+### green (developer, 2026-12-22)
+
+Code and docs on the task branch (`<worktree>`); the red files were not edited.
+
+- **Configuration read** (`src/core/workflow-deduction.ts`): `readConfigurations` loads, once per distinct commit, the registry at an
+  open marked instance's configuration commit (newest `rekey` or move record in its walk, else its start), with `HEAD`'s
+  `memory.yaml`, `dna.yaml` and templates (`RegistryPillars.templatesCommit`). Equal to `HEAD`'s: no entry. Unloadable: no entry and
+  `W_INSTANCE_CONFIGURATION_UNREADABLE` (`DeductionSnapshot.configurationDiagnostics`, placed after `W_INSTANCE_WORKFLOW_UNKNOWN`).
+- **Deduction** (`src/workflow/deduce.ts`, `provenance.ts`): one `Deducer` per configuration commit; `resolveProvenance` judges orphans per
+  instance; `Instance.configuration` set only when it differs.
+- **Readers of a step** use the instance's own workflows and bindings: `buildStep` (`NextInputs.configurations`), `workflow finalize`'s phase
+  lookup, `activeWorkflows` for `resolveStartElement` (start, tree preview).
+- **`workflow rekey --move`** (`src/core/workflow-rekey.ts`, `provenance-record.ts`, new `src/workflow/provenance-move.ts`, kept out of
+  `provenance.ts` so the barrel's exports stay as `test/workflow/provenance-edges.test.ts` pins them). Its no-op also writes a record for an
+  instance whose start configuration does not load, so the warning can be cleared.
+- **Docs:** `cli-reference.md` (`--move`), `user-guide.md`, `CHANGELOG.md`, `X_cli-cmds.md` 3.5 with its index row and revision entry.
+- **Evidence:** `npm run test -- test/core/workflow-open-instance-configuration.test.ts` passes (12 tests); `workflow-rekey-bdd`, `test/workflow`,
+  `test/docs`, `test/lint` pass except the cases below; `npm run lint` and `npm run -s typecheck` print nothing.
+- **Not run green here:** on this machine's headless git identity (`Claude Code <…>`, not a fixture member) the suites that start an instance
+  without the fixture's developer fail with `E_NOT_A_MEMBER` before reaching this change (`workflow-adopt-bdd`, `workflow-rekey` refusals,
+  `workflow-finalize` and `workflow-next-offers-*` integrations, `mcp-*`, `reported-by`, `memory-wip-limits`, `workflow-next-views`'s
+  `--assigned-to me` warning). They need the approver's terminal or CI to be judged; `workflow-adopt-bdd`'s orphan scenario depends on `--move`.
+- **Pending (approver):** the `spec-017` and `spec-008` amendments and `memory.amend` of design; the BDD scenarios and index row are red's.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
