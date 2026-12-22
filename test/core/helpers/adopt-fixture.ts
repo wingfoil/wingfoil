@@ -168,7 +168,7 @@ export function buildLifeRepo(options: LifeRepo = {}): string {
   return root;
 }
 
-type WorkflowOperation = 'workflowStart' | 'workflowNext' | 'workflowStatus' | 'workflowFinalize' | 'workflowAdopt';
+type WorkflowOperation = 'workflowStart' | 'workflowNext' | 'workflowStatus' | 'workflowFinalize' | 'workflowAdopt' | 'workflowRekey';
 
 /** The registered `workflow` operation `name`; throws `<name> is not registered` when it is not. */
 export function workflowOperation(name: WorkflowOperation): CoreOperation<unknown, unknown> {

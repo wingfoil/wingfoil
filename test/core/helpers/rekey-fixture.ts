@@ -99,7 +99,7 @@ function releaseLine(id: string, status: string): string {
   return `---\nid: "${id}"\ntype: release-line\ntitle: "${id}"\nstatus: ${status}\n---\n\n## Body\n`;
 }
 
-export type WorkflowOperation = 'workflowStart' | 'workflowNext' | 'workflowEnd' | 'workflowRekey';
+export type WorkflowOperation = 'workflowStart' | 'workflowNext' | 'workflowEnd' | 'workflowRekey' | 'workflowStatus';
 
 /** The registered `CORE_MODULES` operation `workflow.<name>`, looked up by name. */
 export function operation(name: WorkflowOperation): CoreFn<unknown, unknown> {
@@ -109,8 +109,8 @@ export function operation(name: WorkflowOperation): CoreFn<unknown, unknown> {
 }
 
 /** Call `workflow.<name>` in process, as the CLI and MCP adapters do. */
-export async function call(name: WorkflowOperation, root: string, positional?: string, options: Record<string, unknown> = {}): Promise<CoreResult<unknown>> {
-  return (await operation(name)({ root, ...(positional === undefined ? {} : { positional }), options })) as CoreResult<unknown>;
+export async function call(name: WorkflowOperation, root: string, positional?: string, options: Record<string, unknown> = {}, flags?: Record<string, boolean>): Promise<CoreResult<unknown>> {
+  return (await operation(name)({ root, ...(positional === undefined ? {} : { positional }), options, ...(flags === undefined ? {} : { flags }) })) as CoreResult<unknown>;
 }
 
 /** The value of a successful result; a refusal throws with its code and message. */
@@ -121,9 +121,17 @@ export function ok<T>(result: CoreResult<unknown>): T {
 
 /** Run `fn` with `GIT_AUTHOR_*` naming Morgan, the approver, and restore the environment after. */
 export async function asMorgan<T>(fn: () => Promise<T>): Promise<T> {
+  return asIdentity(MORGAN, fn);
+}
+
+/** The fixture's developer, a team member; the fixture starts its instances as them whatever the machine's identity (task-396). */
+export const DEVELOPER = { name: 'WingFoil Test', email: 'wf-test@example.invalid' } as const;
+
+/** Run `fn` with `GIT_AUTHOR_*` naming `who`, and restore the environment after. */
+export async function asIdentity<T>(who: { readonly name: string; readonly email: string }, fn: () => Promise<T>): Promise<T> {
   const saved = { name: process.env.GIT_AUTHOR_NAME, email: process.env.GIT_AUTHOR_EMAIL };
-  process.env.GIT_AUTHOR_NAME = MORGAN.name;
-  process.env.GIT_AUTHOR_EMAIL = MORGAN.email;
+  process.env.GIT_AUTHOR_NAME = who.name;
+  process.env.GIT_AUTHOR_EMAIL = who.email;
   try {
     return await fn();
   } finally {
@@ -165,6 +173,8 @@ export interface RekeyFixtureOptions {
   readonly secondInstance?: boolean;
   /** Run after the adoption and before the rename (records that name `life.seed`). */
   readonly beforeRename?: (root: string) => void;
+  /** task-396: `false` leaves the phase named `seed` (the caller restructures later). Default `true`. */
+  readonly rename?: boolean;
 }
 
 /** Build the fixture described in the module doc; answers the repository root. */
@@ -178,15 +188,15 @@ export async function buildRekeyRepo(options: RekeyFixtureOptions = {}): Promise
   writeFixtureFile(root, 'docs/rl/rl-v1.md', releaseLine('rl-v1', 'planning'));
   commitAll(root, 'fixture');
 
-  const first = ok<{ instance: { id: string } }>(await call('workflowStart', root, 'life')).instance.id;
+  const first = ok<{ instance: { id: string } }>(await asIdentity(DEVELOPER, () => call('workflowStart', root, 'life'))).instance.id;
   if (first !== 'life-1-plan') throw new Error(`fixture: expected life-1-plan, started ${first}`);
   if (options.secondInstance === true) {
-    const second = ok<{ instance: { id: string } }>(await call('workflowStart', root, 'life', { set: ['phase=2'] })).instance.id;
+    const second = ok<{ instance: { id: string } }>(await asIdentity(DEVELOPER, () => call('workflowStart', root, 'life', { set: ['phase=2'] }))).instance.id;
     if (second !== 'life-2-plan') throw new Error(`fixture: expected life-2-plan, started ${second}`);
   }
   adoptByHand(root, 'life-1-plan', 'life.seed', 'release-line:rl-v1');
   options.beforeRename?.(root);
-  renamePhase(root, 'seed', 'seed-line');
+  if (options.rename !== false) renamePhase(root, 'seed', 'seed-line');
   return root;
 }
 

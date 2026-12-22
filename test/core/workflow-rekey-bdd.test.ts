@@ -50,9 +50,10 @@ describe('task-295 AC 1 — Rekey the records of a renamed step (bound in proces
 
   it('one empty commit with the subject and the mapping; workflow next no longer reports the new key; exit 0', async () => {
     // Given "release-line:rl-v1" was adopted into "life.seed", And the phase "seed" was renamed "seed-line":
-    // the new key is reported (it has no evidence of its own), and the adoption is an orphan.
-    expect(ok<NextView>(await call('workflowNext', root, 'life-1-plan')).next?.key).toBe('life.seed-line');
-    expect(orphans(root)).toBe(1);
+    // task-396 (bug-388): the instance still reads the workflows it started with, so the rename changes nothing for
+    // it: `close` is next and the adoption is no orphan, until the rekey moves the instance to HEAD's workflows.
+    expect(ok<NextView>(await call('workflowNext', root, 'life-1-plan')).next?.key).toMatch(/^life\.close(@|$)/);
+    expect(orphans(root)).toBe(0);
     const before = Number(git(root, ['rev-list', '--count', 'HEAD']).trim());
 
     // When I run "wingfoil workflow rekey life-1-plan --from life.seed --to life.seed-line --reason 'phase renamed'" as the approver
