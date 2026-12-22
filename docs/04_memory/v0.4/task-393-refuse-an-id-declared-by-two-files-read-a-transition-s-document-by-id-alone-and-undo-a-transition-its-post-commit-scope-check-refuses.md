@@ -252,6 +252,15 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
 - the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
   explained.
 
+### green (developer, 2026-12-22)
+
+The implementation sits on the task branch in `7b9b8acb5`, `41295f532` and `5c7193776` (lookup by `git grep`, duplicate
+refusal, hidden-edit check, undo of a refused commit, once-per-(blob, path) diagnostics, the docs the design named). This
+run re-verified it: `npm run test:no-identity -- test/core test/memory test/storage` printed 389 suites, 8617 tests
+passed; `npm run test:no-identity` (the full suite) printed 840 suites, 15379 tests passed. No test file changed after
+red: `git log c34138b90..HEAD -- test` lists only red's own `d93f49d80`. Tests were run through `test:no-identity`
+(`bug-616`); no failure remained, so none needed explaining.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
