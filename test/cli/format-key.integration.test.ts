@@ -44,7 +44,7 @@ describe('a newer `format` at the CLI — exit 1, the file, the format and "upgr
     writeFixtureFile(repo, '.wingfoil/dna.yaml', DNA('1.5'));
     const result = run('dna', 'show');
     expect(result.status).toBe(1);
-    expect(result.stderr).toMatch(/E_VALIDATION format \(/);
+    expect(result.stderr).toMatch(/E_INVALID_DNA_YAML_SCHEMA format \(/);
   });
 
   it('`workflow list` with a format-2 workflow file: exit 1, the workflow file named', () => {
