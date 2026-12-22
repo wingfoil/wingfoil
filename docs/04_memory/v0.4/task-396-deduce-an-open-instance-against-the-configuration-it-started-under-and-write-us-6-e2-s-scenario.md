@@ -257,6 +257,27 @@ and `--to`, which are required without it); §2's list of trailers gains `WingFo
 5. Each distinct configuration commit costs one more registry load. In the test above a load took 26 to 39 ms, one run
    each. The latency gate must be run with marked instances open.
 
+### red (tester, 2026-12-22)
+
+Black-box from the ACs and the approved `spec-017` / `spec-008` revisions; no `src/` read for the new suite.
+
+- **AC 1 (documentation, characterization):** the two scenarios are in `P4.13-state-deduction.feature`, `US-6-E2` on the P4.13
+  row of `02_bdd/00_index.md`; the pin is the first `describe` of `test/core/workflow-open-instance-configuration.test.ts` (passes).
+- **AC 2, AC 3 (red-first):** the same suite: an inserted phase, a renamed workflow and a changed role leave the frontier of
+  each open instance unchanged and no `W_INSTANCE_WORKFLOW_UNKNOWN`; an instance started later follows the new version;
+  `Instance.configuration` shown only when it differs (D6); the D5 warning on an unloadable start configuration; `rekey --move`
+  (the record, its trailers, a later change not reaching the instance, the repeat as a no-op, `--from`/`--to` refused, the
+  not-startable refusal). All fail at red: `<worktree>` run with `npm run test -- test/core/workflow-open-instance-configuration.test.ts`.
+- **AC 4 (characterization):** the existing suites of a closed run stay as they are; no new test.
+- **AC 5 (documentation):** the approver's amend; no test.
+- **Red amendment applied:** `workflow-rekey-bdd.test.ts` (before the rekey, `close` is next and no orphan) and
+  `workflow-adopt-bdd.test.ts` (the orphan scenario moves the instance with `rekey --move` first) now fail until green.
+  `test/core/helpers/rekey-fixture.ts` gains a `rename` option, `workflowStatus`, a `flags` argument and starts its instances as
+  the fixture's developer, whatever the machine's git identity (the headless run's identity is not a fixture member).
+- **Not covered, for green/refactor to extend:** the pre-marker instance following `HEAD` (D2) and a `memory.yaml` change applying
+  at once (D4) need a hand-built start commit; the other `rekey-fixture.ts` suites (`workflow-rekey.test.ts`, `-edges`, `-review`,
+  the CLI integration) were read for pre-rekey state assertions and none was found, so they were left unchanged.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
