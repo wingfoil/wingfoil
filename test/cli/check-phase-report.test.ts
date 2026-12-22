@@ -49,7 +49,8 @@ const REPO_ROOT = join(__dirname, '..', '..');
 const SCRIPT = join(REPO_ROOT, 'scripts', 'check-phase-report.cjs');
 
 const BRANCH = 'task/task-9-x';
-const ATTRIBUTION = 'Co-Authored-By: Claude <noreply@anthropic.com>\nAI-Model: claude-opus-5-5';
+// task-429 AC 8: the fixture copies this repository's .wingfoil/, whose team.agents entry is Claude Code on the machine account.
+const ATTRIBUTION = 'Co-Authored-By: Claude Code <352896614+wingfoil-dev@users.noreply.github.com>\nAI-Model: claude-opus-5-5';
 
 /** `d69286802`: a hand commit with the `git-conventions` §7 paragraph. */
 const HAND_COMMIT =
@@ -286,7 +287,7 @@ function buildFixture(): Fixture {
   const record = commit(root, DESIGN_RECORD);
   const work = commit(root, HAND_COMMIT, { 'docs/notes.md': 'notes\n' });
   git(root, ['merge', '--quiet', '--no-edit', 'side']);
-  git(root, ['commit', '--quiet', '--amend', '--no-edit', '--trailer', 'Co-Authored-By: Claude <noreply@anthropic.com>', '--trailer', 'AI-Model: claude-opus-5-5']);
+  git(root, ['commit', '--quiet', '--amend', '--no-edit', '--trailer', 'Co-Authored-By: Claude Code <352896614+wingfoil-dev@users.noreply.github.com>', '--trailer', 'AI-Model: claude-opus-5-5']);
   const merge = head(root);
   writeFixtureFile(root, 'docs/pending.md', 'a pending amendment\n');
   const dir = outsideDir();

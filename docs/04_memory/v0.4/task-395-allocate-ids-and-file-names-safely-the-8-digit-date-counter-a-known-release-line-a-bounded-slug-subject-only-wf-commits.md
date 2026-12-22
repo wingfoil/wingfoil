@@ -68,6 +68,213 @@ new elements while existing ids stay immutable.
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-20)
+
+**Reproduction, at `97098d679`.** One throwaway test file in `<worktree>`, run with `npm run test -- <file>` and then
+removed. The commands ran with the pinned build (0.3.2) in a scratch clone of this repository.
+
+- `bug-215`: `highestSequenceNumber` over `bug-20261005-dated.md` and `bug-004-x.md` with `bug-{n}-{slug}` answers
+  `20261005`.
+- `bug-229`: `memory add --type release … --set release-line=v9` exits `0` and writes
+  `docs/04_memory/planning/rl-v9/patch-v0.9.9.md`.
+- `bug-277`: a title of 50 words exits `1` with `ENAMETOOLONG: name too long, open '<scratch>/…'`, and so does a title of
+  one 300-letter word. A path token has the same fault: `--type plan --set scope=<300 letters>` gets as far as git and exits
+  `1` with `refusing to commit docs/05_plans/vvv…`.
+- The slugs of the 1353 titles of this repository's numbered elements: median 109 characters, 90th percentile 167, longest
+  321; the longest single word is 29. No element's number has more than 3 digits.
+
+| Maximum | Slugs it would shorten | Titles with no word that fits | Equal slugs after the cut (1 today) | Shortest cut slug |
+|---------|------------------------|-------------------------------|-------------------------------------|-------------------|
+| 40 | 1308 | 0 | 5 | 25 |
+| 60 | 1223 | 0 | 1 | 43 |
+| 80 | 1049 | 0 | 1 | 59 |
+
+#### Rulings proposed for the design gate
+
+- **D1: which numbers the counter counts (AC 1).** (a) values up to 9 999 999 only: a larger number was not produced by a
+  `{n}`; (b) every number except an 8-digit calendar date; (c) refuse the add and name the clash. *Recommendation: (a).* It is
+  one rule for every padding, `{n:8}` included (`00000012` counts as 12, `20261005` does not). Under (b) a project already
+  hit by the bug stays broken after a month's end, as `20261032` is no date and counts. Under (c) a project that changes its
+  pattern can never add again. Limit of (a): a shorter number that another token wrote, such as a year, is still counted.
+- **D2: the form of the reference rule (AC 2).** (a) a key on the type that holds the field,
+  `references: { release-line: { type: release-line, field: version } }`; (b) the top-level `relations:` block of `dl-225`;
+  (c) a shorthand string, `release-line.version`. *Recommendation: (a).* `dl-225` is assigned to v1.0 and covers much more;
+  (a) says only what this bug needs, and `relations:` stays free for it. (c) reads like a `dl-090` token, which it is not.
+- **D3: where the rule is checked.** (a) in `memory add`, on the value it fills; (b) also in `submit` and `amend`.
+  *Recommendation: (a)*, which is what AC 2 asks. A value edited by hand afterwards is not checked; that is `dl-225`'s ground.
+- **D4: which elements count as known.** (a) every one committed at `HEAD` except `deprecated` ones; (b) those in any state;
+  (c) only `active` ones. *Recommendation: (a).* A patch may belong to a release-line already `done`, and a retired one
+  takes no new release.
+- **D5: the slug's maximum (AC 3).** (a) 40 characters, `dl-189`'s own example, fixed in the tool; (b) 60, fixed; (c) a key
+  in `memory.yaml`. *Recommendation: (a).* The number keeps ids unique, so the five equal slugs cost nothing, and commit
+  subjects shorten the most. (c) adds a schema key nobody has asked for. The cost of (a) is an id that says less: this
+  task's would end at `…-allocate-ids-and-file-names-safely-the-8`.
+- **D6: a title whose first word is over the maximum (AC 4).** (a) refused, exit `2`; (b) cut inside the word.
+  *Recommendation: (a).* With D5 it is the one title that cannot fit, so it is what AC 4 describes; none of the 1353 titles
+  has one.
+- **D7: a file or folder name over 255 bytes for another reason**, a long `--set` value or git author name. (a) refused
+  before any write, exit `1`, with no absolute path; (b) left as it is. *Recommendation: (a).* It is the same fault by
+  another input. Exit `1`, as it depends on the committed patterns (`spec-008` §10).
+- **D8: what G02 leaves out (AC 5).** (a) a `wf()` commit with no body, from both sides of the share; a `wf()` commit with a
+  body still counts; (b) every `wf()` commit. *Recommendation: (a)*, AC 5's wording. An approval without its body is also
+  left out, and G06 and P01 already report it.
+- **D9: scenarios.** Three scenarios in `P1.3-memory-add.feature`, one per bug, written in red. No AC asks for them.
+  *Recommendation: yes*, as they are user-visible behaviour of `memory add`.
+- **D10: the spec revisions** under *Pending amendments*.
+
+#### The design
+
+1. **Counter** (`src/memory/add.ts`): an exported constant, `MAX_SEQUENCE_NUMBER = 9_999_999`. `highestSequenceNumber` skips
+   a captured value above it. The test is on the value, after the match, not on the digits the pattern accepts.
+   `nextSequenceNumber` throws a `ValidationError` (`E_INVALID_ID`) when the next number would pass it. Its candidate paths
+   do not change.
+2. **Slug** (`src/memory/add.ts`): `MAX_SLUG_LENGTH = 40` and one new function from a title to its bounded slug, or to the
+   refusal's message. A slug of 40 or fewer is unchanged; a longer one keeps its leading whole `-`-separated words that fit
+   in 40. `slugifyTitle` keeps its meaning, so `{author}` is not cut.
+   - Both callers use the new function, `memoryAddFn` (`src/core/index.ts`) and `planTokens`
+     (`src/core/workflow-start-end.ts`), or `workflow start` would check one id and `memory add` write another.
+   - They raise the refusal as a `UsageError`, only when the `id_pattern` holds `{slug}`: elsewhere the title is in no name.
+     The type must be read first, so an unknown type still answers before it. No number is allocated and nothing is written.
+   - The document's `title` is the whole title.
+3. **Name length** (`src/core/index.ts`, with a pure helper in `src/memory/add.ts`): `MAX_NAME_BYTES = 255`, checked on every
+   segment of the rendered path, in UTF-8 bytes, before the path is resolved on disk. The limit is a constant and is not read
+   from the filesystem (REQ-SYS-07).
+4. **Reference rule.** Schema (`src/memory/schema.ts`): `references`, an optional mapping on a type from a field name to
+   `{ type, field }`, both strings. A `type` the file does not declare is refused at load. The key is additive, so `format`
+   stays `1`.
+   - Check, in `memoryAddFn`, after the unknown-`--set` check and before the id: for each `--set` value whose name is a key,
+     the documents of `type` are read at `HEAD` (`loadMemoryDocumentsAtRev`; `command-baseline`, read half). One that is not
+     `deprecated` must hold that exact string in `field`.
+   - Names are taken in sorted order, and known values are listed sorted and without repeats (REQ-SYS-07).
+   - A type with no `references` does not read the documents.
+5. **Configuration** (`.wingfoil/memory.yaml`): D2's line on `release`, with `version` raised once.
+6. **G02** (`scripts/release-health/measure.cjs`): the share is taken over the non-merge commits that are not a `wf()`
+   commit without a body, with `subject_only_wf` (how many were left out) in `raw`; the header's G02 line says so. In
+   `docs/08_health/metrics.yaml`: the new definition, `version: 3`, and a `changes` entry with `source: dl-189-…` and
+   `redefined: [G02]`. Committed reports stay as they are. G04 does not change.
+7. **Text made false**, for green: in `docs/cli-reference.md`, the `memory add` and `workflow start` entries (the slug, the
+   counter, the new errors); in `docs/user-guide.md`, the `id_pattern` row; the TSDoc of `memoryAddFn`,
+   `highestSequenceNumber` and `nextSequenceNumber`.
+8. **CHANGELOG**, under "Upgrading from 0.3.2": new ids are shorter; the three refusals; the `references` key.
+
+**Messages**, for red and green:
+
+| Case | Message | Exit |
+|------|---------|------|
+| D2 | `--set release-line: no committed release-line has version "v9" (known: v1)`; with none, `(known: none)` | `1`, `VALIDATION` |
+| D6 | `invalid flag value: --title starts with a word of <N> characters once slugged; the {slug} token holds at most 40` | `2` |
+| D7 | `the document's path holds a name of <N> bytes, over the limit of 255: "<its first 40 characters>…" (path '<path>', id_pattern '<id_pattern>')` | `1`, `VALIDATION` |
+| Counter full | `no number left for token {n}: the counter holds at most 9999999` | `1`, `VALIDATION` |
+| `references` naming an undeclared type | `references entry '<field>' names type '<type>', which memory.yaml does not declare`, at `types.<type>.references.<field>` | `1` |
+
+#### Acceptance criteria, classified (`dl-014` T1) and red cases
+
+Each can be tested from the registered operations, the exported functions, the CLI and the measure script, without reading
+the implementation.
+
+| AC | Class | Cases |
+|----|-------|-------|
+| 1 | red-first | Both reproductions of `bug-215`, giving `bug-001-numbered-one` and `item-001-a-bug`; a date beside `bug-004` gives 5; `20261032` is skipped; `{n:8}` with `00000012` and a date gives 13; 9999999 taken: refused. |
+| 1 | characterization | The existing counter suite. |
+| 2 | red-first | `v9` and `rl-v1` refused with the message, no file, no commit; a release-line that is only in the working tree, or `deprecated`, is not known; no release-line at all; an undeclared `type` fails the load. |
+| 2 | characterization | `v1` is accepted; a `done` release-line is accepted; a type with no `references` behaves as today. |
+| 3 | red-first | 50 times `word` gives `bug-001-word-word-word-word-word-word-word-word` and the whole title in `title`; a cut just before, at and just after 40; the same title gives the same id; `workflow start` with a `{slug}` plan pattern and a long `--title` writes the id it checked. |
+| 3 | characterization | A slug of exactly 40 and a shorter one; a kept `.`; an existing element with a long id is still found, submitted and shown. |
+| 4 | red-first | A first word of 41 letters: exit `2`, the message, no absolute path, nothing written, also through `workflow start --title`; D7 with a long `--set scope`, exit `1`. |
+| 4 | characterization | The same title on a pattern without `{slug}` is accepted; a first word of exactly 40 is accepted. |
+| 5 | red-first | On the fixture of `test/release-health/measure.test.ts`: 10 with a body of 14, `71.43`, `subject_only_wf: 6`; a window of subject-only `wf()` commits alone is `not-measurable`. |
+| 6 | documentation | The spec text is the approver's amend below; `metrics.yaml` is green's, and the catalogue test is red-first on it. |
+
+**Red amendment** (existing tests whose expectation or fixture the rulings change, found by reading and `git grep`; the full
+suite was not run against a prototype, so another may exist):
+
+- `test/release-health/measure.test.ts`: the G02 case and `catalogue_version` `2` → `3`.
+- `test/release-health/catalogue.test.ts`: "is version 2" → 3.
+- `test/release-health/compare.test.ts`: `catalogueV3` copies the live catalogue and adds a version 3, so it becomes 4. The
+  fixture reports under `fixtures/compare/` carry `catalogue_version: 2`, and the compare script refuses a current report
+  whose version is not the catalogue's: they, and what reads them, move to 3.
+- `test/release-health/baselines.test.ts`: "no re-measurement (same catalogue)" compares the committed v0.1 and v0.2 reports,
+  at version 2, with the live catalogue; it needs a catalogue at version 2. The reports are not edited.
+- `test/core/memory-add-release-folder.test.ts`: its AC 1 uses this repository's `memory.yaml` and commits no release-line;
+  its fixture gains `rl-v1`.
+
+#### Checks of the step
+
+- **`dl-015`.** `depends_on` is empty. `ref` names `dl-189` (`ready`): its Decision and Actions were read. Option (a) is AC 3
+  and AC 5: subject-only `wf()` commits accepted and left out of G02, the slug bounded, existing ids unchanged.
+- **Tech-specs.** None is missing: `spec-001`, `spec-008` and `spec-017` are `approved` and cover the scope. The catalogue is
+  its own contract, with rules in its header and `catalogue.cjs`. `spec-001` and `spec-008` need the revisions below.
+- **Criteria.** No contradiction found. AC 3 says the name always fits and AC 4 speaks of a title that cannot: D6 is the case
+  that joins them.
+- **Pinned build.** D2's line was committed to `memory.yaml` in the scratch clone and read with the pinned 0.3.2. `dna show`,
+  `paths`, `directives list`, `memory search`, `workflow list`, `show`, `status` and `next` exit `0` before and after it,
+  with the same stdout and stderr once commit shas are masked. It ignores the key, so the runner's own adds stay unchecked,
+  and their slugs unbounded, until the pin advances. The MCP server was not started.
+- **This repository's releases.** All eight hold `release-line: "v1"`, the version of `rl-v1` (`active`).
+
+#### Pending amendments (approver)
+
+To be applied with `memory amend` before `red`, which tests from them. They are text here because the step may leave no
+uncommitted file. They assume every recommendation above.
+
+**`spec-001-memory-yaml-schema`**
+
+- `MemoryTypeEntry` listing, after `amendable`: `references:  z.record(z.string(), z.object({ type: z.string(), field:
+  z.string() }).passthrough()).optional(),  // field -> the element field its value must match (bug-229)`.
+- After the `exempt` paragraph: "**`references` — which fields name another element** (`bug-229`, `task-395`). A mapping from
+  a frontmatter field of the type to `{ type, field }`: the field's value must equal `field` of a document of `type`
+  committed at `HEAD` and not `deprecated`. `release` declares `release-line: { type: release-line, field: version }`.
+  `memory add` checks it on every value `--set` gives, before anything is written (`spec-008` §10); `submit` and `amend` do
+  not. `type` must be declared in the same file: otherwise one `E_VALIDATION` issue at `types.<type>.references.<field>`,
+  `references entry '<field>' names type '<type>', which memory.yaml does not declare`. Absent means no field is checked."
+- `{n}` row: add "The counter holds at most 9999999".
+- `{slug}` row: add "At most 40 characters: a longer slug keeps its leading whole `-`-separated words that fit, and the whole
+  title stays in `title`. A title whose first word is longer is refused (`spec-008` §10). The bound applies to new ids only;
+  an existing id never changes (`dl-189`)".
+- `{author}` row: "normalized by the `{slug}` rule" becomes "normalized by the `{slug}` row's character rule, without its
+  length bound".
+- "Counter algorithm", step 3, at the end: "A captured value above 9999999 is dropped: no `{n}` produced it. It is most
+  often an 8-digit `{date}` from an earlier `id_pattern`, or from another type that shares the folder and the prefix
+  (`bug-215`)."
+- Step 4, at the end: "When the next number would pass 9999999 the add is refused."
+- Process Notes: **Revision (2026-12-20, `task-395`) — the counter's highest number, the slug's bound and the `references` key
+  (`bug-215`, `bug-277`, `bug-229`, `dl-189`).** Edited in place without a supersede or a state change (`dl-047`).
+
+**`spec-008-cli-grammar`**
+
+- §10, "Error cases": three rows, for D2, D6 and D7, with the messages and exit codes of the table above. The D6 row adds:
+  "only for a type whose committed `id_pattern` holds `{slug}`; `workflow start --title` is refused the same way".
+- §10, the sentence after the table: "The rows with exit `1` depend on the committed `memory.yaml`" gains "The `--title` row
+  depends on it too, to know whether the title is in the id, and keeps exit `2` because what is wrong is the title's
+  spelling."
+- §11, the committed-at-`HEAD` row: after `memory add`'s `memory.yaml`, "and the documents a `references` rule reads
+  (`spec-001`)".
+- Process Notes: the same dated Revision, naming §10 and §11.
+
+#### Risks
+
+1. Two long titles that start alike now give the same slug. On a pattern without `{n}` (`note-{slug}`) the second add is
+   refused as an existing target, where it used to pass; the CHANGELOG says so.
+2. A script that guesses an id from a title stops matching; `memory add` prints the id it wrote.
+3. `task-394` edits the same schema, `memory.yaml` and `spec-001`, and `task-420` the same `memoryAddFn`: the later one
+   merges. Once `task-420` lets `--field` fill a declared field, the reference rule should cover that value too.
+4. `task-421` adds a metric to the same catalogue: the second of the two to land takes the next `version`.
+5. The next release-health run re-measures the previous release, because the catalogue version changed. That is the
+   catalogue's own rule, and it makes the run longer.
+6. The amendments must reach the task branch before `red`: the approver amends on `main`, and the branch then takes it.
+
+### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
+
+`bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
+and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 tests that are not this task's fail on
+`main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
+- make every test run with `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage): it runs what
+  `npm test` runs with the four dropped, and a headless run allows it (the `env -u …` form is refused there); say so
+  in this task's notes for the step;
+- change no code and no test because of those failures;
+- the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
+  explained.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not

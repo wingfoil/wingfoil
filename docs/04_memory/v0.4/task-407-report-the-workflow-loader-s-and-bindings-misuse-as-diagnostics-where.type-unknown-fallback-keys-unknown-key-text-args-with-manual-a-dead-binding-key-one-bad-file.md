@@ -70,7 +70,189 @@ amendment.
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-20)
+
+**Measured at `822191386`**, with a throwaway test in `<worktree>` that was then removed (`git status --short` there prints
+nothing):
+
+- **This repository has no dead binding.** Its `bindings.yaml` holds 82 check keys and 12 action keys, and a loaded workflow names
+  every one. `W_BINDING_KEY_UNUSED` therefore adds no warning here.
+- **No committed workflow file breaks under the new refusals.** The 237 versions of the files under `.wingfoil/workflows/` in the
+  history were parsed: none has a `where.type` under an `iterate_over`, an empty `type` list, an unknown `fallback` key, or an
+  action binding with both `manual` and `args`. Old commits stay readable (`workflow tree` on a closed run, the governance check).
+- **An unknown key in `awaits` has the defect of `bug-441` too.** It prints zod's `Unrecognized key: "x"`, as `produces` and
+  `approval` do. `awaits` is a strict object, not a union, so a sweep of unions alone misses it.
+- **The reads answer with the bad file kept in the registry (AC 7).** With only the throw suppressed for that one code, `workflow
+  list`, `show`, `next` and `status` answered, and each payload carried the file's diagnostic. No other code needed a change:
+  nothing can start or include the workflow. `workflow tree` and `agent list` were not tried.
+
+#### Rulings proposed for the design gate
+
+- **D1: `where.type` under a Memory `iterate_over` (AC 1).** (a) Refuse the key always; (b) accept it when every value equals the
+  iterated type, and refuse anything else. *Recommendation: (b).* A redundant `type: task` is correct and loads today, so (a)
+  would break a working file. Under (b) the "is a `memory.yaml` type" half needs no check of its own, because the iterated type
+  is already checked (`E_WORKFLOW_ELEMENT_TYPE_UNKNOWN`).
+- **D2: the code for an empty `type` list in a selection (AC 2).** (a) `E_PHASE_SELECTION_UNTYPED`, at `phases[<i>].where.type`;
+  (b) a new row. *Recommendation: (a).* It is the same mistake: the selection names no type.
+- **D3: the code for an unknown `fallback` key (AC 3).** (a) `E_VALIDATION`, with WingFoil's own message; (b) a code of its own.
+  *Recommendation: (a).* `approval`, `produces`, `awaits` and `cadence` report an unknown key with that code, and `bug-305` asks
+  for the same treatment as `approval`.
+- **D4: how far the message sweep reaches (AC 4).** (a) `produces`, `approval` and `awaits`; (b) only the two unions. The adapter
+  manifests (`src/agent/schema.ts`, `spec-016`) stay out of both: their strict objects are not unions. *Recommendation: (a).*
+- **D5: a binding key whose token exists only in a workflow the manifest does not include (AC 6).** (a) It warns; (b) it does not.
+  *Recommendation: (a).* The loader reads only the files the manifest names, so (b) would need a scan of the folder. The message
+  says "no loaded workflow", which is exactly what was checked.
+- **D6: one file neither startable nor includable (AC 7).** (a) Reads report it and answer, writes refuse; (b) every command
+  refuses, as today, naming the file. *Recommendation: (a)*, as the bug's triage recommends. Two consequences to confirm:
+  - **Every workflow command that writes refuses**, not only `start` and the commands on the bad workflow. The rule is then one
+    sentence: reads report, writes refuse. The cost: `workflow next` can offer a `finalize` that refuses until the file is fixed.
+  - **The diagnostic keeps its code and its severity `error`** in a payload whose command exits `0`. It is the only error a read
+    reports without failing. A second, `W_` code for the same fact would give one mistake two names.
+- **D7: the MCP Resources `wingfoil://workflows` and `wingfoil://workflows/{name}`.** (a) They keep refusing; (b) they answer.
+  *Recommendation: (a).* Their payload has no `diagnostics`, so under (b) they would hide the bad file. The state Resources
+  (`wingfoil://workflows/-/next`, `/-/status`) follow D6.
+
+#### The design
+
+1. **`where.type` (AC 1, 2)**, in `phaseEvidenceDiagnostics` (`src/core/workflow-diagnostics.ts`), since both rules need only the
+   workflow file. A collection `iterate_over` (`dna:`, `bindings:`, `element:`) is not checked: there `type` is an entry's field. A
+   value carrying a `{…}` token is not decided.
+
+| Shape | Code | Path | Message |
+|---|---|---|---|
+| Memory `iterate_over: T`, a value other than `T` | `E_PHASE_WHERE_TYPE_MISMATCH` | `phases[<i>].where.type`, or `.type[<k>]` in a list; one per value | `where.type '<value>' is not the iterated type '<T>'` |
+| Memory `iterate_over: T`, an empty list | `E_PHASE_WHERE_TYPE_MISMATCH` | `phases[<i>].where.type` | `where.type is an empty list: it matches no <T>` |
+| a selection, an empty list | `E_PHASE_SELECTION_UNTYPED` | `phases[<i>].where.type` | `a selection (where without iterate_over) names at least one type: its type key is an empty list` |
+
+2. **Unknown keys (AC 3, 4)**, in `src/workflow/schema.ts`, each `E_VALIDATION` at the object's own path. `fallback` becomes strict.
+   Each message names the first unknown key in declared order.
+
+| Field | Message |
+|---|---|
+| `fallback` | `fallback takes only step and set_state (unknown key '<key>'): the reject path's actions go first in the fallback step's own actions` |
+| `produces[<k>]` | `a produces entry must be a path or { type, path } with no other key`, then ` (unknown key '<key>')` when there is one |
+| `approval` | `approval must be either { by_role } or { by_person } with no other key`, then the same suffix |
+| `awaits` | `awaits takes only party and evidence (unknown key '<key>')` |
+
+   The `produces` and `approval` messages also replace zod's `Invalid input` for a value of neither shape, such as an `approval` with
+   both keys. For those two, an `error:` option on the union is not enough: from zod 4.6 a union may report a branch's own issue. The
+   unknown key is refused before the union, as `Cadence` does (`bug-415`).
+3. **`args` with `manual` (AC 5)**: one clause in `ActionBinding` (`src/workflow/bindings.ts`), `E_VALIDATION` at
+   `actions.<token>.args`, message `args does not apply to a manual action binding`.
+4. **`W_BINDING_KEY_UNUSED` (AC 6)**, loader, warning, on `workflows/bindings.yaml` at `checks.<key>` or `actions.<key>`, message
+   `<check|action> binding '<key>' names no <check|action> token of a loaded workflow`.
+   - A key is used when it equals the `tokenName` of a token of its own section. The check tokens are `checks.pre`, `checks.post` and
+     `awaits.evidence`.
+   - It is not decided while an included file is missing, is not YAML or fails its structural pass. A built-in token's key is
+     skipped: `E_BINDING_BUILTIN_TOKEN` reports it. `collections` are not checked.
+   - It comes after the entry's error rows. A file of AC 7 counts as loaded, so a draft's bindings do not warn.
+5. **Reads and writes (AC 7).** The loader, the registry and the deduction snapshot take one option, off by default: do not fail on
+   `E_WORKFLOW_NEITHER_STARTABLE_NOR_INCLUDABLE` alone. Any other error still fails every command, among them an `include` of that
+   workflow (`E_WORKFLOW_NOT_INCLUDABLE`) and a registry with no startable workflow (`E_NO_MAIN_WORKFLOW`).
+
+| Command | With one such file |
+|---|---|
+| `workflow list`, `show`, `next`, `status`, `tree`; `agent list`; `wingfoil://workflows/-/next` and `/-/status` | answers, exit `0`, with the file's diagnostic in `diagnostics`, in `spec-003`'s order |
+| `workflow list --all` and `show <that workflow>` | shows it, `startable: false`, `includable: false`; plain `list` leaves it out |
+| `workflow start` (any workflow, `--dry-run` too), `end`, `finalize`, `adopt` (`--plan` too), `rekey`, `create`, `remove`; `memory add --workflow`; `agent execute` on a step; `wingfoil://workflows` and `/{name}` | refuses, exit `1`, with today's message, which names the file |
+
+   `agent execute` reaches the deduction through `workflowNextAtHead` (`src/agent/step.ts`), so it must ask for the strict load.
+6. **Documents, in `green`.** `CHANGELOG.md`: the five new refusals, the new warning and D6. `docs/cli-reference.md`: the
+   diagnostics of `workflow list`. `.wingfoil/workflows/bindings.yaml`, comments and version only: its rules say that `args` does
+   not apply to a manual action either, and that a dead key now warns.
+
+#### Acceptance criteria, classified (`dl-014` T1) and red cases
+
+| AC | Class | Cases |
+|---|---|---|
+| 1 | red-first | `iterate_over: task` with `type: bug`, `type: tsak`, `type: [task, bug]` (one diagnostic, at `[1]`) and `type: []`. |
+| 1 | characterization | `type: task`, `type: [task]`, a `{…}` value, and a collection `iterate_over` with any `type`: no diagnostic. |
+| 2 | red-first | A selection with `type: []`. |
+| 2 | characterization | A selection with no `type` key keeps today's path and message. |
+| 3 | red-first | `fallback: { step, actions }`: code, path and whole message. |
+| 4 | red-first | An unknown key in `produces`, `approval` and `awaits`; an `approval` with both keys; a `produces` entry without `path`. Whole messages. |
+| 4 | characterization | The `cadence` messages; every valid form of the four fields. |
+| 5 | red-first | `{ manual: true, args }` on an action: path and message. |
+| 5 | characterization | The same pair on a check; `run` with `args` on an action. |
+| 6 | red-first | The bug's file (two dead checks, one dead action): three warnings in order, exit `0`. A key in the wrong section. A key whose token is only in a file the manifest leaves out (D5). |
+| 6 | characterization | A key used only by `awaits.evidence`, or only by a file of AC 7: no warning. This repository's registry has no diagnostic. |
+| 7 | red-first | Each read of the table on a project with one such file: exit `0`, the diagnostic, the other workflows. |
+| 7 | characterization | Each write of the table, and the two Resources of D7, refuse with today's message and write no commit. A second error in the same project still fails the reads. |
+
+**For `tester`.** Every case can be written from the tables above, without reading `src/`. Existing fixtures that bind a token no
+workflow names will gain a warning; a test that expects no diagnostic there must use the key or expect the warning.
+
+#### Checks of the step
+
+- **`dl-015`.** `depends_on` is empty and `ref` names `bug-293`, no decision-log. The six bugs were read in full.
+- **Tech-specs.** None is missing. `spec-003` and `spec-017` are `approved` and need the amendments below.
+- **Criteria.** No contradiction. AC 1, 6 and 7 leave a choice to this gate: D1, D5 and D6.
+- **Pinned build.** No file under `.wingfoil/` takes a new form: `bindings.yaml` changes only comments and its version. The pinned
+  build reads today's files (`npm run -s wingfoil -- workflow list --format json`: exit `0`, `"diagnostics":[]`).
+
+#### Pending amendments (approver)
+
+To be applied with `memory amend` before `red`. They are text here because the step may leave no uncommitted file. They
+assume every recommendation above.
+
+**`spec-003-workflows-yaml-schema`**
+
+- Layer 2, `where` row, at the end: "Under a Memory `iterate_over`, a `type` key may only repeat the iterated type
+  (`E_PHASE_WHERE_TYPE_MISMATCH`)."
+- Layer 2, `fallback` row, at the end: "No other key: the reject path's actions go first in the fallback step's own `actions`."
+  In the Zod shape, the `fallback` object gains `.strict()`.
+- § "Selections", after the sentence on `E_PHASE_SELECTION_UNTYPED`: "An empty `type` list names no type and is the same error."
+- Layer 3, `ActionBinding.manual` row, at the end: "`args` does not apply to it."
+- § "Diagnostics", "Where each check runs", after the sentence on structural failures: "An unknown key in `fallback`, `produces`,
+  `approval` or `awaits` is one `E_VALIDATION` at that object's path, with WingFoil's own message, which names the key and the
+  accepted shape, so it does not depend on the zod release." The four messages of design item 2 follow.
+- § "Diagnostics", "Shape", after "An error makes the operation fail": "One exception, from `minor-v0.4`: a command that only reads
+  reports `E_WORKFLOW_NEITHER_STARTABLE_NOR_INCLUDABLE` in `diagnostics` and answers, when it is the only error; a command that
+  writes still fails (`bug-482`; the commands are `spec-017` §2's)."
+- The table: the `E_PHASE_SELECTION_UNTYPED` row gains "or with an empty `type` list (path `phases[<i>].where.type`)". After it,
+  the row `E_PHASE_WHERE_TYPE_MISMATCH` | error | loader, with the rule, paths and messages of design item 1 | `bug-293`. After
+  `W_WORKFLOW_UNBOUND_TOKEN`, the row `W_BINDING_KEY_UNUSED` | warning | loader, with design item 4 | `bug-436`.
+
+**`spec-017-workflow-commands-and-state-deduction`**
+
+- §2: "An error among `spec-003`'s diagnostics makes every workflow operation exit `1` (`VALIDATION`, §10)" gains: ", except that
+  `list`, `show`, `next`, `status`, `tree` and `agent list` answer when the only error is
+  `E_WORKFLOW_NEITHER_STARTABLE_NOR_INCLUDABLE`, and carry it in `diagnostics`. The workflow stays in the registry, neither
+  startable nor includable. Every command that writes, `adopt --plan` and `agent execute` refuse."
+- §10, the row "any `spec-003` error": "(for a read, §2's exception)".
+
+Each of them, in its closing notes: **Revision (2026-12-20, `task-407`) — the loader's and the bindings' misuse reported
+(`bug-293`, `bug-305`, `bug-441`, `bug-421`, `bug-436`, `bug-482`).** No `format` bump. Edited in place without a supersede or a
+state change (`dl-047`).
+
+#### Risks
+
+1. **The refusals of AC 1 to 5 can stop another project's workflows from loading.** Each refused shape did nothing until now, so the
+   fix is to delete it, but the project meets it on upgrade. The `CHANGELOG.md` entry names the shapes.
+2. **The name gate fails between the amendment and `green`.** `test/docs/name-resolvability.test.ts` reads the specs, and the two new
+   codes are not in `src/` yet. Either the branch adds entries with `plannedBy: task-407`, removed in `green`, or other branches hit
+   the failure `task-391` met.
+3. **`task-396` loads the workflows of an instance's start commit.** Its reads must pass the option of item 5 too, and its load of an
+   old commit meets the new refusals. Whichever merges second checks both.
+4. `task-412`, `task-413`, `task-414` and `task-418` also amend `spec-003`, and `task-416` edits `bindings.yaml`. Their texts are
+   merged by hand.
+
+### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
+
+`bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
+and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 tests that are not this task's fail on
+`main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
+- make every test run with `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage): it runs what
+  `npm test` runs with the four dropped, and a headless run allows it (the `env -u …` form is refused there); say so
+  in this task's notes for the step;
+- change no code and no test because of those failures;
+- the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
+  explained.
+
 ### Retrospective
+
+- `bug-441` asked for a sweep of the unions, and the same defect sits in `awaits`, which is not one. Evidence: the measurement in the
+  design notes. Proposal: a sweep is worded by the symptom (an unknown key that prints zod's text), not by the construct.
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it

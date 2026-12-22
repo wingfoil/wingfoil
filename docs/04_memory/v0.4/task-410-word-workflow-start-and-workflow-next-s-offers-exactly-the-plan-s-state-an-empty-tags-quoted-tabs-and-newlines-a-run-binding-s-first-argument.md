@@ -61,7 +61,128 @@ a line a shell reads as an assignment or an incomplete `if` statement, not the c
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-20)
+
+**Measured at `b7852bf67`**, with a throwaway test in `<worktree>` that started a scratch workflow on the compiled CLI and
+ran the printed words in `bash` and `sh`, each word being also a program on `PATH`. The test was then removed (`git status
+--short` there prints nothing). The four bugs still hold. Three facts shape the design:
+
+- **A newline splits the printed action over several lines.** `ops.say(word: "a<newline>b")` prints its own text and its command
+  with the raw newline in both. The command is right (`emit 'a<newline>b'`), but the offer suite finds a command with one regular
+  expression per line, so adding the value to `NAMED`, as `bug-583` proposes, breaks the suite's extraction, not the product.
+- **bash misreads four words that are not on POSIX's list of 16.** As a first word, `function` and `select` are syntax errors,
+  `time x` times the command `x` instead of running the program `time`, and `coproc x` starts `x` in the background and exits
+  `0`. `sh` (dash here) runs the program for all four. Quoted, all four run the program in both shells, and so do `A=1` and the 16.
+- **Quoting cannot protect `%1`.** bash reads `%1` and `'%1'` alike as a job to resume (`fg: no job control`).
+
+#### Rulings proposed for the design gate
+
+- **D1: the first line of `workflow start` (AC 1).** (a) No state: `started t as t-1-plan`; (b) the plan's state: `started t as
+  t-1-plan (draft)`. *Recommendation: (a).* The next line already says that the plan is `draft`, and "(draft)" beside "started"
+  could read as a workflow that has not started.
+- **D2: which `tags` count as empty (AC 3, 4).** (a) Every `tags` whose joined value is empty: `[]`, `[ ]`, `[""]` and `""`; (b) only a
+  list with no element. *Recommendation: (a).* All four declare that there are no tags, and `memory add` reads an empty `--tags` as no
+  tags (`parseTags`, `src/memory/add.ts`). (b) would keep the placeholder of `bug-582` for the other two spellings.
+- **D3: which first words are quoted (AC 6).** (a) A word holding `=`, the 16 POSIX reserved words, and bash's `function`, `select`,
+  `time` and `coproc`; (b) a word holding `=` and the 16 only. *Recommendation: (a).* `time` is a real program a binding may name, and
+  bash runs something else with no error. The quotes are harmless in a shell that does not reserve the word.
+
+#### The design
+
+1. **`renderStartConsole` (AC 1)**, `src/core/workflow-start-end.ts`: the first line is `started <workflow> as <plan id>`. The second
+   line and the JSON and YAML payloads do not change.
+2. **`memoryAddOperandParts` (AC 4)**, `src/workflow/bindings.ts`: a `tags` argument whose value is the empty string gives no operand, neither
+   `--tags` nor a value. A value that is `null` (one that cannot be printed) keeps `--tags <tags>`. `workflow next` and
+   `workflow show` both build the command here, so the console, the JSON `argv` and `show` change together. An empty `title`, or an empty
+   `--set` value, keeps its placeholder: the command needs a value there.
+3. **`shellWord` (AC 6)**, `src/core/workflow-next.ts`: it also learns whether the element is the first one. A first element that the allow list
+   admits is still quoted when it holds `=` or is, in this exact case, one of `case`, `do`, `done`, `elif`, `else`, `esac`, `fi`, `for`,
+   `if`, `in`, `then`, `until`, `while`, `function`, `select`, `time`, `coproc`. The other three POSIX words, `!`, `{` and `}`, are outside
+   the allow list and quoted already. The rule reads the element after interpolation, so `run: ["{prog}", x]` with `prog: "if"` prints `'if' x`. The
+   JSON `argv` does not change, and an element after the first keeps today's rule (`emit A=1 if` stays bare).
+4. **Documents, in `green`.** `docs/cli-reference.md`: the `workflow start` example (AC 2), and two sentences of `workflow next`, "`--tags`
+   with its tags joined by commas" (an empty `tags` adds no operand) and "The console quotes an element a shell would misread" (the first
+   word's rule). `CHANGELOG.md`: the three visible changes.
+
+#### Acceptance criteria, classified (`dl-014` T1) and cases
+
+| AC | Class | Cases |
+|---|---|---|
+| 1 | red-first | `workflow start`: the first line is exactly `started <workflow> as <plan id>`, the second keeps today's text. |
+| 1 | characterization | The JSON payload keeps its fields, `instance.planStatus: "draft"` and `instance.active: true` among them. |
+| 2 | documentation | The example in `docs/cli-reference.md` reads `started release-cycle as release-cycle-minor-v1-plan`. |
+| 3 | documentation | The amendment below. |
+| 4 | red-first | `memory.add(type: bug, tags: [])`, and the spellings of D2, in `workflow next` (console and JSON `argv`) and in `workflow show`: no `--tags`, the rest of the command as today. |
+| 4 | characterization | `tags: [a, b]` prints `--tags a,b`; a list with a value that cannot be printed keeps `--tags <tags>`; an empty `title` keeps `--title <title>`. |
+| 5 | characterization | `a<tab>b`, `<tab>b`, `a<tab>`, and the same three with a newline: printed in quotes, and received by a real `bash` byte for byte. |
+| 6 | red-first | `run: ["A=1", emit, x]` prints `'A=1' emit x`, and `run: ["if", x]` prints `'if' x`; both run the named program in a real shell. Every word of item 3 is quoted in first position. |
+| 6 | red-first | A first word filled by interpolation (`{prog}`). |
+| 6 | characterization | An ordinary first word (`npm`, `./run.sh`) and `A=1` or `if` after the first position stay bare; the JSON `argv` holds the words unquoted. |
+
+**For `tester`.** Every case can be written from the texts above, without reading `src/`. Four notes:
+
+- **Six existing assertions pin "(active)"** and change with D1: two in `test/core/workflow-start-end-arms.test.ts`, one in
+  `test/core/workflow-start-end-coverage.test.ts`, two in `test/cli/workflow-start-end.integration.test.ts` and one in
+  `test/cli/journey-0a.integration.test.ts` (`grep -rn "(active)" test`; its other hits are not this line).
+- **AC 5 needs another extraction.** The suite declares each action's text, so a command can be read from after
+  `- <action text> [run: ` up to the `]` that precedes the next action, over as many lines as it takes.
+- **AC 6 needs real programs**, not shell functions: small executables named `A=1` and `if` in a temporary folder put first on `PATH`,
+  as in the measurement.
+- **AC 5 passes on its first run.** To show that the cases bite, admit a tab, then a newline, to the allow list in a throwaway edit and
+  watch them fail; that edit is `green`'s or the reviewer's, since `tester` does not open `src/`.
+
+#### Checks of the step
+
+- **`dl-015`.** `depends_on` is empty and `ref` names `bug-580`, no decision-log. The four bugs were read in full.
+- **Tech-specs.** None is missing. `spec-017` is `approved` and needs the amendment below.
+- **Criteria.** No contradiction. AC 1 leaves a choice (D1), AC 4 does not say whether an empty string counts (D2), and AC 6 names the POSIX
+  words only, which D3 extends. If D3 (a) is ruled, AC 6 still holds as written.
+- **Pinned build.** No file under `.wingfoil/` changes, so there is nothing to load on a scratch copy. The pinned build reads today's files
+  (`node node_modules/wingfoil-released/dist/cli.js workflow list`: `"diagnostics": []`).
+
+#### Pending amendment (approver)
+
+To be applied with `memory amend` before `red`. It is text here because the step may leave no uncommitted file. It assumes every
+recommendation above.
+
+**`spec-017-workflow-commands-and-state-deduction`**
+
+- §6.1, *The arguments of `memory.add`*: "`--tags` with the action's `tags` joined by commas;" becomes "`--tags` with the action's `tags`
+  joined by commas, and no `--tags` operand when they join to nothing (`tags: []`): the action declares that the element has no tags;".
+- §6.1, same paragraph: "a value that has none, or that fails the class, is printed as the placeholder `<<name>>`" gains "(an empty `tags`
+  aside)".
+- §6.1, same paragraph, at the end: "The first element of a command is also quoted when it holds `=` or is a word a shell reserves, since a
+  shell would read it as an assignment or a keyword: POSIX's reserved words, and bash's `function`, `select`, `time` and `coproc`."
+- §7.1, at the end of the sentence on the console's `plan <id> is draft` line: "The `started` line, `started <name> as <id>`, names no state."
+- Process Notes: **Revision (2026-12-20, `task-410`) — §6.1 and §7.1: an empty `tags`, a command's first word and the `started` line
+  (`bug-582`, `bug-584`, `bug-580`).** The payload changes in one point: the `argv` of a `memory add` whose action declares an empty
+  `tags` no longer holds `--tags <tags>`. Edited in place without a supersede or a state change (`dl-047`).
+
+#### Risks
+
+1. **A first word starting with `%` stays misread in bash.** No quoting helps and no binding of this repository has one, so it is left as a
+   known limit.
+2. `task-407` and `task-411` to `task-417` also amend `spec-017`, and `task-407` edits `src/workflow/bindings.ts`. A search of those task
+   files for `§6.1` (`grep -rnE "§6\.1|bindings\.ts|spec-017"`) found no amendment of that section; their citations name §2, §4, §5, §7.2, §10 and
+   §12. Their designs were not read, except `task-407`'s. The amendments are applied one at a time, so each is re-read on the text before it.
+
+### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
+
+`bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
+and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 tests that are not this task's fail on
+`main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
+- make every test run with `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage): it runs what
+  `npm test` runs with the four dropped, and a headless run allows it (the `env -u …` form is refused there); say so
+  in this task's notes for the step;
+- change no code and no test because of those failures;
+- the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
+  explained.
+
 ### Retrospective
+
+- `bug-583`'s fix direction, "add the values to `NAMED`", does not work for a newline, because the suite reads one command per line.
+  Evidence: the measurement in the design notes. Proposal: a bug about a missing test case tries the case once before naming the fix.
+
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it

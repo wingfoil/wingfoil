@@ -100,6 +100,7 @@ startMcpServer(options): Promise<McpServer>
 ```ts
 registerReadOnlyResources(server, { resolveRoot });          // spec-004 §2 — Memory, DNA, Workflow Resources + write refusal (P5.2.1, v0.1)
 registerRolePrompts(server, { resolveRoot, roles });         // spec-004 §3 — one {role}-session Prompt per role (P5.2.2, v0.2)
+registerSessionContextResource(server, { resolveRoot, roles }); // spec-004 §2.1 — wingfoil://session/{role} and wingfoil://session/{role}/{element}/{state}, with their pages (P5.2.1, v0.3; the role form v0.4)
 registerCapabilitiesResource(server);                        // spec-004 §2.1, spec-019 §6 — wingfoil://capabilities, no project read (P5.1.5, v0.4)
 registerCoreTools(server, CORE_MODULES, { resolveRoot, buildParams: buildCoreParams });
                                                              // spec-004 §4 — every Tool, derived (P5.2.3, v0.4)
@@ -194,3 +195,7 @@ module filter the previous revision staged is gone, and `tools/list` holds the `
 parity test checks on this server. §3's title, its code block and its Tools paragraph follow. No rule of the entry point,
 the pre-flight, the transport or the other channels is amended. Edited in place without a supersede or a state change,
 per `dl-047` (no `version:` field), pending the approver's `memory amend`.
+
+**Revision (2026-12-20, `task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping`)
+— the served channels and the approver-gated Tools (`bug-574`, `bug-557`, `bug-558`).**
+Edited in place without a supersede or a state change (`dl-047`).

@@ -13,7 +13,8 @@
  *   verbs), no `npx`.
  * - AC 3 (red-first): `## 3. A coordinator session is recorded as a run` (C3), and the command it names: the code
  *   build's `agent execute --element plan:release-planning-rel-v0.4-plan --role coordinator --dry-run --format json`
- *   on this repository plans a `coordinator` run of `Claude` and writes nothing. The expected stderr line and plan
+ *   on this repository plans a `coordinator` run of `Claude Code` (the `team.agents` entry since task-429 AC 8, which
+ *   replaced `Claude`) and writes nothing. The expected stderr line and plan
  *   fields are copied from a real run of that command on the code build, in a scratch clone of this branch carrying
  *   the four configuration writes of the design (task-341's red notes name it).
  * - AC 4 (red-first): `roles.yaml` binds `coordinator` to the `coordinator` directive only, at 2.0 or later naming
@@ -149,7 +150,7 @@ describe('task-341 AC 3 — a coordinator session is recorded as a run, by the c
 
     const gitOut = (args: readonly string[]): string => spawnSync('git', [...args], { cwd: ROOT, encoding: 'utf-8' }).stdout;
 
-    it('red-first: exit 0, the no-terminal warning on stderr, a coordinator run of Claude planned, nothing written', () => {
+    it('red-first: exit 0, the no-terminal warning on stderr, a coordinator run of Claude Code planned (task-429 AC 8), nothing written', () => {
       const headBefore = gitOut(['rev-parse', 'HEAD']);
       const statusBefore = gitOut(['status', '--porcelain']);
       const env = {
@@ -175,7 +176,7 @@ describe('task-341 AC 3 — a coordinator session is recorded as a run, by the c
         workflow: 'n/a',
         phase: 'adhoc',
         role: 'coordinator',
-        agent: 'Claude',
+        agent: 'Claude Code',
         adapter: 'built-in/claude-code',
       });
       expect(plan.run.id).toMatch(/^release-planning-rel-v0\.4-plan\/adhoc\/[1-9][0-9]*$/);

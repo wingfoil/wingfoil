@@ -35,9 +35,8 @@ as well as basename. `bug-560`: no `git log` reader of one path in `src/` passes
 
 ## Acceptance Criteria
 
-1. (red-first) `approver-line` judges a merge whose subject is a `wf()` or `workflow:` record carrying an `Approver:`
-   line, by applying its subject exclusion to non-merges only, or `spec-020` states that this form is unchecked and
-   why; the design gate rules which (`bug-564`).
+1. (red-first) `approver-line` judges a merge whose subject is a `workflow:` record carrying an `Approver:` line; a
+   merge with a `wf()` subject stays with §4.4 (`bug-564`).
 2. (red-first) The short-form shape comes from each type's `id_pattern` in the project's `memory.yaml`, so `us2-7` and
    `7` count as short forms of `us2-7-login` and `7-login`, while a value such as `type: task` never counts (`bug-565`).
 3. (red-first) The sixth row counts only the fields that list what a reject sends back (the task's own id and its
@@ -49,7 +48,7 @@ as well as basename. `bug-560`: no `git log` reader of one path in `src/` passes
    under `--base` (`bug-563`).
 6. (documentation) Step (1) of `git-conventions` §1 rule 6 runs `npm ci` and `npm run build`, so step (3) runs the
    governance check without an error (`bug-554`).
-7. (red-first) The test helper names a reject's document by its basename only, as `spec-020` §4.5 and the git reader
+7. (test-only) The test helper names a reject's document by its basename only, as `spec-020` §4.5 and the git reader
    do (`bug-562`).
 8. (red-first) Each `git log` of one path that does not mean to follow renames passes `--no-follow` (or
    `-c log.follow=false`), and a test pins one reader, `workflow tree` on a merge-ended run, under `log.follow=true`;
@@ -76,7 +75,182 @@ as well as basename. `bug-560`: no `git log` reader of one path in `src/` passes
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-20)
+
+**Measured at `89e1f2e26`.** A throwaway test and a throwaway prototype of every code change, in `<worktree>`, run with
+`npm run test -- <files>` and `npm run test:no-identity -- <files>`, then removed (`git status --short` prints nothing).
+
+`bug-564`. Findings of all the checks on a merge by the developer whose body names another person as approver:
+
+| Merge subject | Today | Prototype |
+|---|---|---|
+| `wf(task): approve t-1 [pending → backlog]` | `authority`, twice | the same |
+| `wf(task): assign release v1 to t-1` | `body` | the same |
+| `wf(dna): set x`, `Merge branch 'side'` | `approver-line`, twice | the same |
+| `workflow: finalize …`, `adopt …`, `rekey …` | **nothing** | `approver-line`, twice |
+
+So half of the bug is wrong. A merge with a `wf()` subject is judged already: `checkBody` and `checkAuthority` do not
+exclude merges, and `spec-020` §0 says so. Only the `workflow:` record escapes.
+
+`bug-560`. A run ended by a merge that itself changes the plan:
+
+| Reader | `log.follow=false` | `log.follow=true` | `true`, prototype |
+|---|---|---|---|
+| `workflow tree` | the run | `workflow run never opened: bug-ingest-1-plan` | the run |
+| `readPathCommits` | 3 commits | 2 | 3 |
+| `auditAttribution` on the plan's path | 3 commits | 2 | 3 |
+
+`git log --no-follow --follow` follows, so an explicit `--follow` after the flag still wins. `--no-follow` is accepted
+with no path.
+
+#### Rulings proposed for the design gate
+
+- **D1: the merge that looks like an approval (AC 1).** (a) `approver-line` also judges a merge whose subject is a
+  `workflow:` record, and a `wf()` merge stays with §4.4; (b) AC 1 as written, the exclusion lifted on merges for both
+  subjects; (c) no change, and `spec-020` says the form is unchecked. *Recommendation: (a).* (b) would report a forged
+  `wf(task): approve` merge twice, once per check. (c) leaves a hole that one condition closes.
+- **D2: which fields link a citation (AC 3).** (a) the ids of the reject's subject and the `bug:` field of the documents it
+  names; (b) any field, as today, with the reason written in §4.6; (c) the fields the project's workflows name in
+  `sync_state(for_each: <type>.<field>)`. *Recommendation: (a).* `bug:` is the field `dev-loop` syncs from. Its cost: a
+  project whose workflow syncs from another field gets a false finding. (c) avoids that, but makes the check load the
+  workflow registry for one row; it can come later, when such a project exists.
+- **D3: a type with no `id_pattern`, or with no counter in it (AC 2).** The field is optional. (a) with no `id_pattern`,
+  today's fixed shape applies; with a pattern that has no `{n}`, an id has no short form and only equality counts; (b) no
+  short form in either case. *Recommendation: (a).* (b) would add findings on projects that declare no pattern, and would
+  break an existing case (`b-1` for `b-1-slug`).
+
+#### The design
+
+1. **AC 1**, `checkApproverLine`: the `WORKFLOW_RECORD_RE` exclusion applies to non-merges only; the `isMemoryCommit` one is
+   unchanged. Same rows, messages and check id, so the script needs no new marker.
+2. **AC 2**, `sameElement`: the shape is the synced type's `id_pattern`, in the `memory.yaml` §4.1 names (the first
+   parent's), cut after its first `{n}`-family token and matched whole (`patternToRegExp`). Only the synced type is read,
+   because both values name one element, so another type's pattern cannot let a value through.
+3. **AC 3**, the git reader's `rejectCitation`: `values` holds the strings of `bug:` only, a single string or a list, read at
+   the reject as today. `RejectCitation` keeps its two names, so no test file stops compiling. `ids` is unchanged.
+4. **AC 4**, `scripts/check-governance.cjs`: `plan-retrospective` compares the `to` of the last hop of
+   `dist.memory.parseBracketHops(subject)`. `bracketTarget`, `TRAILING_BRACKET_RE` and `BRACKET_ARROW_RE` go away.
+5. **AC 5**, `scripts/lint-claims.cjs`: a level-2 heading opens a notes section when its text is one of `NOTES_HEADINGS`,
+   alone or followed by blanks and then `—` or `(`. The script's header says so.
+6. **AC 6**, `git-conventions` §1 rule 6 step (1): "`npm ci` and `npm run build` there". The same edit updates §9's sentence
+   on `lint-claims` (the suffix), and bumps `version:` and the date once. `release-publishing.yaml` and `WORKFLOW.md`
+   point at the rule and do not list its steps, so they stay.
+7. **AC 7**, the in-memory reader: `rejectCitation` names a document by its basename only, and narrows `values` as item 3.
+8. **AC 8**: `--no-follow` beside `--no-show-signature` in every `git log` that is given a path: `walkGitLogFields`
+   (before `extraArgs`, so `memory history`'s `--follow` wins), `readStarts`, `readLastChange`, `readPathCommits`,
+   `addingCommit` of `agent-show.ts`, and the three of `scripts/check-governance.cjs`. `src/core/governance-check.ts`
+   has no such call, unlike what `bug-560` says: `grep -n "'log'" src/core/governance-check.ts` shows three, none with
+   a path. In the script the setting changes no introduction today (four looked up, same answer); the flag keeps it so.
+
+#### Acceptance criteria, classified (`dl-014` T1) and red cases
+
+| AC | Class | Cases |
+|---|---|---|
+| 1 | red-first | A merge with each of the three `workflow:` subjects and a forged `Approver:` line: §4.4's two authority rows as `approver-line`. The approver's own well-formed line: nothing. |
+| 1 | characterization | A forged `wf(task): approve` merge: the two `authority` findings, and no `approver-line`. |
+| 2 | red-first | `us2-{n}-{slug}`: `us2-7` for `us2-7-login`. `{n}-{slug}`: `7` for `7-login`, both ways round. No finding. |
+| 2 | characterization | Finding kept: `us2` for `us2-7-login`, `bug` for `bug-1-one`, `bug-1` for `bug-12-one`. No `id_pattern`: `b-1` still names `b-1-slug`. |
+| 2 | red-first | A pattern with no `{n}`, `note-{slug}`: `note-1` for `note-1-a` is now the sixth-row finding (D3). |
+| 3 | red-first | The cited reject's document names the synced id in `depends_on:`, `ref:` or `supersedes:` only: the sixth row. |
+| 3 | characterization | `bug:` as a list and as a single string, and the element's own reject: no finding. |
+| 4 | red-first | The script's code names none of `bracketTarget`, `TRAILING_BRACKET_RE`, `BRACKET_ARROW_RE`, and names `parseBracketHops`. The existing `plan-retrospective` suites stay green. |
+| 5 | red-first | Under `--base`: `— review pass (…)`, `(close-out, …)`, and the `Triage & …` form. |
+| 5 | characterization | Not read: `## Execution Notes archive`, `## Execution Notes—x`. |
+| 6 | documentation | The step (1) text. |
+| 7 | test-only | See below: it cannot stay red until `green`. |
+| 8 | red-first | `workflow tree` on the merge-ended run under `log.follow=true`, and `auditAttribution` on one path. |
+| 8 | characterization | `memory history` of a moved element, with the setting on and off: the same entries. |
+
+**For `tester`.**
+
+- **AC 7 is reclassified**, from red-first to test-only. The helper is a test file, so `tester` corrects it in the red commit
+  and `green` may not touch it. Its case compares the two readers on a document whose `id` is not its file name; the git
+  reader already passes it.
+- **AC 3 must be tested through the git reader** (`test/cli/verify.integration.test.ts` or the git-reader suite). Through
+  the in-memory helper the narrowing would be the helper's own, and the case would pass with the source unchanged.
+- **Existing cases the prototype broke, to change in red:** `test/core/governance-check-task-377-reader.test.ts` (two
+  cases: `values` no longer holds `t-4` and `draft`), `test/core/governance-check-git-reader.test.ts` (one: `values` no longer
+  holds `t-1`), and the `parseBracketHops` row of the ban in `test/cli/check-governance-extension.test.ts`.
+
+The rest of the suites run on the prototype passed: the governance-check, deduction, tree, `agent show`, audit, history
+and `lint-claims` ones, and the CLI ones for `verify`, the script and the history mark. The last group needs
+`npm run test:no-identity` in an agent's session. The whole suite was not run.
+
+**On this repository** the new rules add nothing. The prototype's `verb-edge` gave no finding on the 1671 `sync` commits
+reachable from `HEAD`, 15 of which cite a reject, and `approver-line` none on the 946 merges, none of which has a `wf(`
+or `workflow:` subject. `green` still records `spec-020`'s T-30 parity.
+
+#### Checks of the step
+
+- **`dl-015`.** `depends_on` is empty and `ref` names `bug-564`, no decision-log. The eight bugs were read in full.
+- **Tech-specs.** None is missing. `spec-020` is `approved` and needs the revision below. `spec-001` already makes
+  `id_pattern` optional and defines `{n}`. No spec covers `lint-claims`, whose rule is `git-conventions` §9.
+- **Criteria.** AC 1's first option contradicts `spec-020` §0 and §4.4 for a `wf()` merge: D1 asks the approver. AC 7's class
+  is corrected above. The others agree with the specs once `spec-020` is revised.
+- **Pinned build.** The only file under `.wingfoil/` that changes is the text of `git-conventions`; no shape changes and no
+  new form is used, so there is nothing to load with the pinned build.
+
+#### Pending amendments (approver)
+
+To be applied with `memory amend` before `red`. They are text here because the step may leave no uncommitted file. They
+assume every recommendation above.
+
+**`spec-020-the-governance-check-verb-the-authority-and-state-rules-over-a-commit-range`**
+
+- §0, *Merge commit*, at its end: "One whose subject is a `workflow: finalize|adopt|rekey` record and that has an `Approver:`
+  line is judged by §4.16."
+- §4.6, "Which reject a citation is of". The first sentence, up to "that has the shape of an id: …", becomes: "A cited
+  `reject` commit is of the subject's id `<id>` when one of the ids of its own subject, or one entry of the `bug:` field (a
+  string, or a string item of a list) of a document it changes and its subject names (§4.5's naming rule, the document read
+  at that `reject` commit), is `<id>` or a short form of it, or `<id>` is a short form of that value. A short form is a
+  prefix followed by `-` that matches the synced type's `id_pattern`, in the `memory.yaml` §4.1 names, cut after its first
+  `{n}`-family token: `us2-7` for `us2-{n}-{slug}`, `7` for `{n}-{slug}`. A pattern with no such token gives no short form.
+  A type with no `id_pattern` takes the shape words of letters joined by `-`, then `-` and digits." The next sentence, on
+  "A value of another shape", becomes: "No other field counts: a document that only depends on, refers to or supersedes the
+  synced element does not link it (`bug-566`)."
+- §4.16, first sentence: "nor a `workflow: finalize|adopt|rekey` record (§4.10)" becomes "nor a non-merge
+  `workflow: finalize|adopt|rekey` record (§4.10 judges those; a merge with such a subject is judged here, `bug-564`)".
+- §9, three cases: T-50, a merge with a `workflow: finalize` subject and T-46's `Approver:` line: T-46's two authority rows,
+  and the same merge with a `wf(task): approve` subject: §4.4's alone; T-51, T-44 with `us2-{n}-{slug}` and `{n}-{slug}` ids
+  listed by their short form: no finding; T-52, a `sync` citing the reject of a task that names the element in `depends_on:`
+  only: the sixth row.
+- §10: "**AC-16** (`task-398`) §4.6's short form and linking field, and §4.16's merges, as their sections say (T-50 to T-52)."
+- Process Notes: **Revision (2026-12-20, `task-398`) — §4.6 and §4.16: the short form comes from `id_pattern`
+  (`bug-565`), only `bug:` links a citation (`bug-566`), a `workflow:`-shaped merge with an `Approver:` line is judged
+  (`bug-564`).** Edited in place without a supersede or a state change (`dl-047`).
+
+**This task.** AC 1, if D1 (a): "`approver-line` judges a merge whose subject is a `workflow:` record carrying an
+`Approver:` line; a merge with a `wf()` subject stays with §4.4 (`bug-564`)." AC 7: "(test-only)" in place of "(red-first)".
+
+#### Risks
+
+1. Rule 6 builds at step (1), before the merge of step (2). Step (3) therefore judges with `main`'s check, not with one the
+   merge brings in. That is what `bug-554` asks for, and the push hook of step (4) uses the same build.
+2. `scripts/runner/run.mjs` has three `git log` calls on one path without the flag. Its files are copied and never edited
+   here (`dl-248` D2), so they are left out and noted in the Retrospective.
+3. `task-396` also changes `workflow-deduction.ts`. The edits here are one argument per call, so no order is needed.
+4. `green` also adds the changes to `CHANGELOG.md`.
+
+### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
+
+`bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
+and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 tests that are not this task's fail on
+`main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
+- make every test run with `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage): it runs what
+  `npm test` runs with the four dropped, and a headless run allows it (the `env -u …` form is refused there); say so
+  in this task's notes for the step;
+- change no code and no test because of those failures;
+- the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
+  explained.
+
 ### Retrospective
+
+- `bug-564` was filed on the claim that §4.4's checks skip merges; they do not, and AC 1 inherited it. Evidence: the first
+  table of the design notes. Proposal: a bug about "judged by no check" shows the run of every check, not the code of one.
+- `scripts/runner/run.mjs` reads one path with `git log` and no `--no-follow` at three places
+  (`grep -nE "'log'.*'--', (file|relative)" scripts/runner/run.mjs`). Proposal: report it to the runner's maintainers.
+- A Jest run rebuilds `dist/` in its `globalSetup`, so it replaced the build a whole-history governance run was using. That
+  run was stopped and not used.
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it

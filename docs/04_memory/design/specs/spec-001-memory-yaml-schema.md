@@ -67,7 +67,7 @@ Because it is a number, `version` is compared numerically, and a bump must incre
 **`format`** (`dl-149`). `version` is the file's content revision; `format` is the format the file is
 written in, a separate key. It is optional, and an absent key reads as format `1`, so every file
 written before the key existed loads unchanged. A value that is not a positive integer is a schema
-error on `format` (`E_VALIDATION`). The format of a file kind is bumped **only** on a
+error on `format` (`E_INVALID_MEMORY_YAML_SCHEMA`). The format of a file kind is bumped **only** on a
 backward-incompatible change of that kind; an additive, optional field does not bump it. Each kind has
 its own counter, declared once in `src/validation/format.ts` (`MEMORY_YAML_FORMAT`, `1`). A file whose
 `format` is greater than the highest this build reads is refused by the loader **before** the
@@ -105,8 +105,8 @@ and the audit reader skips their commits; a type that took one would have every 
 read as configuration. The list is `RESERVED_TYPE_NAMES` in `src/memory/schema.ts`, which the audit
 reader's `CONFIGURATION_SCOPES` is. A reserved name fails validation with
 `type name '<name>' is reserved: wf(<name>) commits record configuration, not Memory`
-(BDD P1.13, `bug-177`); the loader reports it as `E_VALIDATION`, exit 1, as it reports every other
-schema refusal.
+(BDD P1.13, `bug-177`); the loader reports it as `E_VALIDATION`, exit 1, as it reports every named
+rule of this schema outside the state machine.
 
 ### Sub-schema: `StateMachine` — the sequence/gates/waiting format (REPLACES `transitions`)
 
@@ -167,8 +167,9 @@ written. The move is a commit of its own, whose subject is `spec-008` §2's (`fi
 of `sequence` than its key; every `limits` value is a positive integer. A `gates.<state>.reject` target need **not** be a member of `sequence`: it may
 revert into the chain (e.g. `pending: { reject: draft }`) or name an off-chain decline state reached by
 no forward edge (e.g. `bug`'s `open: { reject: closed }`). The only universal constraint on any state
-name anywhere is that none may be `"deprecated"`. Errors: `E_INVALID_MEMORY_SCHEMA` (Zod shape),
-`E_INVALID_STATE_GRAPH` (gate/waiting not in sequence, or `"deprecated"` declared explicitly).
+name anywhere is that none may be `"deprecated"`. Errors: `E_INVALID_MEMORY_YAML_SCHEMA` (a shape failure Zod itself
+raises, anywhere in the file), `E_INVALID_STATE_GRAPH` (any rule of this paragraph: a `gates`, `waiting`, `returns` or
+`limits` state not in `sequence`, a `returns` target that is not earlier, or `"deprecated"` declared explicitly).
 
 ### Sub-schema: `MemoryTypeEntry`
 
@@ -182,6 +183,7 @@ const MemoryTypeEntry = z.object({
   template:    TemplateConfig.optional(),
   states:      StateMachine.optional(),          // absent ⇒ defaults.states applies (REQ-STATE-08)
   amendable:   z.boolean().optional(),           // absent ⇒ false: `memory amend` refuses the type (dl-108 A3)
+  references:  z.record(z.string(), z.object({ type: z.string(), field: z.string() }).passthrough()).optional(),  // field -> the element field its value must match (bug-229)
 }).passthrough();
 
 const TemplateConfig = z.object({
@@ -190,6 +192,7 @@ const TemplateConfig = z.object({
     not_applicable_allowed: z.array(z.string()).optional(),  // required fields that may hold "n/a — <reason>" (dl-124)
     lists:                  z.array(z.string()).optional(),  // required fields whose value is a list; [] is filled there (bug-147)
     exempt:                 z.record(z.string(), z.array(z.string())).optional(),  // required field -> ids of the documents that do not carry it (bug-342)
+    values:                 z.record(z.string(), z.array(z.string()).min(1)).optional(),  // field -> the values it may hold (bug-195)
   }),
   file:        z.string(),                                   // scaffold path, relative to config root
 }).passthrough();
@@ -208,6 +211,10 @@ or '..' segment` — one `E_VALIDATION` issue at `types.<type>.path`, the absolu
 could place a document outside its type's folder or the project root, so the file is refused before any
 document is created. An empty segment is not refused, nor a segment that only contains dots beside other
 text (`v0.1`, `{id}.md`).
+
+A `path` that places a document in a location REQ-SEC-06 declares off-limits (`.git/`,
+`.wingfoil/{directives,workflows,agents}/built-in/`, `.wingfoil/run/`) loads, and is refused when a document is
+written, `spec-008` §10: only then are the token values and the symbolic links on the way known.
 
 **`amendable` — which types `memory amend` may correct** (`dl-108` A3, `task-127`). `true` lets
 `memory amend` record a content correction on the type's documents in any state, with no state
@@ -245,6 +252,19 @@ exempt. The same two semantic checks as `not_applicable_allowed` apply to each k
 exemption: a workflow check that restates it (this repository's `define-scope` and `seed-releases`) is
 held equal to it, never read in its place.
 
+**`values` — which values a field may hold** (`bug-195`, `task-394`). A mapping from a frontmatter field, required or
+not, to the non-empty list of strings it may hold. `memory submit`, and `memory amend` past the initial state, refuse
+any other value, naming the field and the allowed values (`spec-010` § Validation rules). Absent means no field is
+restricted.
+
+**`references` — which fields name another element** (`bug-229`, `task-395`). A mapping from a frontmatter field of
+the type to `{ type, field }`: the field's value must equal `field` of a document of `type` committed at `HEAD` and
+not `deprecated`. `release` declares `release-line: { type: release-line, field: version }`. `memory add` checks it on
+every value `--set` gives, before anything is written (`spec-008` §10); `submit` and `amend` do not. `type` must be
+declared in the same file: otherwise one `E_VALIDATION` issue at `types.<type>.references.<field>`, `references entry
+'<field>' names type '<type>', which memory.yaml does not declare`. Absent means no field is checked. The top-level
+`relations:` of `dl-225` (`ready`, release v1.0) will absorb `references:`.
+
 ### `id_pattern` placeholder notation
 
 An `id_pattern` is a string template: literal characters (which must respect the ID charset
@@ -252,15 +272,15 @@ An `id_pattern` is a string template: literal characters (which must respect the
 
 | Placeholder | Expansion | Source |
 |-------------|-----------|--------|
-| `{n}`       | Next available integer, zero-padded to a **minimum** of 3 digits (`12` → `012`; overflow uses natural width). `{nn}`, `{nnn}`, … are the same counter, padded to a minimum of 3 digits or of the token's width, whichever is larger | counter algorithm (below) |
+| `{n}`       | Next available integer, zero-padded to a **minimum** of 3 digits (`12` → `012`; overflow uses natural width). `{nn}`, `{nnn}`, … are the same counter, padded to a minimum of 3 digits or of the token's width, whichever is larger. The counter holds at most 9999999 | counter algorithm (below) |
 | `{n:N}`     | Next available integer, zero-padded to a **minimum** of N digits, `N >= 1` (`{n:3}` → `001`, `{n:1}` → `1`, no padding; overflow past N digits uses natural width) | counter algorithm (below) |
-| `{slug}`    | Normalized kebab-case slug from `--slug` or `--title`. A `.` between two alphanumerics is **kept** (`v0.2` → `v0.2`); every other run of characters outside `[a-z0-9]` collapses to `-`. The slugifier and the id validator share this one character rule (`dl-107` S1 (a)) | user input |
+| `{slug}`    | Normalized kebab-case slug from `--slug` or `--title`. A `.` between two alphanumerics is **kept** (`v0.2` → `v0.2`); every other run of characters outside `[a-z0-9]` collapses to `-`. The slugifier and the id validator share this one character rule (`dl-107` S1 (a)). At most 40 characters: a longer slug keeps its leading whole `-`-separated words that fit, and the whole title stays in `title`. A title whose first word is longer is refused (`spec-008` §10). The bound applies to new ids only; an existing id never changes (`dl-189`) | user input |
 | `{version}` | The release-line / release version string (e.g. `v1`, `v0.1`, `v0.2.2`) — used by `release-line` (`rl-{version}`) and `release` (`{kind}-{version}`) | a frontmatter field (below) |
 | `{kind}`    | The release kind, `minor` or `patch` — used by `release` (`{kind}-{version}` → `minor-v0.3`, `patch-v0.2.2`; `dl-092` Q1 (A), implemented as `{kind}-{version}` in `92908e8c`; the optional `patch-of` field names the released minor a patch belongs to) | a frontmatter field (below) |
 | `{<field>}` | Any other token names a **frontmatter field of the same name**, given to `memory add` on the command line — through an option `spec-008-cli-grammar` defines, in the amendment `dl-107` Action 2 requires (not `--field`, which `spec-008` retired for DNA paths under `dl-082`) — or pinned by the workflow action. `memory add` also writes the value into that field, so the id and the field cannot disagree (`dl-107` S2 (a)) | a frontmatter field |
 | `{workflow}`, `{phase}`, `{scope}` | Execution **context** of the workflow that runs the add. The workflow engine fills them; from the CLI they must be given explicitly, as any other `{<field>}` (`dl-107` S2 (c)). Where the type also has a frontmatter field of that name (`plan` requires `workflow` and `phase`), there is one value, not two: the context value is written into the field, as S2 (a) does for any token | workflow engine / user input |
 | `{date}`    | The UTC date `YYYYMMDD` of the add commit's author date: `GIT_AUTHOR_DATE` when it is set, otherwise the system clock. Read once per add, and the add commit is recorded with that same author date, so the id and its commit cannot disagree | git author date |
-| `{author}`  | The git author name the add commit records (`GIT_AUTHOR_NAME`, then `author.name`, then `user.name`), normalized by the `{slug}` rule. A name with no `[a-z0-9]` character is an error that names the token | git identity |
+| `{author}`  | The git author name the add commit records (`GIT_AUTHOR_NAME`, then `author.name`, then `user.name`), normalized by the `{slug}` row's character rule, without its length bound. A name with no `[a-z0-9]` character is an error that names the token | git identity |
 
 Expansion order is fixed — `{date}` → `{author}` → every frontmatter and context token (`{kind}`,
 `{version}`, `{<field>}`, `{workflow}`, …) → `{slug}` → `{n}` — so the `{n}` counter regexp always
@@ -296,10 +316,13 @@ prerequisite, and until it lands only undotted tokens are defined. There is no f
 3. Keep the paths the pattern matches, and from each capture the numeric group at the `{n}`-family
    token's position (`{n}`, `{nn}`, `{nnn}` or `{n:N}`). For example,
    `docs/04_memory/{release}/{id}.md` with `task-{n}-{slug}` gives
-   `^docs/04_memory/<any>/task-(\d+)-<slug>\.md$`.
+   `^docs/04_memory/<any>/task-(\d+)-<slug>\.md$`. A captured value above 9999999 is dropped: no `{n}`
+   produced it. It is most often an 8-digit `{date}` from an earlier `id_pattern`, or from another type that
+   shares the folder and the prefix (`bug-215`).
 4. `next_n = max(captured) + 1`, defaulting to `1` when nothing matches. The **highest** number, not
    a count, so a gap left by a removed element never reissues a number (`bug-087`); and a maximum is
-   independent of the order the refs and paths are enumerated in (REQ-SYS-07).
+   independent of the order the refs and paths are enumerated in (REQ-SYS-07). When the next number would
+   pass 9999999 the add is refused.
 5. A git read that fails is an error of the add, never an empty answer: a counter that silently saw
    nothing would reissue `1`.
 
@@ -702,3 +725,15 @@ unreadable revision for `memory history` and a refusal for a strict reader. Both
 `E_VALIDATION`, exit `1`, like every other refusal of this schema; `src/storage`'s path guards stay as defence
 in depth. Edited in place without a supersede or a state change (`dl-047`), pending the approver's `memory
 amend` at `task-313`'s review.
+
+**Revision (2026-12-20, `task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes`) —
+the `values` key and the schema's error codes (`bug-195`, `bug-205`).** Edited in place without a supersede or a state
+change (`dl-047`).
+
+**Revision (2026-12-20, `task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits`) —
+the counter's highest number, the slug's bound and the `references` key (`bug-215`, `bug-277`, `bug-229`, `dl-189`).**
+Edited in place without a supersede or a state change (`dl-047`).
+
+**Revision (2026-12-20, `task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure`) —
+the in-root locations off-limits to Memory documents and the run log (`bug-279`).** Edited in place without a
+supersede or a state change (`dl-047`).

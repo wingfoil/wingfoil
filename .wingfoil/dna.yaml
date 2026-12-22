@@ -8,7 +8,7 @@
 #   [AUTHORING] = authoring addition: coherent with the specs but not mandated by them.
 # Spec-required top-level sections: modules, stacks, team (BDD P2.4-project-dna-config); paths (P2.5).
 # Sections/fields without a [SPEC] ref are [AUTHORING].
-version: 2.9                     # [AUTHORING] content revision (WingFoil convention, dl-047): every wingfoil write raises it by one tenth in its own commit (dl-174), a hand edit once per branch (doc-versioning); its history is the file's git log, never this comment (bug-543). The file's FORMAT is the separate `format:` key [SPEC: spec-002, dl-149], absent here and so read as 1
+version: 3.1                     # [AUTHORING] content revision (WingFoil convention, dl-047): every wingfoil write raises it by one tenth in its own commit (dl-174), a hand edit once per branch (doc-versioning); its history is the file's git log, never this comment (bug-543). The file's FORMAT is the separate `format:` key [SPEC: spec-002, dl-149], absent here and so read as 1
 
 # [AUTHORING] section — not required by P2.4; identity/strategy values sourced from the Product Brief.
 project:
@@ -134,13 +134,13 @@ team:
   agents:                        # [AUTHORING] agent execution model (concept ← REQ-SYS-08; field shape authoring)
     # name + email are the agent's commit identity: git-conventions §7 writes them as the
     # `Co-Authored-By: <name> <<email>>` trailer (dl-117 Q2 (c), bug-240, task-256); the model identifier
-    # goes in the separate `AI-Model:` trailer. email [AUTHORING]: the address the vendor publishes for
-    # co-authorship (approver ruling F1, task-256); optional, except on an entry with an `adapter`, which
+    # goes in the separate `AI-Model:` trailer. email [AUTHORING]: the machine account every agent signs on,
+    # the service svc-024 (approver ruling F1, task-256; task-429 D3, D4, git-conventions §7); optional, except on an entry with an `adapter`, which
     # signs the commits of the agent `agent execute` launches (dl-158 Rule 2 (ii), task-260). A blank
     # name, or an email on an RFC 2606 reserved TLD or git's guessed `.(none)` domain, is refused: the
     # attribution audit rejects it (bug-261).
-    - name: Claude
-      email: noreply@anthropic.com
+    - name: Claude Code
+      email: 352896614+wingfoil-dev@users.noreply.github.com
       executes_as: [developer, reviewer, qa, architect, facilitator, coordinator, tester]
       approval_authority: false
       adapter: claude-code     # [SPEC: spec-016 §2.1] the built-in adapter agent execute launches it with (task-236)

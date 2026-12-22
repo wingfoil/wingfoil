@@ -63,6 +63,204 @@ the memory schema's name; this row takes the code side, emitting the declared co
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-20)
+
+**Reproduction, at `81ddcc9d4`.** Two throwaway test files in `<worktree>`, run with `npm run test -- <file>` and then
+removed.
+
+- `bug-195`: in a scratch clone of this repository, the pinned build (0.3.2) adds a task, `kind: "bogus"` is written in it,
+  and `memory submit` succeeds: `draft → pending`.
+- `bug-205`: `grep -rnE "E_INVALID_(MEMORY|STATE_GRAPH|DNA|WORKFLOWS|GATES)"` finds none of the six codes in `src/`. The only
+  source of a code is `toValidationError`, which gives `E_VALIDATION` to every issue, as no configuration loader passes a map.
+- What the schemas raise, by `safeParse` on small inputs:
+
+| Input | Zod issue code | Path |
+|-------|----------------|------|
+| `memory.yaml` without `version`, or not a mapping | `invalid_type` | `version`, or empty |
+| `memory.yaml`, `format: 1.5` | `invalid_type` | `format` |
+| a `gates` key outside `sequence`, in `defaults.states` | `custom`, one issue | `defaults.states.gates.nosuch` |
+| the same in a type's `states` | `custom`, two issues (the machine's and the type's) | `types.t.states.gates.nosuch`, twice |
+| `deprecated` in `sequence` | `custom` | `types.t.states.sequence.1` |
+| a `..` segment in `path`; a type named `dna` | `custom` | `types.t.path`; `types.dna` |
+| an empty `dna.yaml`; a manifest with `include: []` | `invalid_type` (five); `too_small` | each field; `include` |
+
+  So Zod's own issues are the shape failures, and `custom` ones are WingFoil's named rules. A `custom` issue keeps the
+  `params` it is raised with, which can carry a code.
+
+#### Rulings proposed for the design gate
+
+- **D1: the memory schema's code (AC 4).** (a) `E_INVALID_MEMORY_YAML_SCHEMA`; (b) `E_INVALID_MEMORY_SCHEMA`.
+  *Recommendation: (a).* It has the form of its `dna.yaml` and `workflows.yaml` siblings in `spec-009` §3.
+- **D2: the invalid-gate code (AC 3, AC 4).** (a) `E_INVALID_STATE_GRAPH` for every state-machine rule; (b)
+  `E_INVALID_GATES_REF` for a `gates` key, `E_INVALID_STATE_GRAPH` for the rest. *Recommendation: (a).* A wrong `waiting`,
+  `returns` or `limits` entry is the same mistake, and `spec-001` already gives the first code to gates and waiting alike.
+- **D3: how AC 3 and AC 5 count the codes.** AC 3 asks a test for "each of the six codes", while AC 4 leaves one name per
+  code. Under D1 (a) and D2 (a) four remain: `E_INVALID_MEMORY_YAML_SCHEMA`, `E_INVALID_DNA_YAML_SCHEMA`,
+  `E_INVALID_WORKFLOWS_YAML_SCHEMA`, `E_INVALID_STATE_GRAPH`. *Recommendation:* read AC 3 as "each code the specs still
+  declare". AC 5 holds for all six: four resolve in `src/`, and two are no longer named by a spec.
+- **D4: which failures take a schema code.** (a) the issues Zod itself raises; WingFoil's other named rules (a type's `path`
+  and `id_pattern`, a reserved type name, the `template.frontmatter` subsets, `dna.yaml`'s human-only roles) keep
+  `E_VALIDATION`; (b) every issue of the file. *Recommendation: (a).* It is `spec-001`'s own split ("Zod shape"), and those
+  rules have `E_VALIDATION` in approved specs and tests.
+- **D5: which files.** (a) `memory.yaml`, `dna.yaml` and the manifest `workflows.yaml`; (b) also the included workflow
+  files and `bindings.yaml`. *Recommendation: (a).* `spec-003` pins `E_VALIDATION` for a workflow file. `roles.yaml`,
+  directives and Memory templates have no declared code and keep `E_VALIDATION`.
+- **D6: which verbs check the value set (AC 1 names `submit`).** (a) `memory submit`, and so `memory validate`, plus `memory
+  amend` past the initial state; (b) `submit` alone. *Recommendation: (a).* They share one function, and under (b) an amend
+  could write the value a submit refuses.
+- **D7: `release.kind`.** `bug-195` cites `minor | patch`, but `memory.yaml` has it only in a comment. (a) declare
+  `values: { kind: [ minor, patch ] }` on `release`; (b) leave it. *Recommendation: (a).* All eight releases pass: three hold
+  `patch`, and five hold no `kind`, which is not checked.
+- **D8: the spec revisions** under *Pending amendments*.
+
+#### The design
+
+1. **Codes** (`src/validation/errors.ts`): the four codes of D3 as exported constants, beside `E_VALIDATION`.
+2. **Mapping** (`src/validation/error-mapper.ts`). `toValidationError` gains an optional fourth argument, the file's schema
+   code. An issue's code is the first of: the error map's entry for its path; the `errorCode` in a `custom` issue's `params`;
+   the schema code, when the issue is not `custom`; `E_VALIDATION`. `runValidation` gains the matching `schemaCode` option. A
+   caller that passes neither gets today's answer.
+3. **State graph** (`src/memory/schema.ts`): every issue raised by `StateMachine`'s refinement, and by `MemoryYaml`'s
+   "transition target" one, carries `E_INVALID_STATE_GRAPH`. Both issues of a type's bad gate stay, as P1.13 pins the second's
+   message. The reserved-type-name issue carries none.
+4. **Callers**: `parseMemoryYaml` and `parseDnaYaml` (`src/core/loaders.ts`); the post-edit check of the `dna` writes
+   (`src/core/index.ts`), or one `dna.yaml` mistake would have two codes; the manifest branch of `loadWorkflowsFrom`, where
+   `zodDiagnostics` takes the code as a parameter and its other two callers keep `E_VALIDATION`.
+5. **Unchanged**: messages, paths, issue order and exit `1`. `E_YAML_PARSE_ERROR` and `E_INVALID_FORMAT` still come first.
+6. **The `values` key** (`src/memory/schema.ts`): `template.frontmatter.values`, an optional mapping from a field to a
+   non-empty list of strings. A field need not be in `required`. Another shape fails the load as
+   `E_INVALID_MEMORY_YAML_SCHEMA`. The key is additive, so `format` stays `1` (`dl-149`).
+7. **The check**: a pure function in `src/memory/submit.ts`, called by `requireRequiredFields`
+   (`src/core/required-fields.ts`), which adds its clause after the two it has.
+   - Fields are taken in declared order, own properties only, as `exempt` does.
+   - An absent, `null` or blank value is not checked: whether it may be empty is `required`'s question.
+   - A string must equal one of the values exactly: case matters and nothing is trimmed. A list is checked entry by entry,
+     and `[]` passes. Any other value is refused.
+   - A field already refused as missing or not-applicable is not named again, and an accepted `n/a — <reason>` passes.
+   - A document in the type's `exempt` list may omit the field, but a value it does carry is checked.
+8. **Configuration**: in `.wingfoil/memory.yaml`, D7's line, the two comments that say "not enforced by the tool"
+   rewritten, and `version` raised once.
+9. **Text made false**, for green: `docs/cli-reference.md` (`E_VALIDATION paths.extras`; the errors of `memory submit` and
+   `memory amend`), `docs/user-guide.md` (the same `paths.extras` line), the TSDoc of `zodDiagnostics`,
+   `loadWorkflowsYaml`, `formatField` and the header of `test/core/helpers/service-fields.ts`.
+10. **CHANGELOG**, under "Upgrading from 0.3.2": the new codes, also in `--format json`; `submit` and `amend` refusing a
+    value outside a declared set; a malformed `values` key, ignored until now, failing the load.
+
+The refusal, `VALIDATION`, exit `1`, for red and green: `value not allowed on <verb>: <field> <value as JSON> (allowed: <v1>,
+<v2>)`, several fields joined by `, ` and the clause joined to the other two by `; `. Example: `value not allowed on submit:
+kind "bogus" (allowed: feature, fix)`.
+
+#### Acceptance criteria, classified (`dl-014` T1) and red cases
+
+Each can be tested from the registered operations, the loaders and the CLI, without reading the implementation.
+
+| AC | Class | Cases |
+|----|-------|-------|
+| 1 | red-first | `submit` with `kind: "bogus"`: the message above, nothing committed. Also `"Feature"`, a number, two bad fields in declared order, an optional field, a bad entry in a `lists` field, and a missing field together with a bad value. `memory validate` reports the same finding; `memory amend` past the initial state refuses. |
+| 1 | red-first | `values` with an empty list, a non-list or a non-string entry: the load fails with `E_INVALID_MEMORY_YAML_SCHEMA`. |
+| 1 | characterization | A value in the set submits; an absent or blank optional field, an accepted `n/a — <reason>`, `[]` on a `lists` field and a type with no `values` are not refused. |
+| 2 | documentation | The spec text is the approver's amend below; the `memory.yaml` comments are green's. |
+| 3 | red-first | Each of the four codes from its file, as `code path`: working tree and `HEAD` for `memory.yaml` and `dna.yaml`, the diagnostics array for `workflows.yaml`, and `--format json` once. `E_INVALID_STATE_GRAPH` for a bad `gates`, `waiting`, `returns` and `limits` key, a `returns` target that is not earlier, and `deprecated`. A file with a shape failure and a bad gate reports both codes. |
+| 3 | characterization | `types.<type>.path`, `id_pattern`, a reserved type name, a workflow file, `bindings.yaml`, `roles.yaml` and a directive keep `E_VALIDATION`. |
+| 4 | documentation | The amendments below. |
+| 5 | characterization | The existing name-resolvability suite, once the six entries are removed. Removed in red, they make it fail until the amendments and green's constants land, so removing them in green is simpler. |
+
+**Red amendment** (existing tests whose expectation the rulings change, found by `grep -rn E_VALIDATION test`):
+
+- `test/cli/config-missing-refusal.integration.test.ts`: `E_VALIDATION modules` becomes `E_INVALID_DNA_YAML_SCHEMA modules`.
+- `test/cli/format-key.integration.test.ts`: `dna show` on `format: 1.5`, the same code.
+- `test/core/workflow-diagnostics.test.ts`: "a structurally invalid manifest …" becomes `E_INVALID_WORKFLOWS_YAML_SCHEMA`.
+
+The full suite was not run in this step, so another test may pin one of these codes.
+
+#### Checks of the step
+
+- **`dl-015`.** `depends_on` is empty and `ref` names a bug, so no decision-log binds.
+- **Tech-specs.** None is missing: `spec-001`, `spec-002`, `spec-003`, `spec-008`, `spec-009` and `spec-010` are `approved`
+  and cover the scope. All six need the revisions below.
+- **Criteria.** One tension, AC 3's "six codes" against AC 4: D3. No other contradiction found.
+- **Pinned build.** D7's line was committed to `memory.yaml` in the scratch clone and read with the pinned 0.3.2. `dna
+  show`, `paths`, `directives list`, `memory search`, `workflow list`, `show`, `status` and `next` exit `0` before and after
+  it, with the same output once commit shas are masked. `task` and `change-proposal` already use the key. The MCP server
+  was not started.
+- **This repository's documents.** Every non-empty `kind` of a task, release or change-proposal under `docs/04_memory/` is
+  in its set: 305 tasks, 3 releases, 4 change-proposals. The 123 tasks and 5 releases with none are not affected.
+
+#### Pending amendments (approver)
+
+To be applied with `memory amend` before `red`, which tests from them. They are text here because the step may leave no
+uncommitted file. They assume every recommendation above. The Revision notes must not put the two dropped codes in
+backticks, or the name-resolvability check reports them again.
+
+**`spec-001-memory-yaml-schema`**
+
+- Top-level shape, `format`: "a schema error on `format` (`E_VALIDATION`)" becomes "(`E_INVALID_MEMORY_YAML_SCHEMA`)".
+- Reserved type names: "as it reports every other schema refusal" becomes "as it reports every named rule of this schema
+  outside the state machine".
+- End of `StateMachine`: "Errors: `E_INVALID_MEMORY_YAML_SCHEMA` (a shape failure Zod itself raises, anywhere in the file),
+  `E_INVALID_STATE_GRAPH` (any rule of this paragraph: a `gates`, `waiting`, `returns` or `limits` state not in `sequence`, a
+  `returns` target that is not earlier, or `"deprecated"` declared explicitly)."
+- `TemplateConfig` listing, after `exempt`: `values: z.record(z.string(), z.array(z.string()).min(1)).optional(),  //
+  field -> the values it may hold (bug-195)`.
+- After the `exempt` paragraph: "**`values` — which values a field may hold** (`bug-195`, `task-394`). A mapping from a
+  frontmatter field, required or not, to the non-empty list of strings it may hold. `memory submit`, and `memory amend` past
+  the initial state, refuse any other value, naming the field and the allowed values (`spec-010` § Validation rules). Absent
+  means no field is restricted."
+- Process Notes: **Revision (2026-12-20, `task-394`) — the `values` key and the schema's error codes (`bug-195`,
+  `bug-205`).** Edited in place without a supersede or a state change (`dl-047`).
+
+**`spec-009-validation-strategy`**
+
+- §3, first row: after the three names, "It is given to every issue Zod itself raises on that file; an issue raised by a
+  named rule of the schema takes the rule's own code, or `E_VALIDATION` when it declares none. An included workflow file,
+  `bindings.yaml`, `roles.yaml`, a directive and a Memory template have no schema code and keep `E_VALIDATION`."
+- §3, second row: the example of the invalid-gate code becomes `E_INVALID_STATE_GRAPH`.
+- §3, "Generic fallback": "any issue with no entry in the `ErrorMap`, no code of its own and no schema code maps to
+  `E_VALIDATION` …".
+- §1 and §3 listings: `schemaCode?: string` in `runValidation`'s options and as `toValidationError`'s last parameter, with
+  the order of *The design*, item 2.
+- §1, Pass 2: the example "(`workflows.yaml`) a phase's `gates` key …" becomes "(`memory.yaml`) a state machine's `gates` key
+  must be a member of its `sequence`", which is the rule that exists.
+- Process Notes: the same dated Revision, naming §1 and §3.
+
+**`spec-010-memory-frontmatter-schema`**, § Validation rules
+
+- New row: "A field the type lists in `template.frontmatter.values` (`spec-001`) holds one of the listed values, compared
+  exactly; a list is checked entry by entry; an absent or blank value and an accepted not-applicable value are not checked" |
+  "value not allowed on submit: `<field> <value> (allowed: <values>)`".
+- "Optional fields are not checked", in the not-applicable paragraph, becomes "Optional fields are not checked for this
+  value". Process Notes: the same Revision.
+
+**`spec-002-dna-yaml-schema`** § `format`: `E_VALIDATION` becomes `E_INVALID_DNA_YAML_SCHEMA`. Process Notes: the Revision.
+
+**`spec-003-workflows-yaml-schema`** § "Format": "(`E_VALIDATION`)" becomes "(`E_INVALID_WORKFLOWS_YAML_SCHEMA` on the
+manifest, `E_VALIDATION` on the other two kinds)"; § "Diagnostics", after "keep `spec-009`'s structural codes": "(the
+manifest's is `E_INVALID_WORKFLOWS_YAML_SCHEMA`, every other file's `E_VALIDATION`)". Process Notes: the Revision.
+
+**`spec-008-cli-grammar`**, `memory amend`: after "(`missing required field on amend: <fields>`)" add "or gives a field a
+value outside its declared set (`value not allowed on amend: …`, `spec-010`)". Process Notes: the Revision.
+
+#### Risks
+
+1. A script that matches `E_VALIDATION` for a malformed `memory.yaml`, `dna.yaml` or `workflows.yaml` stops matching: the
+   CHANGELOG line is its only notice.
+2. A project that already wrote a `values` key with numbers, or with a meaning of its own, stops loading.
+3. `task-401` depends on this task and edits the same schema and check; `task-419` edits the same allowlist, and `task-404`
+   the error mapping in `src/core`.
+4. The amendments must reach the task branch before `red`: the approver amends on `main`, and the branch then takes it.
+
+### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
+
+`bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
+and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 tests that are not this task's fail on
+`main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
+- make every test run with `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage): it runs what
+  `npm test` runs with the four dropped, and a headless run allows it (the `env -u …` form is refused there); say so
+  in this task's notes for the step;
+- change no code and no test because of those failures;
+- the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
+  explained.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not

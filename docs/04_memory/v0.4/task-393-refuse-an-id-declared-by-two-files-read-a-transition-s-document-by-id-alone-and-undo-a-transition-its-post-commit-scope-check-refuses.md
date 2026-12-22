@@ -66,6 +66,201 @@ match, so its cost grows with the whole Memory, not with the position of the mat
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-20)
+
+**Reproduction, at `87aac0fce`.** Two throwaway test files in `<worktree>`, run with `npm run test -- <file>` and then
+removed, called the registered `memory` operations on temporary repositories. They used `deprecate` and `submit`; `approve`
+was not run. `approve`, `reject` and `deprecate` share the lookup, the guard and the commit function.
+
+| Case | What happened |
+|------|---------------|
+| `bug-503`, both files committed (`r2/task-1-a.md` and a copy `r1/copy.md`) | `deprecate task-1-a` succeeds and commits `r1/copy.md` |
+| the same, by the short reference `task-1` | `CONFLICT: ambiguous reference: task-1 matches 2 elements`: refused, but both candidates are one id |
+| the copy is untracked | `deprecate` acts on the committed `r2/task-1-a.md`; the copy is not touched |
+| `bug-494`, `assume-unchanged`, hidden line, `deprecate` | exit 1, the commit stays at `HEAD` with the hidden line |
+| `assume-unchanged` or `core.ignoreStat`, hidden line, `submit` | succeeds, the hidden line is committed |
+| `skip-worktree`, hidden line, `submit` | `E_COMMIT_FAILED`, with git's sparse-checkout text; nothing committed |
+| `bug-494`, a `pre-commit` hook that edits the element and adds `stow.txt` | exit 1, the commit stays; `git status` shows `MM` on the element |
+| `bug-512`, one unreadable blob at two paths on two refs | `a,b` names only `r1/x.md`; `b,a` names only `r9/y.md` |
+
+`bug-211`, on this repository (1,537 documents, load 4.0, median of 9 runs): `findMemoryDocumentByIdAtRev` takes 444.9 ms
+for the first bug, 448.3 ms for `bug-503`, 448.2 ms for `spec-006` and 465.3 ms for a missing id. `git grep -l -F` of the
+same ids at the same commit takes 36 to 40 ms and names 6, 1, 83 and 1 candidate files.
+
+#### Rulings proposed for the design gate
+
+- **D1: which copies count as a second declaration (AC 1).** (a) the files committed at `HEAD`; (b) the working tree too.
+  *Recommendation: (a).* `spec-006` §6 item 1 and `command-baseline` decide every gate at `HEAD`, and an untracked copy
+  cannot change which file the verb acts on (measured above). `dl-226`'s moves are judged the same way once committed.
+- **D2: `--path <file>` (AC 1).** (a) no option, the refusal alone; (b) add it. *Recommendation: (a).* Once a duplicated id
+  is refused, an id names one file at `HEAD`. The option would add one flag to six verbs for no remaining case.
+- **D3: how the lookup avoids reading everything (AC 1 against AC 5).** The two criteria pull apart: stopping at the first
+  match cannot show that no second file declares the id. (a) `git grep` at the decided commit names the files whose bytes
+  hold the id, and only those are read and parsed; (b) the path pattern first, `<id>.md`: a renamed copy is missed; (c)
+  chunks, stopping at the match: every later copy is missed. *Recommendation: (a).* It is the only one that satisfies both.
+  AC 5's "does not read every committed blob" is then read as "WingFoil does not read": git still scans them itself.
+- **D4: the warning about an unrelated unreadable document.** Today a transition that succeeds warns about the unreadable
+  documents sorted before its match. Under D3 (a) it never reads them, so it warns only about one whose text holds the id.
+  *Recommendation: accept.* Such a document cannot be the element. A miss still scans everything and still names each
+  one. This changes a tested behaviour: see *Red amendment*.
+- **D5: which commands undo a refused commit (AC 3).** (a) the transitions, all through `commitMemoryTransition` (the six
+  verbs, the `supersedes:` finalize, `workflow end`); (b) also `memory add`, the `dna`, `directive` and workflow writes,
+  which keep today's report. *Recommendation: (a)*, as `bug-494` and AC 3 are about transitions. The rest would be a new
+  bug, which this step has not filed.
+- **D6: the hidden-edit check covers every caller of `requireUnmodifiedTarget`.** *Recommendation: yes.* `task-092` made it
+  the one gate, so the `dna`, `directive`, `workflow create`/`remove` and `init` writes gain the check with the transitions.
+- **D7: the spec revisions** under *Pending amendments*.
+
+#### The design
+
+1. **Lookup** (`src/memory/query.ts`, with one new read in `src/storage`). A new function returns every document at a commit
+   whose frontmatter `id` equals the given one, in path order: `git grep -l -z -F -e <id> <sha> -- <scan roots>`, through
+   the storage layer's `runGitRead` (exit 1 is "none", any other failure is `E_GIT_READ_FAILED`), kept to the paths
+   `scanCommit` lists, then read in one batch and parsed as today. With no match it falls back to the full scan, so a miss
+   keeps its wording and an id written with YAML escapes is still found. `findMemoryDocumentByIdAtRev` keeps its contract.
+2. **Duplicate refusal** (`prepareMemoryTransitionAtRev`). Two or more documents give `CONFLICT`, exit 1, with the message
+   pinned below, before the type, the state or the working tree is looked at. A document in a newer `format` counts as a
+   declaration. When a short reference is ambiguous and all its candidates carry one id, this refusal replaces `ambiguous
+   reference`. `memory validate` reports it as a finding, with no location; its path operand no longer answers "which
+   `HEAD` resolves to" for a duplicated id, but hands the id on and gets the same finding.
+3. **Hidden edits** (`src/core/write-guard.ts`). When the index or `HEAD` holds the path, compare git's blob ids at `HEAD`,
+   in the index and for the working tree. The working tree equals a blob when `git hash-object` gives it with the path's
+   filters **or** with `--no-filters`. Both are needed: with `core.autocrlf=true` and a CRLF blob, `git status` is clean
+   while the filtered id differs (`b77b4eb` against `0aa0f34`) and the raw one is equal. A symbolic link is compared by its
+   target text, because `git hash-object` follows it. A path neither holds keeps `git status`'s answer (an ignored file).
+   - `requireUnmodifiedTarget`: an empty `git status` with differing blobs is refused.
+   - `requireNoDivergentStage` (`submit`, `amend`): refused when the working tree differs from the index and `git status`
+     does not show it. An edit `git status` shows is still the author's content and is committed.
+4. **Undo** (`writeAndCommit` in `src/storage/commit.ts`, which already keeps the previous bytes and index entries). It
+   records `HEAD` before the write and takes the scope check as a post-condition. On a problem:
+   1. if `HEAD` is still the new commit and that commit's parent is the recorded `HEAD`, move the branch back with
+      `git update-ref -m <reason> HEAD <before> <new>`, whose third argument makes git refuse if the ref moved;
+   2. then restore the written paths' bytes and index entries, with the functions a failed commit uses.
+   Tried by hand on the hook case: the branch is back, `git status` shows only the operator's own staged `other.txt` and an
+   untracked `stow.txt`, and `git ls-files -s` is as before. Otherwise (a `post-commit` hook that commits again was tried)
+   nothing is touched and the message says the commit is still there. Other files a hook wrote stay in the working tree.
+   The undone commit stays in the reflog. A dry run makes no commit and runs no hook, so it cannot foresee this.
+5. **The supersede pair** (`memoryApproveFn`). When the second commit is undone, the approve stays, as for a failed second
+   commit. The finalized status must be written into the working tree again, since the undo restored it, and the message
+   must not quote the "are as they were" clause.
+6. **`loadTypeDocumentCopiesAtRevs`**. Keep the parse cached by blob together with its problem, if any; collect one diagnostic
+   per (blob, path), worded with its own path, links included; filter by type as today; emit after the reads, sorted by
+   path, then message. The newer-`format` refusal carries the path inside its issue, so it is rebuilt per path too.
+7. **Text made false**, for green: the TSDoc "an alarm, not a rollback" of `verifyCommittedScope` and its callers (it stays
+   true of `verifyCommittedPaths` under D5 (a)); in `docs/cli-reference.md`, "Git side effects", the paragraph on skipped
+   documents that opens "Memory — documents with a state machine", and `approve`'s "One exit-`1` case does leave a commit
+   behind"; in the `command-baseline` directive, the sentence naming `findMemoryDocumentByIdAtRev`. Plus the `CHANGELOG`.
+
+`dl-035` is not contradicted: it forbids rebasing a branch that carries `wf()` commits. This commit is the command's own,
+refused in the same run, and is removed only while it is still the branch tip.
+
+#### Messages, for red and green
+
+- Duplicate, `CONFLICT`: `refusing to <verb> <id>: <n> files committed at HEAD declare this id: <path>, <path>. An id names
+  one element: remove the extra file or give it its own id, commit that, then retry.`
+- Hidden edit, `VALIDATION`: `refusing to commit <path>: it carries uncommitted modifications that git status does not show
+  (the file is marked assume-unchanged or skip-worktree, or core.ignoreStat is set) — <what changed>. Nothing has been
+  written; clear the mark with 'git update-index --no-assume-unchanged -- <path>' (or --no-skip-worktree), then retry.`
+- Undone, `VALIDATION`: `commit <sha> carries more than the change it declares: <problems> — git added it while committing (a
+  hook); the commit was undone, and the branch, <path> and its index entry are as they were`.
+- Not undone, `VALIDATION`: the same up to `<problems>`, then ` — it could not be undone (<reason>) and is still on the
+  branch`.
+
+#### Acceptance criteria, classified (`dl-014` T1) and red cases
+
+All five are red-first. Each can be tested from the registered operations and the exported query function.
+
+| AC | Class | Cases |
+|----|-------|-------|
+| 1 | red-first | Two committed files with one id: `submit`, `approve`, `reject`, `deprecate`, `park`, `amend` refuse with the message above, both paths in path order, `HEAD`, index and files unchanged. Also: the copy under another file name, by short reference, as the `supersedes:` target, and through `memory validate`. |
+| 1 | characterization | An untracked copy does not refuse, and the committed file is the one changed. Two different ids sharing a short reference still give `ambiguous reference`. |
+| 2 | red-first | A hidden edit under `assume-unchanged`, `skip-worktree` and `core.ignoreStat`: `deprecate`, `approve`, `submit` and `amend` refuse before committing. One non-Memory write (`dna set`) does too. |
+| 2 | characterization | A marked file with no edit is not refused by this check; CRLF content under `core.autocrlf=true`, in both directions, is not taken for an edit; a visible edit keeps today's message; `submit` still carries a visible edit. |
+| 3 | red-first | A `pre-commit` hook that edits the element, one that adds a file, and both, with another file staged by the operator: exit 1, the undone message, `HEAD`, the element's bytes and `git ls-files -s` as before. The supersede pair with a hook that alters only the second commit: the approve stays and the printed command completes the pair. |
+| 3 | red-first | A `post-commit` hook that commits again: exit 1, the "could not be undone" message, nothing moved. |
+| 4 | red-first | One unreadable blob at two paths on two refs: `a,b` and `b,a` both name both paths, in path order; the same for a newer-`format` blob and through a WIP-limit refusal. |
+| 5 | red-first | With a `git` wrapper first on `PATH` that records the standard input of `git cat-file`, a transition on an early id requests no object of a document that does not hold the id. |
+| 5 | characterization | A missing id keeps `document not found: <id>` and still names every unreadable document. |
+
+**Red amendment** (existing tests whose expectation the rulings change):
+
+- `test/core/memory-transition-head-baseline.test.ts`, "task-171: a committed document that does not parse no longer refuses
+  another element; it is a warning": still succeeds, with no warning (D4).
+- `test/core/memory-transition-commit-scope.test.ts`, "a pre-commit hook that rewrites the element file is caught …": the
+  commit is now undone (AC 3).
+
+`test/core/write-guard-committed-paths.test.ts` stays as it is under D5 (a). The full suite was not run in this step, so
+another test may pin either behaviour.
+
+#### Checks of the step
+
+- **`dl-015`.** `depends_on` is empty and `ref` names a bug, so no decision-log binds. Also read: `dl-106` and `dl-035`.
+- **Tech-specs.** None is missing: `spec-006` §6 and §7 and `spec-008` §6, §7 and §12 are `approved` and cover the scope.
+  Two need the revisions below.
+- **Criteria.** One tension, AC 1 against AC 5: D3. No other contradiction found.
+- **Pinned build.** No `.wingfoil/` file changes shape, so there is nothing to load.
+
+#### Pending amendments (approver)
+
+To be applied with `memory amend` before `red`, which tests from them. They are text here because the step may leave no
+uncommitted file. They assume every recommendation above.
+
+**`spec-006-core-domain-api`**
+
+- §6 item 1, add at the end: "An id two or more files committed at `HEAD` declare names no element: a transition refuses it,
+  naming every file (`bug-503`)."
+- §6 item 2, add at the end: "'Unmodified' compares the blob at `HEAD`, in the index and in the working tree under git's own
+  filters, so an edit `git status` hides (`assume-unchanged`, `skip-worktree`, `core.ignoreStat`) is refused too; an
+  operation whose content is the working tree's (`memorySubmit`, `memoryAmend`) refuses only such a hidden edit and a
+  divergent stage. When the commit of a Memory transition carries more than its scope (a git hook changed it), the
+  operation undoes it — the branch, the written paths and their index entries — before it fails, unless the branch has
+  moved since, and then says the commit is still there (`bug-494`)."
+- §6's baseline table, `HEAD`, gating row: replace "`findMemoryDocumentByIdAtRev` at the one sha" with "every committed
+  document declaring it, read at the one sha".
+- §7 step 3: after "the document located", add "(one file only, §6 item 1)".
+- Process Notes: **Revision (2026-12-20, `task-393`) — §6 items 1 and 2, its table, and §7 step 3: a duplicated id, a hidden
+  edit and an undone commit (`bug-503`, `bug-494`).** Edited in place without a supersede or a state change (`dl-047`).
+
+**`spec-008-cli-grammar`**
+
+- §6, pinned refusal strings, four rows with the messages above, word for word, all exit `1`: the duplicate for `memory
+  submit`, `approve`, `reject`, `deprecate`, `park`, `amend`; the hidden edit for every command that edits a file in place;
+  the undone and the not-undone commit for those six verbs and `workflow end`.
+- §7, "Short element references", after the `ambiguous reference` sentence: "When every candidate carries the same id, a
+  Memory transition gives §6's duplicate-id refusal instead."
+- §12, `memory validate`: in "a file other than the one `HEAD` resolves that `id` to", add "(an id several committed files
+  declare is a finding instead, the refusal `memory submit` gives)".
+- Process Notes: the same dated Revision, naming §6, §7 and §12.
+
+#### Risks
+
+1. A second file that spells the id only through YAML escapes (`"task\u002d1"`) is not detected as a duplicate.
+2. `git hash-object` runs the path's clean filter. A filter that is not deterministic would make an unmodified file look
+   edited; no such filter was tried.
+3. A hook that already pushed the commit cannot be undone remotely. The message names the sha.
+4. The spec edits must reach the task branch before `red`: the approver amends on `main`, and the branch then takes it.
+
+### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
+
+`bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
+and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 tests that are not this task's fail on
+`main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
+- make every test run with `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage): it runs what
+  `npm test` runs with the four dropped, and a headless run allows it (the `env -u …` form is refused there); say so
+  in this task's notes for the step;
+- change no code and no test because of those failures;
+- the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
+  explained.
+
+### green (developer, 2026-12-22)
+
+The implementation sits on the task branch in `7b9b8acb5`, `41295f532` and `5c7193776` (lookup by `git grep`, duplicate
+refusal, hidden-edit check, undo of a refused commit, once-per-(blob, path) diagnostics, the docs the design named). This
+run re-verified it: `npm run test:no-identity -- test/core test/memory test/storage` printed 389 suites, 8617 tests
+passed; `npm run test:no-identity` (the full suite) printed 840 suites, 15379 tests passed. No test file changed after
+red: `git log c34138b90..HEAD -- test` lists only red's own `d93f49d80`. Tests were run through `test:no-identity`
+(`bug-616`); no failure remained, so none needed explaining.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not

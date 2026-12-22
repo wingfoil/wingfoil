@@ -103,6 +103,22 @@ function judgeCheckout() {
 }
 judgeCheckout();
 /** The project's CLI in the checkout, its config judged again first. */
+/**
+ * The runner's line added to the one commit the CLI just wrote for a ruling (1.2.27, the contract of lib.RUNNER_LINE): the
+ * CLI has no flag for it, so the commit is amended. More than one commit since `before` is left as it is, and said.
+ */
+const markCommit = (before) => {
+  if (config.runner_line_amend === false) return; // the project turned the amend off (1.2.29)
+  const now = git('rev-parse', 'HEAD');
+  if (!before || !now || now === before) return;
+  if (git('rev-parse', 'HEAD~1') !== before) { say(`the CLI wrote more than one commit: the runner's line is not added to them`); return; }
+  const message = spawnSync('git', ['-C', co, 'log', '-1', '--format=%B'], { encoding: 'utf8' }).stdout;
+  const marked = lib.withRunnerLine(message);
+  if (marked.trim() === message.trim()) return;
+  judgeCheckout();
+  const amended = spawnSync('git', ['-C', co, 'commit', '-q', '--amend', '--allow-empty', '-m', marked], { encoding: 'utf8' });
+  if (amended.status !== 0) say(`the runner's line could not be added to ${now.slice(0, 7)}: ${amended.stderr.trim()}`);
+};
 const runCli = (args, options = {}) => { judgeCheckout(); return spawnSync(cli[0], [...cli.slice(1), ...args], { cwd: co, ...options }); };
 const head = () => git('rev-parse', 'HEAD') || null;
 const project = JSON.parse(readFileSync(join(HOME, 'package.json'), 'utf8')).name;
@@ -242,10 +258,12 @@ if (kind === 'decision') {
   const closed = lib.closeNotice(readFileSync(file, 'utf8'), entry.key, { at: new Date().toISOString(), how });
   if (!closed.closed) stop(`${id} could not be closed`);
   writeFileSync(file, closed.text);
-  const approver = git('var', 'GIT_AUTHOR_IDENT').replace(/\s*<.*$/, '') || 'approver'; // the commit's own author
+  // The commit's own author, as `Name <email> (approver)` (1.2.29).
+  const ident = /^(.*?)\s*<([^>]*)>/.exec(git('var', 'GIT_AUTHOR_IDENT'));
+  const approver = ident ? `${ident[1] || 'approver'} <${ident[2]}> (approver)` : 'approver';
   const message = lib.decisionMessage({ id, run, question, ruling: reject ? 'reject' : 'approve', reason: reason.trim(), approver });
   judgeCheckout();
-  const done = spawnSync('git', ['-C', co, 'commit', '-q', '-m', message, '--', set.notices], { encoding: 'utf8' });
+  const done = spawnSync('git', ['-C', co, 'commit', '-q', '-m', lib.withRunnerLine(message), '--', set.notices], { encoding: 'utf8' });
   if (done.status !== 0) stop(`git commit failed: ${done.stderr.trim()}`);
   ledger({ kind: 'decision', notice: id, run, question, ruling: reject ? 'reject' : 'approve', reason: reason.trim(), commit: head(), unsigned: unsigned || undefined });
   say(`${id} ${lib.outcomeLabel(reject ? 'rejected' : 'approved')}: the step resumes on the runner's next run`);
@@ -260,10 +278,12 @@ if (kind === 'confirm') {
   if (!closed.closed) stop(`${id} could not be closed`);
   writeFileSync(noticesPath, closed.text);
   judgeCheckout();
-  const done = spawnSync('git', ['-C', co, 'commit', '-q', '-m', `docs(notices): ${id} ${how}`.slice(0, 200), '--', set.notices], { encoding: 'utf8' });
+  const done = spawnSync('git', ['-C', co, 'commit', '-q', '-m', lib.withRunnerLine(`docs(notices): ${id} ${how}`.slice(0, 200)), '--', set.notices], { encoding: 'utf8' });
   if (done.status !== 0) stop(`git commit failed: ${done.stderr.trim()}`);
   ledger({ kind: 'confirm', notice: id, key: entry.key, ruling: reject ? 'reject' : 'approve', reason: reason.trim(), commit: head(), unsigned: unsigned || undefined });
-  say(`${id} ${lib.outcomeLabel(reject ? 'rejected' : 'approved')}: ${reject ? 'the runner asks again on its next run' : 'the step launches on the runner\'s next run'}`);
+  // With manual_checks.reask: change (1.2.30) a rejected confirmation is asked again only once the element changes.
+  const again = set.manualReask === 'change' ? `the runner asks again once ${/\*\*Element:\*\* \S+?:(\S+)/.exec(entry.text)?.[1] ?? 'its element'} changes (manual_checks.reask: change)` : 'the runner asks again on its next run';
+  say(`${id} ${lib.outcomeLabel(reject ? 'rejected' : 'approved')}: ${reject ? again : 'the step launches on the runner\'s next run'}`);
   process.exit(0);
 }
 
@@ -273,9 +293,13 @@ const wanted = entry ? entry.key : `gate-${lineName}-${stepRef.replace('/', '-')
 const step = lib.markApprovalDue(lib.frontier(JSON.parse(status.stdout)).steps, lib.ledgerForMode(lib.readLedger(project), CONTAINER), lineName).find((s) => lib.gateKey(lineName, s) === wanted && lib.waitsForApprover(s));
 if (!step) stop(`${id ?? stepRef} no longer waits: ${wanted} is not on the frontier`);
 
-for (const argv of lib.gateArgv(step, reason, { reject })) {
+let ruling;
+try { ruling = lib.gateArgv(step, reason, { reject }); } catch (error) { stop(error.message); }
+for (const argv of ruling) {
+  const before = git('rev-parse', 'HEAD');
   const run = runCli(argv, { stdio: 'inherit' });
   if (run.status !== 0) stop(`wingfoil ${argv.slice(0, 2).join(' ')} failed (exit ${run.status})`);
+  markCommit(before);
 }
 ledger({ kind: 'gate', notice: id ?? null, unsigned: unsigned || undefined, container: CONTAINER || undefined, instance: step.instance, step: step.key, element: lib.stepElement(step).ref, ruling: reject ? 'reject' : 'approve', reason: reason.trim(), commit: head() });
 say(`${id ?? stepRef} ${lib.outcomeLabel('ruled')}: the runner closes the notice on its next run`);

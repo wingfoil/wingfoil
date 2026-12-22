@@ -68,7 +68,152 @@ and its stamp-only text asserts a stale build even when the check cannot tell wh
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-20)
+
+**Measured at `ecb22b757`.** The six bugs still hold on the code. Three facts change what the task does:
+
+- **`spec-018` §3.1 gates six commands, AC 3 names five.** The missing one is `workflow adopt` with `--plan --apply`, which
+  refuses an agent's session through the same shared check (`src/core/workflow-adopt.ts`, `requireApproverAuthority`).
+- **The plain loader mapping has seven homes, not two.** `bug-575` names `src/core/index.ts` and `src/core/memory-show.ts`. The
+  same lines are also in `src/core/agent-list.ts`, `src/core/agent-show.ts`, `src/core/directive-assign.ts`,
+  `src/agent/step.ts` and `src/agent/execute.ts` (a search of `src` for `message: error.message, details: { issues: error.issues }`
+  and its `diagnostics` form).
+- **The leaf module closes no import cycle.** A throwaway prototype in `<worktree>` moved `coreErrorOf` to
+  `src/core/loader-error.ts` and used it in `index.ts`, `memory-show.ts`, `agent-list.ts` and `step.ts`. Thirteen suites ran,
+  `test/lint/import-graph.test.ts` and `test/core/load-order.test.ts` among them: 134 of 140 tests passed. The 6 failures are in
+  `test/core/agent-execute-step.test.ts` and `test/core/agent-execute-diagnostics.test.ts`. The same 6 fail without the
+  prototype, with `E_NOT_A_MEMBER`, because the step runs under the agent's git identity. The prototype was removed
+  (`git status --short` there prints nothing). Not prototyped: `agent-show.ts`, `directive-assign.ts`, `execute.ts`.
+
+#### Rulings proposed for the design gate
+
+- **D1: where a Tool's description learns that the operation needs the approver (AC 3).** (a) A declaration on the operation,
+  `approverGated`, beside `agentAttribution` and `readsProject`; (b) a list of names in `src/mcp/tools.ts`.
+  *Recommendation: (a).* `spec-006` §4.2 forbids a list of operation names in a registrar. The declaration only describes: the
+  refusal stays in the shared check, and a test keeps the two in step.
+- **D2: `workflow.adopt` (AC 3).** (a) Its description states the condition too, so six descriptions change; (b) it keeps today's
+  description, as AC 3's list reads. *Recommendation: (a).* With (b), AC 3 contradicts its own first words, "a Tool whose
+  operation refuses an agent's session", and `spec-018` §3.1.
+- **D3: the stamp-only header (AC 5).** (a) One text for every refusal, "cannot be shown to be built from this checkout"; (b) a
+  text per refusal, keeping "is not built from this checkout" when the stamp names another commit. *Recommendation: (a).* It is
+  true in all six refusals, and the line under the header already gives the exact reason. (b) needs a new field on the stamp's
+  verdict and five headers instead of three.
+- **D4: how far the one mapping reaches (AC 7).** (a) All seven homes use it; (b) only the two that `bug-575` names.
+  *Recommendation: (a).* With (b), the test that pins one mapping would need five exceptions. The cost: where one of
+  the five others today lets a missing or unreadable file escape as a thrown error, it returns a `NOT_FOUND` or `IO` refusal
+  instead, as the other reads do. No such case was run.
+
+#### The design
+
+1. **The declaration (AC 3).** `CoreOperation` in `src/core/registry.ts` gains `approverGated?: { readonly when?: string }`. Absent: the
+   operation is not gated. `{}`: every call is. `when`: only the calls it describes. `src/core/index.ts` declares it on six operations:
+   `memoryApprove`, `memoryReject` and `memoryAmend` (`{}`), `workflowRekey` (`{}`), `workflowFinalize` (`when: 'on a phase that declares
+   approval:'`) and `workflowAdopt` (`when: 'with plan and apply'`). Nothing reads it to allow or refuse a call, and the CLI's
+   `--help` does not change.
+2. **The descriptions (AC 3)**, derived in `src/mcp/tools.ts`. They say "never succeeds", not "is refused with", because a missing
+   argument is refused first (`bug-587`):
+
+| Tool | Description |
+|---|---|
+| `memory.approve`, `memory.reject`, `memory.amend`, `workflow.rekey` | `<module> <verb> (mutating; approver only: a call through MCP never succeeds, E_AGENT_CONTEXT)` |
+| `workflow.finalize` | `workflow finalize (mutating; approver only on a phase that declares approval:, where a call through MCP never succeeds, E_AGENT_CONTEXT)` |
+| `workflow.adopt` | `workflow adopt (mutating; approver only with plan and apply, where a call through MCP never succeeds, E_AGENT_CONTEXT)` |
+| the other sixteen | `<module> <verb> (mutating)`, unchanged |
+
+3. **The headers (AC 4, 5).** `scripts/check-mcp-registration.cjs` exports `devHeader(serving, stamped)`, declared in its
+   `.d.cts`. The exit code and the lines under the header do not change.
+
+| Failing | Text |
+|---|---|
+| serving and stamp | `The build under development does not serve what it lists, and cannot be shown to be built from this checkout:` |
+| stamp only | `The build under development cannot be shown to be built from this checkout:` |
+| serving only | `The build under development does not serve what it lists:`, unchanged |
+
+4. **The one mapping (AC 7).** `src/core/loader-error.ts` holds `coreErrorOf`, moved as it is with its doc comment. It imports
+   `../validation`, `./loaders` and the types. `index.ts` re-exports it, so `src/mcp/read-only.ts` and the tests keep their import. The
+   other homes of D4 call it and rethrow when it returns `null`. Refusals that add their own sentence ("cannot resolve approval
+   authority: …", `workflow create`'s prefix) are not copies and stay.
+5. **The comments (AC 6)**, in `src/core/index.ts`: above `agentExecute`, `workflowStart` and `workflowFinalize`, each says that the
+   production server serves the operation's Tool since v0.4 (`registerCoreTools`); for `agentExecute`, a headless work run only.
+6. **Documents.** `CHANGELOG.md`, in `green`: the six descriptions and the new header text. `docs/agents.md` and
+   `docs/cli-reference.md` still say the server has no Tools. They are left to `user-docs`, as ruled for `task-367` (its D10).
+
+#### Acceptance criteria, classified (`dl-014` T1) and red cases
+
+| AC | Class | Cases |
+|---|---|---|
+| 1 | documentation | `spec-014` §3's block holds the five calls of `createMcpServer`, in the code's order. |
+| 2 | documentation | `spec-019` §4.2's `mcp-server` row names the Tools. |
+| 3 | red-first | `tools/list` on the production server: the six descriptions of item 2, whole. |
+| 3 | red-first | The operations that declare `approverGated` are exactly those of `GATED_CASES` (`test/core/helpers/l0-fixture.ts`), which `spec-018` T-9 ties to the shared check's callers. |
+| 3 | characterization | The other sixteen descriptions; names, order and input schemas; the six refusals. |
+| 4 | red-first | `devHeader(true, true)`, `(false, true)` and `(true, false)`, each text whole, in `test/cli/mcp-registration.test.ts`, which starts no server for them. |
+| 5 | red-first | The stale-build case of `test/cli/mcp-registration-wiring.test.ts` expects the new stamp-only header. |
+| 6 | documentation | `src/core/index.ts` no longer contains "serves no Tool" or "Tool is v0.4". |
+| 7 | red-first | `src/core/loader-error.ts` exports `coreErrorOf`, and `src/core` exports the same function. In `src`, only that file holds the two forms of the mapping named above. |
+| 7 | characterization | The refusals of `memory show`, `memory types`, `memory validate`, `agent list`, `agent show` and `agent execute` on an invalid file, unchanged. |
+
+**For `tester`.** AC 4's third text is pinned by no test today but does not change, so its case fails only because `devHeader` is not
+exported yet. `bug-601` (a 20 s limit under load) is why the new header cases start no server.
+
+#### Checks of the step
+
+- **`dl-015`.** `depends_on` is empty and `ref` names `bug-574`, no decision-log. The six bugs were read in full.
+- **Tech-specs.** None is missing. `spec-004`, `spec-006`, `spec-014` and `spec-019` are `approved` and need the amendments below;
+  `spec-018` needs none.
+- **Criteria.** One contradiction, AC 3's list against `spec-018` §3.1: D2 asks for the ruling.
+- **Pinned build.** No file under `.wingfoil/` changes, so there is nothing to load with the pinned build.
+
+#### Pending amendments (approver)
+
+To be applied with `memory amend` before `red`. They are text here because the step may leave no uncommitted file. They
+assume every recommendation above.
+
+- **`spec-014-mcp-server-entry-point`** §3, in the block, after the `registerRolePrompts` line:
+
+  ```ts
+  registerSessionContextResource(server, { resolveRoot, roles }); // spec-004 §2.1 — wingfoil://session/{role} and wingfoil://session/{role}/{element}/{state}, with their pages (P5.2.1, v0.3; the role form v0.4)
+  ```
+
+- **`spec-019-the-capabilities-query-the-formats-a-build-reads-and-the-capabilities-it-provides`** §4.2, the `mcp-server` row's
+  meaning: "The build serves the MCP Resources, the role Prompts and, since v0.4, one Tool per mutating command (`spec-014`,
+  P5.2.1–P5.2.3)."
+- **`spec-006-core-domain-api`** §2, in the `CoreOperation` block, after `readsProject`:
+
+  ```ts
+  readonly approverGated?: { readonly when?: string }; // its calls (or those `when` describes) need the approver (spec-018 §3.1); it describes, the shared check enforces
+  ```
+
+- **`spec-004-mcp-surface-contract`** §4.3, after the two bullets on the input schema: "A Tool's description is
+  `<module> <verb> (mutating)`. When the operation is declared approver-gated (`spec-006` §2), it says so: `<module> <verb>
+  (mutating; approver only: a call through MCP never succeeds, E_AGENT_CONTEXT)`, or, when only some calls are gated, `(mutating;
+  approver only <when>, where a call through MCP never succeeds, E_AGENT_CONTEXT)`. The six are those of `spec-018` §3.1."
+
+Each of them, in its closing notes: **Revision (2026-12-20, `task-404`) — the served channels and the approver-gated Tools
+(`bug-574`, `bug-557`, `bug-558`).** Edited in place without a supersede or a state change (`dl-047`).
+
+#### Risks
+
+1. `task-409` makes `memory deprecate` need the approver on the types that declare it. It then declares `approverGated` with
+   its `when`, and the count of six becomes seven. Any later approver verb does the same, or the test of AC 3 fails.
+2. `task-400` also edits `src/core/directive-assign.ts`, in another function. Whichever merges second merges the imports.
+
+### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
+
+`bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
+and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 tests that are not this task's fail on
+`main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
+- make every test run with `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage): it runs what
+  `npm test` runs with the four dropped, and a headless run allows it (the `env -u …` form is refused there); say so
+  in this task's notes for the step;
+- change no code and no test because of those failures;
+- the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
+  explained.
+
 ### Retrospective
+
+- `bug-575` counted two copies of the loader-error mapping; the code has seven. Evidence: the list in the design notes. Proposal:
+  a bug about duplicated code records the search that counts the copies.
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it

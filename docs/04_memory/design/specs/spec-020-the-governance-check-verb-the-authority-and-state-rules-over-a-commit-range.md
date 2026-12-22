@@ -106,7 +106,8 @@ shipped command cannot be the script's, whose introductions are commits of WingF
 - **Merge commit** — a commit with more than one parent. It is never an other commit, and what it changes itself — a
   conflict it resolves in a Memory document — is judged by no check of §4 (`dl-241` (b)): each parent's commits are
   judged on their own line, and a status a resolution writes is the merging person's responsibility (`git-conventions`
-  §2). A merge whose subject is a Memory `wf()` subject is judged as §4.2–§4.6 say.
+  §2). A merge whose subject is a Memory `wf()` subject is judged as §4.2–§4.6 say. One whose subject is a
+  `workflow: finalize|adopt|rekey` record and that has an `Approver:` line is judged by §4.16.
 - **Approval commit** — `spec-018` §0's term, unchanged: a commit whose message has a line starting `Approver:` (any
   letter case).
 - **Agent trailer** — `spec-018` §0's term, unchanged: a line whose key, in any letter case, is `Co-Authored-By` or
@@ -264,7 +265,7 @@ the parity; rewording them for consumers is a later revision, not v0.4. `.wingfo
 - **Documents at `HEAD`**, where a check says so (`state`'s consistency walk, `supersedes-pair`).
 - **Historical configuration reads are silent.** A `dna.yaml` or `memory.yaml` read at a first parent is parsed and
   validated against its schema only, as the script's `configReader` does (`:449-465`, `schema.safeParse`), without the
-  loaders' unknown-field reporter (`src/validation/warning.ts:214-223`, `<file>: unknown field(s) ignored: …`): an
+  loaders' unknown-field reporter (`emitUnknownFieldWarning`, `<file>: unknown field(s) kept but not used: …`): an
   unknown field in a historical blob prints no warning. The check judges commits, not the hygiene of configuration
   that has since changed, and the silence keeps the stderr of T-27 and T-28 independent of what old blobs hold. A blob
   that does not validate is still the finding its check states (§4.4, §4.5).
@@ -384,12 +385,14 @@ of the four (`:815-823`); the seventh judges a named document gone at `HEAD`, wh
 `<what>` is the text after `; ` in the first row.
 
 **Which reject a citation is of** (the sixth row, `task-377`). A cited `reject` commit is of the subject's id `<id>` when
-one of the ids of its own subject, or one frontmatter value of a document it changes and its subject names (§4.5's
-naming rule, the document read at that `reject` commit; a string value, or a string item of a list value), is `<id>`
-or a short form of it, or `<id>` is a short form of that value — a short form being a prefix followed by `-`, as §4.5
-names a document, that has the shape of an id: one or more words of letters joined by `-`, then `-` and digits
-(`task-377`, `bug-319`, `t-1`). A value of another shape (`type: task`, `status: in-review`, a tag) is never the short
-form of an id, so a reject of another element of the same type does not satisfy the row by its `type:` value. So a bug's `sync` that follows its task's reject cites the reject of the task whose `bug:` list holds
+one of the ids of its own subject, or one entry of the `bug:` field (a string, or a string item of a list) of a document
+it changes and its subject names (§4.5's naming rule, the document read at that `reject` commit), is `<id>` or a short
+form of it, or `<id>` is a short form of that value. A short form is a prefix followed by `-` that matches the synced
+type's `id_pattern`, in the `memory.yaml` §4.1 names, cut after its first `{n}`-family token: `us2-7` for
+`us2-{n}-{slug}`, `7` for `{n}-{slug}`. A pattern with no such token gives no short form. A type with no `id_pattern`
+takes the shape words of letters joined by `-`, then `-` and digits. No other field counts: a document that only
+depends on, refers to or supersedes the synced element does not link it (`bug-566`). So a bug's `sync` that follows
+its task's reject cites the reject of the task whose `bug:` list holds
 the bug, as `dev-loop` writes it, and a task's own `sync` cites the reject of that task; a reject of another element
 does not satisfy the row. Over this repository's history, at `ffad37db8`, every one of the nine `sync` commits that
 cite a reject across a reject edge cites the reject of the task whose `bug:` list holds the synced bug, so the row adds
@@ -648,7 +651,8 @@ verify --introduced-at fcd435695` gates the seven, as it gates a later check's f
 #### 4.16 `approver-line` (categories `body`, `authority`) — `bug-467`, from `task-377`
 
 Judges every commit of the range, merges included, that is neither a Memory `wf()` commit (§4.4 judges those) nor a
-`workflow: finalize|adopt|rekey` record (§4.10), and has a body line starting `Approver:` (any letter case): the
+non-merge `workflow: finalize|adopt|rekey` record (§4.10 judges those; a merge with such a subject is judged here,
+`bug-564`), and has a body line starting `Approver:` (any letter case): the
 `body` rows of §4.4 on that line (grammar, role, count) and its `authority` rows, against the first parent's
 `dna.yaml`, with §4.4's messages. A configuration-scope `wf()` commit, an `agent: record` and a code or documentation
 commit are judged alike: an `Approver:` line makes any commit an approval commit (`spec-018` §0), and the shipped verbs
@@ -979,6 +983,9 @@ in a child process with the `spec-018` §1 environment markers removed. "Gated" 
 | T-47 | a `workflow: finalize` record of a phase whose workflow declares `approval:`, with no `Approver:` line; the same phase declaring no `approval:`; a `workflow: rekey` record with no `Approver:` line | `workflow-record-authority`, category `body`: the §4.10 finalize row on the first, none on the second, the rekey row on the third |
 | T-48 | the script on a conflicted merge committed with `--cleanup=whitespace`, its `Co-Authored-By:` above the `# Conflicts:` block naming no team entry; the same with a team entry | `co-author-identity` on the first (§6.1 step 4); none on the second |
 | T-49 | this repository at the task's merge candidate: T-30's range parity with `--base`, and the whole history with the script's introduction | the new rows of §4.6–§4.8 and §4.10 add no finding; `subject-id` and `approver-line` add the history findings §4.15 and §4.16 count, none gated by the script |
+| T-50 | a merge with a `workflow: finalize` subject and T-46's `Approver:` line; the same merge with a `wf(task): approve` subject | the first: T-46's two authority rows; the second: §4.4's alone |
+| T-51 | T-44 with `us2-{n}-{slug}` and `{n}-{slug}` ids listed by their short form | no finding |
+| T-52 | a `sync` citing the reject of a task that names the element in `depends_on:` only | the sixth row |
 
 ### 10. Acceptance criteria
 
@@ -1018,6 +1025,7 @@ The w1 task(s) built from this spec take these, each classified red-first or cha
     `approver-line` (§4.16), each with its marker in the script's `CHECKS` in the same commit (§6.1 step 3), and
     `co-author-identity`'s reading of a merge (§6.1 step 4) judge exactly the commits their sections name, with their
     pinned messages (T-42 to T-49).
+16. **AC-16** (`task-398`) §4.6's short form and linking field, and §4.16's merges, as their sections say (T-50 to T-52).
 
 ## Consequences
 
@@ -1277,3 +1285,12 @@ byte or exit code changes. Edited in place without a supersede or a state change
 line (`bug-559`).** The sentence that said it did now points at `spec-017` §4.8. No check, message or exit code of
 this verb changes. Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend`
 at `task-390`'s design gate.
+
+**Revision (2026-12-20, `task-398`)
+— §4.6 and §4.16: the short form comes from `id_pattern` (`bug-565`), only `bug:` links a citation (`bug-566`), a
+`workflow:`-shaped merge with an `Approver:` line is judged (`bug-564`).**
+Edited in place without a supersede or a state change (`dl-047`).
+
+**Revision (2026-12-20, `task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling`)
+— reading and raising configuration files (`bug-454`, `bug-425`, `bug-297`, `bug-605`).**
+Edited in place without a supersede or a state change (`dl-047`).

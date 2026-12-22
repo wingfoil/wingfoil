@@ -40,8 +40,8 @@ them.
 2. (documentation) `build-backlog`'s comment and `description` and §4.2 agree on what `element.set_release` acts on
    (`bug-294`).
 3. (documentation) §4.3 gives a typed `set_state` on created elements an evidence that can be false before the phase
-   runs, or states why a checkpoint is intended; and a literal `produces` path counts only when a commit in the
-   instance's walk changed it, or the two docs phases declare no `produces`; the design gate rules which (`bug-295`).
+   runs, or states why a checkpoint is intended; and §4.3 states what a literal `produces` path proves, and by which
+   evidence the two docs phases complete (`bug-295`).
 4. (red-first) A parity test compares §12's figures with the conformance measurement, or §12 drops them and points at
    the conformance test; the design gate rules which; the mid-release paragraph names four records (`bug-315`).
 5. (documentation) Each bare line-number citation of `06_features.md` and `initial-design.yaml` names its section,
@@ -76,7 +76,275 @@ them.
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-20)
+
+**Measured at `213296dd6`**, with a throwaway suite (`npm run test -- test/core/zz-throwaway-413.test.ts`, deleted
+before this commit), on temporary repositories and on a clone of this one. Seven cases, M1–M7:
+
+| # | Question | Result |
+|---|---|---|
+| M1 | one action naming two selected types, two elements of each selected | `workflow next` offers **one** `memory add --type task …`; neither token is in the command; no diagnostic, at load or in the deduction |
+| M2 | `element.set_release` before and after a `memory.add` | before it the target is the selection, after it the created elements |
+| M3 | `retrospective.approve` as it is | with the decision-log `ready`, the step is still open, missing `record`: the approver acts twice |
+| M4 | `retrospective.approve` with the selection of D3 (a) | open while the decision-log is `in-discussion`, complete when it is `ready`; after a reject the step goes back to `capture` |
+| M5 | the same selection without `draft` in `status` | a decision-log added by hand and still `draft` completes the run **with no approval** |
+| M6 | a phase with a literal `produces` that exists, and `approval:` | evidence `produces, record`; missing `record` until the approver's record: never shown complete before it |
+| M7 | `end-of-life` with two release lines | the step is `sunset@release-line:rl-v1` and selects only `rl-v1`'s release; the later line's draft release is not selected |
+
+#### Rulings proposed for the design gate
+
+**D1 (AC 1) — an action that names several selected types.**
+(a) `spec-017` §4.1 states the rule the engine already follows (M1): an action names at most one selected type;
+one that names several is not expanded. (b) `spec-003` refuses it at load with a new error code, which changes `src/`
+and can stop another project's workflow files from loading. *Recommendation:* (a).
+
+**D2 (AC 2) — what `element.set_release` acts on in `build-backlog`.** Today it sits after the `memory.add`s, so it
+reaches the created tasks only (M2), while the comment and `description` promise every included element (`dl-016` §4).
+(a) Add the same action **before** the first `memory.add`, where it reaches the selected decision-logs and bugs; keep
+the last one for the tasks; say that ADRs and tech-specs, which no action of the phase reaches, are stamped by hand
+(`wf(<type>): assign`). (b) Only narrow the comment and `description` to the tasks. *Recommendation:* (a), which keeps
+the promise of `dl-016` §4. §4.2's table needs no change under either.
+
+**D3 (AC 3, first half) — the evidence of `retrospective.approve`.**
+(a) The phase declares `where: { type: decision-log, id: "retro-{release.version}", status: [draft, in-discussion] }`.
+Its evidence is then `selection`, false until the approval (M4); no engine change; checkpoints go from 18 to 17.
+`draft` is needed (M5), and `id` too, because `capture` is not the only step that adds decision-logs in an instance's
+walk. (b) Keep the checkpoint and state why: the approver records the step with `workflow finalize` after approving.
+(c) A new evidence kind in the engine. *Recommendation:* (a).
+
+**D4 (AC 3, second half) — a literal `produces` path.** AC 3 offers two alternatives, and I recommend neither, so this
+needs the approver's word.
+(a) `align-user-docs` and `align-agent-docs` declare no `produces`. This removes the list that `dl-013`, `dl-025`,
+`dl-127`, `dl-128`, `dl-129` and `dl-137` put there, which three suites assert (`test/docs/presentation.test.ts`,
+`community-health.test.ts`, `llms-txt.test.ts`) and metric P03 reads (`scripts/release-health/measure.cjs`).
+(b) The engine counts a literal path only when a commit in the walk changed it. Every entry must match, so a release
+that has no reason to touch one listed file blocks: `CODE_OF_CONDUCT.md` last changed on 2026-10-09. It would also
+reopen completed work: `docs/03_backlog/04_backlog/` last changed on 2026-10-03, before the live instance
+`sw-life-cycle-1-plan` started (`47d0bf83c`, 2026-11-05), so its `specification` would go back on the frontier.
+(c) Keep `produces`; §4.3 states that a literal path proves existence only, and that these two phases complete by the
+approver's record, which is false before they run (M6). *Recommendation:* (c). If ruled, the approver amends AC 3 in
+the same gate (text below); if (a) or (b) is ruled, this design needs a second pass on that half.
+
+**D5 (AC 4) — §12's figures.**
+(a) §12 drops them and points at `test/core/workflow-repository-conformance.test.ts`, which gains the two figures it
+does not pin today: 27 workflows and 109 phases. (b) A parity test compares the text with the measurement; every
+workflow change then needs an amend of an approved spec. *Recommendation:* (a).
+
+**D6 (AC 7) — stderr of `workflow list` and `workflow show`.** Today both leave stderr empty and carry the diagnostics
+only in the payload; `workflow next` already prints them. (a) Both follow the readers' rule: one success warning on
+stderr for each payload diagnostic, in every format; payload, stdout and exit codes unchanged. (b) `spec-008` states
+the exception. *Recommendation:* (a): `spec-017` §8 gives the five commands the same `diagnostics`. Their console text
+stays the generic rendering of the payload, so it still shows `diagnostics`.
+
+**D7 (AC 8) — which line `sunset` closes.** `sw-life-cycle` binds the release line `seed-first-release-line` created,
+so `{release-line.version}` in `sunset` is that first line (M7), whichever lines ran later. The spec states it, and that
+a later line's unreleased releases are retired with `memory deprecate` by hand. Changing the scope would be a new
+decision and is not proposed. The scope of `end-of-life.approve` is `dl-236`'s (`in-discussion`), not this task's.
+
+#### The design (with every recommendation ruled)
+
+- `.wingfoil/workflows/custom/release-planning.yaml` (version raised once): `element.set_release("{release.version}")`
+  becomes the first action of `build-backlog`; the `description`'s "Assignment" sentence and the two actions' comments
+  say what each one reaches. `.wingfoil/WORKFLOW.md`'s `build-backlog` node follows.
+- `.wingfoil/workflows/custom/retrospective.yaml` (version raised once): `approve` takes D3's `where`; its comment
+  says the selection is the evidence.
+- `.wingfoil/workflows/custom/end-of-life.yaml` 1.3: the follow-up sentence of `deprecate`'s comment becomes the rule of
+  `dl-161` (A) (text below).
+- `.wingfoil/workflows/custom/user-docs.yaml` and `agent-docs.yaml`: unchanged under D4 (c).
+- `src/core/index.ts`: `workflowListFn` and `workflowShowFn` return through `withDiagnosticWarnings`, as
+  `workflowNextFn` does. No new function, payload key or code.
+- `docs/cli-reference.md` (`workflow list`, `workflow show`) and `CHANGELOG.md` state the new stderr lines.
+- `test/core/workflow-repository-conformance.test.ts`: see the table.
+
+#### Acceptance criteria, classified
+
+| AC | Class | What shows it |
+|---|---|---|
+| 1 | documentation | the §4.1 text; M1 as a **characterization** case: one offer, no token in the command, no diagnostic |
+| 2 | documentation, plus one **red-first** case | `workflow show release-planning`: `build-backlog`'s first action is `element.set_release`, and its last action is too |
+| 3 | documentation, plus **red-first** cases | `approve` is not in the checkpoint list (17) and its evidence is `selection`; M4 and M5 on a fixture that uses the repository's `retrospective.yaml`. M6 is **characterization** |
+| 4 | **red-first** | §12 states no count of workflows, phases, warnings or checkpoints, and its mid-release paragraph names `design`, `red`, `green` and `refactor`. The 27 and 109 in the conformance test are **characterization** |
+| 5 | documentation | no bare line citation of `06_features.md` or `initial-design.yaml` is left outside the Revision notes |
+| 6 | documentation | no line number beside `APPROVER_ROLE` outside the Revision notes |
+| 7 | **red-first** | stderr of `workflow list` and `workflow show` has one `warning:` line per payload diagnostic, in `console`, `json` and `yaml`, and is empty when there is none |
+| 8 | documentation | the comment and the §12 text; M7 as a **characterization** case |
+
+Each criterion can be tested from this section, the specs and the commands, without reading the implementation.
+
+**For `tester`.**
+- AC 7: extend the readers' table of `test/cli/deduction-readers-diagnostics.integration.test.ts`; its fixture already
+  yields one `W_UNCOMMITTED_INPUTS`. `workflow-list-show.integration.test.ts` expects an empty stderr in three places:
+  those fixtures must stay free of diagnostics. Whether a stored `list` or `show` payload of
+  `format-bytes.characterization.test.ts` or `compact-listings.integration.test.ts` holds a diagnostic was **not
+  checked**; if one does, its stored stderr changes with this criterion.
+- AC 4: once the approver has amended `spec-017`, the text test passes on its first run. Record its red against the
+  text before the amendment (`git show 213296dd6:<spec path>`); do not fabricate another.
+- AC 3: cover the unlinked `draft` decision-log (M5). It is the case that separates the right `status` list from the
+  wrong one.
+- `test/core/retrospective-patch-health.test.ts` pins `approve`'s actions (`decision-log.set_state`): they do not change.
+
+#### Checks of the step
+
+- **dl-015:** `depends_on` is empty, so there are no notes to read. Read in `ref`: `dl-161`, whose ratified option (A)
+  is AC 8.
+- **Tech-specs:** none is missing. `spec-017`, `spec-008` and `spec-003` are `approved`; the first two need the
+  amendments below, `spec-003` none under D1 (a).
+- **Pinned build:** D2 (a)'s action in `release-planning.yaml` and D3 (a)'s `where` in `retrospective.yaml` were
+  committed in a clone and read by the pinned build (0.3.2) and the code build. `end-of-life.yaml` was not in that
+  clone: only its comment and `version:` change. `workflow list --all` with the pin: exit `0`, 27
+  workflows, no diagnostics; `workflow show retrospective`: exit `0`, `approve` with evidence `selection`. The code build
+  loads them with no diagnostics too, and `workflow next` gives the same frontier (33 steps) before and after.
+
+#### Pending amendments (approver)
+
+`spec-017` and `spec-008` are amended with `memory amend`, once D1–D7 are ruled. The texts are literal.
+
+**`spec-017` §4.1**, appended to the item on an action argument of a phase with a selection:
+
+> An action names at most one selected type. One that names several (`dl: "{decision-log.id}", bug: "{bug.id}"`) is not
+> expanded into pairs: it is offered once, without those arguments and with no diagnostic. Write one action per type,
+> as `build-backlog` does (`bug-294`).
+
+**`spec-017` §4.3**, a paragraph after the table's closing one ("A phase that declares none of the first six …"):
+
+> **Evidence that can be false** (`bug-295`). A typed `<T>.set_state(s)` on elements an earlier step created is not
+> evidence by itself. A phase that only approves such an element declares a selection that stops matching once the
+> approval is given, and lists every state before it: `retrospective.approve` selects `retro-{release.version}` in
+> `draft` or `in-discussion`, so a decision-log never submitted does not complete it. A literal `produces` path proves
+> that the file exists, not that the phase changed it. A phase whose files exist before it runs therefore needs another
+> evidence: `user-docs.align-user-docs` and `agent-docs.align-agent-docs` declare `approval:` and complete by the
+> approver's record (§5.1).
+
+**`spec-017` §5.1**, the list of approvals recorded by `workflow finalize`: add `release-publishing.merge-forward`;
+replace "`retrospective.approve` carries its decision-log since `task-199` (`decision-log.set_state(ready)`, the run
+elements row)" with "`retrospective.approve` carries its decision-log through its selection".
+
+**`spec-017` §7.5 and §7.6**, one sentence each:
+
+> Each diagnostic of the payload is also a success warning on stderr, under every format (`spec-008` §2, `bug-589`).
+
+**`spec-017` §12**, the whole section replaced (D5 (a), AC 4, AC 5, AC 8):
+
+> The minor-v0.3 criterion "load … with zero errors" is measured by loading the committed configuration at `HEAD` and
+> requires zero `spec-003` **errors**; warnings are reported and counted.
+>
+> **Figures.** This section states none. `test/core/workflow-repository-conformance.test.ts` measures them through
+> `loadWorkflowRegistryAtHead` and pins them: the workflows and phases, the errors, the exact warning set, the checkpoint
+> phases, the approvals recorded by `workflow finalize` and the `{ type, path }` owners. A task that changes one updates
+> the test in the same commit. The earlier measurements are in this file's git history.
+>
+> **Consequences for deduction** (§3.4, §4, §5.1).
+> - *Self-creating instances:* `sw-life-cycle` (`release-line`), `bug-ingest`, `decision-log-ingest`, `adr-ingest`,
+>   `service-ingest` and `vision-change` (`change-proposal`) bind the element their creating phase creates, so their
+>   later phases deduce from it and each instance can end.
+> - *A selection that never empties:* `build-backlog`'s selection matches its `ready` decision-logs after the phase too
+>   (`dl-017`), so its `selection` evidence is never satisfied on its own. The phase completes through §4.7 once
+>   `commit-backlog`'s `state` evidence holds; until then `status` and `next` show it on the frontier (approver ruling
+>   2026-10-07).
+> - *Late decision-logs:* for the same reason, an instance whose release passed `commit-backlog` lists every matching
+>   `ready` decision-log in its `late` (§4.7), until `dl-160`'s actions let one leave the selection.
+> - *Instances started mid-release:* records before an instance's start commit do not count (§4.8), so an instance
+>   started after some tasks are done puts each done task's four records (`dev-loop.design|red|green|refactor`) back on
+>   the frontier (§4.9), unless the task's state evidence completes the sub. `design`'s record needs the approver's
+>   authority (§5.1). An adoption (§7.11) does not change this: it is `created` evidence only, so each still completes
+>   by `workflow finalize` (`dl-187` rule 4; approver ruling 2026-10-21).
+> - *Specification directories:* the phases of `user-story-mapping`, `specification-by-examples`, `volere-requirements`
+>   and `backlog-export` declare their output directory as `produces`, so `specification` completes by the existence of
+>   those directories, and an uncommitted edit under them is `W_UNCOMMITTED_INPUTS` on every read (§1.2). The optional
+>   downcasts of `vision-change` include the same workflows and complete at once after `update-vision` (approver ruling
+>   2026-10-26, `task-301` D3).
+> - *End of life* (`dl-161` (A)): `end-of-life.deprecate` retires releases only. An ADR or a tech-spec is retired when a
+>   later one that names it in `supersedes:` is approved, a decision-log by `memory deprecate` with a reason that names
+>   its replacement; `end-of-life` sweeps neither. `sw-life-cycle` is bound to the release line
+>   `seed-first-release-line` created, so `sunset` resolves `{release-line.version}` to that first line even when later
+>   lines have run. The unreleased releases of a later line are retired with `memory deprecate` by hand.
+
+**`spec-017`, line citations** (AC 5, AC 6, and the rest of the body, `dl-075`). Each bare line number is dropped and the
+symbol, key or heading named. §12's go with its replacement; the Revision notes stay as written.
+
+| Where | Citation today | Becomes |
+|---|---|---|
+| Context | `minor-v0.3.md:8` | `minor-v0.3.md`'s `features:` |
+| Context, "What ships today" | `src/core/index.ts:1840-1851` | `src/core/index.ts`, operation `workflowList` |
+| Context, "What ships today" | `src/core/loaders.ts:196-233` | `loadWorkflowsYaml`, `src/core/loaders.ts` |
+| Context and §9 | `src/mcp/workflow-resource.ts:34-37` | `registerWorkflowResources`, `src/mcp/workflow-resource.ts` |
+| Context | `src/mcp/read-only-resources.ts:28-34` | `src/mcp/read-only-resources.ts` |
+| Context and §9 | `src/mcp/server.ts:19-26` | `createMcpServer`, `src/mcp/server.ts` |
+| Context | `src/workflow/schema.ts:73-91` | the phase schema of `src/workflow/schema.ts` |
+| §3.1 | `.wingfoil/memory.yaml:198-210` | `.wingfoil/memory.yaml`, type `plan` |
+| §3.4 | `bug-ingest.yaml:9-11` | the header comment of `bug-ingest.yaml` |
+| §3.4 | `sw-life-cycle.yaml:31-38` | `sw-life-cycle.yaml` |
+| §4.6 | `release-cycle.yaml:27` | `release-cycle.yaml` |
+| §5.1 | `.wingfoil/memory.yaml:89` | `.wingfoil/memory.yaml`, `release-line`'s `gates` |
+| §5.1 (AC 6) | `src/core/approval-authority.ts:43` | `src/dna/schema.ts` (re-exported by `src/core/approval-authority.ts`) |
+| §5.2 | `.wingfoil/memory.yaml:120-121,137-138,153-154,187-188` | the `gates` of those types in `.wingfoil/memory.yaml` |
+| §6.2 | `src/core/context.ts:159` | `src/core/context.ts` |
+| §6.3 | `.wingfoil/dna.yaml:127` | `.wingfoil/dna.yaml` |
+| §7.1 | `.wingfoil/memory.yaml:199-200` | `.wingfoil/memory.yaml`, `plan`'s `path` and `id_pattern` |
+| §7.2 | `.wingfoil/memory.yaml:210` | `.wingfoil/memory.yaml`, `plan`'s `waiting` |
+| §7.7 | `src/core/index.ts:1378` | `src/core/index.ts`, the directive writer |
+| Consequences | `spec-004:159` | the `workflow.next` row itself, already named |
+| Consequences | `src/storage/templates.ts:171` | `src/storage/templates.ts` |
+| Consequences (AC 5) | P4.8's "interactive" (`:87`) | the `P4.8` row of `06_features.md`'s feature list ("interactive post-v0.3") |
+
+**`spec-017`, Revision note** appended:
+
+> **Revision (2026-12-20, `task-413`) — §4.1, §4.3, §5.1, §7.5, §7.6, §12 and the line citations.** §4.1 states that an
+> action naming several selected types is not expanded (`bug-294`); §4.3 says which evidence can be false before a phase
+> runs (`bug-295`); §5.1 lists `release-publishing.merge-forward`; §7.5 and §7.6 state `list`'s and `show`'s stderr
+> (`bug-589`); §12 drops its figures for the conformance test that pins them, names the four records of `dev-loop`
+> (`bug-315`) and states how ADRs, tech-specs and decision-logs are retired (`dl-161`). The body cites symbols, keys and
+> headings instead of line numbers (`bug-517`, `bug-542`, `dl-075`). Edited in place without a supersede or a state
+> change (`dl-047`), by the approver's `memory amend` at `task-413`'s design gate.
+
+**`spec-008` §2, `--format` row** (AC 7): "The readers of a workflow deduction — `workflow next`, `workflow status` and
+`agent list` — print the answer alone on stdout …" becomes:
+
+> The readers of a workflow deduction — `workflow next`, `workflow status`, `workflow tree` and `agent list` — print the
+> answer alone on stdout under every format: each diagnostic of the payload's `diagnostics` is also a success warning on
+> stderr (§6, `dl-176` (a)), and the console text holds no diagnostic and no count of them. `workflow list` and
+> `workflow show` write the same warnings on stderr under every format; their console text is the generic rendering of
+> the payload, so it shows `diagnostics` too (`bug-589`).
+
+with a Revision note: "**Revision (2026-12-20, `task-413`) — §2's `--format` row** names `workflow tree` among the
+readers and states the stderr of `workflow list` and `workflow show` (`bug-589`). Edited in place without a supersede or
+a state change (`dl-047`)."
+
+**This task's AC 3**, if D4 (c) is ruled — the part after "and" becomes: "and §4.3 states what a literal `produces` path
+proves, and by which evidence the two docs phases complete (`bug-295`)."
+
+**`.wingfoil/` text** (not Memory; written in `green`). `end-of-life.yaml`, the last sentence of `deprecate`'s comment:
+"ADRs, tech-specs and decision-logs are out of this phase's scope (dl-161 (A)): an ADR or a tech-spec is superseded by
+the approval of the one that replaces it, a decision-log is deprecated by hand with its replacement in the reason."
+`release-planning.yaml`, the "Assignment" sentence: "Assignment (dl-016 §4): `element.set_release` stamps
+`release = {release.version}` on the selected decision-logs and bugs before the tasks are added, and on the created
+tasks after; an included ADR or tech-spec, which no action here reaches, is stamped by hand (`wf(<type>): assign`)."
+
+#### Risks
+
+- Tasks 407, 410, 411, 412, 414, 415, 417 and 396 also amend `spec-017`, and 412 owns the `build-backlog` part of §12
+  (`dl-160`). The approver's amend starts from the text on `main` at that moment.
+- `task-406` edits `retrospective.yaml` and changes the type of the retrospective element: D3's `where.type` follows it.
+- A script that treats any stderr from `workflow list` or `workflow show` as a failure sees new lines when the
+  configuration has a diagnostic. `CHANGELOG.md` says so.
+
+### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
+
+`bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
+and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 tests that are not this task's fail on
+`main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
+- make every test run with `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage): it runs what
+  `npm test` runs with the four dropped, and a headless run allows it (the `env -u …` form is refused there); say so
+  in this task's notes for the step;
+- change no code and no test because of those failures;
+- the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
+  explained.
+
 ### Retrospective
+
+- design: AC 3 offered two alternatives for a literal `produces` path, and neither survived a check against the
+  repository's own history (D4: one would reopen completed work, the other contradicts six `ready` decision-logs).
+  *Proposal:* when an AC leaves a choice to the design gate, it allows an option found while designing.
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
