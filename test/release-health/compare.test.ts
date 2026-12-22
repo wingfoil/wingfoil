@@ -447,7 +447,7 @@ describe('compareReports — across catalogue versions, like-for-like (dl-089 §
     expect(remeasure).toHaveBeenCalledTimes(1);
     const g02 = rowOf(comparison, 'G02');
     expect(g02.verdict).toBe('not-comparable');
-    expect(g02.flags).toContainEqual(expect.stringMatching(/redefined in catalogue v3/));
+    expect(g02.flags).toContainEqual(expect.stringMatching(/redefined in catalogue v4/));
     const g08 = rowOf(comparison, 'G08');
     expect(g08.verdict).toBe('not-comparable');
     expect(g08.flags).toContainEqual(expect.stringMatching(/redefined in catalogue v2/));
