@@ -249,6 +249,17 @@ value outside its declared set (`value not allowed on amend: …`, `spec-010`)".
    the error mapping in `src/core`.
 4. The amendments must reach the task branch before `red`: the approver amends on `main`, and the branch then takes it.
 
+### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
+
+`bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
+and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 tests that are not this task's fail on
+`main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
+- make every test run (`npm test` included) with the four unset, e.g. `env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL
+  -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL npm test`, and say so in this task's notes for the step;
+- change no code and no test because of those failures;
+- the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
+  explained.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
