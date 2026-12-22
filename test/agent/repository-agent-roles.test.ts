@@ -25,6 +25,9 @@ import { git } from '../storage/helpers/git-fixture';
 
 const REPO_ROOT = join(__dirname, '..', '..');
 
+/** The repository's team.agents entry: `Claude Code` on the machine account since task-429 AC 8, which replaced `Claude`. */
+const AGENT = 'Claude Code';
+
 function committedDna(): DnaYaml {
   return DnaYaml.parse(loadYaml(git(REPO_ROOT, ['show', 'HEAD:.wingfoil/dna.yaml'])));
 }
@@ -33,7 +36,7 @@ describe('task-292 AC 2 — the Claude agent executes as facilitator (committed 
   // task-341 (approver ruling D1 (a), 2026-11-16) appended `coordinator`; task-385 (dl-248 D6, approver ruling D7) appends
   // `tester`: the pin changes in task-385's red.
   it('AC 2 (T1): team.agents Claude executes_as is developer, reviewer, qa, architect, facilitator, coordinator, tester — and holds no approval authority', () => {
-    const claude = (committedDna().team.agents ?? []).find((agent) => agent.name === 'Claude');
+    const claude = (committedDna().team.agents ?? []).find((agent) => agent.name === AGENT);
 
     expect(claude).toBeDefined();
     expect(claude!.executes_as).toEqual(['developer', 'reviewer', 'qa', 'architect', 'facilitator', 'coordinator', 'tester']);
@@ -44,15 +47,15 @@ describe('task-292 AC 2 — the Claude agent executes as facilitator (committed 
     const picked = selectAgent(committedDna(), 'facilitator', undefined);
 
     // The refusal (when there is one) is the received value, so a failure prints its message.
-    expect(picked.ok ? picked.value : picked.error).toMatchObject({ name: 'Claude', adapter: 'claude-code' });
+    expect(picked.ok ? picked.value : picked.error).toMatchObject({ name: AGENT, adapter: 'claude-code' });
     expect(picked.ok).toBe(true);
   });
 
   it('AC 2 (T3): with --agent Claude, the selection for role facilitator is accepted', () => {
-    const picked = selectAgent(committedDna(), 'facilitator', 'Claude');
+    const picked = selectAgent(committedDna(), 'facilitator', AGENT);
 
     // The refusal (when there is one) is the received value, so a failure prints its message.
-    expect(picked.ok ? picked.value : picked.error).toMatchObject({ name: 'Claude', adapter: 'claude-code' });
+    expect(picked.ok ? picked.value : picked.error).toMatchObject({ name: AGENT, adapter: 'claude-code' });
     expect(picked.ok).toBe(true);
   });
 });
@@ -73,7 +76,7 @@ describe('task-340 AC 5 — the committed dna.yaml declares the human-only roles
   });
 
   it('every role an agent executes stays agent-executable (none of Claude\'s roles is marked)', () => {
-    const claude = (committedDna().team.agents ?? []).find((agent) => agent.name === 'Claude');
+    const claude = (committedDna().team.agents ?? []).find((agent) => agent.name === AGENT);
     const marked = new Set(committedDna().team.roles.filter((role) => (role as { human_only?: unknown }).human_only === true).map((role) => role.name));
     expect(claude!.executes_as.filter((role) => marked.has(role))).toEqual([]);
   });
@@ -115,15 +118,15 @@ describe('task-341 AC 1 — the committed dna.yaml declares the coordinator role
     const picked = selectAgent(committedDna(), 'coordinator', undefined);
 
     // The refusal (when there is one) is the received value, so a failure prints its message.
-    expect(picked.ok ? picked.value : picked.error).toMatchObject({ name: 'Claude', adapter: 'claude-code' });
+    expect(picked.ok ? picked.value : picked.error).toMatchObject({ name: AGENT, adapter: 'claude-code' });
     expect(picked.ok).toBe(true);
   });
 
   it('with --agent Claude, the selection for role coordinator is accepted', () => {
-    const picked = selectAgent(committedDna(), 'coordinator', 'Claude');
+    const picked = selectAgent(committedDna(), 'coordinator', AGENT);
 
     // The refusal (when there is one) is the received value, so a failure prints its message.
-    expect(picked.ok ? picked.value : picked.error).toMatchObject({ name: 'Claude', adapter: 'claude-code' });
+    expect(picked.ok ? picked.value : picked.error).toMatchObject({ name: AGENT, adapter: 'claude-code' });
     expect(picked.ok).toBe(true);
   });
 
@@ -158,15 +161,15 @@ describe('task-385 AC 4 — the committed dna.yaml declares the tester role, rol
     const picked = selectAgent(committedDna(), 'tester', undefined);
 
     // The refusal (when there is one) is the received value, so a failure prints its message.
-    expect(picked.ok ? picked.value : picked.error).toMatchObject({ name: 'Claude', adapter: 'claude-code' });
+    expect(picked.ok ? picked.value : picked.error).toMatchObject({ name: AGENT, adapter: 'claude-code' });
     expect(picked.ok).toBe(true);
   });
 
   it('with --agent Claude, the selection for role tester is accepted', () => {
-    const picked = selectAgent(committedDna(), 'tester', 'Claude');
+    const picked = selectAgent(committedDna(), 'tester', AGENT);
 
     // The refusal (when there is one) is the received value, so a failure prints its message.
-    expect(picked.ok ? picked.value : picked.error).toMatchObject({ name: 'Claude', adapter: 'claude-code' });
+    expect(picked.ok ? picked.value : picked.error).toMatchObject({ name: AGENT, adapter: 'claude-code' });
     expect(picked.ok).toBe(true);
   });
 

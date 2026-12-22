@@ -182,8 +182,12 @@ describe("task-256 — this repository's dna.yaml declares a usable agent identi
     expect(agents.length).toBeGreaterThan(0);
   });
 
-  it("declares Claude with the vendor's published co-authorship address (approver ruling F1)", () => {
-    expect(agents.map((agent) => [agent.name, agent.email])).toContainEqual(['Claude', 'noreply@anthropic.com']);
+  // task-429 AC 8 (its design gate of 2026-12-21, D3: add, then remove) replaces the `Claude` entry on the vendor's
+  // address with the `Claude Code` entry on the machine account, the service svc-024.
+  it('red-first (task-429 AC 8): declares Claude Code on the machine account, without approval authority, and no entry Claude', () => {
+    expect(agents.map((agent) => [agent.name, agent.email])).toContainEqual(['Claude Code', '352896614+wingfoil-dev@users.noreply.github.com']);
+    expect(agents.find((agent) => agent.name === 'Claude Code')?.approval_authority).toBe(false);
+    expect(agents.map((agent) => agent.name)).not.toContain('Claude');
   });
 
   it.each(agents.map((agent) => [agent.name, agent] as const))('%s has a plain name and an email that form a valid `Co-Authored-By:` identity', (_name, agent) => {

@@ -4,7 +4,9 @@ dist/
 coverage/
 *.log
 .DS_Store
-.claude
+# task-429 (D7): the sessions' shared permissions are committed; the rest of .claude/ stays local
+.claude/*
+!.claude/settings.json
 .idea
 .npmrc
 .jest-dist.lock*
