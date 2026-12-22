@@ -1032,6 +1032,45 @@ function singleOption(options: MemoryAddParams['options'], name: string): string
 }
 
 /**
+ * `spec-001` `references` (`bug-229`, `task-395`, D2–D4): each `--set` value for a field the type declares in `references`
+ * must equal `field` of a committed, not-`deprecated` document of the referenced type. Names in sorted order, known values
+ * sorted and without repeats; the documents are read only when the type declares a rule (`command-baseline`: `HEAD`).
+ */
+function unknownReferences(
+  root: string,
+  memoryYaml: MemoryYaml,
+  type: string,
+  values: Readonly<Record<string, string>>,
+): CoreResult<never> | undefined {
+  const rules = memoryYaml.types[type]?.references;
+  if (rules === undefined) return undefined;
+  const names = Object.keys(rules)
+    .filter((name) => values[name] !== undefined)
+    .sort();
+  if (names.length === 0) return undefined;
+  const documents = loadMemoryDocumentsAtRev(root, 'HEAD', memoryYaml);
+  for (const name of names) {
+    const rule = rules[name]!;
+    const known = [
+      ...new Set(
+        documents
+          .filter((document) => document.frontmatter['type'] === rule.type && document.frontmatter['status'] !== 'deprecated')
+          .map((document) => document.frontmatter[rule.field])
+          .filter((value): value is string => typeof value === 'string'),
+      ),
+    ].sort();
+    const given = values[name]!;
+    if (!known.includes(given)) {
+      return coreErr({
+        code: 'VALIDATION',
+        message: `--set ${name}: no committed ${rule.type} has ${rule.field} "${given}" (known: ${known.length === 0 ? 'none' : known.join(', ')})`,
+      });
+    }
+  }
+  return undefined;
+}
+
+/**
  * `memory add` `CoreOperation.fn` (P1.3, `mutates: true` — the first Memory-document mutation and the
  * pattern for all Memory CRUD; spec-006-core-domain-api §3 memory table). Follows `dna set`'s
  * mutating-op template (task-025) exactly, over the Memory store instead of `dna.yaml`:
@@ -1079,45 +1118,6 @@ function singleOption(options: MemoryAddParams['options'], name: string): string
  * `CoreResult.error` (exit 1) so nothing escapes as an uncaught throw — the usage errors above are the
  * only exit-2 path and are thrown before this try.
  */
-/**
- * `spec-001` `references` (`bug-229`, `task-395`, D2–D4): each `--set` value for a field the type declares in `references`
- * must equal `field` of a committed, not-`deprecated` document of the referenced type. Names in sorted order, known values
- * sorted and without repeats; the documents are read only when the type declares a rule (`command-baseline`: `HEAD`).
- */
-function unknownReferences(
-  root: string,
-  memoryYaml: MemoryYaml,
-  type: string,
-  values: Readonly<Record<string, string>>,
-): CoreResult<never> | undefined {
-  const rules = memoryYaml.types[type]?.references;
-  if (rules === undefined) return undefined;
-  const names = Object.keys(rules)
-    .filter((name) => values[name] !== undefined)
-    .sort();
-  if (names.length === 0) return undefined;
-  const documents = loadMemoryDocumentsAtRev(root, 'HEAD', memoryYaml);
-  for (const name of names) {
-    const rule = rules[name]!;
-    const known = [
-      ...new Set(
-        documents
-          .filter((document) => document.frontmatter['type'] === rule.type && document.frontmatter['status'] !== 'deprecated')
-          .map((document) => document.frontmatter[rule.field])
-          .filter((value): value is string => typeof value === 'string'),
-      ),
-    ].sort();
-    const given = values[name]!;
-    if (!known.includes(given)) {
-      return coreErr({
-        code: 'VALIDATION',
-        message: `--set ${name}: no committed ${rule.type} has ${rule.field} "${given}" (known: ${known.length === 0 ? 'none' : known.join(', ')})`,
-      });
-    }
-  }
-  return undefined;
-}
-
 const memoryAddFn: CoreFn<unknown, { id: string; path: string }> = async (params) => {
   const { root, options, fields: extraFields, trailers: extraTrailers } = params as MemoryAddParams;
 
