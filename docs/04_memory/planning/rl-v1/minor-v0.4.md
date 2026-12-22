@@ -8,7 +8,7 @@ pillar: "P5"
 features: [P1.14, P4.18, P4.19, P4.20, P4.21, P5.1.1, P5.1.4, P5.1.5, P5.2.3]
 requirements: "docs/03_backlog/04_backlog/by-release/v0.4.json"
 release-line: "v1"
-backlog_committed: 97   # optional — set at release-planning's commit-backlog: the count of the release's tasks then (dl-100 §2); the growth threshold's baseline (memory.yaml `release.growth_threshold`)
+backlog_committed: 98   # optional — set at release-planning's commit-backlog: the count of the release's tasks then (dl-100 §2); the growth threshold's baseline (memory.yaml `release.growth_threshold`)
 waves: [w0, w1, w2]          # optional — the release's wave keys, e.g. [w0] (dl-100 §1 (a)); a non-empty list fixed at commit-backlog; each later wave is appended at the previous wave's re-plan (every listed wave runs at once)
 tmpl_version: 260703
 ---
@@ -145,6 +145,16 @@ to 97.
 | Task | From | Admitted at | Count vs backlog_committed |
 |---|---|---|---|
 | `task-429` (1 task, `feature`, `wave: w2`, exempt from the fix share) | `dl-248` D2; the script runner 1.2.30, published 2026-12-19; `svc-024` | during `w2`, by the approver's ruling of 2026-12-21 | 97 task files carry `release: "v0.4"` (`grep -lE '^release: "v0\.4"' docs/04_memory/v0.4/task-*.md \| wc -l`), against the new baseline 97 |
+
+Recorded during `w2`, before its re-plan checkpoint, by the approver's ruling of 2026-12-22: the fix of `bug-616`, the jest
+run keeping the git identity of the shell that starts it, which fails every membership-gated case in the tests an agent
+runs under the script runner 1.2.30. It goes first in `w2`'s remaining start order; until it is merged, an agent runs the
+suites with the four identity variables unset and records it in its task's Execution Notes. `backlog_committed` moves
+from 97 to 98.
+
+| Task | From | Admitted at | Count vs backlog_committed |
+|---|---|---|---|
+| `task-430` (1 task, `fix`, `wave: w2`, `bug: [bug-616]`) | `bug-616`, found at `task-393`'s second green on 2026-12-22 | during `w2`, by the approver's ruling of 2026-12-22 | 98 task files carry `release: "v0.4"` (`grep -lE '^release: "v0\.4"' docs/04_memory/v0.4/task-*.md \| wc -l`), against the new baseline 98 |
 
 ## Execution Notes
 

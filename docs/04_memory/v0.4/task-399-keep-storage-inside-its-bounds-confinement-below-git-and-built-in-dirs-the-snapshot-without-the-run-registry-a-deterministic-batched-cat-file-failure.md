@@ -208,6 +208,20 @@ documents and the run log (`bug-279`).** Edited in place without a supersede or 
 3. `computeStateSnapshot` now needs a git repository and throws `E_GIT_READ_FAILED` without one. It has no production
    caller (`bug-545`), and its tests all use one.
 
+### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
+
+`bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
+and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 tests that are not this task's fail on
+`main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
+- make every test run with `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage): it runs what
+  `npm test` runs with the four dropped, and a headless run allows it (the `env -u …` form is refused there); say so
+  in this task's notes for the step, quoting the whole `Tests:` line it printed (failed, skipped, passed, total),
+  never only the passed count;
+- change no code and no test because of those failures;
+- the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
+  explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
+  and explains any gap between its total and the total on the task branch's base.
+
 ### Retrospective
 
 - `bug-509` names the coverage, but the same race also changes the error message a user reads. Evidence: the measurement of

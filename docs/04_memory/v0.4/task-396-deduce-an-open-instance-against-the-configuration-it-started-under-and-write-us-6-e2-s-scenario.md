@@ -257,6 +257,65 @@ and `--to`, which are required without it); §2's list of trailers gains `WingFo
 5. Each distinct configuration commit costs one more registry load. In the test above a load took 26 to 39 ms, one run
    each. The latency gate must be run with marked instances open.
 
+### red (tester, 2026-12-22)
+
+Black-box from the ACs and the approved `spec-017` / `spec-008` revisions; no `src/` read for the new suite.
+
+- **AC 1 (documentation, characterization):** the two scenarios are in `P4.13-state-deduction.feature`, `US-6-E2` on the P4.13
+  row of `02_bdd/00_index.md`; the pin is the first `describe` of `test/core/workflow-open-instance-configuration.test.ts` (passes).
+- **AC 2, AC 3 (red-first):** the same suite: an inserted phase, a renamed workflow and a changed role leave the frontier of
+  each open instance unchanged and no `W_INSTANCE_WORKFLOW_UNKNOWN`; an instance started later follows the new version;
+  `Instance.configuration` shown only when it differs (D6); the D5 warning on an unloadable start configuration; `rekey --move`
+  (the record, its trailers, a later change not reaching the instance, the repeat as a no-op, `--from`/`--to` refused, the
+  not-startable refusal). All fail at red: `<worktree>` run with `npm run test -- test/core/workflow-open-instance-configuration.test.ts`.
+- **AC 4 (characterization):** the existing suites of a closed run stay as they are; no new test.
+- **AC 5 (documentation):** the approver's amend; no test.
+- **Red amendment applied:** `workflow-rekey-bdd.test.ts` (before the rekey, `close` is next and no orphan) and
+  `workflow-adopt-bdd.test.ts` (the orphan scenario moves the instance with `rekey --move` first) now fail until green.
+  `test/core/helpers/rekey-fixture.ts` gains a `rename` option, `workflowStatus`, a `flags` argument and starts its instances as
+  the fixture's developer, whatever the machine's git identity (the headless run's identity is not a fixture member).
+- **Not covered, for green/refactor to extend:** the pre-marker instance following `HEAD` (D2) and a `memory.yaml` change applying
+  at once (D4) need a hand-built start commit; the other `rekey-fixture.ts` suites (`workflow-rekey.test.ts`, `-edges`, `-review`,
+  the CLI integration) were read for pre-rekey state assertions and none was found, so they were left unchanged.
+
+### green (developer, 2026-12-22)
+
+Code and docs on the task branch (`<worktree>`); the red files were not edited.
+
+- **Configuration read** (`src/core/workflow-deduction.ts`): `readConfigurations` loads, once per distinct commit, the registry at an
+  open marked instance's configuration commit (newest `rekey` or move record in its walk, else its start), with `HEAD`'s
+  `memory.yaml`, `dna.yaml` and templates (`RegistryPillars.templatesCommit`). Equal to `HEAD`'s: no entry. Unloadable: no entry and
+  `W_INSTANCE_CONFIGURATION_UNREADABLE` (`DeductionSnapshot.configurationDiagnostics`, placed after `W_INSTANCE_WORKFLOW_UNKNOWN`).
+- **Deduction** (`src/workflow/deduce.ts`, `provenance.ts`): one `Deducer` per configuration commit; `resolveProvenance` judges orphans per
+  instance; `Instance.configuration` set only when it differs.
+- **Readers of a step** use the instance's own workflows and bindings: `buildStep` (`NextInputs.configurations`), `workflow finalize`'s phase
+  lookup, `activeWorkflows` for `resolveStartElement` (start, tree preview).
+- **`workflow rekey --move`** (`src/core/workflow-rekey.ts`, `provenance-record.ts`, new `src/workflow/provenance-move.ts`, kept out of
+  `provenance.ts` so the barrel's exports stay as `test/workflow/provenance-edges.test.ts` pins them). Its no-op also writes a record for an
+  instance whose start configuration does not load, so the warning can be cleared.
+- **Docs:** `cli-reference.md` (`--move`), `user-guide.md`, `CHANGELOG.md`, `X_cli-cmds.md` 3.5 with its index row and revision entry.
+- **Evidence:** `npm run test -- test/core/workflow-open-instance-configuration.test.ts` passes (12 tests); `workflow-rekey-bdd`, `test/workflow`,
+  `test/docs`, `test/lint` pass except the cases below; `npm run lint` and `npm run -s typecheck` print nothing.
+- **Not run green here:** on this machine's headless git identity (`Claude Code <…>`, not a fixture member) the suites that start an instance
+  without the fixture's developer fail with `E_NOT_A_MEMBER` before reaching this change (`workflow-adopt-bdd`, `workflow-rekey` refusals,
+  `workflow-finalize` and `workflow-next-offers-*` integrations, `mcp-*`, `reported-by`, `memory-wip-limits`, `workflow-next-views`'s
+  `--assigned-to me` warning). They need the approver's terminal or CI to be judged; `workflow-adopt-bdd`'s orphan scenario depends on `--move`.
+- **Pending (approver):** the `spec-017` and `spec-008` amendments and `memory.amend` of design; the BDD scenarios and index row are red's.
+
+### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
+
+`bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
+and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 tests that are not this task's fail on
+`main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
+- make every test run with `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage): it runs what
+  `npm test` runs with the four dropped, and a headless run allows it (the `env -u …` form is refused there); say so
+  in this task's notes for the step, quoting the whole `Tests:` line it printed (failed, skipped, passed, total),
+  never only the passed count;
+- change no code and no test because of those failures;
+- the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
+  explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
+  and explains any gap between its total and the total on the task branch's base.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
