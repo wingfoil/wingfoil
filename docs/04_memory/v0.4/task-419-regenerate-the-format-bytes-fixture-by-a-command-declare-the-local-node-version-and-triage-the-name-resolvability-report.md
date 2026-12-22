@@ -217,10 +217,12 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
 `main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
 - make every test run with `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage): it runs what
   `npm test` runs with the four dropped, and a headless run allows it (the `env -u …` form is refused there); say so
-  in this task's notes for the step;
+  in this task's notes for the step, quoting the whole `Tests:` line it printed (failed, skipped, passed, total),
+  never only the passed count;
 - change no code and no test because of those failures;
 - the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
-  explained.
+  explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
+  and explains any gap between its total and the total on the task branch's base.
 
 ### Retrospective
 
