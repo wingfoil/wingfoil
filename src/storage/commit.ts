@@ -385,6 +385,8 @@ export interface CheckedCommit {
   readonly undone: boolean;
   /** Why the commit could not be undone; `undefined` when it was, or when there was nothing to undo. */
   readonly notUndoneReason?: string;
+  /** Why the written paths' index entries could not be put back after the undo; `undefined` when they were, or when nothing was undone. */
+  readonly indexProblem?: string;
 }
 
 /**
@@ -472,7 +474,7 @@ export function writeAndCommitChecked(
     if (others.length > 0) quietGit(root, ['reset', '-q', headBefore, '--', ...others], options);
     restoreWorkingTree();
     const indexProblem = restoreIndexIfChanged(root, relativePaths, indexBefore, options);
-    if (indexProblem !== undefined) return { sha, problems, undone: true, notUndoneReason: undefined };
+    if (indexProblem !== undefined) return { sha, problems, undone: true, indexProblem: withoutRoot(root, indexProblem) };
   } catch (error) {
     return refused(gitExplanation(error));
   }

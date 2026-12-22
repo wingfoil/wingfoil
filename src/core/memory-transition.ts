@@ -915,8 +915,35 @@ export function commitMemoryTransition(
   scope: DocumentScope = 'declared-fields-only',
   warnings: readonly string[] = prepared.warnings,
 ): CoreResult<string> {
+  return commitMemoryTransitionOutcome(root, prepared, content, message, expected, scope, warnings).result;
+}
+
+/**
+ * What {@link commitMemoryTransitionOutcome} reports: the result {@link commitMemoryTransition} returns, and, for a
+ * caller that must act on how a refused commit ended, whether the scope check's refusal undid the commit (`undone`,
+ * a typed value, never read back from the message) and the refusal worded without any claim about the working tree
+ * (`detail`).
+ */
+export interface MemoryTransitionOutcome {
+  readonly result: CoreResult<string>;
+  /** `true` when the post-commit scope check refused the commit and the commit was undone. */
+  readonly undone: boolean;
+  /** The cause of a scope refusal, without the sentence about the branch, the file and its index entry; `undefined` otherwise. */
+  readonly detail?: string;
+}
+
+/** {@link commitMemoryTransition}, reporting a {@link MemoryTransitionOutcome} (`task-393`). */
+export function commitMemoryTransitionOutcome(
+  root: string,
+  prepared: BegunMemoryTransition,
+  content: string,
+  message: string,
+  expected: Readonly<Record<string, string | undefined>> = {},
+  scope: DocumentScope = 'declared-fields-only',
+  warnings: readonly string[] = prepared.warnings,
+): MemoryTransitionOutcome {
   const checked = checkMemoryTransition(root, prepared, content, expected, scope);
-  if (!checked.ok) return checked;
+  if (!checked.ok) return { result: checked, undone: false };
   const owned = { status: prepared.to, ...expected };
   const committed = writeAndCommitChecked(
     root,
@@ -928,12 +955,25 @@ export function commitMemoryTransition(
   if (committed.problems.length > 0) {
     const what = `commit ${committed.sha} carries more than the change it declares: ${committed.problems.join('; ')}`;
     // Which of the two cases happened (task-393, `bug-494`, `spec-008` §6): the commit was undone, or it is still there.
-    return coreErr({
-      code: 'VALIDATION',
-      message: committed.undone
-        ? `${what} — git added it while committing (a hook); the commit was undone, and the branch, ${prepared.path} and its index entry are as they were`
-        : `${what} — it could not be undone (${committed.notUndoneReason ?? 'unknown reason'}) and is still on the branch`,
-    });
+    if (!committed.undone) {
+      const detail = `${what} — it could not be undone (${committed.notUndoneReason ?? 'unknown reason'}) and is still on the branch`;
+      return { result: coreErr({ code: 'VALIDATION', message: detail }), undone: false, detail };
+    }
+    const detail = `${what} — git added it while committing (a hook); the commit was undone`;
+    if (committed.indexProblem !== undefined) {
+      // The branch and the file are back, the index entry is not: say so, and do not claim it is as it was.
+      const stale = `but the index entry of ${prepared.path} could not be put back (${committed.indexProblem}): check it with git status`;
+      return {
+        result: coreErr({ code: 'VALIDATION', message: `${detail}, and the branch and ${prepared.path} are as they were, ${stale}` }),
+        undone: true,
+        detail: `${detail}, ${stale}`,
+      };
+    }
+    return {
+      result: coreErr({ code: 'VALIDATION', message: `${detail}, and the branch, ${prepared.path} and its index entry are as they were` }),
+      undone: true,
+      detail,
+    };
   }
-  return coreOk(committed.sha);
+  return { result: coreOk(committed.sha), undone: false };
 }

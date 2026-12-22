@@ -131,7 +131,7 @@ import { requireCustomAsset } from './builtin-asset';
 import { requireConfinedTarget, requireConfinedWriteTarget } from './confinement';
 import { APPROVER_ROLE, requireApprovalAuthority } from './approval-authority';
 import { optionalReason, requireReason } from './require-reason';
-import { beginMemoryTransition, checkMemoryTransition, commitMemoryTransition, requireWipSlot, type PreparedMemoryTransition } from './memory-transition';
+import { beginMemoryTransition, checkMemoryTransition, commitMemoryTransition, commitMemoryTransitionOutcome, requireWipSlot, type PreparedMemoryTransition } from './memory-transition';
 import { checkMemorySubmit } from './memory-submit-check';
 import { memoryValidateFn } from './memory-validate';
 import { prepareSupersede, supersedeReason } from './memory-supersede';
@@ -1835,8 +1835,13 @@ const memoryApproveFn: CoreFn<unknown, MemoryApproveResult> = async (params) => 
     reason: supersedeReason(id, committed.value),
   });
   let finalized: CoreResult<string>;
+  let wasUndone = false;
+  let undoDetail: string | undefined;
   try {
-    finalized = commitMemoryTransition(root, superseded, renderedSuperseded, finalizeMessage);
+    const outcome = commitMemoryTransitionOutcome(root, superseded, renderedSuperseded, finalizeMessage);
+    finalized = outcome.result;
+    wasUndone = outcome.undone;
+    undoDetail = outcome.detail;
   } catch (error) {
     // A refused commit is worded from its parts, without the primitive's "the working tree and the index
     // are as they were": the next statement makes the working tree differ on purpose (task-210 review,
@@ -1853,10 +1858,8 @@ const memoryApproveFn: CoreFn<unknown, MemoryApproveResult> = async (params) => 
     // worse (dl-035) — so say exactly what is left to do.
     // A second commit the scope check undid (task-393, `bug-494`) restored the file: write the finalized status again,
     // and leave out the clause saying the working tree is as it was, which is no longer true.
-    const undoClause = /, and the branch, .* are as they were$/s;
-    const wasUndone = undoClause.test(finalized.error.message);
     if (wasUndone) writeDocument(join(root, superseded.path), renderedSuperseded);
-    const reason = finalized.error.message.trim().replace(undoClause, '');
+    const reason = (wasUndone && undoDetail !== undefined ? undoDetail : finalized.error.message).trim();
     return coreErr({
       ...finalized.error,
       message:
