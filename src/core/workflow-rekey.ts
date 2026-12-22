@@ -38,12 +38,14 @@
  */
 import { deduceWorkflowState, resolveInstanceRef, type Baseline, type Deduction, type DeductionSnapshot, type Instance } from '../workflow/deduce';
 import { resolveProvenance } from '../workflow/provenance';
+import { workflowFacts } from '../workflow/schema';
 
 import { requireApproverAuthority } from './approval-authority';
 import { requireGitIdentity } from './git-identity';
 import { requireTeamMembership } from './team-membership';
 import { resolveGatedAgentContext } from './agent-context';
-import { rekeySubject, rekeyTrailers, writeProvenanceRecord } from './provenance-record';
+import type { GitIdentity } from './git-identity';
+import { moveSubject, moveTrailers, rekeySubject, rekeyTrailers, writeProvenanceRecord } from './provenance-record';
 import { missingOperandReason } from './registry';
 import { requireReason } from './require-reason';
 import { renderIndentedJson } from './console-text';
@@ -71,6 +73,8 @@ export interface RekeyResult {
   readonly commit: string | null;
   /** The instance's next step, deduced after the record (at `HEAD` on the no-op); `null` when it has none. */
   readonly next: Step | null;
+  /** `true` for a `--move` (`from` and `to` are then empty): the instance reads `HEAD`'s workflows (task-396). */
+  readonly move?: true;
 }
 
 /** What the caller asked for: `<ref>`, `--from`, `--to`, and the raw options `requireReason` reads `reason` from. */
@@ -79,6 +83,8 @@ export interface RekeyRequest {
   readonly from?: string;
   readonly to?: string;
   readonly options?: Readonly<Record<string, string>>;
+  /** `--move` (task-396): move the instance to `HEAD`'s workflows; takes no `--from` or `--to`. */
+  readonly move?: boolean;
 }
 
 /** The value of `--<name>`, present and well formed, or a `UsageError` (`spec-008` §12). */
@@ -109,6 +115,33 @@ function nextOf(root: string, snapshot: DeductionSnapshot, deduction: Deduction,
 }
 
 /**
+ * `workflow rekey <ref> --move` (`spec-017` §7.12, task-396, design D3): the instance reads `HEAD`'s workflows from the
+ * record on. Refused when `HEAD` does not load its workflow as startable; nothing written (`commit: null`) when it
+ * already reads `HEAD`'s workflows and their configuration loaded.
+ */
+function moveInstance(root: string, snapshot: DeductionSnapshot, deduction: Deduction, instance: Instance, author: GitIdentity, reason: string): CoreResult<RekeyResult> {
+  const head = snapshot.workflows.find((workflow) => workflow.name === instance.workflow);
+  if (head === undefined || !workflowFacts(head).startable) {
+    return coreErr({ code: 'CONFLICT', message: `cannot move ${instance.id}: HEAD does not load workflow '${instance.workflow}' as startable` });
+  }
+  const unreadable = (snapshot.configurationDiagnostics ?? []).some((diagnostic) => diagnostic.message.startsWith(`the workflows instance ${instance.id} reads, `));
+  if (instance.configuration === undefined && !unreadable) {
+    return coreOk({ baseline: deduction.baseline, instance, from: '', to: '', remapped: 0, commit: null, next: nextOf(root, snapshot, deduction, instance.id), move: true });
+  }
+  const written = writeProvenanceRecord(root, author, {
+    subject: moveSubject(instance.id),
+    reason,
+    approver: author,
+    trailers: moveTrailers(instance.id, instance.workflow),
+    attribution: null,
+  });
+  if (!written.ok) return written;
+  const after = readDeductionSnapshotAtHead(root);
+  const next = nextOf(root, after, deduceWorkflowState(after), instance.id);
+  return coreOk({ baseline: deduction.baseline, instance, from: '', to: '', remapped: 0, commit: written.value, next, move: true });
+}
+
+/**
  * `workflow rekey` at `HEAD` (`spec-017` §7.12). See the module comment for the record and the refusal order.
  *
  * @throws `UsageError` (exit 2) for a missing or malformed `--from` / `--to`, a missing `<ref>`, or a missing or
@@ -117,8 +150,9 @@ function nextOf(root: string, snapshot: DeductionSnapshot, deduction: Deduction,
  *   git cannot answer; `CommitFailure` when git refuses the commit.
  */
 export function workflowRekeyAtHead(root: string, request: RekeyRequest): CoreResult<RekeyResult> {
-  const from = stepKeyOption('from', request.from);
-  const to = stepKeyOption('to', request.to);
+  if (request.move === true && (request.from !== undefined || request.to !== undefined)) throw new UsageError('invalid flag value: --move takes no --from or --to');
+  const from = request.move === true ? '' : stepKeyOption('from', request.from);
+  const to = request.move === true ? '' : stepKeyOption('to', request.to);
   const reason = requireReason(request.options, { approval: true });
   // A required positional: the CLI registrar refuses its absence first; an in-process caller gets the same refusal.
   const ref = request.ref;
@@ -137,6 +171,7 @@ export function workflowRekeyAtHead(root: string, request: RekeyRequest): CoreRe
   const selected = resolveInstanceRef(deduction, ref);
   if (selected === null) return unresolvedRef({ workflows: snapshot.workflows, plans: instancePlanIds(snapshot.documents) }, ref);
   const { instance } = selected;
+  if (request.move === true) return moveInstance(root, snapshot, deduction, instance, identity.value, reason);
 
   const declared = new Set<string>();
   for (const workflow of snapshot.workflows) for (const phase of workflow.phases) declared.add(`${workflow.name}.${phase.name}`);
@@ -181,7 +216,8 @@ export function renderRekeyConsole(value: unknown): string {
   if (isDryRunPlan(value)) return `${renderIndentedJson(value)}\n`;
   const result = value as RekeyResult;
   const lines = [`workflow: ${result.instance.workflow} (${result.instance.id})`];
-  if (result.commit === null) lines.push(`already rekeyed: ${result.from} -> ${result.to}, nothing written`);
+  if (result.move === true) lines.push(result.commit === null ? "already reads HEAD's workflows, nothing written" : `moved to HEAD's workflows (${result.commit})`);
+  else if (result.commit === null) lines.push(`already rekeyed: ${result.from} -> ${result.to}, nothing written`);
   else lines.push(`rekeyed: ${result.from} -> ${result.to}, ${result.remapped} record(s) remapped (${result.commit})`);
   if (result.next === null) lines.push('no next step');
   else lines.push(...stepLines(result.next, 'next step'));

@@ -84,7 +84,7 @@ import {
   type CollectionEntry,
   type MemoryAddArgument,
 } from './bindings';
-import { resolveProvenance, W_PROVENANCE_CONFLICT, W_PROVENANCE_ORPHAN, type AdoptionRecord, type RekeyRecord } from './provenance';
+import { resolveProvenance, W_PROVENANCE_CONFLICT, W_PROVENANCE_ORPHAN, type AdoptionRecord, type MoveRecord, type RekeyRecord } from './provenance';
 import { workflowFacts, type Phase, type Workflow } from './schema';
 
 /** `W_UNCOMMITTED_INPUTS` (`spec-017` §1.2): a deduction input differs from `HEAD`; the answer is `HEAD`'s. */
@@ -230,6 +230,8 @@ export interface InstanceHistory {
   readonly adoptions?: readonly AdoptionRecord[];
   /** Its rekey records (§4.8, P4.21), newest first; absent: none. */
   readonly rekeys?: readonly RekeyRecord[];
+  /** Its move records (§7.12, task-396), newest first; absent: none. */
+  readonly moves?: readonly MoveRecord[];
   /** The `<type>:<id>` of every element a `wf(<type>): add` commit of its walk names, linked or not (§4.3 "own", `bug-488`); absent: none. */
   readonly added?: readonly string[];
 }
@@ -290,6 +292,23 @@ export interface DeductionSnapshot {
   readonly bindings?: BindingsYaml | null;
   /** `dna.yaml` at the snapshot's commit, or `null` (none): `next`'s role holders and agent roles (task-216). Absent: not read. */
   readonly dnaYaml?: DnaYaml | null;
+  /**
+   * The workflows an open marked instance is deduced against when they are not `HEAD`'s (`spec-017` §4.8 "The
+   * instance's configuration", task-396), by the instance plan's path. An instance with no entry reads the snapshot's own.
+   */
+  readonly configurations?: ReadonlyMap<string, InstanceConfiguration>;
+  /** `W_INSTANCE_CONFIGURATION_UNREADABLE` warnings of the instances whose configuration did not load (§2, task-396), in instance order. */
+  readonly configurationDiagnostics?: readonly Diagnostic[];
+}
+
+/** The workflows an open instance reads, as its configuration commit holds them (`spec-017` §4.8, task-396). */
+export interface InstanceConfiguration {
+  /** The full sha of the configuration commit: the instance's newest rekey record, or its start. */
+  readonly commit: string;
+  readonly workflows: readonly Workflow[];
+  readonly workflowFiles: readonly string[];
+  readonly bindings: BindingsYaml | null;
+  readonly collections: ReadonlyMap<string, readonly CollectionEntry[]>;
 }
 
 /** The baseline an answer comes from (`spec-017` §8, `dl-084` (A)). */
@@ -323,6 +342,8 @@ export interface Instance {
   readonly active: boolean;
   /** `true` when the bound element is archived (`deprecated`, `superseded`): the frontier is empty (§4.11). */
   readonly abandoned: boolean;
+  /** The configuration commit, only when the instance reads other workflows than `HEAD`'s (§4.8, task-396). */
+  readonly configuration?: string;
 }
 
 /** One link of a step's trail, from the instance down to the step itself (`spec-017` §4.9). */
@@ -987,6 +1008,7 @@ interface NodeContent {
 class Deducer {
   private readonly byName = new Map<string, Workflow>();
   private readonly fileOf = new Map<string, string>();
+  private readonly collections: ReadonlyMap<string, readonly CollectionEntry[]> | undefined;
   private readonly tree: ReadonlySet<string>;
   private readonly elements: readonly Element[];
   /** The walk's child links (the inverse of `snapshot.parents`), built on first use. */
@@ -1007,11 +1029,14 @@ class Deducer {
     private readonly conflicted: ReadonlySet<string>,
     /** Build each run's tree beside its progress (`workflow tree`, task-383, D4). */
     private readonly trees: boolean,
+    /** The workflows this deducer reads: `HEAD`'s, or an instance's configuration (task-396). */
+    config: { readonly workflows: readonly Workflow[]; readonly workflowFiles: readonly string[]; readonly collections?: ReadonlyMap<string, readonly CollectionEntry[]> } = snapshot,
   ) {
+    this.collections = config.collections;
     // Names are unique: the registry refuses a duplicate at load time (`spec-003`), so no entry is overwritten.
-    snapshot.workflows.forEach((workflow, i) => {
+    config.workflows.forEach((workflow, i) => {
       this.byName.set(workflow.name, workflow);
-      this.fileOf.set(workflow.name, snapshot.workflowFiles[i]!);
+      this.fileOf.set(workflow.name, config.workflowFiles[i]!);
     });
     this.tree = new Set(snapshot.tree);
     this.elements = elements;
@@ -1436,7 +1461,7 @@ class Deducer {
     // Each candidate: the frame it adds, the state its sub starts from, whether it passes the entry filter.
     const candidates: { frame: Frame; start: ExitStart; entry: boolean; ref: ElementRef | null }[] = [];
     let label = over;
-    let entries: readonly CollectionEntry[] = this.snapshot.collections?.get(over) ?? [];
+    let entries: readonly CollectionEntry[] = this.collections?.get(over) ?? [];
     if (over.startsWith(ELEMENT_COLLECTION)) {
       const read = elementCollection(over, frames);
       if ('reason' in read) {
@@ -2006,8 +2031,12 @@ export function deduceWorkflowState(snapshot: DeductionSnapshot, options: Deduce
     .map((plan) => {
       const start = snapshot.starts.get(plan.path);
       const workflowName = scalarText(plan.frontmatter['workflow']) ?? '';
-      const workflow = snapshot.workflows.find((candidate) => candidate.name === workflowName);
-      return { plan, workflowName, workflow, start, position: start?.position ?? Number.MAX_SAFE_INTEGER };
+      // task-396: an instance reads its configuration's workflows, or `HEAD`'s when that configuration does not declare its workflow.
+      const configured = snapshot.configurations?.get(plan.path);
+      const own = configured?.workflows.find((candidate) => candidate.name === workflowName);
+      const configuration = own === undefined ? undefined : configured;
+      const workflow = own ?? snapshot.workflows.find((candidate) => candidate.name === workflowName);
+      return { plan, workflowName, workflow, configuration, start, position: start?.position ?? Number.MAX_SAFE_INTEGER };
     })
     .sort((a, b) => a.position - b.position || compareText(a.plan.id, b.plan.id));
   // §2, D3 (a): every open plan naming a workflow the registry does not load, marked or not, is reported; none is an instance.
@@ -2020,25 +2049,35 @@ export function deduceWorkflowState(snapshot: DeductionSnapshot, options: Deduce
       path: 'workflow',
       message: `open plan ${plan.id} names workflow '${workflowName}', which the registry does not load`,
     }));
-  const open = openPlans.flatMap(({ plan, workflowName, workflow, start }) =>
-    workflow !== undefined && workflowFacts(workflow).startable && start?.marker !== 'after-marker' ? [{ plan, workflowName, workflow, start }] : [],
+  const open = openPlans.flatMap(({ plan, workflowName, workflow, configuration, start }) =>
+    workflow !== undefined && workflowFacts(workflow).startable && start?.marker !== 'after-marker' ? [{ plan, workflowName, workflow, configuration, start }] : [],
   );
+  const configurationOf = new Map(open.flatMap(({ plan, configuration }) => (configuration === undefined ? [] : [[plan.id, configuration.workflows] as const])));
 
   // Provenance (§4.8, P4.21): rekeys, orphans and one owner per element, over every walk at once.
   const provenance = resolveProvenance(
     snapshot,
     open.flatMap(({ plan, start }) => (start === undefined ? [] : [{ id: plan.id, startCommit: start.commit }])),
+    configurationOf,
   );
   const owned = new Set([...provenance.owners.keys(), ...provenance.conflicts.map((conflict) => keyOf(conflict.element))]);
   const trees = options.tree === true;
   const conflicted = new Set(provenance.conflicts.map((conflict) => keyOf(conflict.element)));
-  const deducer = new Deducer(snapshot, elements, provenance.history, owned, conflicted, trees);
+  const headDeducer = new Deducer(snapshot, elements, provenance.history, owned, conflicted, trees);
+  const deducers = new Map<string, Deducer>();
+  const deducerOf = (configuration: InstanceConfiguration | undefined): Deducer => {
+    if (configuration === undefined) return headDeducer;
+    if (!deducers.has(configuration.commit)) deducers.set(configuration.commit, new Deducer(snapshot, elements, provenance.history, owned, conflicted, trees, configuration));
+    return deducers.get(configuration.commit)!;
+  };
   const provenanceDiagnostics = provenanceDiagnosticsOf(provenance, open, plans);
 
   const stepDiagnostics: Diagnostic[] = [];
-  const instances = open.map(({ plan, workflowName, workflow, start }, index): InstanceDeduction => {
+  const instances = open.map(({ plan, workflowName, workflow, configuration, start }, index): InstanceDeduction => {
     const startCommit = start?.commit ?? '';
+    const deducer = deducerOf(configuration);
     const base = {
+      ...(configuration === undefined ? {} : { configuration: configuration.commit }),
       id: plan.id,
       workflow: workflowName,
       created: deducer.createdBy(plan.id, startCommit, null).map(refOf),
@@ -2092,7 +2131,7 @@ export function deduceWorkflowState(snapshot: DeductionSnapshot, options: Deduce
     baseline: { rev: 'HEAD', commit: snapshot.commit },
     active: instances[0]?.instance.id ?? null,
     instances,
-    diagnostics: [...snapshot.registryDiagnostics, ...uncommitted, ...memoryDiagnostics, ...unknownDiagnostics, ...provenanceDiagnostics, ...stepDiagnostics],
+    diagnostics: [...snapshot.registryDiagnostics, ...uncommitted, ...memoryDiagnostics, ...unknownDiagnostics, ...(snapshot.configurationDiagnostics ?? []), ...provenanceDiagnostics, ...stepDiagnostics],
     gated,
     ...(preMarker.length === 0 ? {} : { preMarker }),
   };

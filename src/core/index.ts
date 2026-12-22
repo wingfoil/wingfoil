@@ -2848,6 +2848,9 @@ export interface WorkflowRekeyParams {
   readonly root: string;
   readonly positional?: string;
   readonly options?: Readonly<Record<string, string>>;
+  /** `--move` (task-396): the CLI spreads it into the params, an in-process caller may pass it under `flags`. */
+  readonly move?: boolean;
+  readonly flags?: { readonly move?: boolean };
 }
 
 /**
@@ -2856,11 +2859,12 @@ export interface WorkflowRekeyParams {
  * is `VALIDATION`, exit 1.
  */
 const workflowRekeyFn: CoreFn<unknown, RekeyResult> = async (params) => {
-  const { root, positional, options } = params as WorkflowRekeyParams;
+  const { root, positional, options, move, flags } = params as WorkflowRekeyParams;
   const from = options?.['from'];
   const to = options?.['to'];
   const result = loadOrError(() =>
     workflowRekeyAtHead(root, {
+      move: move === true || flags?.move === true,
       ...(positional === undefined ? {} : { ref: positional }),
       ...(from === undefined ? {} : { from }),
       ...(to === undefined ? {} : { to }),
@@ -3586,6 +3590,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
         mutates: true,
         description: 'remap the records of an open workflow from a renamed step key to its new one, as an empty commit (approver only)',
         positional: { name: 'ref', required: true, description: 'a workflow name or an open workflow instance id' },
+        flags: [{ name: 'move', description: "move the open workflow to the workflows at HEAD instead of remapping a key; takes no --from or --to" }],
         options: [
           { name: 'from', valueName: 'key', description: 'the renamed step key, <workflow>.<phase>, that the registry no longer declares' },
           { name: 'to', valueName: 'key', description: 'the step key it was renamed to, <workflow>.<phase>, declared by the registry' },

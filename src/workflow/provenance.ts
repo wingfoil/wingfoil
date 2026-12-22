@@ -158,6 +158,27 @@ export function readRekey(position: WalkPosition, subject: string, trailers: str
   return { commit: position.commit, position: position.position, instance, from, to };
 }
 
+/** The trailer a move record carries, naming the workflow the instance moved on (`spec-017` §7.12, task-396). */
+export const MOVE_TRAILER = 'WingFoil-Move';
+
+/** One move record of the walk (`spec-017` §7.12, task-396): from it on, the instance reads `HEAD`'s workflows as that commit holds them. */
+export interface MoveRecord extends WalkPosition {
+  readonly instance: string;
+  readonly workflow: string;
+}
+
+/**
+ * The move a walk commit records, or `null` (task-396): the subject starts with {@link REKEY_SUBJECT_PREFIX} and the
+ * final trailer paragraph carries non-blank `WingFoil-Instance` and `WingFoil-Move`, and no `WingFoil-Rekey-From`.
+ */
+export function readMove(position: WalkPosition, subject: string, trailers: string): MoveRecord | null {
+  if (!subject.startsWith(REKEY_SUBJECT_PREFIX)) return null;
+  const instance = trailer(trailers, INSTANCE_TRAILER);
+  const workflow = trailer(trailers, MOVE_TRAILER);
+  if (instance === null || workflow === null || trailer(trailers, REKEY_FROM_TRAILER) !== null) return null;
+  return { commit: position.commit, position: position.position, instance, workflow };
+}
+
 /** Byte-wise order of two strings (`spec-017` §1.3). */
 function compareText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -217,9 +238,17 @@ interface Candidate extends ProvenanceClaim {
 export function resolveProvenance(
   snapshot: { readonly workflows: readonly Workflow[]; readonly history: ReadonlyMap<string, InstanceHistory>; readonly parents: ReadonlyMap<string, readonly string[]> },
   instances: readonly { readonly id: string; readonly startCommit: string }[],
+  /** The workflows an instance is deduced against when they are not the snapshot's, by instance id (`spec-017` §4.8, task-396). */
+  configurations: ReadonlyMap<string, readonly Workflow[]> = new Map(),
 ): ResolvedProvenance {
-  const declared = new Set<string>();
-  for (const workflow of snapshot.workflows) for (const phase of workflow.phases) declared.add(`${workflow.name}.${phase.name}`);
+  const declaredOf = (workflows: readonly Workflow[]): ReadonlySet<string> => {
+    const keys = new Set<string>();
+    for (const workflow of workflows) for (const phase of workflow.phases) keys.add(`${workflow.name}.${phase.name}`);
+    return keys;
+  };
+  const headDeclared = declaredOf(snapshot.workflows);
+  const declaredByInstance = new Map([...configurations].map(([id, workflows]) => [id, declaredOf(workflows)] as const));
+  const isDeclared = (instance: string, key: string): boolean => (declaredByInstance.get(instance) ?? headDeclared).has(key);
   const ancestry = new Ancestry(snapshot.parents);
 
   // Every rekey once, oldest first: descending walk position (one position per commit of the union walk).
@@ -239,7 +268,7 @@ export function resolveProvenance(
   const candidate = (kind: 'linkage' | 'adoption', entry: StepLink | AdoptionRecord): Candidate => {
     const { base, suffix } = splitKey(entry.step);
     const mapped = remap(entry.instance, entry.commit, base);
-    return { kind, commit: entry.commit, position: entry.position, instance: entry.instance, step: mapped + suffix, type: entry.type, id: entry.id, orphan: !declared.has(mapped) };
+    return { kind, commit: entry.commit, position: entry.position, instance: entry.instance, step: mapped + suffix, type: entry.type, id: entry.id, orphan: !isDeclared(entry.instance, mapped) };
   };
   const claimKey = (claim: ProvenanceClaim): string => `${claim.kind} ${claim.commit} ${claim.type}:${claim.id}`;
 
@@ -249,7 +278,7 @@ export function resolveProvenance(
   for (const [start, history] of snapshot.history) {
     const records = history.records.map((record) => {
       const phase = remap(record.instance, record.commit, record.phase);
-      return { record: { ...record, phase }, orphan: !declared.has(phase) };
+      return { record: { ...record, phase }, orphan: !isDeclared(record.instance, phase) };
     });
     const candidates = [...history.links.map((entry) => candidate('linkage', entry)), ...(history.adoptions ?? []).map((entry) => candidate('adoption', entry))].sort(
       (a, b) => a.position - b.position || compareText(`${a.type}:${a.id}`, `${b.type}:${b.id}`),

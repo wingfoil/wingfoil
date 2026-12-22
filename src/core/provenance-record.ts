@@ -25,7 +25,7 @@
  * message, paths: [], diff: ''}`.
  */
 import { commitEmpty, type CommitAttribution } from '../storage';
-import { ADOPT_SUBJECT_PREFIX, ADOPTED_TRAILER, INSTANCE_TRAILER, REKEY_FROM_TRAILER, REKEY_SUBJECT_PREFIX, REKEY_TO_TRAILER, STEP_TRAILER } from '../workflow/provenance';
+import { ADOPT_SUBJECT_PREFIX, ADOPTED_TRAILER, INSTANCE_TRAILER, MOVE_TRAILER, REKEY_FROM_TRAILER, REKEY_SUBJECT_PREFIX, REKEY_TO_TRAILER, STEP_TRAILER } from '../workflow/provenance';
 
 import { APPROVER_ROLE } from './approval-authority';
 import type { GitIdentity } from './git-identity';
@@ -81,6 +81,16 @@ export function adoptionTrailers(instance: string, step: string, element: { read
 /** A rekey's subject: `workflow: rekey <instance> <from> <to>` (`spec-017` §4.8, §7.12; task-295). */
 export function rekeySubject(instance: string, from: string, to: string): string {
   return `${REKEY_SUBJECT_PREFIX}${instance} ${from} ${to}`;
+}
+
+/** A move's subject: `workflow: rekey <instance>` (`spec-017` §7.12, task-396). */
+export function moveSubject(instance: string): string {
+  return `${REKEY_SUBJECT_PREFIX}${instance}`;
+}
+
+/** A move's trailers, in this order: `WingFoil-Instance`, `WingFoil-Move` (`spec-017` §7.12). */
+export function moveTrailers(instance: string, workflow: string): string[] {
+  return [`${INSTANCE_TRAILER}: ${instance}`, `${MOVE_TRAILER}: ${workflow}`];
 }
 
 /** A rekey's trailers, in this order: `WingFoil-Instance`, `WingFoil-Rekey-From`, `WingFoil-Rekey-To` (`spec-017` §4.8). */

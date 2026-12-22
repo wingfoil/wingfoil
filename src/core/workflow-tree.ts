@@ -61,7 +61,7 @@ import { coreErr, coreOk, type CoreResult } from './types';
 import { UsageError } from './usage-error';
 import { DEFAULT_PHASE, NO_ELEMENT, NO_PLAN_TYPE_MESSAGE, planTokens, resolveStartElement, type GivenElement } from './workflow-start-end';
 import { frontmatterStatus, instancePlanIds, readDeductionSnapshotAtCommit, readDeductionSnapshotAtHead, readPathCommits } from './workflow-deduction';
-import { approvalDiagnostics, buildStep, readNextInputs, type Step } from './workflow-next';
+import { activeWorkflows, approvalDiagnostics, buildStep, readNextInputs, type Step } from './workflow-next';
 import { unknownWorkflowMessage } from './workflow-list-show';
 
 /** The usage error of `--element` without `--preview` (`spec-008` §12, `spec-017` §7.13). */
@@ -284,7 +284,8 @@ function previewTree(root: string, name: string, elementOption: string | undefin
   if (planType === undefined || memoryYaml === null) return coreErr({ code: 'VALIDATION', message: NO_PLAN_TYPE_MESSAGE });
 
   const resolve = (type: string, reference: string): ElementReferenceResolution => resolveElementReference(snapshot.documents, memoryYaml, reference, { type });
-  const resolved = resolveStartElement(name, workflow.element, given, deduceWorkflowState(snapshot), snapshot.workflows, resolve);
+  const current = deduceWorkflowState(snapshot);
+  const resolved = resolveStartElement(name, workflow.element, given, current, activeWorkflows(snapshot, current), resolve);
   if (!resolved.ok) return resolved;
   const recorded = resolved.value.bound ?? resolved.value.context;
   // The id `start` would derive, with its `id_pattern` default (§7.1); the write-side checks (`memory add`'s template)

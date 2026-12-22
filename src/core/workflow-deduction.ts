@@ -37,7 +37,7 @@ import { computeMemoryContentRoots, loadMemoryDocumentsAtCommit, type MemoryDocu
 import type { MemoryYaml } from '../memory/schema';
 import { resolveStateMachine } from '../memory/state-machine';
 import { APPROVER_LINE_RE, readRevisionPaths, requireCommitName, runGitRead, splitFrontmatter } from '../storage';
-import { parseYaml, type Diagnostic } from '../validation';
+import { DiagnosticsError, formatDiagnostic, parseYaml, type Diagnostic } from '../validation';
 import {
   deduceWorkflowState,
   OPEN_PLAN_STATUSES,
@@ -45,6 +45,7 @@ import {
   START_TRAILER,
   type Deduction,
   type DeductionSnapshot,
+  type InstanceConfiguration,
   type InstanceHistory,
   type PhaseRecord,
   type Reentry,
@@ -55,13 +56,13 @@ import {
   type WalkPosition,
 } from '../workflow/deduce';
 import type { BindingsYaml, CollectionEntry } from '../workflow/bindings';
-import { readAdoption, readRekey, type AdoptionRecord, type RekeyRecord } from '../workflow/provenance';
+import { readAdoption, readMove, readRekey, type AdoptionRecord, type MoveRecord, type RekeyRecord } from '../workflow/provenance';
 import { producesPath, type Workflow } from '../workflow/schema';
 
 import { approverGrammarMessages, authorityMessages, type ConfigRead } from './approval-authority';
 import { DIRECTIVES_DIR_PATH, DNA_YAML_PATH, loadDnaYamlAtCommit, loadMemoryYamlAtCommit, MEMORY_YAML_PATH, ROLES_YAML_PATH } from './loaders';
 import { atHeadOr, listPathsAtCommit, resolveRevision } from './revision';
-import { loadWorkflowRegistryAtCommit } from './workflow-registry';
+import { loadWorkflowRegistryAtCommit, type RegistryPillars } from './workflow-registry';
 
 /** The trailer that marks a phase record (`spec-003` § "Evidence"). */
 const PHASE_TRAILER = 'WingFoil-Phase';
@@ -289,6 +290,8 @@ interface CommitFacts {
   readonly adoption: AdoptionRecord | null;
   /** A rekey record (`workflow: rekey …`, P4.21), or `null`. */
   readonly rekey: RekeyRecord | null;
+  /** A move record (`workflow: rekey <instance>` with `WingFoil-Move`, §7.12, task-396), or `null`. */
+  readonly move: MoveRecord | null;
   readonly links: StepLink[];
   readonly reentries: Reentry[];
   readonly transitions: TransitionCommit[];
@@ -322,6 +325,7 @@ function readFacts(entry: WalkCommit, memoryYaml: MemoryYaml | null): CommitFact
     record,
     adoption: readAdoption({ commit, position }, subject, trailers),
     rekey: readRekey({ commit, position }, subject, trailers),
+    move: readMove({ commit, position }, subject, trailers),
     links: [],
     reentries: [],
     transitions: [],
@@ -425,6 +429,7 @@ function readHistory(
       reentries: inWalk.flatMap((fact) => fact.reentries),
       adoptions: inWalk.flatMap((fact) => (fact.adoption === null ? [] : [fact.adoption])),
       rekeys: inWalk.flatMap((fact) => (fact.rekey === null ? [] : [fact.rekey])),
+      moves: inWalk.flatMap((fact) => (fact.move === null ? [] : [fact.move])),
       added: inWalk.flatMap((fact) => fact.added),
     };
     for (const reentry of history.reentries) reentered.add(`${reentry.type}:${reentry.id}`);
@@ -580,6 +585,78 @@ function readCollections(workflows: readonly Workflow[], dnaYaml: DnaYaml | null
   return collections;
 }
 
+/** `W_INSTANCE_CONFIGURATION_UNREADABLE` (`spec-017` §2, task-396): the workflows an open instance started under do not load. */
+export const W_INSTANCE_CONFIGURATION_UNREADABLE = 'W_INSTANCE_CONFIGURATION_UNREADABLE';
+
+/** What {@link readConfigurations} yields: each marked instance's own workflows, and the warnings for those that do not load. */
+interface ConfigurationsRead {
+  readonly configurations: Map<string, InstanceConfiguration>;
+  readonly diagnostics: Diagnostic[];
+}
+
+/**
+ * The workflows each open marked instance is deduced against (`spec-017` §4.8 "The instance's configuration", task-396,
+ * `bug-388`): `workflows.yaml`, the files it includes and `bindings.yaml` at the instance's **configuration commit** —
+ * the newest `rekey` record of the instance in its walk (the smallest walk position: a descendant is always newer in the
+ * `--topo-order`), else its start commit. Everything else is read at `sha`: the registry's core checks run with `sha`'s
+ * `memory.yaml`, `dna.yaml` and templates. Each distinct commit is loaded once; an entry whose files equal `HEAD`'s is
+ * left out, and one that does not load is left out with `W_INSTANCE_CONFIGURATION_UNREADABLE` (the instance is then
+ * deduced against `HEAD`'s). A pre-marker instance has no entry.
+ */
+function readConfigurations(
+  root: string,
+  sha: string,
+  head: { readonly workflows: readonly Workflow[]; readonly workflowFiles: readonly string[]; readonly bindings: BindingsYaml | null },
+  pillars: RegistryPillars,
+  dnaYaml: DnaYaml | null,
+  instances: readonly { readonly id: string; readonly path: string; readonly start: ReadStart }[],
+  history: ReadonlyMap<string, InstanceHistory>,
+): ConfigurationsRead {
+  const configurations = new Map<string, InstanceConfiguration>();
+  const diagnostics: Diagnostic[] = [];
+  const same = (workflows: readonly Workflow[], workflowFiles: readonly string[], bindings: BindingsYaml | null): boolean =>
+    JSON.stringify([workflows, workflowFiles, bindings]) === JSON.stringify([head.workflows, head.workflowFiles, head.bindings]);
+  const loaded = new Map<string, InstanceConfiguration | { readonly error: string } | null>();
+  const load = (commit: string): InstanceConfiguration | { readonly error: string } | null => {
+    if (loaded.has(commit)) return loaded.get(commit)!;
+    let result: InstanceConfiguration | { readonly error: string } | null;
+    try {
+      const registry = loadWorkflowRegistryAtCommit(root, commit, undefined, { ...pillars, templatesCommit: sha }, commit);
+      const workflowFiles = (registry.manifest?.include ?? []).map((file) => posix.normalize(`.wingfoil/${file}`));
+      result = same(registry.workflows, workflowFiles, registry.bindings)
+        ? null
+        : { commit, workflows: registry.workflows, workflowFiles, bindings: registry.bindings, collections: readCollections(registry.workflows, dnaYaml, registry.bindings) };
+    } catch (error) {
+      if (!(error instanceof DiagnosticsError)) throw error;
+      const first = error.diagnostics.find((diagnostic) => diagnostic.severity === 'error') ?? error.diagnostics[0];
+      result = { error: first === undefined ? error.message : formatDiagnostic(first) };
+    }
+    loaded.set(commit, result);
+    return result;
+  };
+  for (const { id, path, start } of instances) {
+    if (!start.marked || start.commit === sha) continue;
+    const own = history.get(start.commit);
+    const moved = [...(own?.rekeys ?? []), ...(own?.moves ?? [])].filter((entry) => entry.instance === id).sort((a, b) => a.position - b.position)[0];
+    const commit = moved?.commit ?? start.commit;
+    if (commit === sha) continue;
+    const read = load(commit);
+    if (read === null) continue;
+    if ('error' in read) {
+      diagnostics.push({
+        code: W_INSTANCE_CONFIGURATION_UNREADABLE,
+        severity: 'warning',
+        file: path,
+        path: commit,
+        message: `the workflows instance ${id} reads, at ${commit}, do not load: ${read.error}; it is deduced against HEAD's`,
+      });
+    } else {
+      configurations.set(path, read);
+    }
+  }
+  return { configurations, diagnostics };
+}
+
 /** `read`, called at most once: later calls answer the first call's value. */
 function once<T>(read: () => T): () => T {
   let done = false;
@@ -712,8 +789,24 @@ export function readDeductionSnapshotAtCommit(root: string, sha: string, label: 
     candidateStarts.map(([path, start]) => [path, { commit: start.commit, position: start.position, marker: startMarker(start, markedStarts, follows) }]),
   );
 
+  const idOf = new Map(instancePlans.map((document) => [document.path, text(document.frontmatter['id'])] as const));
+  const configured = readConfigurations(
+    root,
+    sha,
+    { workflows: registry.workflows, workflowFiles: (registry.manifest?.include ?? []).map((file) => posix.normalize(`.wingfoil/${file}`)), bindings: registry.bindings },
+    { memoryYaml: memoryYamlOnce, dnaYaml: dnaYamlOnce },
+    dnaYaml,
+    candidateStarts.flatMap(([path, start]) => {
+      const id = idOf.get(path);
+      return id === null || id === undefined ? [] : [{ id, path, start }];
+    }),
+    history,
+  );
+
   return {
     commit: sha,
+    configurations: configured.configurations,
+    configurationDiagnostics: configured.diagnostics,
     workflows: registry.workflows,
     workflowFiles: (registry.manifest?.include ?? []).map((file) => posix.normalize(`.wingfoil/${file}`)),
     registryDiagnostics: registry.diagnostics,
