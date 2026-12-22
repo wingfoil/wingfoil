@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:review-reject-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits -->
+### N-081 · 2026-12-22 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** open
+- **Kind:** review
+- **Opened:** 2026-12-22T18:13:55Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits rejected task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Stale or false description (class: a document column tied to the live catalogue next to figures measured under an older catalogue version). docs/case-study.md now gives G02 the catalogue-v3 definition (subject-only wf() commits left out) next to the v0.1–v0.3.1 figures measured under catalogue v2, w
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits --reject --reason 'Stale or false description (class: a document column tied to the live catalogue next to figures measured under an older catalogue version). docs/case-study.md now gives G02 the catalogue-v3 definition'`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
 ### N-080 · 2026-12-22 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
 
