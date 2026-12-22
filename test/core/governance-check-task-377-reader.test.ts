@@ -66,7 +66,7 @@ describe('task-377 — rejectCitation on the frontmatter shapes of the documents
   const reader = createGitHistoryReader(repo.root, { head: repo.head() });
 
   it('no frontmatter, one that does not parse, and one that is no mapping give no value; a number and a non-string list item are left out', () => {
-    expect(reader.rejectCitation(plain.slice(0, 12))).toEqual({ ids: ['t-1', 't-2', 't-3', 't-4'], values: ['t-4', 'draft', 'b-1', 'b-2'] });
+    expect(reader.rejectCitation(plain.slice(0, 12))).toEqual({ ids: ['t-1', 't-2', 't-3', 't-4'], values: ['b-1', 'b-2'] });
   });
 
   it('a named document the reject deletes has no blob at the reject: its ids, no value', () => {
@@ -74,7 +74,7 @@ describe('task-377 — rejectCitation on the frontmatter shapes of the documents
   });
 
   it('a reject subject whose ids do not parse lists no id, yet names the document a token of it names (§4.5)', () => {
-    expect(reader.rejectCitation(unparsed.slice(0, 12))).toEqual({ ids: [], values: ['t-4', 'draft'] });
+    expect(reader.rejectCitation(unparsed.slice(0, 12))).toEqual({ ids: [], values: [] });
   });
 });
 

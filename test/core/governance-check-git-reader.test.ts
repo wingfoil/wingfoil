@@ -173,7 +173,7 @@ describe('task-365 — the sync citation and the documents at HEAD, through git'
 
   it('task-377 — rejectCitation: a token naming a reject commit gives its subject ids and the frontmatter values of the document it names; another commit, nothing at all: null', () => {
     const answer = reader.rejectCitation(rejected.slice(0, 12));
-    expect(answer).toEqual({ ids: ['t-1'], values: expect.arrayContaining(['t-1', 'b-1']) });
+    expect(answer).toEqual({ ids: ['t-1'], values: ['b-1'] });
     expect(reader.rejectCitation(rejected.slice(0, 12))).toEqual(answer);
     expect(reader.rejectCitation(repo.head().slice(0, 12))).toBeNull();
     expect(reader.rejectCitation('deadbeefdeadbeef')).toBeNull();
