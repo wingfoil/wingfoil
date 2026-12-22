@@ -57,7 +57,9 @@ export function requireRequiredFields(
   if (refused.length > 0) {
     clauses.push(`not-applicable value on ${verb}: ${refused.map((refusal) => describeRefusal(type, refusal)).join(', ')}`);
   }
-  const outside = valueRefusals(frontmatter, template?.values);
+  // A field already refused as missing or not applicable is not named again (task-394 design, item 7).
+  const named = new Set([...missing, ...refused.map((refusal) => refusal.field)]);
+  const outside = valueRefusals(frontmatter, template?.values).filter((r) => !named.has(r.field));
   if (outside.length > 0) {
     clauses.push(
       `value not allowed on ${verb}: ${outside.map((r) => `${r.field} ${r.value} (allowed: ${r.allowed.join(', ')})`).join(', ')}`,
