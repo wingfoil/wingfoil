@@ -263,6 +263,16 @@ uncommitted file. They assume every recommendation above.
    catalogue's own rule, and it makes the run longer.
 6. The amendments must reach the task branch before `red`: the approver amends on `main`, and the branch then takes it.
 
+### refactor (developer, 2026-12-22)
+
+- Refactor already on the branch: `a97137376` (`unknownReferences` moved above `memoryAddFn`'s doc comment). Nothing
+  further found worth changing; no test file touched in this step.
+- Merged `main` into the task branch (`git merge --no-edit main`): docs/Memory files only, no `src/` or `test/` change.
+- Command: `npm run test:no-identity -- --coverage` in `<worktree>`. Printed `Test Suites: 841 passed, 841 total` and
+  `Tests:       15430 passed, 15430 total` (0 failed, 0 skipped). Coverage `All files | 99.09 | 97.14 | 98.85 | 99.55`.
+- `tests.unchanged(since: red)`: the last commit touching red's test files is `375b77bfa` (red/3), before green; green and
+  refactor commits touch `src/` only.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
