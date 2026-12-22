@@ -94,7 +94,7 @@ function readStarts(root: string, sha: string, paths: readonly string[]): Map<st
   const starts = new Map<string, ReadStart>();
   if (paths.length === 0) return starts;
   const format = `--format=%x01%H%x02%(trailers:key=${START_TRAILER},valueonly,unfold,separator=%x03)`;
-  const args = ['-c', 'core.quotePath=false', 'log', '--no-show-signature', '--topo-order', '--no-renames', '--diff-filter=A', '--name-only', format, sha, '--'];
+  const args = ['-c', 'core.quotePath=false', 'log', '--no-show-signature', '--no-follow', '--topo-order', '--no-renames', '--diff-filter=A', '--name-only', format, sha, '--'];
   const wanted = new Set(paths);
   let commit = '';
   let marked = false;
@@ -360,7 +360,7 @@ function readFacts(entry: WalkCommit, memoryYaml: MemoryYaml | null): CommitFact
  * walk — or `null` when no commit of the walk did.
  */
 function readLastChange(root: string, sha: string, bound: readonly string[], path: string, byCommit: ReadonlyMap<string, WalkCommit>): WalkPosition | null {
-  const out = runGitRead(root, ['log', '--no-show-signature', '--topo-order', '-1', '--format=%H', sha, ...bound, '--', `:(literal)${path}`]).stdout.trim();
+  const out = runGitRead(root, ['log', '--no-show-signature', '--no-follow', '--topo-order', '-1', '--format=%H', sha, ...bound, '--', `:(literal)${path}`]).stdout.trim();
   if (out === '') return null;
   const entry = byCommit.get(requireCommitName(out, 'git log -1'));
   return entry === undefined ? null : { commit: entry.commit, position: entry.position };
@@ -630,7 +630,7 @@ function isInstancePlan(frontmatter: Readonly<Record<string, unknown>>): boolean
  * @throws `StorageError` when git cannot answer.
  */
 export function readPathCommits(root: string, path: string, rev = 'HEAD'): { readonly commit: string; readonly parent: string | null }[] {
-  return runGitRead(root, ['log', '--no-show-signature', '--format=%H%x00%P', rev, '--', `:(literal)${path}`])
+  return runGitRead(root, ['log', '--no-show-signature', '--no-follow', '--format=%H%x00%P', rev, '--', `:(literal)${path}`])
     .stdout.split('\n')
     .filter((line) => line !== '')
     .map((line) => {
