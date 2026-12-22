@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario -->
+### N-084 · 2026-12-22 · trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-22T19:27:20Z
+- **Line:** trunk
+- **Element:** trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+- **Reason:** dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario waits for the approver
+- **Ready:** no: the last run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/1 ended rejected; open notices: N-083
+- **Head:** 76d87589
+- **Evidence:** run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-084 --reason 'Approved dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario at 76d87589: run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/1 rejected'`
+
 <!-- key:review-reject-trunk-task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario -->
 ### N-083 · 2026-12-22 · trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
 
