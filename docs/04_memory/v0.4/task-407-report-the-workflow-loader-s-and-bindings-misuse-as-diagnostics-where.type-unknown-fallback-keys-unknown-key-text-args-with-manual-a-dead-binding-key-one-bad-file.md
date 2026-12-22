@@ -242,8 +242,9 @@ state change (`dl-047`).
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
 and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 tests that are not this task's fail on
 `main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
-- make every test run (`npm test` included) with the four unset, e.g. `env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL
-  -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL npm test`, and say so in this task's notes for the step;
+- make every test run with `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage): it runs what
+  `npm test` runs with the four dropped, and a headless run allows it (the `env -u …` form is refused there); say so
+  in this task's notes for the step;
 - change no code and no test because of those failures;
 - the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
   explained.
