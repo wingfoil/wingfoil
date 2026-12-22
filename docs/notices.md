@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/3 -->
+### N-073 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-22T10:46:42Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** blocked (run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/3): the approver's run form (`env -u GIT_AUTHOR_* -u GIT_COMMITTER_* npm run test -- …`, or a `unset …;` before `npm run test`) is refused in a headless run, and without it the suites fail with E_NOT_A_MEMBER. I can't verify green or attest the manual checks. Please allow that command form, or unset those four variables in the runner's step environment.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-073 --how "<what solved it>"`
+
 <!-- key:blocked-trunk-task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/green/2 -->
 ### N-072 · 2026-12-22 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
 
@@ -17,17 +28,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
 - **Reason:** blocked (run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/green/2): I could not confirm the suite is green: most remaining failures come from this shell's git identity (`E_NOT_A_MEMBER`, not a team member), and I could not rule out the others against the base commit. Both manual checks are unconfirmed (`gate.slot-free` not read, `tests.unchanged` reasoned only), so I am not claiming completion. The fix for the real `memory-submit` failure is committed as `f3ff618ba`. Please re-run `tests.passing` in the runner's environment.
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-072 --how "<what solved it>"`
-
-<!-- key:blocked-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/2 -->
-### N-071 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-22T08:53:56Z
-- **Line:** trunk
-- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
-- **Reason:** blocked (run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/2): cannot confirm manual check gate.slot-free (its definition was not in the `workflow next` output I read), and 39 tests in `memory-transition-commit-scope` and `memory-transition-head-baseline` fail with E_NOT_A_MEMBER in this run's git identity (task-393's own suites pass)
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-071 --how "<what solved it>"`
 
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-050 · 2026-12-19 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
@@ -131,6 +131,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/2 -->
+### N-071 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-22T10:44:51Z — The 39 failures are not task-393's: on the line's main the two suites pass 46/46 with GIT_AUTHOR_* and GIT_COMMITTER_* unset and fail 39/46 with them set to the agent identity the runner exports to every launched step, because the code under test reads the git identity from the environment and the fixture dna has no such member. Run the suites as env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL npx jest ..., record that in the Execution Notes, and change no test for it; the environment leak is filed as its own bug. gate.slot-free is a manual check of this step: attest it, the runner re-checks it.
+- **Kind:** blocked
+- **Opened:** 2026-12-22T08:53:56Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** blocked (run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/2): cannot confirm manual check gate.slot-free (its definition was not in the `workflow next` output I read), and 39 tests in `memory-transition-commit-scope` and `memory-transition-head-baseline` fail with E_NOT_A_MEMBER in this run's git identity (task-393's own suites pass)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-071 --how "<what solved it>"`
 
 <!-- key:blocked-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/1 -->
 ### N-070 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
