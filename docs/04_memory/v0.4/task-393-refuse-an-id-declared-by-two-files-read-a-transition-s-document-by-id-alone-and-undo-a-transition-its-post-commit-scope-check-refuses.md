@@ -263,6 +263,52 @@ passed; `npm run test:no-identity` (the full suite) printed 840 suites, 15379 te
 red: `git log c34138b90..HEAD -- test` lists only red's own `d93f49d80`. Tests were run through `test:no-identity`
 (`bug-616`); no failure remained, so none needed explaining.
 
+### review (reviewer, 2026-12-22) — rejected
+
+First review: `memory history <task-id>` lists no `reject` entry, so there was no previous reject to re-verify.
+
+**Git handoff.** `git log --first-parent main..HEAD` on the task branch: red's `c34138b90` (08:55) precedes green's
+`7b9b8acb5`, `41295f532`, `5c7193776`; `d93f49d80` (09:22) is red's own amendment from run `red/2`, which notice N-070 of
+`green/1` asked for. `git diff --stat d93f49d80 HEAD --` on the five test files this task added or changed printed
+nothing, so red's tests are unchanged since red. `git diff --name-status a1a4e4ac0 HEAD -- test` (the merge base) lists
+those five files only. Green's claim "`git log c34138b90..HEAD -- test` lists only red's own `d93f49d80`" holds for
+this branch's own commits; the same command also lists commits of `task-429` brought in by the merges from `main`.
+
+**Tests.** `npm run test:no-identity` (full suite, under `bug-616`'s rule) printed `Test Suites: 842 passed, 842 total`
+and `Tests:       15432 passed, 15432 total`. Against the base: the three suites this task adds hold 33 tests (`npm
+run test:no-identity --` on them printed `Tests:       33 passed, 33 total`) and the two modified suites change
+expectations only (no case added or removed, `git diff a1a4e4ac0 HEAD --` on them), so the base is 839 suites and 15399
+tests, derived, not run. Green's 840 / 15379 was measured on an earlier base, before the merges `8982c11d3` and
+`088951b65`. The refactor run left no note; its record (`refactor/2`, runner commit `7d96f49c9`) shows `tests.passing`,
+`tests.coverage`, `lint.clean` and `typecheck.clean` passed.
+
+**Findings.**
+
+1. **False claim in a message, with dead code that hides it** (class: a failure path whose report states the success
+   case). `src/storage/commit.ts`, `writeAndCommitChecked`: when `restoreIndexIfChanged` fails after the undo, the line
+   `if (indexProblem !== undefined) return { sha, problems, undone: true, notUndoneReason: undefined };` returns exactly
+   what the line after it returns, so the problem is dropped; `commitMemoryTransition` then prints "the commit was
+   undone, and the branch, <path> and its index entry are as they were", which is false: the index still holds the
+   undone commit's blob. AC 3 asks that the message say which case happened. The failed-commit path of the same
+   function reports the index problem through `CommitFailure`. Structural solution: carry the index problem in
+   `CheckedCommit` (a field such as `indexNotRestored`) and let the message name it, as `CommitFailure` does, with a
+   test that forces the index restore to fail. The same class searched in the change: `memoryApproveFn` (finding 2)
+   repeats the "are as they were" clause; no other case.
+2. **Behaviour decided by parsing a human-readable message** (class: control flow keyed on message text).
+   `src/core/index.ts`, `memoryApproveFn`: `undoClause = /, and the branch, .* are as they were$/s` is tested against
+   `finalized.error.message` to decide whether to rewrite the superseded document, and then cut out of it. Any rewording
+   of the undone message (`spec-008` §6 pins it, and finding 1 has to change it) silently turns the rewrite off and
+   leaves the operator a "Complete the pair" command for a file whose status was restored. Structural solution:
+   `commitMemoryTransition` returns whether the commit was undone as a typed field (in the error's `details`, or a
+   result type), and the approve reads that field. Searched the change for the same class: the other branch decisions
+   use typed values (`isNewerFormatError`, `CommitFailure`); this is the one case.
+
+**Observation, not a finding.** `findMemoryDocumentsByIdAtCommit` also counts a `.md` file outside the Memory scan roots
+as a declaration, once one in the roots holds the id; the design said "kept to the paths `scanCommit` lists", and red's
+case "the refusal names a copy kept under another file name" (`docs/notes/anything-else.md`) asked for the wider reading.
+The revised `spec-006` §6 item 1 ("files committed at `HEAD`") covers both; the approver may want the design and the spec
+to agree on which.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
