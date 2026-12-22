@@ -263,6 +263,13 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
   explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
   and explains any gap between its total and the total on the task branch's base.
 
+### refactor (developer, 2026-12-22)
+
+Reviewed the branch diff for duplication and dead code; none found worth a change, so no code moved. Merged `main` into the
+task branch (clean). Run with `npm run test:no-identity -- --coverage` (bug-616): `Tests: 15433 passed, 15433 total`
+(0 failed, 0 skipped), `Test Suites: 841 passed, 841 total`, coverage 99.1 % statements. `npm run typecheck` and `npm run lint`
+print no error. Red's test files are unchanged by this step.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
