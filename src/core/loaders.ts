@@ -20,6 +20,9 @@ import { extractFrontmatter, readDocument, readPathAtRev, readPathsAtRev } from 
 import {
   Diagnostic,
   DiagnosticsError,
+  E_INVALID_DNA_YAML_SCHEMA,
+  E_INVALID_MEMORY_YAML_SCHEMA,
+  E_INVALID_WORKFLOWS_YAML_SCHEMA,
   E_VALIDATION,
   E_YAML_PARSE_ERROR,
   emitUnknownFieldWarning,
@@ -263,7 +266,7 @@ export const MEMORY_YAML_PATH = '.wingfoil/memory.yaml' as const;
 function parseMemoryYaml(raw: string, filePath: string): MemoryYaml {
   const data = parseYaml(raw, filePath);
   refuseNewerFormat(data, MEMORY_YAML_FORMAT, filePath);
-  return runValidation(MemoryYaml, data, filePath);
+  return runValidation(MemoryYaml, data, filePath, { schemaCode: E_INVALID_MEMORY_YAML_SCHEMA });
 }
 
 /**
@@ -374,7 +377,7 @@ export function parseDnaYaml(raw: string, filePath: string): DnaYaml {
   }
   // A file from a newer WingFoil is refused for its format alone (`dl-149`, task-251).
   refuseNewerFormat(data, DNA_YAML_FORMAT, filePath);
-  return runValidation(DnaYaml, data, filePath);
+  return runValidation(DnaYaml, data, filePath, { schemaCode: E_INVALID_DNA_YAML_SCHEMA });
 }
 
 /**
@@ -493,9 +496,16 @@ function parseWorkflowFile(
   return { workflow: null, diagnostics };
 }
 
-/** Zod issues as `E_VALIDATION` diagnostics of `file` (spec-009's structural code). */
-function zodDiagnostics(issues: readonly { path: readonly PropertyKey[]; message: string }[], file: string): Diagnostic[] {
-  return issues.map((issue) => ({ code: E_VALIDATION, severity: 'error', file, path: diagnosticPath(issue.path), message: issue.message }));
+/**
+ * Zod issues as diagnostics of `file`: `E_VALIDATION` (spec-009's structural code), or `schemaCode` for the file's
+ * own shape failures when the caller passes one (the manifest, `task-394` D5).
+ */
+function zodDiagnostics(
+  issues: readonly { code?: string; path: readonly PropertyKey[]; message: string }[],
+  file: string,
+  schemaCode?: string,
+): Diagnostic[] {
+  return issues.map((issue) => ({ code: schemaCode !== undefined && issue.code !== 'custom' ? schemaCode : E_VALIDATION, severity: 'error', file, path: diagnosticPath(issue.path), message: issue.message }));
 }
 
 /**
@@ -655,7 +665,7 @@ function loadWorkflowsFrom(source: WorkflowSource): WorkflowsLoadResult {
   const manifestFormat = newerFormatIssue(manifestData.data, WORKFLOWS_YAML_FORMAT, WORKFLOWS_MANIFEST_FILE);
   if (manifestFormat) throw new DiagnosticsError([{ ...manifestFormat, severity: 'error' }]);
   const manifestResult = WorkflowsYaml.safeParse(manifestData.data);
-  if (!manifestResult.success) throw new DiagnosticsError(zodDiagnostics(manifestResult.error.issues, WORKFLOWS_MANIFEST_FILE));
+  if (!manifestResult.success) throw new DiagnosticsError(zodDiagnostics(manifestResult.error.issues, WORKFLOWS_MANIFEST_FILE, E_INVALID_WORKFLOWS_YAML_SCHEMA));
   emitUnknownFieldWarning(manifestData.data as Record<string, unknown>, WorkflowsYaml as unknown as HasShape, manifestPath);
   const manifest = manifestResult.data;
   source.prefetch?.([...manifest.include, BINDINGS_FILE]);

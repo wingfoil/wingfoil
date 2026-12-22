@@ -145,9 +145,10 @@ export {
   orderCarriesItems,
   REJECTION_REASON_FIELD,
   renderSubmitDocument,
+  valueRefusals,
   withLineEndingsOf,
 } from './submit';
-export type { NotApplicableProblem, NotApplicableRefusal } from './submit';
+export type { NotApplicableProblem, NotApplicableRefusal, ValueRefusal } from './submit';
 export { renderRejectDocument } from './reject';
 export {
   auditAttribution,
