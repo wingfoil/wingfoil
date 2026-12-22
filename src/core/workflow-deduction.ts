@@ -56,7 +56,8 @@ import {
   type WalkPosition,
 } from '../workflow/deduce';
 import type { BindingsYaml, CollectionEntry } from '../workflow/bindings';
-import { readAdoption, readMove, readRekey, type AdoptionRecord, type MoveRecord, type RekeyRecord } from '../workflow/provenance';
+import { readAdoption, readRekey, type AdoptionRecord, type RekeyRecord } from '../workflow/provenance';
+import { readMove, type MoveRecord } from '../workflow/provenance-move';
 import { producesPath, type Workflow } from '../workflow/schema';
 
 import { approverGrammarMessages, authorityMessages, type ConfigRead } from './approval-authority';

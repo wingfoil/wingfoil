@@ -25,7 +25,8 @@
  * message, paths: [], diff: ''}`.
  */
 import { commitEmpty, type CommitAttribution } from '../storage';
-import { ADOPT_SUBJECT_PREFIX, ADOPTED_TRAILER, INSTANCE_TRAILER, MOVE_TRAILER, REKEY_FROM_TRAILER, REKEY_SUBJECT_PREFIX, REKEY_TO_TRAILER, STEP_TRAILER } from '../workflow/provenance';
+import { ADOPT_SUBJECT_PREFIX, ADOPTED_TRAILER, INSTANCE_TRAILER, REKEY_FROM_TRAILER, REKEY_SUBJECT_PREFIX, REKEY_TO_TRAILER, STEP_TRAILER } from '../workflow/provenance';
+import { MOVE_TRAILER } from '../workflow/provenance-move';
 
 import { APPROVER_ROLE } from './approval-authority';
 import type { GitIdentity } from './git-identity';

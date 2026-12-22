@@ -1,7 +1,7 @@
 # CLI Commands Reference — WingFoil
 
-**Version:** 3.4
-**Date:** 2026-12-10  
+**Version:** 3.5
+**Date:** 2026-12-22  
 **Status:** Approved
 
 ---
@@ -188,7 +188,7 @@ instance and makes the previous one active. The Memory verbs take a document `<i
 | `wingfoil workflow create <name> (--kind main\|sub \| [--startable] [--includable]) [--element <type>] [--description <text>]` | Create new custom workflow file | Morgan, Alex | 2, 4, 6 | Creates `.wingfoil/workflows/custom/<name>.yaml` with one phase and includes it in `workflows.yaml`. Flag-based; interactive creation is post-v0.3 (P4.8). Not auto-removed on DNA change |
 | `wingfoil workflow remove <ref>` | Remove custom workflow after verifying it's not included elsewhere | Morgan, Alex | 2, 4, 6 | Only removes custom workflows (built-in ones cannot be removed). The check always runs: refused while another workflow includes it or an open instance runs it (`spec-017` §7.8) |
 | `wingfoil workflow adopt <ref> [--step <key>] [--element <type:id>] [--plan] [--apply] [--reason <text>]` | Record which step an existing element counts as created by (`--plan` proposes every adoption, `--plan --apply` writes them) | Morgan | 2, 4 | One empty commit per adoption with the provenance trailers; the single form needs `--reason` and any role, `--plan --apply` needs the approver role (`spec-017` §7.11, `dl-187`; new in 0.3.1) |
-| `wingfoil workflow rekey <ref> --from <key> --to <key> --reason <text>` | Remap an open workflow's records from a renamed step key to its new one | Morgan | 2, 4, 6 | One empty commit with the rekey trailers (`WingFoil-Rekey-From`/`-To`); needs the approver role and `--reason`; the same mapping again writes nothing while no record still names the old key (`spec-017` §7.12; new in 0.3.1) |
+| `wingfoil workflow rekey <ref> [--move] --from <key> --to <key> --reason <text>` | Remap an open workflow's records from a renamed step key to its new one, or with `--move` (no `--from` or `--to`) move it to the workflows at HEAD | Morgan | 2, 4, 6 | One empty commit with the rekey trailers (`WingFoil-Rekey-From`/`-To`); needs the approver role and `--reason`; the same mapping again writes nothing while no record still names the old key (`spec-017` §7.12; new in 0.3.1) |
 
 ### Parameters for Pillar 4 Commands
 
@@ -415,6 +415,10 @@ Every command accepts these, except `--dry-run`, which only the commands that ch
 ---
 
 ## Revision history
+
+**Version 3.5 (2026-12-22) — `workflow rekey` gets `--move`, per `task-396` (`bug-388`, `US-6-E2`; `spec-017` §7.12).** The row is
+written from `node dist/cli.js workflow rekey --help` on the task's build: `--move` moves an open workflow to the workflows at
+HEAD and takes no `--from` or `--to`.
 
 **Version 3.4 (2026-12-10) — dna show reads a dotted path, per task-382 (bug-111, D2; spec-008 §9).** Three
 rows change: Pillar 2's `dna show` row is respelled `dna show [<path>]` and reads the value at one dotted path; the

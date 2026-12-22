@@ -17,7 +17,17 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 - The built-in adapters declare `mcp.max_read_bytes`: `claude-code` 49,152 and `codex-cli` 32,768, found by a by-hand pass
   on 2026-12-19, so the 32,768-byte session page fits under both. (task-392, bug-573)
 
+- An open workflow started with `workflow start` is deduced against the workflows it started with, not `HEAD`'s: a
+  commit that renames a workflow, inserts a phase or adds evidence no longer moves the progress of a run already open,
+  or leaves it `W_INSTANCE_WORKFLOW_UNKNOWN`. `workflow status` shows `workflows: as of <commit>` for such an instance,
+  and a start configuration that no longer loads is deduced against `HEAD`'s with `W_INSTANCE_CONFIGURATION_UNREADABLE`.
+  The approver moves a run to the new workflows with the new `workflow rekey <ref> --move --reason <text>`. (task-396,
+  bug-388)
+
 ### Upgrading from 0.3.2
+
+- An edit to a workflow no longer reaches the runs already open: run `workflow rekey <ref> --move` for each one that
+  should follow it. (task-396)
 
 - `directives list`, `memory search`, `workflow list` and `agent list` print one compact record per item, in `json`
   and `yaml` too: `directives list` `id`, `title`, `assignment`, `precedence`; `memory search` `id`, `status`, `title`

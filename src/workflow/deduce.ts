@@ -84,7 +84,8 @@ import {
   type CollectionEntry,
   type MemoryAddArgument,
 } from './bindings';
-import { resolveProvenance, W_PROVENANCE_CONFLICT, W_PROVENANCE_ORPHAN, type AdoptionRecord, type MoveRecord, type RekeyRecord } from './provenance';
+import { resolveProvenance, W_PROVENANCE_CONFLICT, W_PROVENANCE_ORPHAN, type AdoptionRecord, type RekeyRecord } from './provenance';
+import type { MoveRecord } from './provenance-move';
 import { workflowFacts, type Phase, type Workflow } from './schema';
 
 /** `W_UNCOMMITTED_INPUTS` (`spec-017` §1.2): a deduction input differs from `HEAD`; the answer is `HEAD`'s. */
