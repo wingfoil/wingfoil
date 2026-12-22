@@ -586,6 +586,11 @@ function readCollections(workflows: readonly Workflow[], dnaYaml: DnaYaml | null
   return collections;
 }
 
+/** The paths of the workflow files a registry's manifest includes, in manifest order. */
+function workflowFilesOf(registry: { readonly manifest: { readonly include?: readonly string[] } | null }): string[] {
+  return (registry.manifest?.include ?? []).map((file) => posix.normalize(`.wingfoil/${file}`));
+}
+
 /** `W_INSTANCE_CONFIGURATION_UNREADABLE` (`spec-017` §2, task-396): the workflows an open instance started under do not load. */
 export const W_INSTANCE_CONFIGURATION_UNREADABLE = 'W_INSTANCE_CONFIGURATION_UNREADABLE';
 
@@ -623,7 +628,7 @@ function readConfigurations(
     let result: InstanceConfiguration | { readonly error: string } | null;
     try {
       const registry = loadWorkflowRegistryAtCommit(root, commit, undefined, { ...pillars, templatesCommit: sha }, commit);
-      const workflowFiles = (registry.manifest?.include ?? []).map((file) => posix.normalize(`.wingfoil/${file}`));
+      const workflowFiles = workflowFilesOf(registry);
       result = same(registry.workflows, workflowFiles, registry.bindings)
         ? null
         : { commit, workflows: registry.workflows, workflowFiles, bindings: registry.bindings, collections: readCollections(registry.workflows, dnaYaml, registry.bindings) };
@@ -794,7 +799,7 @@ export function readDeductionSnapshotAtCommit(root: string, sha: string, label: 
   const configured = readConfigurations(
     root,
     sha,
-    { workflows: registry.workflows, workflowFiles: (registry.manifest?.include ?? []).map((file) => posix.normalize(`.wingfoil/${file}`)), bindings: registry.bindings },
+    { workflows: registry.workflows, workflowFiles: workflowFilesOf(registry), bindings: registry.bindings },
     { memoryYaml: memoryYamlOnce, dnaYaml: dnaYamlOnce },
     dnaYaml,
     candidateStarts.flatMap(([path, start]) => {
@@ -809,7 +814,7 @@ export function readDeductionSnapshotAtCommit(root: string, sha: string, label: 
     configurations: configured.configurations,
     configurationDiagnostics: configured.diagnostics,
     workflows: registry.workflows,
-    workflowFiles: (registry.manifest?.include ?? []).map((file) => posix.normalize(`.wingfoil/${file}`)),
+    workflowFiles: workflowFilesOf(registry),
     registryDiagnostics: registry.diagnostics,
     memoryYaml,
     documents,
