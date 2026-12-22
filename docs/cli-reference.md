@@ -568,6 +568,13 @@ A Memory document is a Markdown file with YAML frontmatter. Its **type** (declar
 fixes its path, its id pattern, its template and its state machine; its **state** is the `status:` field
 of its frontmatter. The verbs below are the only supported way to change a state.
 
+New in 0.4: the transition verbs refuse an id that two or more files committed at `HEAD` declare
+(exit `1`, naming every file), and look the id up by the files whose text holds it rather than by reading
+every committed document. A committed document whose frontmatter does not parse is therefore reported only
+when its text holds the id. A transition also refuses an edit `git status` does not show (a file marked
+`assume-unchanged` or `skip-worktree`, or `core.ignoreStat`), and when its own commit carries more than the
+change it declares (a hook's edit) it undoes that commit before it exits `1`.
+
 New in 0.3: the transition verbs (`submit`, `approve`, `reject`, `deprecate`, `park`, `amend`) look an
 id up among the documents committed at `HEAD`. A committed document whose frontmatter is not valid
 YAML, or a symbolic link, no longer stops a verb acting on a different document. It is skipped, and the
@@ -833,7 +840,7 @@ refused every time. Reject the element back to `draft`, fix or empty `supersedes
 approve it again.
 
 One exit-`1` case does leave a commit behind: the approve commit lands, and then git fails on the
-second commit (a commit hook refuses it, the disk is full). The error says so and names the approve
+second commit (a commit hook refuses it, the disk is full, or its scope check undoes it). The error says so and names the approve
 commit. The superseded element's new `status` is left in the working tree. The error ends with the
 command that completes the pair, ready to paste:
 

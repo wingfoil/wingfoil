@@ -14,6 +14,11 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 ## [Unreleased]
 
+- A Memory transition refuses an id that two or more files committed at `HEAD` declare, naming every file; refuses an edit
+  `git status` does not show (`assume-unchanged`, `skip-worktree`, `core.ignoreStat`); undoes its own commit when a hook
+  makes it carry more than its declared change; reports an unreadable document once per (blob, path) whatever the read
+  order; and finds its element by the files whose text holds the id, not by reading every committed blob.
+  (task-393, bug-503, bug-494, bug-512, bug-211)
 - The built-in adapters declare `mcp.max_read_bytes`: `claude-code` 49,152 and `codex-cli` 32,768, found by a by-hand pass
   on 2026-12-19, so the 32,768-byte session page fits under both. (task-392, bug-573)
 

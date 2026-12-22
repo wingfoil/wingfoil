@@ -398,7 +398,8 @@ export function undeclaredCommittedPaths(
  * end state. Reading the file back from disk answers "does `dna.yaml` now say `Renamed`?" — true no
  * matter what else rode along.
  *
- * It is an **alarm, not a rollback**: it can only run once the commit exists, and rewriting history
+ * For the commands that call it, it is an **alarm, not a rollback** — the Memory transitions undo their
+ * refused commit (`verifyCommittedScope`, `task-393`), these writes only report it, and rewriting history
  * behind the user's back is a worse failure than reporting one (`dl-035` points the same way). With
  * {@link requireUnmodifiedTarget} in place no argument to a verb can reach it; a repository-local
  * `pre-commit` hook that rewrites and re-stages the file still can, which is precisely what it is for.

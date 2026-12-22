@@ -1851,11 +1851,17 @@ const memoryApproveFn: CoreFn<unknown, MemoryApproveResult> = async (params) => 
     // Reachable only when git itself fails between the two commits (a hook, a full disk): every
     // refusal was checked above. The approve stays — rewriting a commit behind the user's back is
     // worse (dl-035) — so say exactly what is left to do.
+    // A second commit the scope check undid (task-393, `bug-494`) restored the file: write the finalized status again,
+    // and leave out the clause saying the working tree is as it was, which is no longer true.
+    const undoClause = /, and the branch, .* are as they were$/s;
+    const wasUndone = undoClause.test(finalized.error.message);
+    if (wasUndone) writeDocument(join(root, superseded.path), renderedSuperseded);
+    const reason = finalized.error.message.trim().replace(undoClause, '');
     return coreErr({
       ...finalized.error,
       message:
         `${id} was approved in ${committed.value}, but the commit moving ${superseded.id} to ${superseded.to} failed: ` +
-        `${finalized.error.message.trim()}. Its status is written in the working tree (${superseded.path}). ` +
+        `${reason}. Its status is written in the working tree (${superseded.path}). ` +
         `Complete the pair by committing that file alone, from the repository root:\n\n` +
         // `--cleanup=whitespace`, as `commitPaths` passes it (bug-051, task-192 review): under the
         // operator's `commit.cleanup=strip` a reason line opening with `#` would otherwise be lost.

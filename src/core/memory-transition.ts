@@ -798,8 +798,9 @@ function requireUnmodifiedDocument(root: string, prepared: PreparedMemoryTransit
  * is not. Same shape as `task-080`'s lockfile guard: assert the diff, not the end state. The parent is
  * `<sha>^`, or git's empty tree for a root commit, so the check is total rather than conditional.
  *
- * It is an **alarm, not a rollback**: it can only run once the commit exists, and rewriting history
- * behind the user's back is a worse failure than reporting one (`dl-035` points the same way). With
+ * It is the post-condition `commitMemoryTransition` runs on its own commit (`task-393`, `bug-494`): when it
+ * finds a problem the commit, still the branch tip and refused in the same run, is undone (`dl-035` forbids
+ * rewriting a branch that carries `wf()` commits, which this commit is not yet part of). With
  * {@link requireUnmodifiedDocument} in place it should be unreachable, which is the point.
  */
 export function verifyCommittedScope(
