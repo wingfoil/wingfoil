@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/3 -->
+### N-073 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-22T10:46:42Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** blocked (run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/3): the approver's run form (`env -u GIT_AUTHOR_* -u GIT_COMMITTER_* npm run test -- …`, or a `unset …;` before `npm run test`) is refused in a headless run, and without it the suites fail with E_NOT_A_MEMBER. I can't verify green or attest the manual checks. Please allow that command form, or unset those four variables in the runner's step environment.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-073 --how "<what solved it>"`
+
 <!-- key:blocked-trunk-task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/green/2 -->
 ### N-072 · 2026-12-22 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
 
