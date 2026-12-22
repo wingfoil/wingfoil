@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:confirm-trunk-dev-loop.start@task:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179 -->
+### N-069 · 2026-12-22 · trunk:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179
+
+- **Status:** open
+- **Kind:** confirm
+- **Opened:** 2026-12-22T07:49:45Z
+- **Line:** trunk
+- **Element:** trunk:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179
+- **Reason:** dev-loop.start@task:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-069 --reason "<what you checked>" [--reject]`
+
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-050 · 2026-12-19 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
 
