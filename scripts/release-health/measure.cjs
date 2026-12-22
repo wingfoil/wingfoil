@@ -126,7 +126,8 @@
  *   `not-measurable`; `items` < the catalogue's `small_sample` flags `small_sample` (`dl-089` §3);
  * - G01 conventional subject: `type(scope)!: text`, a lowercase type (`wf(type): verb ids` included);
  * - G02 trailer lines: the body's final paragraph when every line of it is a `Co-Authored-By`, `AI-Model`,
- *   `WingFoil-Version` or `Signed-off-by` trailer;
+ *   `WingFoil-Version` or `Signed-off-by` trailer; a `wf()` commit with no body is left out of the share, both sides
+ *   (`dl-189` (a), catalogue version 3), and `raw.subject_only_wf` counts those;
  * - G03 median: the mean of the two middle values on an even count; p90: nearest rank;
  * - G05 an id: `task-<n>` or `bug-<n>`;
  * - G07 a commit fails when its author or committer email is not a `team.members` email (case-insensitive), or
@@ -594,8 +595,11 @@ function measureHistory(ctx) {
   out.push(share('G01', n - nonConventional.length, n, ['conforming', 'total'], n, nonConventional.map((c) => c.sha), smallSample));
 
   // G02
-  const withBody = nonMerge.filter((c) => hasBody(c.body)).length;
-  out.push(share('G02', withBody, n, ['with_body', 'total'], n, undefined, smallSample));
+  // A `wf()` commit with no body is left out of both sides of the share (`dl-189` (a), catalogue version 3).
+  const bodyCounted = nonMerge.filter((c) => hasBody(c.body) || !WF_RE.test(c.subject));
+  const withBody = bodyCounted.filter((c) => hasBody(c.body)).length;
+  const g02 = share('G02', withBody, bodyCounted.length, ['with_body', 'total'], bodyCounted.length, undefined, smallSample);
+  out.push(g02.status === 'measured' ? withRaw(g02, { subject_only_wf: n - bodyCounted.length }) : g02);
 
   // G03
   if (n === 0) out.push(notMeasurable('G03', 'no non-merge commit in the window'));

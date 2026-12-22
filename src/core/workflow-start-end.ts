@@ -32,7 +32,6 @@ import {
   idOccupancy,
   parseSetOptions,
   setFrontmatterField,
-  slugifyTitle,
 } from '../memory';
 import { ambiguousReferenceError, resolveElementReference } from '../memory';
 import type { ElementReferenceResolution } from '../memory';
@@ -49,6 +48,7 @@ import { beginMemoryTransition, commitMemoryTransition } from './memory-transiti
 import { missingOperandReason, type CoreFn } from './registry';
 import { renderIndentedJson } from './console-text';
 import { coreErr, coreOk, type CoreResult } from './types';
+import { slugForId } from './bounded-slug';
 import { UsageError } from './usage-error';
 import { instancePlanIds, readDeductionSnapshotAtHead } from './workflow-deduction';
 import { unknownWorkflowMessage } from './workflow-list-show';
@@ -240,7 +240,7 @@ export function planTokens(
   const titleOf = (phase: string): string => title ?? `${name} — ${phase}`;
   // The id `memory add` will generate: its `{slug}` comes from the title it is given (review F1 nit).
   const idOf = (values: Readonly<Record<string, string>>): string =>
-    generateId(expandFieldTokens(idPattern, values), { slug: slugifyTitle(titleOf(phaseOf(values))), n: 0 });
+    generateId(expandFieldTokens(idPattern, values), { slug: slugForId(idPattern, titleOf(phaseOf(values))), n: 0 });
   const planned = (values: Readonly<Record<string, string>>): StartPlan => ({
     id: idOf(values),
     title: titleOf(phaseOf(values)),

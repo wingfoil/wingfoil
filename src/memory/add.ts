@@ -252,6 +252,7 @@ export function nextSequenceNumber(root: string, pathPattern: string, idPattern:
         code: 'E_INVALID_ID',
         message: `no number left for token {n}: the counter holds at most ${MAX_SEQUENCE_NUMBER}`,
         path: 'id_pattern',
+        file: '.wingfoil/memory.yaml',
       },
     ]);
   }

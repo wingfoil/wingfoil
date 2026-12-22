@@ -98,12 +98,17 @@ export { writeMemoryEntry } from './entry';
 export type { MemoryEntryWrite } from './entry';
 export {
   expandFieldTokens,
+  boundedSlug,
   formatIdDate,
   hasNumericToken,
   highestSequenceNumber,
   identDate,
   idOccupancy,
+  MAX_NAME_BYTES,
+  MAX_SEQUENCE_NUMBER,
+  MAX_SLUG_LENGTH,
   nextSequenceNumber,
+  overlongName,
   parseSetOptions,
   parseTags,
   readAuthorDate,
