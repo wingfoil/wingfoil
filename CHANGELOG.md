@@ -19,6 +19,14 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 ### Upgrading from 0.3.2
 
+- `memory add` and `workflow start` bound the `{slug}` of a new id at 40 characters, cut at a word boundary (the whole
+  title stays in `title`; ids already written do not change), so new ids are shorter and two long titles that start
+  alike can give one slug. A title whose first word is over 40 characters is refused at exit `2`, a file or folder name
+  over 255 bytes at exit `1`, and a `{n}` counter ignores a number above 9999999 (an earlier `{date}`). A type may
+  declare `references` in `memory.yaml`: a `--set` value for that field must name a committed element of the
+  referenced type, so `--set release-line=v9` is refused when no release-line has that version. Release-health G02
+  leaves a `wf()` commit with no body out of its share (catalogue version 3). (task-395, bug-215, bug-229, bug-277,
+  dl-189)
 - `directives list`, `memory search`, `workflow list` and `agent list` print one compact record per item, in `json`
   and `yaml` too: `directives list` `id`, `title`, `assignment`, `precedence`; `memory search` `id`, `status`, `title`
   (and `unverified` under `--verify`); `workflow list` `name`, `startable`, `executableNow`; `agent list` the fields

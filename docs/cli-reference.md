@@ -610,6 +610,17 @@ The id comes from the type's `id_pattern`. For `task-{n}-{slug}` that is a per-t
 slug of the title. The slug keeps a `.` between two letters or digits (`v0.2` stays `v0.2`); every
 other run of non-alphanumeric characters becomes one `-`.
 
+New in 0.4: the slug holds at most 40 characters. A longer one keeps its leading whole words that fit, and the
+whole title stays in `title`; an id already written never changes. A title whose first word is longer than 40
+characters is refused with exit `2` (`invalid flag value: --title starts with a word of <N> characters once
+slugged; the {slug} token holds at most 40`), only for a type whose `id_pattern` holds `{slug}`; `workflow start
+--title` is refused the same way. A file or folder name over 255 bytes for another reason, such as a long
+`--set` value, is refused before anything is written, at exit `1`. The `{n}` counter holds at most 9999999 and
+ignores a larger number in the folder, such as the 8-digit date an earlier `{date}` pattern wrote. A type that
+declares `references` in `memory.yaml` (`release` declares `release-line`) accepts a `--set` value for that field
+only when it names a committed, not-deprecated element of the referenced type; otherwise the add exits `1`
+(`--set release-line: no committed release-line has version "v9" (known: v1)`) before it writes.
+
 Any other token in the pattern names a frontmatter field, and you give its value with `--set`. A
 `release` type with `id_pattern: "{kind}-{version}"` and `path: "docs/04_memory/planning/rl-{release-line}/{id}.md"`
 (a token may share a path segment with literal text, here the release-line id prefix `rl-`):
