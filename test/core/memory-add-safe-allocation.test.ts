@@ -22,6 +22,7 @@ import { CORE_MODULES, enumerateOperations } from '../../src/core';
 import { exitCodeForResult } from '../../src/core/exit-code';
 import type { CoreFn } from '../../src/core/registry';
 import type { CoreResult } from '../../src/core/types';
+import { UsageError } from '../../src/core/usage-error';
 import { commitAll, git, makeTempGitRepo, removeTempDir, writeFixtureFile } from '../storage/helpers/git-fixture';
 
 const TEMPLATE = '---\nid: ""\ntype: element\ntitle: ""\nstatus: draft\n---\n\n<!-- body -->\n';
@@ -90,6 +91,17 @@ const head = (repo: string): string => git(repo, ['rev-parse', 'HEAD']).trim();
 function refusal(result: CoreResult<unknown>): { code: string; message: string } {
   if (result.ok) throw new Error(`expected a refusal, got ${JSON.stringify(result.value)}`);
   return result.error as { code: string; message: string };
+}
+
+/** A refusal that is thrown, not returned: the `UsageError` the CLI maps to exit 2 (spec-006 §1, spec-008 §1). */
+async function usageRefusal(call: Promise<unknown>): Promise<UsageError> {
+  const outcome = await call.then(
+    (value) => ({ value }),
+    (error: unknown) => ({ error }),
+  );
+  if (!('error' in outcome)) throw new Error(`expected a thrown UsageError, got ${JSON.stringify(outcome.value)}`);
+  expect(outcome.error).toBeInstanceOf(UsageError);
+  return outcome.error as UsageError;
 }
 
 describe('AC 1 — the counter ignores a number no {n} produced (task-395, bug-215, D1 (a))', () => {
@@ -262,10 +274,10 @@ describe('AC 4 — a name that cannot fit is refused before any write, with no a
   it('a first word of 41 letters: exit 2, the WingFoil message, nothing written', async () => {
     const repo = newRepo();
     const before = head(repo);
-    const result = await add(repo, 'bug', `${'a'.repeat(41)} and more`);
-    expect(refusal(result).message).toBe('invalid flag value: --title starts with a word of 41 characters once slugged; the {slug} token holds at most 40');
-    expect(exitCodeForResult(result)).toBe(2);
-    expect(refusal(result).message).not.toContain(repo);
+    // spec-006 §1: a returned CoreError always exits 1; exit 2 is a thrown UsageError (spec-008 §1).
+    const thrown = await usageRefusal(add(repo, 'bug', `${'a'.repeat(41)} and more`));
+    expect(thrown.message).toBe('invalid flag value: --title starts with a word of 41 characters once slugged; the {slug} token holds at most 40');
+    expect(thrown.message).not.toContain(repo);
     expect(head(repo)).toBe(before);
     expect(git(repo, ['status', '--porcelain']).trim()).toBe('');
   });
@@ -341,9 +353,8 @@ types:
   it('a first word of 41 letters is refused as memory add refuses it (exit 2), nothing written', async () => {
     const root = project();
     const before = head(root);
-    const result = await start(root, 'a'.repeat(41));
-    expect(refusal(result).message).toContain('--title starts with a word of 41 characters once slugged; the {slug} token holds at most 40');
-    expect(exitCodeForResult(result)).toBe(2);
+    const thrown = await usageRefusal(start(root, 'a'.repeat(41)));
+    expect(thrown.message).toContain('--title starts with a word of 41 characters once slugged; the {slug} token holds at most 40');
     expect(head(root)).toBe(before);
   });
 });
