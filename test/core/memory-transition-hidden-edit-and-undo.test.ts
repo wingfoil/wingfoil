@@ -11,7 +11,7 @@
  * Deterministic (REQ-SYS-07): fixed fixtures and order.
  */
 import { execFileSync } from 'node:child_process';
-import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { CORE_MODULES } from '../../src/core';
@@ -91,16 +91,25 @@ const DOC = 'docs/memory/v0.2/task-101.md';
 const HIDDEN = 'A HIDDEN EDIT git status does not show';
 const itOnPosix = process.platform === 'win32' ? it.skip : it;
 
+const LONG_AGO = new Date('2020-01-01T00:00:00Z');
+
+/** Hides an edit of DOC from `git status` and asserts it: the precondition of every hidden-edit test. */
 function hide(repo: string, how: 'assume-unchanged' | 'skip-worktree' | 'ignoreStat'): void {
+  const file = join(repo, DOC);
   if (how === 'ignoreStat') {
-    // git 2.43 hides an edit only for index entries added after the setting, so add the document again.
+    // git 2.43 hides an edit only for index entries added after the setting, so add the document again; its mtime
+    // is moved back first so the entry is never racy against the index file (deterministic, REQ-SYS-07).
     gitOut(repo, ['config', 'core.ignoreStat', 'true']);
+    utimesSync(file, LONG_AGO, LONG_AGO);
     gitOut(repo, ['add', '--', DOC]);
   }
   gitOut(repo, ['status', '--porcelain']);
   if (how === 'assume-unchanged') gitOut(repo, ['update-index', '--assume-unchanged', '--', DOC]);
   if (how === 'skip-worktree') gitOut(repo, ['update-index', '--skip-worktree', '--', DOC]);
-  writeFileSync(join(repo, DOC), `${readFileSync(join(repo, DOC), 'utf-8')}${HIDDEN}\n`, 'utf-8');
+  writeFileSync(file, `${readFileSync(file, 'utf-8')}${HIDDEN}\n`, 'utf-8');
+  if (how === 'ignoreStat') utimesSync(file, LONG_AGO, LONG_AGO);
+  expect(readFileSync(file, 'utf-8')).toContain(HIDDEN);
+  expect(gitOut(repo, ['status', '--porcelain', '--', DOC])).toBe('');
 }
 
 describe('a hidden edit is refused before anything is committed (task-393 AC 2, bug-494)', () => {
@@ -151,6 +160,7 @@ describe('a hidden edit is refused before anything is committed (task-393 AC 2, 
     commitAll(repo, 'approved');
     gitOut(repo, ['update-index', '--assume-unchanged', '--', DOC]);
     writeFileSync(join(repo, DOC), `${readFileSync(join(repo, DOC), 'utf-8')}${HIDDEN}\n`, 'utf-8');
+    expect(gitOut(repo, ['status', '--porcelain', '--', DOC])).toBe('');
     const before = head(repo);
     const result = await memoryOp('memoryAmend')({ root: repo, positional: 'task-101', options: { reason: 'fix' } });
     expect(result.ok).toBe(false);
@@ -162,6 +172,7 @@ describe('a hidden edit is refused before anything is committed (task-393 AC 2, 
   it('a non-Memory write (dna set) refuses a hidden edit of its file too (D6)', async () => {
     gitOut(repo, ['update-index', '--assume-unchanged', '--', '.wingfoil/dna.yaml']);
     writeFileSync(join(repo, '.wingfoil/dna.yaml'), `${readFileSync(join(repo, '.wingfoil/dna.yaml'), 'utf-8')}# ${HIDDEN}\n`, 'utf-8');
+    expect(gitOut(repo, ['status', '--porcelain', '--', '.wingfoil/dna.yaml'])).toBe('');
     const before = head(repo);
     const result = await dnaOp('dnaSet')({ root: repo, positionals: ['paths.sources'], options: { value: 'lib/' } });
     expect(result.ok).toBe(false);
@@ -257,6 +268,21 @@ describe('a commit that carries more than its scope is undone (task-393 AC 3, bu
     expect(head(repo)).toBe(before);
     expect(elementBytes()).toContain('status: pending');
     expect(gitOut(repo, ['status', '--porcelain', '--', DOC])).toBe('');
+  });
+
+  itOnPosix('an index that cannot be restored after the undo: the message names the index and does not claim it is as it was', async () => {
+    // The pre-commit hook edits the element (scope violation); the post-commit hook leaves a stale index lock, which
+    // the undo finds when it restores the index.
+    hook('pre-commit', `printf 'INJECTED\\n' >> "${DOC}"\ngit add -- "${DOC}"`);
+    hook('post-commit', 'touch .git/index.lock');
+
+    const result = await memoryOp('memoryApprove')({ root: repo, positional: 'task-101', options: { reason: 'ok' } });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(exitCodeForResult(result)).toBe(1);
+    expect(result.error.message).toContain('index');
+    expect(result.error.message).not.toMatch(/index entry are as they were/);
   });
 
   itOnPosix('a post-commit hook that commits again: exit 1, "could not be undone", nothing moved', async () => {
