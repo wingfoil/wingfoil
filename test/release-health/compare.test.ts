@@ -394,7 +394,8 @@ function catalogueV3(): Catalogue {
   const metrics = [...base.metrics];
   const g16 = metrics.findIndex((m) => m.id === 'G16');
   metrics.splice(g16 + 1, 0, { id: 'G17', name: 'Fixture metric', definition: 'A metric added by the fixture catalogue.', scope: 'window', kind: 'trend', direction: 'up' });
-  return { ...base, version: 3, changes: [...base.changes, { version: 3, source: 'dl-999-fixture', added: ['G17'], redefined: ['G02'] }], metrics };
+  // task-395: the live catalogue is itself at version 3 (G02 redefined, dl-189), so the fixture's own change is version 4.
+  return { ...base, version: 4, changes: [...base.changes, { version: 4, source: 'dl-999-fixture', added: ['G17'], redefined: ['G02'] }], metrics };
 }
 
 describe('compareReports — across catalogue versions, like-for-like (dl-089 §3)', () => {
@@ -412,7 +413,7 @@ describe('compareReports — across catalogue versions, like-for-like (dl-089 §
     const now = fixtureReport('v0.3');
     const metrics = [...now.metrics];
     metrics.splice(metrics.findIndex((m) => m.id === 'G16') + 1, 0, { id: 'G17', status: 'measured', value: 10 });
-    return { ...now, catalogue_version: 3, metrics };
+    return { ...now, catalogue_version: 4, metrics };
   }
 
   it('the catalogue fixture is valid', () => {

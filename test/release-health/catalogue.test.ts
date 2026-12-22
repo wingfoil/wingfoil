@@ -173,9 +173,9 @@ describe("this repository's catalogue (AC 1, AC 2, characterization)", () => {
     expect(location).toBe('docs/08_health/metrics.yaml');
   });
 
-  it('passes the catalogue rules and is version 2', () => {
+  it('passes the catalogue rules and is version 3 (task-395, dl-189)', () => {
     expect(validateCatalogue(doc)).toEqual([]);
-    expect(doc['version']).toBe(2);
+    expect(doc['version']).toBe(3);
   });
 
   it('holds G01–G16, Q01–Q20, D01, P01–P07 and E01–E05, in that order', () => {
