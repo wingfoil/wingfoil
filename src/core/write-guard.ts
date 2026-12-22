@@ -57,6 +57,7 @@ import {
   pathPorcelainStatus,
   readDocument,
   readPathAtRev,
+  runGitRead,
   splitFrontmatter,
   stagedPaths,
 } from '../storage';
@@ -103,6 +104,47 @@ function describeTargetChanges(before: string | null, after: string, noun: strin
 function readWorktree(root: string, path: string): string | null {
   const absolute = join(root, path);
   return existsSync(absolute) ? readDocument(absolute) : null;
+}
+
+/** The blob id git holds for `path` at `rev` (`:0` is the index), or `null` when it holds none. */
+function blobIdAt(root: string, rev: string, path: string): string | null {
+  const run = runGitRead(root, ['rev-parse', '--verify', '--quiet', `${rev}:${path}`], { accepted: [0, 1, 128] });
+  return run.status === 0 ? run.stdout.trim() : null;
+}
+
+/**
+ * Whether the working-tree file at `path` is something other than the blob `baseline` names (`git hash-object`,
+ * `task-393`, `bug-494`). The file equals the blob when git hashes it to that id with the path's filters **or**
+ * without them: under `core.autocrlf=true` a CRLF blob is hashed to another id with the filters, and the raw one
+ * is equal. A symbolic link and an absent file are left to the guards that name them.
+ */
+function worktreeDiffersFromBlob(root: string, path: string, baseline: string): boolean {
+  try {
+    if (lstatSync(join(root, path)).isSymbolicLink()) return false;
+  } catch {
+    return false;
+  }
+  const filtered = runGitRead(root, ['hash-object', '--', path]).stdout.trim();
+  if (filtered === baseline) return false;
+  return runGitRead(root, ['hash-object', '--no-filters', '--', path]).stdout.trim() !== baseline;
+}
+
+/**
+ * The refusal of an edit `git status` does not show (`task-393`, `bug-494`, `spec-008` §6): the file is marked
+ * `assume-unchanged` or `skip-worktree`, or `core.ignoreStat` is set, so git's own answer to "is it modified" is
+ * empty while the blobs differ.
+ */
+function hiddenEditError(root: string, path: string, baselineText: string | null, contract: WriteTargetContract, worktree?: string): CoreResult<undefined> {
+  const text = worktree ?? readWorktree(root, path);
+  const changes = text === null ? [] : describeTargetChanges(baselineText, text, contract.noun);
+  return coreErr({
+    code: 'VALIDATION',
+    message:
+      `refusing to commit ${path}: it carries uncommitted modifications that git status does not show (the file is ` +
+      'marked assume-unchanged or skip-worktree, or core.ignoreStat is set) — ' +
+      `${changes.length > 0 ? [...changes].sort().join(', ') : `the ${contract.noun} bytes differ`}. Nothing has been written; ` +
+      `clear the mark with 'git update-index --no-assume-unchanged -- ${path}' (or --no-skip-worktree), then retry.`,
+  });
 }
 
 /**
@@ -185,6 +227,14 @@ export function requireNoDivergentStage(
   // Porcelain `XY`: X is index vs HEAD, Y is working tree vs index. Both set (and X not the
   // untracked/ignored marker) is the three-way divergence; '' (clean) has neither.
   const porcelain = pathPorcelainStatus(root, path);
+  if (porcelain === '') {
+    // A working tree git does not report as different from the index may still differ (task-393, `bug-494`).
+    const staged = blobIdAt(root, ':0', path);
+    if (staged !== null && worktreeDiffersFromBlob(root, path, staged)) {
+      return hiddenEditError(root, path, readPathAtRev(root, ':0', path), contract);
+    }
+    return coreOk(undefined);
+  }
   if (' ?!'.includes(porcelain.charAt(0)) || porcelain.charAt(1) === ' ') return coreOk(undefined);
   return coreErr({
     code: 'VALIDATION',
@@ -224,7 +274,15 @@ export function requireUnmodifiedTarget(
   if (!inspectable.ok) return inspectable;
   // Empty porcelain means clean only for a path git can see — guaranteed by the check above.
   const porcelain = pathPorcelainStatus(root, path);
-  if (porcelain === '') return coreOk(undefined);
+  if (porcelain === '') {
+    // An empty porcelain is git's answer, which `assume-unchanged`, `skip-worktree` and `core.ignoreStat` can make
+    // wrong: compare the blobs at HEAD, in the index and in the working tree (task-393, `bug-494`).
+    const baselines = [blobIdAt(root, 'HEAD', path), blobIdAt(root, ':0', path)].filter((id): id is string => id !== null);
+    if (baselines.some((baseline) => worktreeDiffersFromBlob(root, path, baseline))) {
+      return hiddenEditError(root, path, readPathAtRev(root, 'HEAD', path) ?? readPathAtRev(root, ':0', path), contract, worktree);
+    }
+    return coreOk(undefined);
+  }
 
   const atHead = readPathAtRev(root, 'HEAD', path);
   const named = new Set<string>();

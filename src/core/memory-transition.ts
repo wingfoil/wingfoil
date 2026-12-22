@@ -46,7 +46,7 @@ import {
   verifyDocumentEdit,
 } from '../memory';
 import type { DocumentScope, MemoryDocumentSummary, MemoryYaml, StateMachine, TransitionOp } from '../memory';
-import { mergeBasesWith, pathPorcelainStatus, readDocument, readPathAtRev, writeAndCommit } from '../storage';
+import { mergeBasesWith, pathPorcelainStatus, readDocument, readPathAtRev, writeAndCommitChecked } from '../storage';
 import { type Diagnostic, formatDiagnostic, isNewerFormatError, ValidationError } from '../validation';
 
 import { requireConfinedWriteTarget } from './confinement';
@@ -917,18 +917,22 @@ export function commitMemoryTransition(
   const checked = checkMemoryTransition(root, prepared, content, expected, scope);
   if (!checked.ok) return checked;
   const owned = { status: prepared.to, ...expected };
-  const sha = writeAndCommit(root, [{ path: prepared.path, content }], message, {
-    author: prepared.identity,
-    warnings,
-    attribution: prepared.agent?.attribution ?? undefined,
-  });
-
-  const leaked = verifyCommittedScope(root, sha, prepared.path, owned, scope);
-  if (leaked.length > 0) {
+  const committed = writeAndCommitChecked(
+    root,
+    [{ path: prepared.path, content }],
+    message,
+    { author: prepared.identity, warnings, attribution: prepared.agent?.attribution ?? undefined },
+    (sha) => verifyCommittedScope(root, sha, prepared.path, owned, scope),
+  );
+  if (committed.problems.length > 0) {
+    const what = `commit ${committed.sha} carries more than the change it declares: ${committed.problems.join('; ')}`;
+    // Which of the two cases happened (task-393, `bug-494`, `spec-008` §6): the commit was undone, or it is still there.
     return coreErr({
       code: 'VALIDATION',
-      message: `commit ${sha} carries more than the change it declares: ${leaked.join('; ')}`,
+      message: committed.undone
+        ? `${what} — git added it while committing (a hook); the commit was undone, and the branch, ${prepared.path} and its index entry are as they were`
+        : `${what} — it could not be undone (${committed.notUndoneReason ?? 'unknown reason'}) and is still on the branch`,
     });
   }
-  return coreOk(sha);
+  return coreOk(committed.sha);
 }

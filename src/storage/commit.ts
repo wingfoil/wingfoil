@@ -372,6 +372,37 @@ function repoRelative(root: string, path: string): string {
  * is told.
  */
 export function writeAndCommit(root: string, changes: readonly PathChange[], message: string, options: CommitOptions = {}): string {
+  return writeAndCommitChecked(root, changes, message, options).sha;
+}
+
+/**
+ * What {@link writeAndCommitChecked} reports: the commit, the problems its post-commit scope check found (none:
+ * the commit stands), and — when there were problems — whether the commit was undone and, if not, why.
+ */
+export interface CheckedCommit {
+  readonly sha: string;
+  readonly problems: readonly string[];
+  readonly undone: boolean;
+  /** Why the commit could not be undone; `undefined` when it was, or when there was nothing to undo. */
+  readonly notUndoneReason?: string;
+}
+
+/**
+ * {@link writeAndCommit} with a post-condition on the commit it made (`task-393`, `bug-494`): `check` is given the
+ * new commit's sha and returns the problems it finds in what the commit contains (a `pre-commit` hook's edit, a
+ * file it added). With problems the commit is **undone** when it is still the branch tip and its parent is the
+ * `HEAD` recorded before the write — `git update-ref HEAD <before> <new>`, whose third argument makes git refuse
+ * if the ref moved — and the written paths' bytes and index entries are put back, and the other paths the commit
+ * changed leave the index (their files stay in the working tree). Otherwise nothing is touched and
+ * {@link CheckedCommit.notUndoneReason} says why. The undone commit stays in the reflog.
+ */
+export function writeAndCommitChecked(
+  root: string,
+  changes: readonly PathChange[],
+  message: string,
+  options: CommitOptions = {},
+  check?: (sha: string) => readonly string[],
+): CheckedCommit {
   refuseAgentTrailerOnApproval(message, options);
   const planned: PlannedChange[] = changes.map((change) => ({
     absolute: isAbsolute(change.path) ? change.path : join(root, change.path),
@@ -419,13 +450,33 @@ export function writeAndCommit(root: string, changes: readonly PathChange[], mes
     restoreWorkingTree();
     throw error;
   }
+  const headBefore = check === undefined ? null : resolveCommitAtRev(root, 'HEAD', options);
+  let sha: string;
   try {
-    return commitPathsNow(root, changes.map((change) => change.path), message, options);
+    sha = commitPathsNow(root, changes.map((change) => change.path), message, options);
   } catch (error) {
     restoreWorkingTree();
     const indexProblem = restoreIndexIfChanged(root, relativePaths, indexBefore, options);
     throw new CommitFailure(root, relativePaths, gitExplanation(error), indexProblem === undefined ? undefined : withoutRoot(root, indexProblem));
   }
+  const problems = check === undefined ? [] : check(sha);
+  if (problems.length === 0) return { sha, problems, undone: false };
+
+  const refused = (reason: string): CheckedCommit => ({ sha, problems, undone: false, notUndoneReason: reason });
+  if (headBefore === null) return refused('there was no commit before it');
+  try {
+    if (resolveCommitAtRev(root, 'HEAD', options) !== sha) return refused('the branch has moved since');
+    if (resolveCommitAtRev(root, `${sha}^`, options) !== headBefore) return refused('its parent is not the commit the branch was at');
+    const others = changedPathsBetween(root, headBefore, sha, options).filter((path) => !relativePaths.includes(path));
+    quietGit(root, ['update-ref', '-m', `wingfoil: undo ${sha}, it carried more than its scope`, 'HEAD', headBefore, sha], options);
+    if (others.length > 0) quietGit(root, ['reset', '-q', headBefore, '--', ...others], options);
+    restoreWorkingTree();
+    const indexProblem = restoreIndexIfChanged(root, relativePaths, indexBefore, options);
+    if (indexProblem !== undefined) return { sha, problems, undone: true, notUndoneReason: undefined };
+  } catch (error) {
+    return refused(gitExplanation(error));
+  }
+  return { sha, problems, undone: true };
 }
 
 /**
