@@ -92,7 +92,11 @@ const HIDDEN = 'A HIDDEN EDIT git status does not show';
 const itOnPosix = process.platform === 'win32' ? it.skip : it;
 
 function hide(repo: string, how: 'assume-unchanged' | 'skip-worktree' | 'ignoreStat'): void {
-  if (how === 'ignoreStat') gitOut(repo, ['config', 'core.ignoreStat', 'true']);
+  if (how === 'ignoreStat') {
+    // git 2.43 hides an edit only for index entries added after the setting, so add the document again.
+    gitOut(repo, ['config', 'core.ignoreStat', 'true']);
+    gitOut(repo, ['add', '--', DOC]);
+  }
   gitOut(repo, ['status', '--porcelain']);
   if (how === 'assume-unchanged') gitOut(repo, ['update-index', '--assume-unchanged', '--', DOC]);
   if (how === 'skip-worktree') gitOut(repo, ['update-index', '--skip-worktree', '--', DOC]);
@@ -159,7 +163,7 @@ describe('a hidden edit is refused before anything is committed (task-393 AC 2, 
     gitOut(repo, ['update-index', '--assume-unchanged', '--', '.wingfoil/dna.yaml']);
     writeFileSync(join(repo, '.wingfoil/dna.yaml'), `${readFileSync(join(repo, '.wingfoil/dna.yaml'), 'utf-8')}# ${HIDDEN}\n`, 'utf-8');
     const before = head(repo);
-    const result = await dnaOp('dnaSet')({ root: repo, positional: 'paths.sources', options: { value: 'lib/' } });
+    const result = await dnaOp('dnaSet')({ root: repo, positionals: ['paths.sources'], options: { value: 'lib/' } });
     expect(result.ok).toBe(false);
     expect(head(repo)).toBe(before);
   });
