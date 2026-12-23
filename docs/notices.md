@@ -7,17 +7,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:blocked-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/green/4 -->
-### N-094 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-23T14:33:08Z
-- **Line:** trunk
-- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
-- **Reason:** blocked (run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/green/4): gate.slot-free could not be confirmed: the `ps` check for a live gate process on the worktree was refused in this headless run. The work is complete and committed, and `tests.unchanged` holds.
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-094 --how "<what solved it>"`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-050 · 2026-12-19 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
 
@@ -120,6 +109,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/green/4 -->
+### N-094 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-23T14:51:47Z — The slot check is settled, as for task-393 (approver, 2026-12-23): do not run ps, it is not allowed here. The evidence accepted for gate.slot-free is that every heavy command ran through scripts/heavy-gate.cjs, quoting what it printed. The fix is committed at 3b5b08429 and stays. What is left for this step: run the full suite with npm run test:no-identity (plain npm run test fails with E_NOT_A_MEMBER here, bug-616) and quote its whole Tests: line in a green entry of this task's Execution Notes, which names the reject a3d7340a0 it answers and the red test at ec9400355. If a test fails, find the cause before completing.
+- **Kind:** blocked
+- **Opened:** 2026-12-23T14:33:08Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** blocked (run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/green/4): gate.slot-free could not be confirmed: the `ps` check for a live gate process on the worktree was refused in this headless run. The work is complete and committed, and `tests.unchanged` holds.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-094 --how "<what solved it>"`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
 ### N-093 · 2026-12-23 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
