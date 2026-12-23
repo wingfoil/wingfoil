@@ -437,6 +437,10 @@ Table of every way out of `writeAndCommitChecked` (`src/storage/commit.ts`), of 
 | `memoryApproveFn`: the second commit throws, or is undone or refused, and the superseded file is written back | approve committed | superseded file with its finalized status | per row above | "<id> was approved in <sha>, but the commit moving <superseded> to <status> failed: <reason>. Its status is written in the working tree (<path>). Complete the pair by …" with the `git commit --only` command |
 | `memoryApproveFn`: the same, and the write-back fails (`CommitFailure` path or undone path) | approve committed | superseded file as the failure left it | per row above | the same, then "The approve stays committed in <sha>. Its status could not be written in the working tree (<path>: <cause>); set `status: <to>` in that file first", and the command; nothing thrown, no absolute path |
 
+### refactor (developer, 2026-12-23, after the third reject)
+
+One change, <worktree> `b625b1836`: the write-failure catch of `writeAndCommitChecked` takes the error text the same way as the scope-check catch (`error instanceof Error ? error.message : String(error)`), not a cast. `main` merged (`git merge --no-edit main`); red's files unchanged since `96ff7fa49` (`git diff --stat 96ff7fa49 HEAD -- test` prints nothing). `npm run test:no-identity` prints `Test Suites: 844 passed, 844 total`, `Tests:       15444 passed, 15444 total`, `Snapshots:   0 total`; `npm run lint` prints no finding.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
