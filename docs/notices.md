@@ -18,17 +18,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario rejected task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) [part of an approved design item not implemented] src/core/workflow-deduction.ts:829 checks for uncommitted files only against HEAD's workflows, so the produces patterns of an instance's older version are missed, against design item 2 ("The files its produces patterns name join the dirty check")
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario --reject --reason '(1) [part of an approved design item not implemented] src/core/workflow-deduction.ts:829 checks for uncommitted files only against HEAD'\''s workflows, so the produces patterns of an instance'\''s older ver'`
 
-<!-- key:review-reject-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits -->
-### N-081 · 2026-12-22 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
-
-- **Status:** open
-- **Kind:** review
-- **Opened:** 2026-12-22T18:13:55Z
-- **Line:** trunk
-- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
-- **Reason:** dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits rejected task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Stale or false description (class: a document column tied to the live catalogue next to figures measured under an older catalogue version). docs/case-study.md now gives G02 the catalogue-v3 definition (subject-only wf() commits left out) next to the v0.1–v0.3.1 figures measured under catalogue v2, w
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits --reject --reason 'Stale or false description (class: a document column tied to the live catalogue next to figures measured under an older catalogue version). docs/case-study.md now gives G02 the catalogue-v3 definition'`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-050 · 2026-12-19 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
 
@@ -131,6 +120,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:review-reject-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits -->
+### N-081 · 2026-12-22 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-23T08:22:39Z — Rejected by the approver in a3d7340a0; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-22T18:13:55Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits rejected task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Stale or false description (class: a document column tied to the live catalogue next to figures measured under an older catalogue version). docs/case-study.md now gives G02 the catalogue-v3 definition (subject-only wf() commits left out) next to the v0.1–v0.3.1 figures measured under catalogue v2, w
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits --reject --reason 'Stale or false description (class: a document column tied to the live catalogue next to figures measured under an older catalogue version). docs/case-study.md now gives G02 the catalogue-v3 definition'`
 
 <!-- key:review-reject-trunk-task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
 ### N-079 · 2026-12-22 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
