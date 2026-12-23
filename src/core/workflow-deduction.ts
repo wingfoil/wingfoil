@@ -512,7 +512,8 @@ function staticPrefix(pattern: string): string | null {
  * roots, the configuration files §1.1 reads at `HEAD` — `.wingfoil/workflows.yaml` and
  * `.wingfoil/workflows/`, `memory.yaml`, `dna.yaml`, `roles.yaml` and `.wingfoil/directives/` (task-281,
  * `bug-301`, approver ruling D2) — every `produces` pattern's static part and `paths.runs`; modified,
- * staged, deleted or untracked, sorted.
+ * staged, deleted or untracked, sorted. `workflows` is `HEAD`'s and every open instance's own configuration's
+ * (`spec-017` §1.2, task-396): a file only an older version's `produces` pattern names is that instance's input.
  */
 function readDirty(root: string, memoryYaml: MemoryYaml | null, dnaYaml: DnaYaml | null, workflows: readonly Workflow[]): string[] {
   const specs = new Set<string>(['.wingfoil/workflows.yaml', '.wingfoil/workflows/', MEMORY_YAML_PATH, DNA_YAML_PATH, ROLES_YAML_PATH, `${DIRECTIVES_DIR_PATH}/`]);
@@ -826,7 +827,7 @@ export function readDeductionSnapshotAtCommit(root: string, sha: string, label: 
     stateTransitions,
     lastChanges,
     parents,
-    dirty: options.dirty === undefined ? readDirty(root, memoryYaml, dnaYaml, registry.workflows) : [...options.dirty],
+    dirty: options.dirty === undefined ? readDirty(root, memoryYaml, dnaYaml, [...registry.workflows, ...[...configured.configurations.values()].flatMap((configuration) => configuration.workflows)]) : [...options.dirty],
     collections: readCollections(registry.workflows, dnaYaml, registry.bindings),
     bindings: registry.bindings,
     dnaYaml,

@@ -51,7 +51,7 @@ import { requireReason } from './require-reason';
 import { renderIndentedJson } from './console-text';
 import { coreErr, coreOk, type CoreResult } from './types';
 import { UsageError } from './usage-error';
-import { instancePlanIds, readDeductionSnapshotAtHead } from './workflow-deduction';
+import { instancePlanIds, readDeductionSnapshotAtHead, W_INSTANCE_CONFIGURATION_UNREADABLE } from './workflow-deduction';
 import { buildStep, readNextInputs, stepLines, unresolvedRef, type Step } from './workflow-next';
 
 /** `spec-017` §10: `workflow rekey` without approver authority. */
@@ -124,7 +124,10 @@ function moveInstance(root: string, snapshot: DeductionSnapshot, deduction: Dedu
   if (head === undefined || !workflowFacts(head).startable) {
     return coreErr({ code: 'CONFLICT', message: `cannot move ${instance.id}: HEAD does not load workflow '${instance.workflow}' as startable` });
   }
-  const unreadable = (snapshot.configurationDiagnostics ?? []).some((diagnostic) => diagnostic.message.startsWith(`the workflows instance ${instance.id} reads, `));
+  const plan = snapshot.documents.find(({ frontmatter }) => frontmatter['id'] === instance.id);
+  const unreadable = (snapshot.configurationDiagnostics ?? []).some(
+    (diagnostic) => diagnostic.code === W_INSTANCE_CONFIGURATION_UNREADABLE && plan !== undefined && diagnostic.file === plan.path,
+  );
   if (instance.configuration === undefined && !unreadable) {
     return coreOk({ baseline: deduction.baseline, instance, from: '', to: '', remapped: 0, commit: null, next: nextOf(root, snapshot, deduction, instance.id), move: true });
   }
