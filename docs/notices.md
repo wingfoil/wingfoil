@@ -110,6 +110,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:closed -->
 
+<!-- key:blocked-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/6 -->
+### N-095 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-23T16:47:58Z — Both manual checks have a definition, and here is the evidence that closing this notice accepts for them. The name-resolvability failure was a fault of spec-020's text on main, not of this task: spec-020 is repaired on main (amend 05a45e924), and the allowlist entry da65432ec is reverted on this branch (0d9648237). Do not add it again, do not touch test/docs/name-resolvability.allowlist.ts or its scanner, and ask for no red amendment. What is left for this step: merge main into the branch if it moved; run the full suite with coverage, npm run test:no-identity -- --coverage --maxWorkers=2 (plain npm test fails with E_NOT_A_MEMBER here, bug-616), then the other checks of refactor. gate.slot-free means that every heavy gate ran through scripts/heavy-gate.cjs: do not run ps, it is not allowed here; quote what the heavy gate printed. tests.unchanged means that no test file red wrote changed after the last red commit, ec9400355: git log --no-merges --format=%h --name-only ec9400355..HEAD --not main -- test may list only da65432ec and 0d9648237, which cancel each other, and git diff main -- test/docs/name-resolvability.allowlist.ts must print nothing. Before the RESULT line, answer with these two lines, each starting exactly so and completed with what you found: Manual check gate.slot-free: <the commands run and what the heavy gate printed> and, on a line of its own, Manual check tests.unchanged: <the two git commands and what they printed>. Write a refactor entry in this task's Execution Notes on main: the whole Tests: line, the coverage figures, the commit 881f76ed6 (user guide), and that the red amendment da65432ec cited task-431 as its deciding element wrongly, since task-431 decides nothing about that test, and was reverted. If a test fails, find the cause before completing.
+- **Kind:** blocked
+- **Opened:** 2026-12-23T16:14:54Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** blocked (run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/6): cannot confirm manual checks gate.slot-free and tests.unchanged: workflow next showed no text for them in this headless session
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-095 --how "<what solved it>"`
+
 <!-- key:blocked-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/green/4 -->
 ### N-094 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
 

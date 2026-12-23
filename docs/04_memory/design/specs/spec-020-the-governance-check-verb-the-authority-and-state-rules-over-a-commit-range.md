@@ -1308,7 +1308,7 @@ Edited in place without a supersede or a state change (`dl-047`).
 — reading and raising configuration files (`bug-454`, `bug-425`, `bug-297`, `bug-605`).**
 Edited in place without a supersede or a state change (`dl-047`).
 
-**Revision (2026-12-23, `task-431-match-a-commit-s-co-author-also-against-the-dna.yaml-of-the-range-s-base-in-the-governance-check`)
+**Revision (2026-12-23, `task-431`)
 — §6.1 step 4: with `--base`, `co-author-identity` also accepts an entry the base's `dna.yaml` declares (`bug-617`).**
 The Context table's and §4.12's rows say so, T-53 to T-55 and AC-17 are added. The check stays in the script; the verb,
 its report and its exit codes do not change. Edited in place without a supersede or a state change (`dl-047`), by the
