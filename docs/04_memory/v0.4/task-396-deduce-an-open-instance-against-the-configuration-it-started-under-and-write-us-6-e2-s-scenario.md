@@ -16,6 +16,7 @@ bug: [bug-388]                # optional — LIST of bug ids this task closes (d
 wave: "w2"               # optional — the release wave this task runs in, one of its release's `waves:` keys (dl-100 §1 (a)); set at build-backlog or when the task is admitted
 depends_on: []         # optional — ids of tasks whose Execution Notes constrain this one (dl-015); authored at planning time, may be appended during design
 tmpl_version: 261012   # Original template version
+rejection_reason: "Rejected at review (approver, 2026-12-23), four findings, all inside this task's own change.\n(1) Part of design item 2 is not implemented: src/core/workflow-deduction.ts:829 runs the uncommitted-files check with HEAD's workflows only, so a dirty file that matches a produces pattern only an instance's older version declares gets no W_UNCOMMITTED_INPUTS (spec-017 §1.2). Read the instance configurations first and pass the check HEAD's workflows plus every configuration's, with a test on such a file.\n(2) AC 2, AC 3 and the When clause of the US-6-E2 scenario include evidence added to a completed phase, and no test drives it: the suite covers an inserted phase, a renamed workflow and a changed role. Add the case.\n(3) moveInstance in src/core/workflow-rekey.ts:127 finds its diagnostic by the start of the message text. Match the code W_INSTANCE_CONFIGURATION_UNREADABLE and the file of the instance's plan.\n(4) The rekey row of docs/01_vision/X_cli-cmds.md:191 shows --move together with --from and --to. The two forms are alternatives, so write (--from <key> --to <key> | --move).\nThe tests of (1) and (2) are red's (tester); the rest is green's."
 ---
 
 ## Description
@@ -309,10 +310,12 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
 `main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
 - make every test run with `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage): it runs what
   `npm test` runs with the four dropped, and a headless run allows it (the `env -u …` form is refused there); say so
-  in this task's notes for the step;
+  in this task's notes for the step, quoting the whole `Tests:` line it printed (failed, skipped, passed, total),
+  never only the passed count;
 - change no code and no test because of those failures;
 - the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
-  explained.
+  explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
+  and explains any gap between its total and the total on the task branch's base.
 
 ### Retrospective
 

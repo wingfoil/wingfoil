@@ -16,6 +16,7 @@ bug: [bug-195, bug-205]                # optional — LIST of bug ids this task 
 wave: "w2"               # optional — the release wave this task runs in, one of its release's `waves:` keys (dl-100 §1 (a)); set at build-backlog or when the task is admitted
 depends_on: []         # optional — ids of tasks whose Execution Notes constrain this one (dl-015); authored at planning time, may be appended during design
 tmpl_version: 261012   # Original template version
+rejection_reason: "Rejected at review (approver, 2026-12-23), four findings, all inside this task's own change.\n(1) AC 5 is not met: test/docs/name-resolvability.allowlist.ts still lists the six E_INVALID_* codes (lines 70-72, 74, 87, 150-154), which now resolve; its test only warns. Remove the ten entries.\n(2) Design item 9 is not done and documents are now false: docs/cli-reference.md:544 and docs/user-guide.md:241 say E_VALIDATION for paths.extras, which is now E_INVALID_DNA_YAML_SCHEMA; the errors of memory submit and memory amend in docs/cli-reference.md do not name the refused value; the TSDoc of src/core/loaders.ts:538 and src/validation/format.ts:94 and the header of test/core/helpers/service-fields.ts describe the old behaviour. Search every document for the same stale code before closing.\n(3) Three cases of the design's AC 1 table have no test: a bad entry in a list-valued field, an empty list accepted on a list field, and an accepted \"n/a\" value with its reason. These are red's (tester).\n(4) The Execution Notes have no red and no green entry. Each step writes its own, quoting the whole Tests: line it printed."
 ---
 
 ## Description
@@ -256,10 +257,19 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
 `main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
 - make every test run with `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage): it runs what
   `npm test` runs with the four dropped, and a headless run allows it (the `env -u …` form is refused there); say so
-  in this task's notes for the step;
+  in this task's notes for the step, quoting the whole `Tests:` line it printed (failed, skipped, passed, total),
+  never only the passed count;
 - change no code and no test because of those failures;
 - the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
-  explained.
+  explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
+  and explains any gap between its total and the total on the task branch's base.
+
+### refactor (developer, 2026-12-22)
+
+Reviewed the branch diff for duplication and dead code; none found worth a change, so no code moved. Merged `main` into the
+task branch (clean). Run with `npm run test:no-identity -- --coverage` (bug-616): `Tests: 15433 passed, 15433 total`
+(0 failed, 0 skipped), `Test Suites: 841 passed, 841 total`, coverage 99.1 % statements. `npm run typecheck` and `npm run lint`
+print no error. Red's test files are unchanged by this step.
 
 ### Retrospective
 

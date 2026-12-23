@@ -231,6 +231,26 @@ assume every recommendation above.
 3. `task-396` also changes `workflow-deduction.ts`. The edits here are one argument per call, so no order is needed.
 4. `green` also adds the changes to `CHANGELOG.md`.
 
+### red (tester, 2026-12-22)
+
+Red commit `452ba9a2e` on the task branch. Runs with `npm run test:no-identity -- <files>` (bug-616).
+
+| AC | Class | Test file | First run |
+|---|---|---|---|
+| 1 | red-first (3 `workflow:` merges) + characterization (`wf()` merge, approver's own line) | `test/core/governance-check-task-398.test.ts` | the 3 red fail, the 2 characterization pass |
+| 2 | red-first (`us2-{n}-{slug}`, `{n}-{slug}`, no `{n}`, `type: task`) + characterization (kept findings, no `id_pattern`) | same | red fail, characterization pass |
+| 3 | red-first (`depends_on`, `ref`, `supersedes` alone) + characterization (`bug:` list/string, own reject), through the git reader | same; `values` expectations of `governance-check-task-377-reader.test.ts` and `governance-check-git-reader.test.ts` narrowed to `bug:` | red fail |
+| 4 | red-first | `test/cli/check-governance-extension.test.ts` (`parseBracketHops` row of the ban removed; ban of the 3 private names, and the `dist.memory.parseBracketHops` use, added) | 4 fail |
+| 5 | red-first (suffixed headings) + characterization (exact headings, `archive`, `—x`, `:`) | `test/cli/lint-claims-suffixed-headings.test.ts` | suffixed fail, others pass |
+| 6 | documentation | none (green) | |
+| 7 | test-only | helper `test/core/helpers/in-memory-history-reader.ts` corrected (basename only, `bug:` only) and compared with the git reader in `governance-check-task-398.test.ts` | passes |
+| 8 | red-first (`workflow tree`, `auditAttribution` under `log.follow=true`) + characterization (`log.follow=false`, `reconstructMemoryTransitions` of a moved element on/off) | `test/core/log-follow-setting.test.ts` | 2 red fail, 2 characterization pass |
+
+`npm run test:no-identity -- test/core/governance-check-task-398.test.ts test/core/log-follow-setting.test.ts test/cli/lint-claims-suffixed-headings.test.ts` printed `Tests: 18 failed, 20 passed, 38 total`; every failing case is a red-first one. The
+two existing `values` cases and the git-reader one fail until green narrows `rejectCitation`. One earlier combined run listed the
+moved-element characterization as failed; three reruns of its file printed `Tests: 2 failed, 2 passed, 4 total`
+with it passing, so it is a single unexplained flake, to watch in review.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
@@ -238,10 +258,12 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
 `main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
 - make every test run with `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage): it runs what
   `npm test` runs with the four dropped, and a headless run allows it (the `env -u …` form is refused there); say so
-  in this task's notes for the step;
+  in this task's notes for the step, quoting the whole `Tests:` line it printed (failed, skipped, passed, total),
+  never only the passed count;
 - change no code and no test because of those failures;
 - the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
-  explained.
+  explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
+  and explains any gap between its total and the total on the task branch's base.
 
 ### Retrospective
 
