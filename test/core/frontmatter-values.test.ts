@@ -210,3 +210,85 @@ describe('a frontmatter value outside its declared set is refused (task-394 AC 1
     expect(result.ok ? '' : result.error.message).not.toMatch(/value not allowed/);
   });
 });
+
+/**
+ * task-394 AC 1, the list and not-applicable cases of the design's table: a `release`-shaped type whose `features`
+ * field is a list (`lists`) and whose `pillar` may hold `"n/a — <reason>"` (`not_applicable_allowed`), both with a
+ * declared value set.
+ */
+describe('value sets on a list field and on a not-applicable field (task-394 AC 1, bug-195)', () => {
+  const YAML = `version: 1
+types:
+  release:
+    path: "docs/memory/planning/{id}.md"
+    template:
+      file: "memory/templates/release.md"
+      frontmatter:
+        required: [title, pillar, features]
+        not_applicable_allowed: [pillar]
+        lists: [features]
+        values:
+          pillar: [alpha, beta]
+          features: [f1, f2]
+    states:
+      sequence: [draft, planning, in-development]
+      waiting: [planning]
+`;
+  const ID = 'patch-v0.9.1';
+  const doc = (pillar: string, features: string): string => `---
+id: "${ID}"
+type: release
+title: "A patch"
+status: draft
+pillar: ${pillar}
+features: ${features}
+tmpl_version: 260703
+---
+
+Body.
+`;
+  let repo: string;
+  beforeEach(() => {
+    repo = makeTempGitRepo();
+    writeFixtureFile(repo, '.wingfoil/memory.yaml', YAML);
+    writeFixtureFile(repo, '.wingfoil/dna.yaml', dnaFor(repo));
+  });
+  afterEach(() => removeTempDir(repo));
+
+  const submit = async (pillar: string, features: string) => {
+    writeFixtureFile(repo, `docs/memory/planning/${ID}.md`, doc(pillar, features));
+    commitAll(repo, 'seed');
+    return operation('memorySubmit')({ root: repo, positional: ID, positionals: [ID] });
+  };
+
+  it('red: a bad entry in a list-valued field is refused, naming the field, the entry and the allowed values', async () => {
+    const before = (): string => gitOut(repo, ['rev-parse', 'HEAD']);
+    const result = await submit('"alpha"', '["f1", "zzz"]');
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.code).toBe('VALIDATION');
+    expect(result.error.message).toMatch(/^value not allowed on submit: features /);
+    expect(result.error.message).toContain('zzz');
+    expect(result.error.message).toContain('(allowed: f1, f2)');
+    expect(result.error.message).not.toContain('pillar');
+    expect(gitOut(repo, ['log', '-1', '--format=%s'])).toBe('seed');
+    expect(before()).toBe(gitOut(repo, ['rev-parse', 'HEAD']));
+  });
+
+  it('characterization: an empty list on a list field is accepted', async () => {
+    const result = await submit('"alpha"', '[]');
+    expect(result.ok ? null : result.error.message).toBeNull();
+    expect(gitOut(repo, ['log', '-1', '--format=%s'])).toBe(`wf(release): submit ${ID}`);
+  });
+
+  it('characterization: a list whose entries are all in the set is accepted', async () => {
+    const result = await submit('"beta"', '["f2", "f1"]');
+    expect(result.ok ? null : result.error.message).toBeNull();
+  });
+
+  it('characterization: an accepted "n/a — <reason>" value is not checked against the set', async () => {
+    const result = await submit('"n/a — a patch has no pillar"', '[]');
+    expect(result.ok ? null : result.error.message).toBeNull();
+    expect(gitOut(repo, ['log', '-1', '--format=%s'])).toBe(`wf(release): submit ${ID}`);
+  });
+});
