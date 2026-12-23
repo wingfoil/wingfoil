@@ -7,16 +7,19 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:blocked-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/7 -->
-### N-096 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits -->
+### N-097 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
 
 - **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-23T20:23:59Z
+- **Kind:** gate
+- **Opened:** 2026-12-23T23:28:35Z
 - **Line:** trunk
 - **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
-- **Reason:** blocked (run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/7): the heavy gate's machine-wide lock stayed held by the task-431 run (pid 3945961) for the whole step, so the full suite with coverage never ran to completion and gate.slot-free cannot be confirmed
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-096 --how "<what solved it>"`
+- **Reason:** dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits waits for the approver
+- **Ready:** yes
+- **Head:** f3fc8357
+- **Evidence:** run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-097 --reason 'Approved dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits at f3fc8357: run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
 
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-050 · 2026-12-19 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
@@ -120,6 +123,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/7 -->
+### N-096 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-23T22:19:38Z — The gate was not held by task-431 for the whole step. The trace shows this step's own first full suite holding the slot from 17:48 until the step stopped it at 17:59, task-431's suite from 17:59 to 18:27, and this step's second suite from 18:27; the machine was suspended from 18:36 to 21:23, so that suite did not hang: it was cut when the step ended at the resume. The slot is free for this step now or after a normal wait. How to run the full suite this time: start it once, in the background, with no pipe (no tail, no grep: they hide the output until the end) and no redirect; it takes 10 to 30 minutes, plus any wait for the slot. An empty output file, or a line saying it waits for the slot, is not a reason to stop it. Do not start a second copy, and do not give the RESULT line while it runs: wait for its completion notice. If it is still running 60 minutes after it got the slot, stop it, and report blocked with the last lines it printed. The rest is as ruled when N-095 was closed: Both manual checks have a definition, and here is the evidence that closing this notice accepts for them. The name-resolvability failure was a fault of spec-020's text on main, not of this task: spec-020 is repaired on main (amend 05a45e924), and the allowlist entry da65432ec is reverted on this branch (0d9648237). Do not add it again, do not touch test/docs/name-resolvability.allowlist.ts or its scanner, and ask for no red amendment. What is left for this step: merge main into the branch if it moved; run the full suite with coverage, npm run test:no-identity -- --coverage --maxWorkers=2 (plain npm test fails with E_NOT_A_MEMBER here, bug-616), then the other checks of refactor. gate.slot-free means that every heavy gate ran through scripts/heavy-gate.cjs: do not run ps, it is not allowed here; quote what the heavy gate printed. tests.unchanged means that no test file red wrote changed after the last red commit, ec9400355: git log --no-merges --format=%h --name-only ec9400355..HEAD --not main -- test may list only da65432ec and 0d9648237, which cancel each other, and git diff main -- test/docs/name-resolvability.allowlist.ts must print nothing. Before the RESULT line, answer with these two lines, each starting exactly so and completed with what you found: Manual check gate.slot-free: <the commands run and what the heavy gate printed> and, on a line of its own, Manual check tests.unchanged: <the two git commands and what they printed>. Write a refactor entry in this task's Execution Notes on main: the whole Tests: line, the coverage figures, the commit 881f76ed6 (user guide), and that the red amendment da65432ec cited task-431 as its deciding element wrongly, since task-431 decides nothing about that test, and was reverted. If a test fails, find the cause before completing.
+- **Kind:** blocked
+- **Opened:** 2026-12-23T20:23:59Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** blocked (run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/7): the heavy gate's machine-wide lock stayed held by the task-431 run (pid 3945961) for the whole step, so the full suite with coverage never ran to completion and gate.slot-free cannot be confirmed
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-096 --how "<what solved it>"`
 
 <!-- key:blocked-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/6 -->
 ### N-095 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
