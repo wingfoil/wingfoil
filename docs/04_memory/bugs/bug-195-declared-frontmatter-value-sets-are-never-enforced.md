@@ -37,3 +37,9 @@ The submit succeeds, `draft → pending` (reproduced by `task-150`'s independent
 
 Captured on 2026-10-02 by `bug-ingest-rel-v0.3-w1b3-review-findings-plan`, from the independent reviews of wave 1
 batch B3 (`dev-loop-rel-v0.3-plan`).
+
+### Retrospective
+
+- fix: `task-394` makes `memory submit` and `memory amend` refuse a value outside the set a type declares in
+  `template.frontmatter.values`, naming the field, the value and the allowed ones, and `memory validate` reports it
+  (D6 (a), `02960de37`). Reviewed head `81fe0e9f7`, merged by `17a25a15c`.
