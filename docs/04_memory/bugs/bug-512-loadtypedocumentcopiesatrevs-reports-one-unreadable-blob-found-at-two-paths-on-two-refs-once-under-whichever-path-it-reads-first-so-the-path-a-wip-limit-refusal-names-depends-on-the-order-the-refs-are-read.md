@@ -62,3 +62,6 @@ One path is named, the one read first.
      An item met while fixing goes in the fix task's own subsection; this one holds what belongs to
      the bug itself (its finding, its triage, why it took more than one task). The retrospective's
      `explore` reads this subsection first. -->
+
+- fix: `task-393` reports an unreadable document once per (blob, path), so every path is named, in path order, whatever order
+  the refs are read in. Reviewed head `b625b1836`, merged by `bf0e7c2a6`.
