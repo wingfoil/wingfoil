@@ -290,6 +290,21 @@ uncommitted file. They assume every recommendation above.
 - `tests.unchanged(since: red)`: the last commit touching red's test files is `ec9400355` (red/4); green's commit
   `3b5b08429` touches `docs/case-study.md` only.
 
+### refactor (developer, 2026-12-23), after the reject and the red amendment da65432ec
+
+- Merged `main` into the task branch (`git merge --no-edit main`): it had moved. Nothing to refactor in `src/`; the
+  document fix `3b5b08429` (case study, G02 measured under version 2) and the user-guide commit `881f76ed6` (the
+  `id_pattern` row names the 40-character slug bound) are on the branch.
+- The red amendment `da65432ec` cited task-431 as its deciding element wrongly, since task-431 decides nothing about that
+  test; it was reverted at `0d9648237` (spec-020 itself was repaired on `main`, amend `05a45e924`).
+- Command: `npm run test:no-identity -- --coverage --maxWorkers=2` in `<worktree>`, started once in the background, run by
+  `scripts/heavy-gate.cjs` (it printed `heavy gate coverage: took over the lock ... of this worktree, left by pid
+  4103310, which is not running (dl-250).`). Tests: `Test Suites: 849 passed, 849 total`; `Tests:       15571 passed,
+  15571 total`. Coverage `All files | 99.06 | 97.01 | 98.86 | 99.53`.
+- `tests.unchanged`: `git log --no-merges --format=%h --name-only ec9400355..HEAD --not main -- test` lists only
+  `da65432ec` and `0d9648237` (both `test/docs/name-resolvability.allowlist.ts`, cancelling); `git diff main --
+  test/docs/name-resolvability.allowlist.ts` prints nothing.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
