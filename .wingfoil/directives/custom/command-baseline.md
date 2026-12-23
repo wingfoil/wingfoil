@@ -6,7 +6,7 @@ kind: custom
 title: "Which baseline a command reads and writes"
 tags: [custom, determinism, git, baseline]
 ref: [REQ-SEC-02, REQ-STATE-02, REQ-SYS-07]
-version: "2.1"
+version: "2.2"
 ---
 
 # Directive — Which baseline a command reads and writes
@@ -107,7 +107,7 @@ is to predict an imminent filesystem effect.
 **Where the shipped code still deviates — no case is known, and the last one is recorded here.** The
 Memory transition verbs used to find the document their `<id>` names by scanning the working tree and to
 take the current `status` from the working-tree frontmatter (`bug-187`); since `task-247`,
-`prepareMemoryTransition` resolves `HEAD` once and reads both there (`findMemoryDocumentByIdAtRev`). The
+`prepareMemoryTransition` resolves `HEAD` once and reads both there (`findMemoryDocumentsByIdAtCommit`, the committed files whose text holds the id; two of them declaring it is a refusal, `task-393`). The
 working tree supplies the content to commit, is checked to be the same element `HEAD` records (present,
 same `id` and `type`), and is otherwise read only to word a refusal — the pattern the next paragraph
 prescribes. The last case was `directive remove` (`bug-108`): `directiveRemoveFn` (`src/core/index.ts`)

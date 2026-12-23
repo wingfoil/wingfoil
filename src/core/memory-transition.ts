@@ -29,13 +29,14 @@ import {
   DEPRECATED_STATE,
   E_INVALID_TRANSITION,
   findMemoryDocumentById,
-  findMemoryDocumentByIdAtRev,
+  findMemoryDocumentsByIdAtCommit,
   loadMemoryDocumentsAtRev,
   loadMemoryDocumentSummary,
   loadMemoryDocumentSummaryAtRev,
   loadTypeDocumentCopiesAtRevs,
   ambiguousReferenceError,
   refBaselineCommits,
+  refuseNewerElement,
   resolveElementReference,
   resolveStateMachine,
   resolveSupersedeTarget,
@@ -45,7 +46,7 @@ import {
   verifyDocumentEdit,
 } from '../memory';
 import type { DocumentScope, MemoryDocumentSummary, MemoryYaml, StateMachine, TransitionOp } from '../memory';
-import { mergeBasesWith, pathPorcelainStatus, readDocument, readPathAtRev, writeAndCommit } from '../storage';
+import { mergeBasesWith, pathPorcelainStatus, readDocument, readPathAtRev, writeAndCommitChecked } from '../storage';
 import { type Diagnostic, formatDiagnostic, isNewerFormatError, ValidationError } from '../validation';
 
 import { requireConfinedWriteTarget } from './confinement';
@@ -231,6 +232,7 @@ function resolveReferenceAtSha(
   memoryYaml: MemoryYaml,
   reference: string,
   unreadable: Diagnostic[],
+  op: TransitionResolution,
 ): CoreResult<MemoryDocumentSummary> | undefined {
   const scanned: Diagnostic[] = [];
   const documents = loadMemoryDocumentsAtRev(root, sha, memoryYaml, { onDiagnostic: (diagnostic) => scanned.push(diagnostic) });
@@ -239,8 +241,28 @@ function resolveReferenceAtSha(
   }
   const resolution = resolveElementReference(documents, memoryYaml, reference);
   if (resolution.kind === 'missing') return undefined;
-  if (resolution.kind === 'ambiguous') return coreErr(ambiguousReferenceError(reference, resolution.candidates));
+  if (resolution.kind === 'ambiguous') {
+    const ids = new Set(resolution.candidates.map((candidate) => String(candidate.frontmatter.id)));
+    // Every candidate carries one id: the duplicate refusal replaces "ambiguous reference" (task-393, `spec-008` §7).
+    if (ids.size === 1) return duplicateIdRefusal(op, [...ids][0] as string, resolution.candidates);
+    return coreErr(ambiguousReferenceError(reference, resolution.candidates));
+  }
   return coreOk(resolution.document);
+}
+
+/**
+ * The refusal of an id that two or more files committed at `HEAD` declare (task-393, `bug-503`, `spec-008` §6):
+ * `CONFLICT`, exit `1`, naming every file relative to the repository root, in path order.
+ */
+function duplicateIdRefusal(op: TransitionResolution, id: string, documents: readonly MemoryDocumentSummary[]): CoreResult<never> {
+  const paths = documents.map((document) => document.path).sort((a, b) => Number(a > b) - Number(a < b));
+  return coreErr({
+    code: 'CONFLICT',
+    message:
+      `refusing to ${op} ${id}: ${paths.length} files committed at HEAD declare this id: ${paths.join(', ')}. ` +
+      'An id names one element: remove the extra file or give it its own id, commit that, then retry.',
+    details: { issues: paths.map((detail) => ({ detail })) },
+  });
 }
 
 /**
@@ -360,15 +382,18 @@ export function prepareMemoryTransitionAtRev(
   // transition of another element. It is skipped and reported; the verb's success carries it as a
   // warning, and a miss names it, since the id may be in it.
   const unreadable: Diagnostic[] = [];
-  let found: ReturnType<typeof findMemoryDocumentByIdAtRev>;
+  let found: MemoryDocumentSummary | undefined;
+  const declaring = findMemoryDocumentsByIdAtCommit(root, sha, memoryYaml, id, { onDiagnostic: (diagnostic) => unreadable.push(diagnostic) });
+  // An id two committed files declare names no element (task-393, `bug-503`): refused before anything else.
+  if (declaring.length > 1) return duplicateIdRefusal(op, id, declaring);
   try {
-    found = findMemoryDocumentByIdAtRev(root, sha, memoryYaml, id, { onDiagnostic: (diagnostic) => unreadable.push(diagnostic) });
+    found = declaring[0] === undefined ? undefined : refuseNewerElement(declaring[0]);
   } catch (error) {
     // The lookup throws only the `dl-149` refusal of the element it names (task-257, `bug-241`).
     return newerFormatRefusal(op, id, 'HEAD', error);
   }
   if (!found && options.resolveReference === true) {
-    const resolved = resolveReferenceAtSha(root, sha, memoryYaml, reference, unreadable);
+    const resolved = resolveReferenceAtSha(root, sha, memoryYaml, reference, unreadable, op);
     if (resolved !== undefined && !resolved.ok) return resolved;
     if (resolved !== undefined) {
       found = resolved.value;
@@ -773,8 +798,9 @@ function requireUnmodifiedDocument(root: string, prepared: PreparedMemoryTransit
  * is not. Same shape as `task-080`'s lockfile guard: assert the diff, not the end state. The parent is
  * `<sha>^`, or git's empty tree for a root commit, so the check is total rather than conditional.
  *
- * It is an **alarm, not a rollback**: it can only run once the commit exists, and rewriting history
- * behind the user's back is a worse failure than reporting one (`dl-035` points the same way). With
+ * It is the post-condition `commitMemoryTransition` runs on its own commit (`task-393`, `bug-494`): when it
+ * finds a problem the commit, still the branch tip and refused in the same run, is undone (`dl-035` forbids
+ * rewriting a branch that carries `wf()` commits, which this commit is not yet part of). With
  * {@link requireUnmodifiedDocument} in place it should be unreachable, which is the point.
  */
 export function verifyCommittedScope(
@@ -889,21 +915,81 @@ export function commitMemoryTransition(
   scope: DocumentScope = 'declared-fields-only',
   warnings: readonly string[] = prepared.warnings,
 ): CoreResult<string> {
-  const checked = checkMemoryTransition(root, prepared, content, expected, scope);
-  if (!checked.ok) return checked;
-  const owned = { status: prepared.to, ...expected };
-  const sha = writeAndCommit(root, [{ path: prepared.path, content }], message, {
-    author: prepared.identity,
-    warnings,
-    attribution: prepared.agent?.attribution ?? undefined,
-  });
+  return commitMemoryTransitionOutcome(root, prepared, content, message, expected, scope, warnings).result;
+}
 
-  const leaked = verifyCommittedScope(root, sha, prepared.path, owned, scope);
-  if (leaked.length > 0) {
-    return coreErr({
-      code: 'VALIDATION',
-      message: `commit ${sha} carries more than the change it declares: ${leaked.join('; ')}`,
-    });
+/**
+ * What {@link commitMemoryTransitionOutcome} reports: the result {@link commitMemoryTransition} returns, and, for a
+ * caller that must act on how a refused commit ended, whether the scope check's refusal undid the commit (`undone`,
+ * a typed value, never read back from the message) and the refusal worded without any claim about the working tree
+ * (`detail`).
+ */
+export interface MemoryTransitionOutcome {
+  readonly result: CoreResult<string>;
+  /** `true` when the post-commit scope check refused the commit and the commit was undone. */
+  readonly undone: boolean;
+  /** The cause of a scope refusal, without the sentence about the branch, the file and its index entry; `undefined` otherwise. */
+  readonly detail?: string;
+}
+
+/** {@link commitMemoryTransition}, reporting a {@link MemoryTransitionOutcome} (`task-393`). */
+export function commitMemoryTransitionOutcome(
+  root: string,
+  prepared: BegunMemoryTransition,
+  content: string,
+  message: string,
+  expected: Readonly<Record<string, string | undefined>> = {},
+  scope: DocumentScope = 'declared-fields-only',
+  warnings: readonly string[] = prepared.warnings,
+): MemoryTransitionOutcome {
+  const checked = checkMemoryTransition(root, prepared, content, expected, scope);
+  if (!checked.ok) return { result: checked, undone: false };
+  const owned = { status: prepared.to, ...expected };
+  const committed = writeAndCommitChecked(
+    root,
+    [{ path: prepared.path, content }],
+    message,
+    { author: prepared.identity, warnings, attribution: prepared.agent?.attribution ?? undefined },
+    (sha) => verifyCommittedScope(root, sha, prepared.path, owned, scope),
+  );
+  if (committed.problems.length > 0) {
+    const what = `commit ${committed.sha} carries more than the change it declares: ${committed.problems.join('; ')}`;
+    // Which of the two cases happened (task-393, `bug-494`, `spec-008` §6): the commit was undone, or it is still there.
+    if (!committed.undone) {
+      const detail = `${what} — it could not be undone (${committed.notUndoneReason ?? 'unknown reason'}) and is still on the branch`;
+      return { result: coreErr({ code: 'VALIDATION', message: detail }), undone: false, detail };
+    }
+    const detail = `${what} — git added it while committing (a hook); the commit was undone`;
+    if (committed.resetProblem !== undefined || committed.restoreProblems !== undefined) {
+      // The branch is back, so the commit is undone; name each restore that failed, root-relative, and say nothing else is as it was.
+      const left = [
+        ...(committed.restoreProblems ?? []).map((problem) => `${problem.path} could not be put back (${problem.reason})`),
+        ...(committed.resetProblem === undefined
+          ? []
+          : [`the index entries of ${committed.resetProblem.paths.join(', ')} could not be reset (${committed.resetProblem.reason})`]),
+        ...(committed.indexProblem === undefined ? [] : [`the index entry of ${prepared.path} could not be put back (${committed.indexProblem})`]),
+      ].join('; ');
+      const stale = `but ${left}: check them with git status`;
+      return {
+        result: coreErr({ code: 'VALIDATION', message: `${detail}, and the branch is back, ${stale}` }),
+        undone: true,
+        detail: `${detail}, ${stale}`,
+      };
+    }
+    if (committed.indexProblem !== undefined) {
+      // The branch and the file are back, the index entry is not: say so, and do not claim it is as it was.
+      const stale = `but the index entry of ${prepared.path} could not be put back (${committed.indexProblem}): check it with git status`;
+      return {
+        result: coreErr({ code: 'VALIDATION', message: `${detail}, and the branch and ${prepared.path} are as they were, ${stale}` }),
+        undone: true,
+        detail: `${detail}, ${stale}`,
+      };
+    }
+    return {
+      result: coreErr({ code: 'VALIDATION', message: `${detail}, and the branch, ${prepared.path} and its index entry are as they were` }),
+      undone: true,
+      detail,
+    };
   }
-  return coreOk(sha);
+  return { result: coreOk(committed.sha), undone: false };
 }
