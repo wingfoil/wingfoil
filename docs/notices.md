@@ -21,17 +21,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Evidence:** run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/2 rejected
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-093 --reason 'Approved dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes at d523ff72: run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/2 rejected'`
 
-<!-- key:review-reject-trunk-task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
-### N-092 · 2026-12-23 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
-
-- **Status:** open
-- **Kind:** review
-- **Opened:** 2026-12-23T13:24:03Z
-- **Line:** trunk
-- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
-- **Reason:** dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes rejected task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: The previous reject's four items are all fixed: (1) `test/docs/name-resolvability.allowlist.ts` lists no `E_INVALID_*` code; (2) both documents give `E_INVALID_DNA_YAML_SCHEMA` for `paths.extras`, `docs/cli-reference.md` gives the refused value for submit and amend, and the TSDoc and the helper head
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes --reject --reason 'The previous reject'\''s four items are all fixed: (1) `test/docs/name-resolvability.allowlist.ts` lists no `E_INVALID_*` code; (2) both documents give `E_INVALID_DNA_YAML_SCHEMA` for `paths.extras`, `do'`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-050 · 2026-12-19 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
 
@@ -134,6 +123,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:review-reject-trunk-task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
+### N-092 · 2026-12-23 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+
+- **Status:** closed 2026-12-23T14:08:03Z — The approver approved task-394 despite the review's one finding; the CHANGELOG entry is completed right after the merge.
+- **Kind:** review
+- **Opened:** 2026-12-23T13:24:03Z
+- **Line:** trunk
+- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+- **Reason:** dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes rejected task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: The previous reject's four items are all fixed: (1) `test/docs/name-resolvability.allowlist.ts` lists no `E_INVALID_*` code; (2) both documents give `E_INVALID_DNA_YAML_SCHEMA` for `paths.extras`, `docs/cli-reference.md` gives the refused value for submit and amend, and the TSDoc and the helper head
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes --reject --reason 'The previous reject'\''s four items are all fixed: (1) `test/docs/name-resolvability.allowlist.ts` lists no `E_INVALID_*` code; (2) both documents give `E_INVALID_DNA_YAML_SCHEMA` for `paths.extras`, `do'`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
 ### N-091 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
