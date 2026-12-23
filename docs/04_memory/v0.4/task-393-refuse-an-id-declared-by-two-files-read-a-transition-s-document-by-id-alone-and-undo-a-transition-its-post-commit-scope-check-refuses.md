@@ -367,6 +367,20 @@ entries, the written files' bytes, their index entries) as a typed field of `Che
 root, and keep `notUndoneReason` for a failure before or of the `update-ref` alone; a test forces a failure after the
 `update-ref` with a hook that adds a file.
 
+### red, after the second reject (tester, 2026-12-23)
+
+Two tests added to `test/core/memory-transition-hidden-edit-and-undo.test.ts` (<worktree> commit `c6c0f436e`), both
+red-first, black-box on `memoryDeprecate` with hooks. (a) A `pre-commit` hook adds `stow.txt` and a `post-commit` hook
+leaves `.git/index.lock`: the reset of the other paths fails after the branch moved back; asserts `HEAD` as before, a
+message that says undone, not "could not be undone" nor "is still on the branch", names the index and `stow.txt`, and
+holds no absolute path. (b) The same pre-commit hook and a `post-commit` hook that turns the element's path into a
+directory: the restore of the written file fails; asserts the same, plus the element's path named relative to the root
+and `git diff --cached --name-only` empty (the other restores were still tried). `npm run test:no-identity --
+test/core/memory-transition-hidden-edit-and-undo.test.ts` printed `Tests:       2 failed, 20 passed, 22 total`; both
+failures are the message "… it could not be undone (…) and is still on the branch" with the absolute path, the case the
+review described. The table of every way out of `writeAndCommitChecked` and its callers needs the implementation, which
+red does not read (`dl-134` §1): it is green's to write here.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
