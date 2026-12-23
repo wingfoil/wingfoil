@@ -312,6 +312,32 @@ hold: `test/docs/name-resolvability.allowlist.ts` names none of the `E_INVALID_*
 count printed), coverage 99.1 % statements. `npm run typecheck` and `npm run lint` print no error. Red's test files are
 unchanged by this step.
 
+### review (reviewer, 2026-12-23, after the review reject): rejected
+
+The previous reject's four items, re-run at the branch head `81fe0e9f7` in `<worktree>`:
+
+- (1) AC 5, resolved. A grep for `E_INVALID|E_VALIDATION` in `test/docs/name-resolvability.allowlist.ts` finds nothing, and
+  the same pattern finds `E_INVALID_DNA_YAML_SCHEMA` in `docs/user-guide.md`, so the grep can match.
+- (2) Text made false, resolved. `git diff main...HEAD -- docs/ src/core/loaders.ts src/validation/format.ts
+  test/core/helpers/service-fields.ts` shows `paths.extras` now `E_INVALID_DNA_YAML_SCHEMA` in both documents, the
+  `value not allowed on submit|amend` errors in `docs/cli-reference.md`, and the TSDoc of `loadWorkflowsYaml`,
+  `zodDiagnostics` and `formatField` and the helper's header rewritten. `git grep -n E_VALIDATION -- '*.md'` outside
+  `docs/04_memory`, `docs/05_plans` and `docs/06_runs` leaves the reserved type name and `types.<t>.path` (named rules
+  that keep the code, D4), CHANGELOG entries of past releases, the retrospective feedback table and a test fixture.
+- (3) AC 1 cases, resolved. `test/core/frontmatter-values.test.ts` has a bad entry in a list field (line 264), `[]` on a
+  list field (278) and an accepted `n/a — <reason>` (289).
+- (4) Execution Notes, resolved for this pass: red's and green's entries after the reject each quote a `Tests:` line.
+
+Handoff: red's commit `f50e62d79` comes before green's `31ea79733`, and `git diff --stat 23adb8a3e HEAD -- test/` prints
+nothing, so red's amended tests are unchanged since. Full suite with `npm run test:no-identity` (bug-616):
+`Test Suites: 841 passed, 841 total`, `Tests: 15437 passed, 15437 total` (no failed or skipped count printed). The
+total is the base's plus the branch's tests: `git diff main...HEAD -- test/` adds 35 `it(`/`test(` declarations.
+
+New finding, inside this task's change: the CHANGELOG entry under *Upgrading from 0.3.2* (`CHANGELOG.md` lines 22-28)
+does not end with the elements it comes from, which the file's own rule asks of every entry (lines 8-9), as every other
+entry of the section does (`(task-371)`, `(task-369)`). It should end `(task-394, bug-195, bug-205)`. Same class
+searched: the other entries of `[Unreleased]` all end with their elements.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
