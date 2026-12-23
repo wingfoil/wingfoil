@@ -535,7 +535,8 @@ function parseYamlOrDiagnostic(
  *
  * - An **absent** manifest is an empty registry, with no diagnostic (spec-003 Layer 1).
  * - A manifest that is not YAML, or fails its structural pass, is the whole array: one
- *   `E_YAML_PARSE_ERROR`, or its Zod issues as `E_VALIDATION`, on `workflows.yaml`.
+ *   `E_YAML_PARSE_ERROR`, or its Zod issues as `E_INVALID_WORKFLOWS_YAML_SCHEMA` (a named rule of the schema keeps
+ *   `E_VALIDATION`), on `workflows.yaml`.
  * - Everything else is collected into one ordered `diagnostics` array (REQ-SYS-07): the manifest's
  *   (`E_WORKFLOW_FILE_NOT_FOUND`, `E_NO_MAIN_WORKFLOW`), then each file in `include` order —
  *   a YAML parse failure (`E_YAML_PARSE_ERROR`) or the structural (Zod) issues, then
