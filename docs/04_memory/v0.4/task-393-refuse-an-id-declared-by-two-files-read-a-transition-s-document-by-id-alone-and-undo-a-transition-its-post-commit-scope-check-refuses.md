@@ -16,7 +16,7 @@ bug: [bug-503, bug-494, bug-512, bug-211]                # optional — LIST of 
 wave: "w2"               # optional — the release wave this task runs in, one of its release's `waves:` keys (dl-100 §1 (a)); set at build-backlog or when the task is admitted
 depends_on: []         # optional — ids of tasks whose Execution Notes constrain this one (dl-015); authored at planning time, may be appended during design
 tmpl_version: 261012   # Original template version
-rejection_reason: "Rejected at the second review (approver, 2026-12-23), one finding; the review's notes of today in this task hold it in full. The three findings of the first reject are resolved and stay as they are.\nIn src/storage/commit.ts, writeAndCommitChecked has one try over the update-ref that moves the branch back and over the restores that follow it. When a step after the update-ref throws (the reset of the other paths, or the restore of the written files), the catch answers undone: false, so the message says the commit could not be undone and is still on the branch, while the branch is already back; memoryApproveFn then takes the branch meant for a commit that is still there. The message also shows the repository's absolute path.\nThe rule to apply: once the update-ref has succeeded the commit is undone, whatever follows. Keep notUndoneReason for a failure before the update-ref or of the update-ref itself. Try every restore even when an earlier one fails, and report each failure as a typed field of CheckedCommit, worded relative to the root and named in the message.\nThis is the second finding of one class, a failure path whose report states another case than the one that happened. Before completing, go through every way out of writeAndCommitChecked and of its callers in src/core/memory-transition.ts and src/core/index.ts, and write in this task's notes a table: what fails, what is left on the branch, in the files and in the index, and what the message says.\nRed (tester) adds the tests: a failure of the reset after the update-ref, forced by hooks as the review did, and a failure of the restore of a written file, each asserting the branch, the file and the message. The code is green's."
+rejection_reason: "Rejected at the third review (approver, 2026-12-23), with a closed list; the review's notes of today in this task hold each finding in full. What the first two rejects asked and this review marks resolved stays as it is.\n(1) src/core/index.ts, memoryApproveFn: the rewrite of the superseded file after an undone or refused second commit (lines 1853 and 1861) must be guarded. When it fails, the message still says that the approve was committed and in which commit, that the file could not be written and why, and what completes the pair. No raw exception, no absolute path.\n(2) src/storage/commit.ts, the catch of the file writes in writeAndCommitChecked: name in the error every file the restore could not put back, relative to the root. Today the result is dropped.\n(3) Same function: read HEAD before the files are written, so that a failure there leaves nothing changed; and when check(sha) throws, say that the commit was made and is still on the branch, with the cause relative to the root.\n(4) Tests, red's (tester): the approve case of finding (1) as the review reproduced it, a failed restore after a failed write, and the fileProblem wording of CommitFailure. A case that black-box hooks cannot force may be tested on the storage function directly.\n(5) The table in these notes: move it above the Retrospective heading, correct the row of the write failure, and add the rows of findings (1) and (3), memoryApproveFn's ways out included. Quote the whole Tests: line of npm run test:no-identity.\nOut of this task: the single typed outcome for the whole write-and-commit primitive, which the review proposes as the structural solution. It is a redesign and gets its own element. The next review of this task judges findings (1) to (5) and any regression they cause; a further finding of the same class that this task's changes did not introduce goes into that element and is no reason to reject."
 ---
 
 ## Description
@@ -381,6 +381,62 @@ failures are the message "… it could not be undone (…) and is still on the b
 review described. The table of every way out of `writeAndCommitChecked` and its callers needs the implementation, which
 red does not read (`dl-134` §1): it is green's to write here.
 
+### red, after the third reject (tester, 2026-12-23)
+
+Findings (1), (2) and (4) of the third review, tests only (<worktree> commit `96ff7fa49`); finding (3)'s two ways out
+(`HEAD` read after the writes, `check(sha)` throwing) cannot be forced by a hook or by the public operations, and the
+reject asks no test for them, so they are green's to table and fix.
+- `test/core/memory-approve-supersede-undo.test.ts`, red-first, black-box on `memoryApprove`: the approve has
+  `supersedes:`, a `pre-commit` hook adds `stow.txt` when the old ADR is staged, a `post-commit` hook turns the old ADR's
+  path into a directory (the review's reproduction). Asserts the call does not throw, `HEAD` is the approve, and the
+  error says the approve was committed with its short sha, names the old ADR relative to the root, quotes a
+  `git commit` that completes the pair and holds no absolute path. It failed with `Error: EISDIR: illegal operation on a
+  directory, open '<tmp repo>/docs/adrs/adr-1-old.md'` thrown out of the call.
+- `test/storage/write-and-commit-restore-failures.test.ts`, on `writeAndCommit` directly (a module mock of
+  `node:fs`'s `writeFileSync`, passing through by default): (a) red-first, the second file's write fails (`ENOSPC`) and
+  the restore of the first (`docs/kept.md`) fails (`EIO`): asserts the error names `docs/kept.md` and that it could not
+  be put back, with no absolute path. It failed with the message `ENOSPC: no space left on device, write` alone. (b)
+  characterization, passes on first run: a refusing `pre-commit` hook that turns the file's path into a directory gives
+  `E_COMMIT_FAILED` whose message says `the working tree could not be put back` and names `docs/kept.md`
+  (`CommitFailure.fileProblem`, untested until now).
+`npm run test:no-identity -- test/core/memory-approve-supersede-undo.test.ts
+test/storage/write-and-commit-restore-failures.test.ts`, run before the mock was settled, printed `Tests:       2 failed,
+1 passed, 3 total`; the last run of the storage file alone printed `Tests:       1 failed, 1 passed, 2 total`, and the
+approve file alone failed as quoted above, so the two red-first cases fail and the characterization passes.
+The table (finding 5) needs the implementation, which red does not read (`dl-134` §1): green moves it above the
+Retrospective heading, corrects the write-failure row and adds the rows of findings (1) and (3).
+
+### green (developer, 2026-12-23, after the third reject)
+
+Findings (1) to (3) and (5) of the third review; red's tests (`96ff7fa49`) untouched. The rule stays: once `git update-ref` has succeeded the commit is undone, whatever follows; `notUndoneReason` is for a failure before the update-ref or of it. What changed (<worktree> `src/`):
+- `memoryApproveFn` (`src/core/index.ts`): both rewrites of the superseded file go through one guarded `writeBack`; a failure is kept as a cause relative to the root (`withoutRoot`, now exported by `storage`). The message still names the approve and its commit, then says the status could not be written (`<path>: <cause>`), that the approve stays committed, to set `status: <to>` in that file, and the `git commit --only …` that completes the pair. No exception, no absolute path.
+- `writeAndCommitChecked` (`src/storage/commit.ts`): `HEAD` is read before the first write, so a failure there leaves nothing changed. The catch of the file writes names every file the restore could not put back, root-relative, in the error (`the working tree could not be put back (<path>: <cause>)`). When `check(sha)` throws, the error says the commit was made and is still on the branch, with the cause relative to the root.
+- The `CommitFailure.fileProblem` wording is pinned by red's characterization test.
+
+Evidence: `npm run test:no-identity` prints `Test Suites: 844 passed, 844 total`, `Tests:       15444 passed, 15444 total`, `Snapshots:   0 total`; `npm run lint` prints no finding.
+
+Table of every way out of `writeAndCommitChecked` (`src/storage/commit.ts`), of its caller `commitMemoryTransitionOutcome` (`src/core/memory-transition.ts`) and of `memoryApproveFn` (`src/core/index.ts`):
+
+| What fails | Branch | Files | Index | What the message says |
+|---|---|---|---|---|
+| The guards, a dry run, the approval-trailer refusal | untouched | untouched | untouched | their own refusal; nothing was written |
+| Reading `HEAD` (only with a `check`) | untouched | untouched (read before any write) | untouched | the storage error, as raised; nothing changed |
+| Writing a file (fs error), every restore worked | untouched | restored (each path tried), created directories removed | untouched | the fs error as raised |
+| Writing a file (fs error), a restore failed | untouched | the files named are as the failure left them, the others restored | untouched | the fs error, then `the working tree could not be put back (<path>: <cause>; …)`, root-relative |
+| `git add` / `git commit` (a refusing hook) | untouched | restored, each path tried; a file that cannot be restored is named | restored; if not, named | `E_COMMIT_FAILED`, paths root-relative; `the working tree could not be put back (<path> …)` (`CommitFailure.fileProblem`, tested) |
+| The check finds no problem | at the new commit | as written | as committed | success |
+| `check(sha)` throws | at the commit | as written | as committed | "the commit <sha> was made and is still on the branch; its scope check failed: <cause, root removed>" |
+| `check` problems, no commit before it | at the commit | as written | as committed | "could not be undone (there was no commit before it) and is still on the branch" |
+| Branch moved since / parent differs / `diff` or `rev-parse` fails / the update-ref itself fails | at the commit | as written | as committed | "could not be undone (<reason, root removed>) and is still on the branch"; `memoryApproveFn` takes `undone: false` |
+| Update-ref ok, everything restored | back | restored | restored | "the commit was undone, and the branch, <path> and its index entry are as they were" |
+| Update-ref ok, the reset of the other paths fails | back | restored | the other paths stay staged | "… the branch is back, but the index entries of <paths> could not be reset (<git, root removed>)"; `undone: true` |
+| Update-ref ok, a written file cannot be restored | back | that file as the failure left it, the others restored | restored | "… but <path> could not be put back (<reason, root removed>)"; `undone: true` |
+| Update-ref ok, the index entry cannot be restored | back | restored | the written path stale | "… but the index entry of <path> could not be put back (…)"; `undone: true` |
+| Two or three of the three above | back | per row | per row | each named, joined by `;` |
+| `memoryApproveFn`: the first commit fails or is refused | untouched | per row above | per row above | the refusal as above; the second document is not written |
+| `memoryApproveFn`: the second commit throws, or is undone or refused, and the superseded file is written back | approve committed | superseded file with its finalized status | per row above | "<id> was approved in <sha>, but the commit moving <superseded> to <status> failed: <reason>. Its status is written in the working tree (<path>). Complete the pair by …" with the `git commit --only` command |
+| `memoryApproveFn`: the same, and the write-back fails (`CommitFailure` path or undone path) | approve committed | superseded file as the failure left it | per row above | the same, then "The approve stays committed in <sha>. Its status could not be written in the working tree (<path>: <cause>); set `status: <to>` in that file first", and the command; nothing thrown, no absolute path |
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -389,20 +445,61 @@ red does not read (`dl-134` §1): it is green's to write here.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
 
-### green (developer, 2026-12-23, after the second reject)
+### review, third pass (reviewer, 2026-12-23) — rejected
 
-The rule applied: once `git update-ref` has succeeded the commit is undone, whatever follows. `notUndoneReason` is only for a failure before the update-ref or of the update-ref. After it, the reset of the other paths, the restore of each written file and the restore of the index entries are each tried, and each failure is a typed field of `CheckedCommit` (`resetProblem`, `restoreProblems`, `indexProblem`), worded relative to the root (`withoutRoot`, also applied to `notUndoneReason`). Red's two new tests pass (`npm run test -- test/core/memory-transition-hidden-edit-and-undo.test.ts`, 49 storage suites + it green). Table of every way out of `writeAndCommitChecked` (`src/storage/commit.ts`) and of its caller `commitMemoryTransitionOutcome` (`src/core/memory-transition.ts`), whose `undone` and `detail` `memoryApproveFn` (`src/core/index.ts`) reads:
+**Previous reject, item by item** (`memory history <task-id>`, the `reject` entry `1f192c61b`):
 
-| What fails | Branch | Files | Index | What the message says |
-|---|---|---|---|---|
-| The guards, a dry run, the approval-trailer refusal | untouched | untouched | untouched | their own refusal; nothing was written |
-| Writing a file (fs error) | untouched | restored (each path tried), created directories removed | untouched | the fs error as raised (caller's path as given) |
-| `git add` / `git commit` (a refusing hook) | untouched | restored, each path tried; a file that cannot be restored is named | restored; if not, named | `E_COMMIT_FAILED`, paths root-relative; now also `the working tree could not be put back (<path> …)` (`CommitFailure.fileProblem`) |
-| The check finds no problem | at the new commit | as written | as committed | success |
-| `check` problems, no commit before it | at the commit | as written | as committed | "could not be undone (there was no commit before it) and is still on the branch" |
-| Branch moved since / parent differs / `diff` or `rev-parse` fails / the update-ref itself fails | at the commit | as written | as committed | "could not be undone (<reason, root removed>) and is still on the branch"; `memoryApproveFn` takes `undone: false` |
-| Update-ref ok, everything restored | back | restored | restored | "the commit was undone, and the branch, <path> and its index entry are as they were" |
-| Update-ref ok, the reset of the other paths fails | back | restored | the other paths stay staged; the written path restored if it can be | "the commit was undone … and the branch is back, but the index entries of <paths> could not be reset (<git, root removed>)"; `undone: true` |
-| Update-ref ok, a written file cannot be restored | back | that file as the failure left it, the others restored | restored | "… but <path> could not be put back (<reason, root removed>)"; `undone: true`; the reset and the index restore were still tried |
-| Update-ref ok, the index entry cannot be restored | back | restored | the written path stale | "… the branch and <path> are as they were, but the index entry of <path> could not be put back (…)"; `undone: true` |
-| Two or three of the three above | back | per row | per row | each named, joined by `;`, in one message |
+1. *Once the update-ref has succeeded the commit is undone.* Resolved in `writeAndCommitChecked`. `git show e665c94af --
+   src/storage/commit.ts`: the `try` now ends at the `update-ref`, and the reset, the file restores and the index restore
+   run after it, each caught on its own. `notUndoneReason` goes through `withoutRoot`. Red's two tests pass (in the full
+   suite below).
+2. *Each restore failure is a typed field, root-relative, named in the message.* Resolved: `resetProblem`,
+   `restoreProblems` and `indexProblem` on `CheckedCommit`, worded by `commitMemoryTransitionOutcome`.
+3. *The table of every way out of `writeAndCommitChecked` and of its callers in `memory-transition.ts` and `index.ts`.*
+   Not resolved: the table has no row for `memoryApproveFn`'s ways out, and some rows of `writeAndCommitChecked` are
+   missing or false (findings 1 to 3).
+
+**Git handoff.** `git log --first-parent main..HEAD`: red `c6c0f436e` (10:18) before green `e665c94af` (10:24), then the
+merge of `main` `987aa7df9`. `git diff --stat c6c0f436e HEAD -- test` prints nothing, so red's tests are unchanged since.
+
+**Full suite.** `npm run test:no-identity` (`bug-616`) on the task branch at `987aa7df9`: `Test Suites: 842 passed, 842
+total`, `Tests:       15438 passed, 15438 total` (0 failed, 0 skipped), `Time: 486.299 s`. Against the previous review's
+15433, red's `c6c0f436e` adds 2. `git diff --stat 6ae0e629b HEAD -- test scripts jest.config.js package.json` lists only
+red's file. The other 3 come from tests driven by the repository's content, which I did not trace to a file.
+
+**Findings.** All four are in the class the reject named: a failure path whose report says something other than what
+happened.
+
+1. **`memoryApproveFn` throws a raw error after the approve is committed** (`src/core/index.ts:1861`, a line this task
+   added; `:1853` is the same way out on the `CommitFailure` path, from `task-210`). In the undone case it rewrites the
+   superseded file with `writeDocument`, and nothing guards that write. Reproduced with a throwaway test (run with
+   `npm run test:no-identity --`, then removed). The approve had `supersedes:`. A `pre-commit` hook added `stow.txt` when
+   the old ADR was staged. A `post-commit` hook replaced the old ADR's path with a directory, which is red's case (b)
+   applied to the second commit. The call threw `Error: EISDIR: illegal operation on a directory, open '<tmp
+   repo>/docs/adrs/adr-1-old.md'` with the absolute path, and `HEAD` had moved by one, to `wf(adr): approve adr-2-new
+   [pending → accepted]`. The operator is not told that the approve was committed, nor given the command that
+   completes the pair. Green's table has no row for this caller.
+2. **The write-failure path drops the restore problems** (`src/storage/commit.ts:468-470`). The fix made
+   `restoreWorkingTree` return its failures instead of throwing, but this `catch` ignores the result and rethrows the
+   write error. A file the restore could not put back (for example on `ENOSPC`, after a partial write) is no longer
+   reported anywhere. On `main` the restore's own error was at least thrown. The table's row says "restored (each path
+   tried)".
+3. **Two ways out are missing from the table** (`src/storage/commit.ts:472`, `:488`). `resolveCommitAtRev(root, 'HEAD')`
+   runs after the files are written, outside any `try`. If it throws, the files stay as written and the `StorageError`
+   names the absolute root (`git rev-parse HEAD failed in <root>`). `check(sha)` (`verifyCommittedScope`) runs after the
+   commit, also outside any `try`. If it throws, the commit stays and the message says neither "undone" nor "still on
+   the branch".
+4. **A new failure branch has no test**: `CommitFailure.fileProblem` and its wording "the working tree could not be put
+   back" (`e665c94af`). `grep -rn "working tree could not be put back\|fileProblem" test` finds nothing.
+
+**Structural solution.** One typed outcome for every way out of the write-and-commit primitive. Each step it runs
+classifies its failure: nothing written; written and not restored, naming the paths; committed and not undone; or
+undone, with the problems of each restore. No step's exception escapes unclassified, and every path is root-relative.
+Callers word their messages only from that outcome. `memoryApproveFn` guards its rewrite and reports from the outcome:
+the approve sha, what is left, and the command that completes the pair. The table in these notes then gets one row per
+outcome, `memoryApproveFn`'s rows included. Red adds a test per row not yet covered: the approve case of finding 1, the
+`fileProblem` branch, and a failed restore on the write-failure path.
+
+**Notes.** Green's note of today quotes `npm run test -- …` with "49 storage suites + it green", and no `Tests:` line.
+The `bug-616` rule asks for `test:no-identity` and the whole line. The note also sits under the *Retrospective*
+heading instead of above it.

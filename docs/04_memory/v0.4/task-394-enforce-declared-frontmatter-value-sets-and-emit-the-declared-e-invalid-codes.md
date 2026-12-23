@@ -264,6 +264,26 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
   explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
   and explains any gap between its total and the total on the task branch's base.
 
+### red (tester, 2026-12-23, after the review reject)
+
+Answers the reject's four findings. Runs with `npm run test:no-identity` (bug-616).
+
+- **(1) AC 5.** The ten `E_INVALID_*` entries are out of `test/docs/name-resolvability.allowlist.ts` (spec-001 3, spec-002 1,
+  spec-003 1, spec-009 5). `npm run test:no-identity -- test/docs/name-resolvability` passes with no unlisted name
+  (characterization: it passes on its first run, as the codes resolve in `src/`).
+- **(2) Text made false.** `docs/cli-reference.md` (`paths.extras` code; the errors of `memory submit` and `memory amend` now name
+  the refused value) and `docs/user-guide.md` (`paths.extras`) corrected, and the header of `test/core/helpers/service-fields.ts`.
+  Every other `E_VALIDATION` in `docs/*.md` is a named rule that keeps it (reserved type name, `types.<t>.path`, D4). **Not done:**
+  the TSDoc of `src/core/loaders.ts` (`zodDiagnostics`, `loadWorkflowsYaml`) and `src/validation/format.ts` (`formatField`): the
+  tester's session may not read `src/` (dl-134 §1), so those two comments are left to the next step that may edit them.
+- **(3) AC 1 cases.** Four tests added to `test/core/frontmatter-values.test.ts`: a bad entry in a list-valued field
+  (refused, names the field, the entry and `(allowed: f1, f2)`), an empty list accepted, a list of allowed entries accepted, and an
+  accepted `n/a — <reason>` on a not-applicable field. All four pass on first run because green's code exists
+  (the list-entry case would have been red-first); none had to go back to design.
+- **Runs.** `npm run test:no-identity -- test/core/frontmatter-values.test.ts`: `Tests: 17 passed, 17 total`. Full suite,
+  `npm run test:no-identity`: `Test Suites: 841 passed, 841 total`, `Tests: 15437 passed, 15437 total` (no failed or skipped line printed).
+- **(4)** This entry is red's. Green's own entry was not written by green and is not reconstructed here.
+
 ### refactor (developer, 2026-12-22)
 
 Reviewed the branch diff for duplication and dead code; none found worth a change, so no code moved. Merged `main` into the
