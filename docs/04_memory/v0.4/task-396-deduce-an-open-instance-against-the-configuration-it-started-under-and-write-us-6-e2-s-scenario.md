@@ -317,6 +317,24 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
   explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
   and explains any gap between its total and the total on the task branch's base.
 
+### Note for the next refactor (orchestrator, 2026-12-23)
+
+The code stays as it is: refactor's third run failed only on `test/cli/mcp-registration.test.ts`, which then passed by itself
+at the same head (`90a3d858a`, `Tests:       47 passed, 47 total`). What this step still owes:
+
+- **One full run with coverage:** `npm run test:no-identity -- --coverage --maxWorkers=2`, in the background from the start,
+  with no pipe and no redirection. It takes about 30 minutes, longer when another worktree holds the lock: waiting is not a
+  block. Do not stop it, and write no RESULT line before it has ended. `npm test` alone fails here with `E_NOT_A_MEMBER` (`bug-616`).
+- **If only `test/cli/mcp-registration.test.ts` or `test/cli/mcp-registration-wiring.test.ts` fail**, that is the time limit of `bug-601`
+  under load: run the failed file by itself with `npm run test:no-identity -- <file>` and quote both results. Any other
+  failure needs its cause found first.
+- **`gate.slot-free`:** quote what `scripts/heavy-gate.cjs` printed for each heavy run. Do not run `ps`.
+- **`tests.unchanged`:** `git log --no-merges --format=%h --name-only fe9037c02..HEAD --not main -- test`, where `fe9037c02` is the last red
+  commit, must print nothing; quote the command and that result.
+- **Notes owed in this section since the review's reject** (`b1bb0d492`): a red entry for `fe9037c02`; a green entry for `d542aae7f`,
+  saying for each of the four findings what changed; and a refactor entry with the whole `Tests:` line, the coverage figures and
+  the two checks above.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
