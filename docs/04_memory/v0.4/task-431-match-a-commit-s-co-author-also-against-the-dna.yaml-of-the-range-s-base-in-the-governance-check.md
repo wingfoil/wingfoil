@@ -69,6 +69,102 @@ published, so no commit of the range can grant itself an identity through it.
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-23)
+
+Design of the fix of `bug-617`, for this task's six acceptance criteria (`spec-020` §4.12, §6.1; `git-conventions` §7, §9;
+`task-352`, `bug-475`, `bug-535`). Drafted on 2026-12-23 beside the running line, on `main` at `b2eb371d4`, and written here
+in one commit when the line stopped for the design gate. No `src/` change is proposed: the rule lives in
+`scripts/check-governance.cjs` alone, and the shipped verb does not report it.
+
+#### The rule
+
+`co-author-identity` accepts a well-formed `Co-Authored-By:` line when its name (exact) and email (any letter case) are a
+`team.agents` or `team.members` entry of **either**:
+
+1. the `.wingfoil/dna.yaml` committed at the commit's first parent, as today; or
+2. with `--base <rev>` only, the `.wingfoil/dna.yaml` committed at the commit `--base` resolves to.
+
+What is published at the base is not part of the range, so no commit of the range can grant itself an identity through it.
+
+- Without `--base` nothing changes, findings and texts included.
+- A base with no `dna.yaml`, or with one that does not validate, accepts nothing and is no finding of its own.
+- When the base declares the co-author, a missing or invalid `dna.yaml` at the first parent is no finding either.
+- The malformed-line, repeated-pair and `AI-Model:` findings do not depend on the base.
+- The check's marker is not touched, so its introduction commit stays the same.
+
+#### What the script prints (for `red`, which does not read the script)
+
+Command: `node scripts/check-governance.cjs [--root <dir>] [--base <rev>] [--introduced-at <rev>] [--json]`. Exit `0`: no
+gated finding; `1`: at least one gated finding; `2`: the check could not run. The tests may call
+`checkGovernance(root, { base })` and `exitCodeFor(report)`, typed by `scripts/check-governance.d.cts`; a finding has `sha`,
+`subject`, `rule` (`body`), `message`, `gated` and `check` (`co-author-identity`).
+
+`<who>` is `<name> <<email>>` as written in the commit. The texts, exactly:
+
+| When | Message |
+|---|---|
+| unknown co-author, run without `--base` (unchanged) | `the co-author <who> is neither a team.agents nor a team.members entry of the .wingfoil/dna.yaml committed before this commit (name and email both; git-conventions §7, bug-475)` |
+| unknown co-author, run with `--base` (new text, whatever the base holds) | `the co-author <who> is neither a team.agents nor a team.members entry of the .wingfoil/dna.yaml committed before this commit or at --base (name and email both; git-conventions §7, bug-475)` |
+| no `dna.yaml` at the first parent, and the base does not declare the co-author (unchanged) | `no .wingfoil/dna.yaml is committed before this commit, so the co-author <who> cannot be matched against team.agents or team.members` |
+| the first parent's `dna.yaml` does not validate, and the base does not declare the co-author (unchanged) | `the .wingfoil/dna.yaml committed before this commit does not validate (<error>), so the co-author <who> cannot be matched` |
+
+#### Decisions for the approver
+
+- **D1 — an entry the range itself removes or renames.** The base still declares it, so a later commit of the same range
+  that signs with it is accepted. (a) Accept it: the next range starts from a base without the entry, and
+  `scripts/check-signature.cjs`, which `sync_checks` runs before the push, already refuses an old signature after the
+  adoption. (b) Accept the base's entry only on a commit that does not descend from the commit that changed it: exact, but
+  one ancestry question per changed entry and per commit, for a case another check covers here. **Recommendation: (a).**
+- **D2 — the message.** (a) With `--base` the unknown-co-author text names both places, without `--base` it stays as it is;
+  (b) one text for both runs. **Recommendation: (a)**: the text says what was read, and the texts today's tests pin stay.
+- **D3 — a limit that stays.** An entry declared and used on an older branch inside one range that was never pushed is still
+  a finding: the base does not declare it. The practice is to push the declaration before the branches that use it, or to
+  merge the integration branch into an open branch before signing with a new entry. `git-conventions` §9 states it.
+  **Recommendation: accept the limit.**
+
+#### Measured, with a throwaway prototype on a scratch clone
+
+- `node scripts/check-governance.cjs --base 923398608` on `main` at `b2eb371d4`: exit `1`, five gated `co-author-identity`
+  findings, `c34138b90`, `7b9b8acb5`, `41295f532`, `5c7193776` and `d93f49d80`, and no other finding.
+- The same range with the rule above: exit `0`, no finding. The prototype is not kept: `green` starts from the red tests.
+- A run without `--base` was not measured (stopped after 20 minutes without a report). By the rule the five commits stay
+  findings there, as AC 3 says, so a run that finds no base (`governance.yml` prints "No reachable range base") would still
+  report them.
+
+#### Per AC: classification
+
+| AC | Class | What `tester` pins |
+|---|---|---|
+| 1 | red-first | a side branch cut before the entry is declared, its commit signed with the entry, `--base` declaring it: no finding and exit `0`; the email in another letter case too; the first parent's `dna.yaml` missing or invalid, the base declaring: no finding |
+| 2 | characterization for which commits are findings; red-first for the text with `--base` | a co-author neither place declares; another letter case of the name; the commit that adds the entry and signs with it; the malformed line, the repeated pair and the two `AI-Model:` lines with a base that declares the co-author |
+| 3 | characterization | the AC 1 fixture without `--base`: the finding, with today's text, and exit `1` |
+| 4 | characterization for the set of findings (the criterion says red-first: today the base is not read, so it adds nothing already); red-first for the text | a base with no `dna.yaml`, and one that does not validate: an unknown co-author is one finding, one the first parent declares is none |
+| 5 | red-first for the message; the documents are read at review | the two unknown-co-author texts above |
+| 6 | no test: a command at review and before the push | `node scripts/check-governance.cjs --base 923398608` on `main` after the merge reports none of the five |
+
+D1 (a) is pinned as well: a commit after the entry's removal inside the range, the base declaring it, gives no finding.
+The tests go to a new file beside `test/cli/check-governance-co-author-identity.test.ts`, which is not edited.
+
+#### Files and version bumps
+
+- `scripts/check-governance.cjs`: the rule, the message and the header's `co-author-identity` paragraph.
+- `.wingfoil/directives/custom/git-conventions.md` §9, one version step above the integration branch's (3.5 today). In
+  "names a `team.agents` or `team.members` entry of the `.wingfoil/dna.yaml` committed before the commit (its first
+  parent)", after the parenthesis: ", or, with `--base`, of the one committed at the base (`bug-617`: a branch cut before
+  the entry was declared)"; and after "a `dna.yaml` change cannot legitimise its own commit": "; an entry declared and used
+  on an older branch inside one unpushed range is still a finding, so push the declaration first or merge the integration
+  branch before signing with it".
+- `spec-020`: the Context table's row, §4.12's row, §6.1 step 4, the cases T-53 to T-55, AC-17 and a revision paragraph, by
+  the approver's `memory amend` at this gate, before `red`. No tech-spec is missing.
+- `depends_on:` is empty and `ref:` names a bug, so no other task's notes or decision-log are owed.
+
+#### Risks
+
+- `task-398`, in progress, changes the same script in other functions and the same directive's `version:` and §9. Whichever
+  merges second resolves the version line and takes the next step.
+- The fix makes the check more lenient, so the review looks first for a commit of the range that could pass through the base
+  without being declared there.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
