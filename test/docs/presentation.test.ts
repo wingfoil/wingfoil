@@ -519,6 +519,7 @@ interface ReportMetric {
 }
 
 interface Report {
+  catalogue_version: number;
   release: { id: string; version: string };
   measurement_point: { ref: string; commit: string; basis: string };
   previous: { release: string; report: string } | null;
@@ -688,6 +689,60 @@ function proseFindings(text: string, reports: Report[], catalogue: Metric[]): st
     }
   }
   return findings;
+}
+
+interface CatalogueChange {
+  version: number;
+  redefined?: string[];
+}
+
+/**
+ * The metrics whose figures a report measured under an older definition than the catalogue now gives them, each with
+ * the catalogue version the report was measured under and the version that redefined it: for every metric a
+ * `changes[].redefined` entry newer than the report's `catalogue_version` names, that the report measured. Derived
+ * from the catalogue and the reports, never typed (task-395, the approver's reject of 2026-12-23).
+ */
+function staleDefinitions(
+  reports: { release: { version: string }; catalogue_version: number; metrics: { id: string; status: string }[] }[],
+  changes: CatalogueChange[],
+): { id: string; measuredUnder: number; redefinedIn: number; release: string }[] {
+  const found: { id: string; measuredUnder: number; redefinedIn: number; release: string }[] = [];
+  for (const report of reports) {
+    for (const change of changes) {
+      if (change.version <= report.catalogue_version) continue;
+      for (const id of change.redefined ?? []) {
+        if (report.metrics.some((metric) => metric.id === id && metric.status === 'measured')) {
+          found.push({ id, measuredUnder: report.catalogue_version, redefinedIn: change.version, release: report.release.version });
+        }
+      }
+    }
+  }
+  return found;
+}
+
+/**
+ * The stale definitions of `reports` that no paragraph or list item of `text` (tables set aside) notes: a note names the
+ * metric, the catalogue version its figures were measured under and the catalogue version that redefined it, each as
+ * "version N". A finding reads `<metric> @ <release>: measured under version N, redefined in version M`.
+ */
+function redefinitionNoteFindings(
+  text: string,
+  reports: Parameters<typeof staleDefinitions>[0],
+  changes: CatalogueChange[],
+): string[] {
+  const { items, paragraphs } = proseUnits(prose(text));
+  const units = [...items.map((item) => item.text), ...paragraphs];
+  const names = (unit: string, id: string, version: number): boolean =>
+    new RegExp(`\\b${id}\\b`).test(unit) && new RegExp(`\\bversion ${version}\\b`, 'i').test(unit);
+  return staleDefinitions(reports, changes)
+    .filter(
+      ({ id, measuredUnder, redefinedIn }) =>
+        !units.some((unit) => names(unit, id, measuredUnder) && names(unit, id, redefinedIn)),
+    )
+    .map(
+      ({ id, release, measuredUnder, redefinedIn }) =>
+        `${id} @ ${release}: measured under version ${measuredUnder}, redefined in version ${redefinedIn}`,
+    );
 }
 
 /** Whether `text` names the release `version` (`v0.3` is not read inside `v0.3.1`). */
@@ -917,6 +972,51 @@ describe('task-246 — AC 2: docs/case-study.md, figures read from the committed
       ...reports.filter(({ release }) => !namesVersion(about, release.version)).map(({ release }) => `site ${release.version}`),
     ];
     expect(missing).toEqual([]);
+  });
+
+  // task-395, the approver's reject of 2026-12-23: the Definition column is the live catalogue's, so a redefined
+  // metric's figures sit next to a definition they were not measured under unless the page says so.
+  const changes = (load(read(CATALOGUE)) as { changes: CatalogueChange[] }).changes;
+  const sample = [{ release: { version: 'v0.1' }, catalogue_version: 1, metrics: [{ id: 'G02', status: 'measured' }, { id: 'G09', status: 'not-measurable' }] }];
+  const sampleChanges: CatalogueChange[] = [{ version: 1 }, { version: 2, redefined: ['G02', 'G09'] }, { version: 3, redefined: ['G02'] }];
+
+  it('N1: the page says, for every metric a catalogue redefinition newer than a report names, which catalogue version its figures were measured under (task-395)', () => {
+    expect(page).not.toBe('');
+    expect(redefinitionNoteFindings(page, reports as unknown as Parameters<typeof staleDefinitions>[0], changes)).toEqual([]);
+  });
+
+  it('N2: the committed reports and catalogue do contain a stale definition (G02: measured under version 2, redefined in version 3), so N1 is not vacuous', () => {
+    const stale = staleDefinitions(reports as unknown as Parameters<typeof staleDefinitions>[0], changes);
+    expect(stale.length).toBeGreaterThanOrEqual(reports.length);
+    expect(stale).toContainEqual({ id: 'G02', measuredUnder: 2, redefinedIn: 3, release: 'v0.1' });
+  });
+
+  it('N3: the checker names a metric measured only when a redefinition is newer than the report; an unmeasured one is not named', () => {
+    expect(staleDefinitions(sample, sampleChanges)).toEqual([
+      { id: 'G02', measuredUnder: 1, redefinedIn: 2, release: 'v0.1' },
+      { id: 'G02', measuredUnder: 1, redefinedIn: 3, release: 'v0.1' },
+    ]);
+  });
+
+  it('N4: the checker accepts one item naming the metric, the version measured under and each newer version, and names the page without it', () => {
+    const note = '- **Commit bodies.** G02 at v0.1 was measured under catalogue version 1; version 2 and version 3 redefine it.';
+    expect(redefinitionNoteFindings(note, sample, sampleChanges)).toEqual([]);
+    expect(redefinitionNoteFindings('G02 is a share of commit bodies.', sample, sampleChanges)).toEqual([
+      'G02 @ v0.1: measured under version 1, redefined in version 2',
+      'G02 @ v0.1: measured under version 1, redefined in version 3',
+    ]);
+  });
+
+  it('N5: the checker wants the note to name the metric and both versions in one item: a note of another metric, or of one version, does not count', () => {
+    const otherMetric = '- G05 was measured under version 1; version 2 and version 3 redefine it.';
+    const oneVersion = '- G02 was measured under version 1.';
+    expect(redefinitionNoteFindings(otherMetric, sample, sampleChanges)).toHaveLength(2);
+    expect(redefinitionNoteFindings(oneVersion, sample, sampleChanges)).toHaveLength(2);
+  });
+
+  it('N6: a note inside a table does not count: the Figures table cannot carry it', () => {
+    const table = '| G02 | measured under version 1; version 2 and version 3 redefine it |\n| --- | --- |\n';
+    expect(redefinitionNoteFindings(`| a | b |\n| --- | --- |\n${table}`, sample, sampleChanges)).toHaveLength(2);
   });
 });
 
