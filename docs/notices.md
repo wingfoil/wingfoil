@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:review-reject-trunk-task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
+### N-092 · 2026-12-23 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+
+- **Status:** open
+- **Kind:** review
+- **Opened:** 2026-12-23T13:24:03Z
+- **Line:** trunk
+- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+- **Reason:** dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes rejected task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: The previous reject's four items are all fixed: (1) `test/docs/name-resolvability.allowlist.ts` lists no `E_INVALID_*` code; (2) both documents give `E_INVALID_DNA_YAML_SCHEMA` for `paths.extras`, `docs/cli-reference.md` gives the refused value for submit and amend, and the TSDoc and the helper head
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes --reject --reason 'The previous reject'\''s four items are all fixed: (1) `test/docs/name-resolvability.allowlist.ts` lists no `E_INVALID_*` code; (2) both documents give `E_INVALID_DNA_YAML_SCHEMA` for `paths.extras`, `do'`
+
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-050 · 2026-12-19 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
 
