@@ -34,7 +34,7 @@ import {
   renderCustomDirective,
 } from '../directives/create';
 import { parseDirectiveIds, withAssignedDirectives } from '../directives/roles-edit';
-import { commitFailureSummary, documentExists, pathPorcelainStatus, readBuildIdentity, readDocument, readPathAtRev, resolveRealPathInRoot, storesAsBlob, StorageError, writeAndCommit, writeDocument } from '../storage';
+import { commitFailureSummary, documentExists, pathPorcelainStatus, readBuildIdentity, readDocument, readPathAtRev, resolveRealPathInRoot, storesAsBlob, StorageError, withoutRoot, writeAndCommit, writeDocument } from '../storage';
 // Not re-exported by the `../storage` barrel, imported directly per that module's own convention
 // (same as `src/memory/entry.ts`): `memory add` needs the CONFINED target path before it writes, to
 // run task-092's absence guard on it.
@@ -1837,6 +1837,15 @@ const memoryApproveFn: CoreFn<unknown, MemoryApproveResult> = async (params) => 
   let finalized: CoreResult<string>;
   let wasUndone = false;
   let undoDetail: string | undefined;
+  let writeProblem: string | undefined;
+  const writeBack = (): void => {
+    try {
+      writeDocument(join(root, superseded.path), renderedSuperseded);
+      writeProblem = undefined;
+    } catch (error) {
+      writeProblem = withoutRoot(root, error instanceof Error ? error.message : String(error)).replace(/^Error: /, '');
+    }
+  };
   try {
     const outcome = commitMemoryTransitionOutcome(root, superseded, renderedSuperseded, finalizeMessage);
     finalized = outcome.result;
@@ -1850,7 +1859,7 @@ const memoryApproveFn: CoreFn<unknown, MemoryApproveResult> = async (params) => 
     // The commit primitive put the file back when git refused the commit (task-210, `bug-217`); the
     // recovery below commits the file as it stands, so write the finalized status into it again — the
     // one write here meant to outlive a failed commit, because the approve has already happened.
-    writeDocument(join(root, superseded.path), renderedSuperseded);
+    writeBack();
   }
   if (!finalized.ok) {
     // Reachable only when git itself fails between the two commits (a hook, a full disk): every
@@ -1858,13 +1867,18 @@ const memoryApproveFn: CoreFn<unknown, MemoryApproveResult> = async (params) => 
     // worse (dl-035) — so say exactly what is left to do.
     // A second commit the scope check undid (task-393, `bug-494`) restored the file: write the finalized status again,
     // and leave out the clause saying the working tree is as it was, which is no longer true.
-    if (wasUndone) writeDocument(join(root, superseded.path), renderedSuperseded);
+    if (wasUndone) writeBack();
     const reason = (wasUndone && undoDetail !== undefined ? undoDetail : finalized.error.message).trim();
+    // A guarded write: when the file cannot be written, say so, with the cause relative to the root (task-393, third review).
+    const state =
+      writeProblem === undefined
+        ? `Its status is written in the working tree (${superseded.path}). `
+        : `Its status could not be written in the working tree (${superseded.path}: ${writeProblem}); set \`status: ${superseded.to}\` in that file first. `;
     return coreErr({
       ...finalized.error,
       message:
         `${id} was approved in ${committed.value}, but the commit moving ${superseded.id} to ${superseded.to} failed: ` +
-        `${reason}. Its status is written in the working tree (${superseded.path}). ` +
+        `${reason}. ${writeProblem === undefined ? '' : `The approve stays committed in ${committed.value}. `}${state}` +
         `Complete the pair by committing that file alone, from the repository root:\n\n` +
         // `--cleanup=whitespace`, as `commitPaths` passes it (bug-051, task-192 review): under the
         // operator's `commit.cleanup=strip` a reason line opening with `#` would otherwise be lost.

@@ -438,6 +438,8 @@ export function writeAndCommitChecked(
   const relativePaths = planned.map((change) => change.relative);
   const indexBefore = indexEntries(root, relativePaths, options);
   const bytesBefore = planned.map((change) => (existsSync(change.absolute) ? readFileSync(change.absolute) : null));
+  // Read before anything is written, so that a failure here leaves nothing changed (task-393, third review).
+  const headBefore = check === undefined ? null : resolveCommitAtRev(root, 'HEAD', options);
   const createdDirectories: { readonly file: string; readonly created: string }[] = [];
   // Every path is tried even when an earlier one fails; what could not be put back is returned, root-relative paths.
   const restoreWorkingTree = (): { readonly path: string; readonly reason: string }[] => {
@@ -466,10 +468,12 @@ export function writeAndCommitChecked(
       }
     }
   } catch (error) {
-    restoreWorkingTree();
-    throw error;
+    const notRestored = restoreWorkingTree();
+    if (notRestored.length === 0) throw error;
+    // Name every file the restore could not put back, root-relative (task-393, third review, finding 2).
+    const left = notRestored.map((problem) => `${problem.path}: ${withoutRoot(root, problem.reason)}`).join('; ');
+    throw new Error(`${withoutRoot(root, (error as Error).message)} — the working tree could not be put back (${left}): check it with git status`, { cause: error });
   }
-  const headBefore = check === undefined ? null : resolveCommitAtRev(root, 'HEAD', options);
   let sha: string;
   try {
     sha = commitPathsNow(root, changes.map((change) => change.path), message, options);
@@ -485,7 +489,15 @@ export function writeAndCommitChecked(
       files.length === 0 ? undefined : files.join('; '),
     );
   }
-  const problems = check === undefined ? [] : check(sha);
+  let problems: readonly string[] = [];
+  if (check !== undefined) {
+    try {
+      problems = check(sha);
+    } catch (error) {
+      // The commit exists and nothing undid it (task-393, third review, finding 3).
+      throw new Error(`the commit ${sha} was made and is still on the branch; its scope check failed: ${withoutRoot(root, error instanceof Error ? error.message : String(error))}`, { cause: error });
+    }
+  }
   if (problems.length === 0) return { sha, problems, undone: false };
 
   const refused = (reason: string): CheckedCommit => ({ sha, problems, undone: false, notUndoneReason: withoutRoot(root, reason) });
@@ -638,7 +650,7 @@ function gitExplanation(error: unknown): string {
  * `text` on one line, with every spelling of the project root removed — `<root>/x` becomes `x`, a bare
  * `<root>` becomes `.` — so no absolute path reaches the operator (the `bug-251` class).
  */
-function withoutRoot(root: string, text: string): string {
+export function withoutRoot(root: string, text: string): string {
   // The longer spelling first, so that one spelling being a prefix of the other leaves no fragment.
   const real = realpathSync(root);
   let detail = text;
