@@ -448,6 +448,13 @@ One change, <worktree> `b625b1836`: the write-failure catch of `writeAndCommitCh
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
 
+- Three review rejects (`9600960a8`, `1f192c61b`, `0dbda2eb5`) for one class: a failure path of the write, commit and undo
+  sequence whose message did not say what had happened. The first two fixes closed the cases the review named, and the
+  next review found others. The third reject gave a closed list and a table of every way out; the fourth review accepted
+  (`b18de1cdd`). Proposal: when a review names a class of failure paths, ask for the table of ways out in the first reject.
+- The structural solution, one typed outcome for the whole primitive, was left out by the third reject and gets its own
+  element.
+
 ### review, third pass (reviewer, 2026-12-23) — rejected
 
 **Previous reject, item by item** (`memory history <task-id>`, the `reject` entry `1f192c61b`):
