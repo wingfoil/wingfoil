@@ -388,3 +388,21 @@ red does not read (`dl-134` §1): it is green's to write here.
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+### green (developer, 2026-12-23, after the second reject)
+
+The rule applied: once `git update-ref` has succeeded the commit is undone, whatever follows. `notUndoneReason` is only for a failure before the update-ref or of the update-ref. After it, the reset of the other paths, the restore of each written file and the restore of the index entries are each tried, and each failure is a typed field of `CheckedCommit` (`resetProblem`, `restoreProblems`, `indexProblem`), worded relative to the root (`withoutRoot`, also applied to `notUndoneReason`). Red's two new tests pass (`npm run test -- test/core/memory-transition-hidden-edit-and-undo.test.ts`, 49 storage suites + it green). Table of every way out of `writeAndCommitChecked` (`src/storage/commit.ts`) and of its caller `commitMemoryTransitionOutcome` (`src/core/memory-transition.ts`), whose `undone` and `detail` `memoryApproveFn` (`src/core/index.ts`) reads:
+
+| What fails | Branch | Files | Index | What the message says |
+|---|---|---|---|---|
+| The guards, a dry run, the approval-trailer refusal | untouched | untouched | untouched | their own refusal; nothing was written |
+| Writing a file (fs error) | untouched | restored (each path tried), created directories removed | untouched | the fs error as raised (caller's path as given) |
+| `git add` / `git commit` (a refusing hook) | untouched | restored, each path tried; a file that cannot be restored is named | restored; if not, named | `E_COMMIT_FAILED`, paths root-relative; now also `the working tree could not be put back (<path> …)` (`CommitFailure.fileProblem`) |
+| The check finds no problem | at the new commit | as written | as committed | success |
+| `check` problems, no commit before it | at the commit | as written | as committed | "could not be undone (there was no commit before it) and is still on the branch" |
+| Branch moved since / parent differs / `diff` or `rev-parse` fails / the update-ref itself fails | at the commit | as written | as committed | "could not be undone (<reason, root removed>) and is still on the branch"; `memoryApproveFn` takes `undone: false` |
+| Update-ref ok, everything restored | back | restored | restored | "the commit was undone, and the branch, <path> and its index entry are as they were" |
+| Update-ref ok, the reset of the other paths fails | back | restored | the other paths stay staged; the written path restored if it can be | "the commit was undone … and the branch is back, but the index entries of <paths> could not be reset (<git, root removed>)"; `undone: true` |
+| Update-ref ok, a written file cannot be restored | back | that file as the failure left it, the others restored | restored | "… but <path> could not be put back (<reason, root removed>)"; `undone: true`; the reset and the index restore were still tried |
+| Update-ref ok, the index entry cannot be restored | back | restored | the written path stale | "… the branch and <path> are as they were, but the index entry of <path> could not be put back (…)"; `undone: true` |
+| Two or three of the three above | back | per row | per row | each named, joined by `;`, in one message |
