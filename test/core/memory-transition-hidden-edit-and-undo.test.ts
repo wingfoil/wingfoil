@@ -285,6 +285,50 @@ describe('a commit that carries more than its scope is undone (task-393 AC 3, bu
     expect(result.error.message).not.toMatch(/index entry are as they were/);
   });
 
+  // Second review (2026-12-23): once the branch has been moved back the commit is undone, whatever the restores after it do.
+  itOnPosix('a reset of the other paths that fails after the branch moved back: still "undone", HEAD back, the failure named relative to the root', async () => {
+    const before = head(repo);
+    hook('pre-commit', `printf 'x\\n' > stow.txt\ngit add -- stow.txt`);
+    hook('post-commit', 'touch .git/index.lock');
+
+    const result = await memoryOp('memoryDeprecate')({ root: repo, positional: 'task-101', options: { reason: 'gone' } });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(exitCodeForResult(result)).toBe(1);
+    expect(head(repo)).toBe(before);
+    expect(result.error.message).toContain('carries more than the change it declares');
+    expect(result.error.message).toContain('undone');
+    expect(result.error.message).not.toContain('could not be undone');
+    expect(result.error.message).not.toContain('is still on the branch');
+    expect(result.error.message).toContain('index');
+    expect(result.error.message).toContain('stow.txt');
+    expect(result.error.message).not.toContain(repo);
+    expect(result.error.message).not.toMatch(/the branch, .* are as they were$/);
+  });
+
+  itOnPosix('a written file that cannot be restored after the undo: "undone", HEAD back, the file named relative to the root, the rest still tried', async () => {
+    const before = head(repo);
+    hook('pre-commit', `printf 'x\\n' > stow.txt\ngit add -- stow.txt`);
+    // After the commit the element's path becomes a directory: writing the old bytes back fails.
+    hook('post-commit', `rm -f "${DOC}"\nmkdir "${DOC}"`);
+
+    const result = await memoryOp('memoryDeprecate')({ root: repo, positional: 'task-101', options: { reason: 'gone' } });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(exitCodeForResult(result)).toBe(1);
+    expect(head(repo)).toBe(before);
+    expect(result.error.message).toContain('undone');
+    expect(result.error.message).not.toContain('could not be undone');
+    expect(result.error.message).not.toContain('is still on the branch');
+    expect(result.error.message).toContain(DOC);
+    expect(result.error.message).not.toContain(repo);
+    expect(result.error.message).not.toMatch(/the branch, .* are as they were$/);
+    // The restore of the other paths was tried although the file's failed: stow.txt is no longer staged.
+    expect(gitOut(repo, ['diff', '--cached', '--name-only'])).toBe('');
+  });
+
   itOnPosix('a post-commit hook that commits again: exit 1, "could not be undone", nothing moved', async () => {
     hook('post-commit', `if [ ! -f .git/second ]; then touch .git/second; printf 'y\\n' > extra.txt; git add extra.txt; git commit --no-verify -q -m second; fi`);
 
