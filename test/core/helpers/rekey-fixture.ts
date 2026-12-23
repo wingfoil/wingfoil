@@ -175,13 +175,15 @@ export interface RekeyFixtureOptions {
   readonly beforeRename?: (root: string) => void;
   /** task-396: `false` leaves the phase named `seed` (the caller restructures later). Default `true`. */
   readonly rename?: boolean;
+  /** task-396: the text of `life.yaml` the instances start under, instead of `lifeYaml('seed')`. */
+  readonly life?: string;
 }
 
 /** Build the fixture described in the module doc; answers the repository root. */
 export async function buildRekeyRepo(options: RekeyFixtureOptions = {}): Promise<string> {
   const root = makeTempGitRepo();
   writeFixtureFile(root, '.wingfoil/workflows.yaml', 'version: 1.0\ninclude:\n  - workflows/custom/life.yaml\n');
-  writeFixtureFile(root, LIFE_FILE, lifeYaml('seed'));
+  writeFixtureFile(root, LIFE_FILE, options.life ?? lifeYaml('seed'));
   writeFixtureFile(root, '.wingfoil/memory.yaml', MEMORY_YAML);
   writeFixtureFile(root, '.wingfoil/memory/templates/plan.md', PLAN_TEMPLATE);
   writeFixtureFile(root, '.wingfoil/dna.yaml', DNA_YAML);
