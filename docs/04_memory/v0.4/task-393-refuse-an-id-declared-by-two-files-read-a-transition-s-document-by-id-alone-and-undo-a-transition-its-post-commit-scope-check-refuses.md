@@ -324,6 +324,49 @@ was run.
 **`test/core/memory-deprecate.test.ts`** does not fail in this run: the output holds no `FAIL` line and no
 "'.wingfoil/memory.yaml' is not committed at HEAD", so there was no cause to find.
 
+### review, second pass (reviewer, 2026-12-23) — rejected
+
+**Previous reject, item by item** (`memory history <task-id>`, the `reject` entry `9600960a8`):
+
+1. *Failed index restore dropped.* Resolved for that case. `git show 6e72aa199 -- src/storage/commit.ts` shows the
+   dead return replaced by `indexProblem: withoutRoot(…)` on `CheckedCommit`; `commitMemoryTransitionOutcome` words it
+   ("…the branch and <path> are as they were, but the index entry of <path> could not be put back (…)"). Red's test
+   "an index that cannot be restored after the undo…" (`2de9de46b`) passes: `npm run test:no-identity --
+   test/core/memory-transition-hidden-edit-and-undo.test.ts test/core/memory-transition-commit-scope.test.ts` printed
+   `Tests:       41 passed, 41 total`.
+2. *Control flow keyed on message text.* Resolved. `grep -n "undoClause\|are as they were" src` finds no regular
+   expression left; `memoryApproveFn` reads `outcome.undone` and `outcome.detail`. `git diff a1a4e4ac0 HEAD -- src`
+   searched for `.message` used in a test, match, includes or replace: only the reason string built from `undoDetail`
+   and a sort key, neither a branch decision.
+3. *Flaky hidden-edit test.* Resolved by red's `2de9de46b`: `hide()` moves the mtime back before and after the edit
+   under `ignoreStat` and asserts `git status --porcelain -- DOC` is empty for all three ways; the `amend` and
+   `dna set` cases assert it too (lines 163 and 175). `git diff --stat 2de9de46b HEAD -- test` prints nothing: red's
+   files are unchanged since.
+
+**Git handoff.** `git log --first-parent main..HEAD`: red `c34138b90`, green `7b9b8acb5`, `41295f532`, `5c7193776`, red
+amendments `d93f49d80` and `2de9de46b`, then green `6e72aa199`, then the merge of `main` `6ae0e629b`.
+
+**Full suite.** `npm run test:no-identity` (`bug-616`) on the task branch at `6ae0e629b`: `Test Suites: 842 passed, 842
+total`, `Tests:       15433 passed, 15433 total` (0 failed, 0 skipped), `Time: 395.265 s`. The total is the previous
+review's 15432 plus red's one new test.
+
+**New finding, same class as item 1** (a failure path whose report states another case than the one that happened),
+in the block the fix touched, `src/storage/commit.ts` `writeAndCommitChecked`: one `try` covers both the
+`update-ref` that moves the branch back and the restores that follow (`git reset -- <others>`, `restoreWorkingTree()`).
+When a step after `update-ref` throws, the `catch` returns `refused(…)`, `undone: false`, and the message says "it
+could not be undone (…) and is still on the branch", while the branch has been moved back and the element still holds
+the refused status. Reproduced with a throwaway test (run with `npm run test:no-identity --`, then removed): a
+`pre-commit` hook that adds `stow.txt` and a `post-commit` hook that touches `.git/index.lock`, then `memoryDeprecate`.
+It printed `ok=false`, the message "commit cbc8a77… carries more than the change it declares: it also contains
+'stow.txt' — it could not be undone (fatal: Unable to create '<tmp repo>/.git/index.lock': File exists.", `HEAD`
+back at the seed commit, and the file at `status: deprecated`. The message also carries the repository's absolute
+path, which the index case strips with `withoutRoot`. In `memoryApproveFn`, the same case takes the "Complete the
+pair" branch for a commit that is no longer on the branch. Structural solution: once `update-ref` has moved the
+branch, the commit is undone whatever follows; report each restore that fails after it (the other paths' index
+entries, the written files' bytes, their index entries) as a typed field of `CheckedCommit`, worded relative to the
+root, and keep `notUndoneReason` for a failure before or of the `update-ref` alone; a test forces a failure after the
+`update-ref` with a hook that adds a file.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
