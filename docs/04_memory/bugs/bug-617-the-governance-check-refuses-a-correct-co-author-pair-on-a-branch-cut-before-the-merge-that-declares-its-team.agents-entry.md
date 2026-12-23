@@ -74,3 +74,7 @@ fails it. The commits cannot be reworded: the branch is merged, and history with
      An item met while fixing goes in the fix task's own subsection; this one holds what belongs to
      the bug itself (its finding, its triage, why it took more than one task). The retrospective's
      `explore` reads this subsection first. -->
+
+- fix: with `--base`, `scripts/check-governance.cjs` accepts a co-author that the base's `dna.yaml` declares (`ff3f26b21`),
+  so the five commits named above are no longer findings: `node scripts/check-governance.cjs --base 923398608` on `main`
+  prints `gated: 0 findings`. A whole-history run still reports them, by design. Reviewed head `9b7cc4fb7`, merged by `adb1cfb3b`.
