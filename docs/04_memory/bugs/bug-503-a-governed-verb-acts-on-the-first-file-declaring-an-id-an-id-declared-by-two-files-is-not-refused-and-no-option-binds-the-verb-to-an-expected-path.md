@@ -50,3 +50,11 @@ lookup order. A client learns of the mismatch only from the `path` in the answer
   Memory ids.
 - Related: `dl-226`, the move/rename decision-log (a move must not create a second file for one id);
   `dl-200` (in-discussion, v0.4: `memory validate` could report duplicates).
+
+## Triage & Execution Notes
+
+### Retrospective
+
+- fix: `task-393` makes a transition refuse, before it writes anything, an id that more than one file committed at `HEAD`
+  declares, and name every such file. The design gate (`ab7a682f3`) ruled no `--path` option: once a duplicated id is
+  refused, an id names one file (D2 (a)). Reviewed head `b625b1836`, merged by `bf0e7c2a6`.
