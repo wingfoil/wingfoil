@@ -46,3 +46,8 @@ A transition's lookup cost stays close to the working-tree lookup — for exampl
 
 Captured on 2026-10-02 by `bug-ingest-rel-v0.3-w1b4-review-findings-plan`, from the independent reviews of wave 1
 batch B4 (`dev-loop-rel-v0.3-plan`), against `main` at `243f8f05` (B4 merges up to `ea637c43`).
+
+### Retrospective
+
+- fix: `task-393` reads and parses only the files `git grep` names for the id (D3 (a), `ab7a682f3`); git still scans the
+  blobs itself, and an id found nowhere falls back to the full scan. The time per transition was not measured again. Reviewed head `b625b1836`, merged by `bf0e7c2a6`.
