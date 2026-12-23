@@ -960,6 +960,22 @@ export function commitMemoryTransitionOutcome(
       return { result: coreErr({ code: 'VALIDATION', message: detail }), undone: false, detail };
     }
     const detail = `${what} — git added it while committing (a hook); the commit was undone`;
+    if (committed.resetProblem !== undefined || committed.restoreProblems !== undefined) {
+      // The branch is back, so the commit is undone; name each restore that failed, root-relative, and say nothing else is as it was.
+      const left = [
+        ...(committed.restoreProblems ?? []).map((problem) => `${problem.path} could not be put back (${problem.reason})`),
+        ...(committed.resetProblem === undefined
+          ? []
+          : [`the index entries of ${committed.resetProblem.paths.join(', ')} could not be reset (${committed.resetProblem.reason})`]),
+        ...(committed.indexProblem === undefined ? [] : [`the index entry of ${prepared.path} could not be put back (${committed.indexProblem})`]),
+      ].join('; ');
+      const stale = `but ${left}: check them with git status`;
+      return {
+        result: coreErr({ code: 'VALIDATION', message: `${detail}, and the branch is back, ${stale}` }),
+        undone: true,
+        detail: `${detail}, ${stale}`,
+      };
+    }
     if (committed.indexProblem !== undefined) {
       // The branch and the file are back, the index entry is not: say so, and do not claim it is as it was.
       const stale = `but the index entry of ${prepared.path} could not be put back (${committed.indexProblem}): check it with git status`;
