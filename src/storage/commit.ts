@@ -472,7 +472,7 @@ export function writeAndCommitChecked(
     if (notRestored.length === 0) throw error;
     // Name every file the restore could not put back, root-relative (task-393, third review, finding 2).
     const left = notRestored.map((problem) => `${problem.path}: ${withoutRoot(root, problem.reason)}`).join('; ');
-    throw new Error(`${withoutRoot(root, (error as Error).message)} — the working tree could not be put back (${left}): check it with git status`, { cause: error });
+    throw new Error(`${withoutRoot(root, error instanceof Error ? error.message : String(error))} — the working tree could not be put back (${left}): check it with git status`, { cause: error });
   }
   let sha: string;
   try {
