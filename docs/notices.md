@@ -7,17 +7,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:pre-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
-### N-088 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
-
-- **Status:** open
-- **Kind:** pre
-- **Opened:** 2026-12-23T10:11:49Z
-- **Line:** trunk
-- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
-- **Reason:** pre checks of dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses fail: tests.bdd.passing: error: gpg.ssh.allowedSignersFile needs to be configured and exist for ssh signature verification; FAIL test/cli/mcp-registration.test.ts (118.814 s)
-- **Unblock:** `fix the cause, then the next run launches dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-050 · 2026-12-19 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
 
@@ -120,6 +109,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:pre-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-088 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T10:22:20Z — the pre checks pass
+- **Kind:** pre
+- **Opened:** 2026-12-23T10:11:49Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** pre checks of dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses fail: tests.bdd.passing: error: gpg.ssh.allowedSignersFile needs to be configured and exist for ssh signature verification; FAIL test/cli/mcp-registration.test.ts (118.814 s)
+- **Unblock:** `fix the cause, then the next run launches dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
 ### N-087 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
