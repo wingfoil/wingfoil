@@ -29,17 +29,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits rejected task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Stale or false description (class: a document column tied to the live catalogue next to figures measured under an older catalogue version). docs/case-study.md now gives G02 the catalogue-v3 definition (subject-only wf() commits left out) next to the v0.1–v0.3.1 figures measured under catalogue v2, w
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits --reject --reason 'Stale or false description (class: a document column tied to the live catalogue next to figures measured under an older catalogue version). docs/case-study.md now gives G02 the catalogue-v3 definition'`
 
-<!-- key:review-reject-trunk-task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
-### N-079 · 2026-12-22 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
-
-- **Status:** open
-- **Kind:** review
-- **Opened:** 2026-12-22T17:22:41Z
-- **Line:** trunk
-- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
-- **Reason:** dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes rejected task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) AC 5 not met: test/docs/name-resolvability.allowlist.ts lines 70–72, 74, 87, 150–154 still list the six E_INVALID_* codes, all reported stale by test/docs/name-resolvability.test.ts in warn mode; remove them (class: a criterion whose check only warns; structural fix: the test's v0.4 fail mode). 
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes --reject --reason '(1) AC 5 not met: test/docs/name-resolvability.allowlist.ts lines 70–72, 74, 87, 150–154 still list the six E_INVALID_* codes, all reported stale by test/docs/name-resolvability.test.ts in warn mode; '`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-050 · 2026-12-19 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
 
@@ -142,6 +131,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:review-reject-trunk-task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
+### N-079 · 2026-12-22 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+
+- **Status:** closed 2026-12-23T08:22:36Z — Rejected by the approver in 72bbf49bc; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-22T17:22:41Z
+- **Line:** trunk
+- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+- **Reason:** dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes rejected task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) AC 5 not met: test/docs/name-resolvability.allowlist.ts lines 70–72, 74, 87, 150–154 still list the six E_INVALID_* codes, all reported stale by test/docs/name-resolvability.test.ts in warn mode; remove them (class: a criterion whose check only warns; structural fix: the test's v0.4 fail mode). 
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes --reject --reason '(1) AC 5 not met: test/docs/name-resolvability.allowlist.ts lines 70–72, 74, 87, 150–154 still list the six E_INVALID_* codes, all reported stale by test/docs/name-resolvability.test.ts in warn mode; '`
 
 <!-- key:review-reject-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
 ### N-076 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
