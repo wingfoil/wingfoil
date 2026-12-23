@@ -2,7 +2,7 @@
 id: bug-211-a-memory-transition-reads-every-committed-document-before-matching-its-id
 type: bug
 title: "A Memory transition reads every committed document before matching its id"
-status: in-progress
+status: closed
 severity: "low"           # REQUIRED — critical | high | medium | low
 release-origin: "v0.3"     # optional — release where the bug was FOUND (dl-016), e.g. "v0.1"
 release: "v0.4"            # optional — fix/implementation release, stamped by release-planning/build-backlog (dl-016)
@@ -46,3 +46,8 @@ A transition's lookup cost stays close to the working-tree lookup — for exampl
 
 Captured on 2026-10-02 by `bug-ingest-rel-v0.3-w1b4-review-findings-plan`, from the independent reviews of wave 1
 batch B4 (`dev-loop-rel-v0.3-plan`), against `main` at `243f8f05` (B4 merges up to `ea637c43`).
+
+### Retrospective
+
+- fix: `task-393` reads and parses only the files `git grep` names for the id (D3 (a), `ab7a682f3`); git still scans the
+  blobs itself, and an id found nowhere falls back to the full scan. The time per transition was not measured again. Reviewed head `b625b1836`, merged by `bf0e7c2a6`.

@@ -372,6 +372,49 @@ function repoRelative(root: string, path: string): string {
  * is told.
  */
 export function writeAndCommit(root: string, changes: readonly PathChange[], message: string, options: CommitOptions = {}): string {
+  return writeAndCommitChecked(root, changes, message, options).sha;
+}
+
+/**
+ * What {@link writeAndCommitChecked} reports: the commit, the problems its post-commit scope check found (none:
+ * the commit stands), and — when there were problems — whether the commit was undone and, if not, why.
+ */
+export interface CheckedCommit {
+  readonly sha: string;
+  readonly problems: readonly string[];
+  readonly undone: boolean;
+  /** Why the commit could not be undone; `undefined` when it was, or when there was nothing to undo. */
+  readonly notUndoneReason?: string;
+  /** Why the written paths' index entries could not be put back after the undo; `undefined` when they were, or when nothing was undone. */
+  readonly indexProblem?: string;
+  /** The other paths the commit changed, whose index entries could not be reset after the undo, and git's explanation (root-relative). */
+  readonly resetProblem?: { readonly paths: readonly string[]; readonly reason: string };
+  /** The written files that could not be put back after the undo, each with the reason (root-relative); every one was tried. */
+  readonly restoreProblems?: readonly { readonly path: string; readonly reason: string }[];
+}
+
+/**
+ * {@link writeAndCommit} with a post-condition on the commit it made (`task-393`, `bug-494`): `check` is given the
+ * new commit's sha and returns the problems it finds in what the commit contains (a `pre-commit` hook's edit, a
+ * file it added). With problems the commit is **undone** when it is still the branch tip and its parent is the
+ * `HEAD` recorded before the write — `git update-ref HEAD <before> <new>`, whose third argument makes git refuse
+ * if the ref moved — and the written paths' bytes and index entries are put back, and the other paths the commit
+ * changed leave the index (their files stay in the working tree). Otherwise nothing is touched and
+ * {@link CheckedCommit.notUndoneReason} says why. The undone commit stays in the reflog.
+ *
+ * Once the `update-ref` has succeeded the commit **is** undone, whatever follows: the reset of the other paths, the
+ * restore of each written file and the restore of the index entries are each tried even when an earlier one failed,
+ * and each failure is a typed field ({@link CheckedCommit.resetProblem}, {@link CheckedCommit.restoreProblems},
+ * {@link CheckedCommit.indexProblem}), worded relative to the root. `notUndoneReason` is for a failure before the
+ * `update-ref` or of the `update-ref` itself.
+ */
+export function writeAndCommitChecked(
+  root: string,
+  changes: readonly PathChange[],
+  message: string,
+  options: CommitOptions = {},
+  check?: (sha: string) => readonly string[],
+): CheckedCommit {
   refuseAgentTrailerOnApproval(message, options);
   const planned: PlannedChange[] = changes.map((change) => ({
     absolute: isAbsolute(change.path) ? change.path : join(root, change.path),
@@ -395,14 +438,23 @@ export function writeAndCommit(root: string, changes: readonly PathChange[], mes
   const relativePaths = planned.map((change) => change.relative);
   const indexBefore = indexEntries(root, relativePaths, options);
   const bytesBefore = planned.map((change) => (existsSync(change.absolute) ? readFileSync(change.absolute) : null));
+  // Read before anything is written, so that a failure here leaves nothing changed (task-393, third review).
+  const headBefore = check === undefined ? null : resolveCommitAtRev(root, 'HEAD', options);
   const createdDirectories: { readonly file: string; readonly created: string }[] = [];
-  const restoreWorkingTree = (): void => {
+  // Every path is tried even when an earlier one fails; what could not be put back is returned, root-relative paths.
+  const restoreWorkingTree = (): { readonly path: string; readonly reason: string }[] => {
+    const problems: { path: string; reason: string }[] = [];
     planned.forEach((change, index) => {
       const bytes = bytesBefore[index] ?? null;
-      if (bytes !== null) writeFileSync(change.absolute, bytes);
-      else if (existsSync(change.absolute)) unlinkSync(change.absolute);
+      try {
+        if (bytes !== null) writeFileSync(change.absolute, bytes);
+        else if (existsSync(change.absolute)) unlinkSync(change.absolute);
+      } catch (error) {
+        problems.push({ path: change.relative, reason: (error as Error).message });
+      }
     });
     removeCreatedDirectories(createdDirectories);
+    return problems;
   };
 
   try {
@@ -416,16 +468,70 @@ export function writeAndCommit(root: string, changes: readonly PathChange[], mes
       }
     }
   } catch (error) {
-    restoreWorkingTree();
-    throw error;
+    const notRestored = restoreWorkingTree();
+    if (notRestored.length === 0) throw error;
+    // Name every file the restore could not put back, root-relative (task-393, third review, finding 2).
+    const left = notRestored.map((problem) => `${problem.path}: ${withoutRoot(root, problem.reason)}`).join('; ');
+    throw new Error(`${withoutRoot(root, error instanceof Error ? error.message : String(error))} — the working tree could not be put back (${left}): check it with git status`, { cause: error });
   }
+  let sha: string;
   try {
-    return commitPathsNow(root, changes.map((change) => change.path), message, options);
+    sha = commitPathsNow(root, changes.map((change) => change.path), message, options);
   } catch (error) {
-    restoreWorkingTree();
+    const notRestored = restoreWorkingTree();
     const indexProblem = restoreIndexIfChanged(root, relativePaths, indexBefore, options);
-    throw new CommitFailure(root, relativePaths, gitExplanation(error), indexProblem === undefined ? undefined : withoutRoot(root, indexProblem));
+    const files = notRestored.map((problem) => `${problem.path} could not be put back (${withoutRoot(root, problem.reason)})`);
+    throw new CommitFailure(
+      root,
+      relativePaths,
+      gitExplanation(error),
+      indexProblem === undefined ? undefined : withoutRoot(root, indexProblem),
+      files.length === 0 ? undefined : files.join('; '),
+    );
   }
+  let problems: readonly string[] = [];
+  if (check !== undefined) {
+    try {
+      problems = check(sha);
+    } catch (error) {
+      // The commit exists and nothing undid it (task-393, third review, finding 3).
+      throw new Error(`the commit ${sha} was made and is still on the branch; its scope check failed: ${withoutRoot(root, error instanceof Error ? error.message : String(error))}`, { cause: error });
+    }
+  }
+  if (problems.length === 0) return { sha, problems, undone: false };
+
+  const refused = (reason: string): CheckedCommit => ({ sha, problems, undone: false, notUndoneReason: withoutRoot(root, reason) });
+  if (headBefore === null) return refused('there was no commit before it');
+  // Up to and including the update-ref the commit is still there: a failure is "could not be undone".
+  let others: string[];
+  try {
+    if (resolveCommitAtRev(root, 'HEAD', options) !== sha) return refused('the branch has moved since');
+    if (resolveCommitAtRev(root, `${sha}^`, options) !== headBefore) return refused('its parent is not the commit the branch was at');
+    others = changedPathsBetween(root, headBefore, sha, options).filter((path) => !relativePaths.includes(path));
+    quietGit(root, ['update-ref', '-m', `wingfoil: undo ${sha}, it carried more than its scope`, 'HEAD', headBefore, sha], options);
+  } catch (error) {
+    return refused(gitExplanation(error));
+  }
+  // The branch is back: the commit is undone, whatever the restores below do. Each is tried, and each failure is
+  // reported as a field, worded relative to the root.
+  let resetProblem: { readonly paths: readonly string[]; readonly reason: string } | undefined;
+  if (others.length > 0) {
+    try {
+      quietGit(root, ['reset', '-q', headBefore, '--', ...others], options);
+    } catch (error) {
+      resetProblem = { paths: others, reason: withoutRoot(root, gitExplanation(error)) };
+    }
+  }
+  const restoreProblems = restoreWorkingTree().map((problem) => ({ path: problem.path, reason: withoutRoot(root, problem.reason) }));
+  const indexProblem = restoreIndexIfChanged(root, relativePaths, indexBefore, options);
+  return {
+    sha,
+    problems,
+    undone: true,
+    ...(resetProblem === undefined ? {} : { resetProblem }),
+    ...(restoreProblems.length === 0 ? {} : { restoreProblems }),
+    ...(indexProblem === undefined ? {} : { indexProblem: withoutRoot(root, indexProblem) }),
+  };
 }
 
 /**
@@ -440,18 +546,24 @@ export class CommitFailure extends StorageError {
   readonly gitDetail: string;
   /** Why the index entries could not be put back, when they could not; `undefined` when they were. */
   readonly indexProblem: string | undefined;
+  /** Which written files could not be put back, and why, when some could not; `undefined` when they all were. */
+  readonly fileProblem: string | undefined;
 
-  constructor(root: string, paths: readonly string[], raw: string, indexProblem: string | undefined) {
+  constructor(root: string, paths: readonly string[], raw: string, indexProblem: string | undefined, fileProblem?: string) {
     const gitDetail = withoutRoot(root, raw);
+    const left: string[] = [];
+    if (fileProblem !== undefined) left.push(`the working tree could not be put back (${fileProblem})`);
+    if (indexProblem !== undefined) left.push(`the index entries of ${paths.join(', ')} could not be put back (${indexProblem})`);
     const outcome =
-      indexProblem === undefined
+      left.length === 0
         ? 'nothing was committed, and the working tree and the index are as they were'
-        : `nothing was committed and the working tree is as it was, but the index entries of ${paths.join(', ')} could not be put back (${indexProblem}): check them with git status`;
+        : `nothing was committed${fileProblem === undefined ? ' and the working tree is as it was' : ''}, but ${left.join(' and ')}: check them with git status`;
     super(E_COMMIT_FAILED, `git did not commit ${committedWhat(paths)}: ${gitDetail} — ${outcome}`);
     this.name = 'CommitFailure';
     this.paths = paths;
     this.gitDetail = gitDetail;
     this.indexProblem = indexProblem;
+    this.fileProblem = fileProblem;
     Object.setPrototypeOf(this, CommitFailure.prototype);
   }
 }
@@ -538,7 +650,7 @@ function gitExplanation(error: unknown): string {
  * `text` on one line, with every spelling of the project root removed — `<root>/x` becomes `x`, a bare
  * `<root>` becomes `.` — so no absolute path reaches the operator (the `bug-251` class).
  */
-function withoutRoot(root: string, text: string): string {
+export function withoutRoot(root: string, text: string): string {
   // The longer spelling first, so that one spelling being a prefix of the other leaves no fragment.
   const real = realpathSync(root);
   let detail = text;

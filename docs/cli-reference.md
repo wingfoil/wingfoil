@@ -541,7 +541,7 @@ wingfoil paths [<category>] [--list]
 `<category>` is `sources`, `tests`, `docs`, `config`, `governance`, `runs` or `health`. Without it the whole
 map is printed. New in 0.3.2: a category of your own, declared by hand in `dna.yaml` `paths:` as a list of paths
 and committed, is answered too (`wingfoil paths extras`); a value that is not a list is refused
-(`E_VALIDATION paths.extras`). `--list` is accepted for a planned drill-down view, but in this release it does not
+(`E_INVALID_DNA_YAML_SCHEMA paths.extras`). `--list` is accepted for a planned drill-down view, but in this release it does not
 change the output.
 
 `runs` is the directory of the agent run log, and it holds exactly one entry: a `dna.yaml` that
@@ -567,6 +567,13 @@ paths: src
 A Memory document is a Markdown file with YAML frontmatter. Its **type** (declared in `memory.yaml`)
 fixes its path, its id pattern, its template and its state machine; its **state** is the `status:` field
 of its frontmatter. The verbs below are the only supported way to change a state.
+
+New in 0.4: the transition verbs refuse an id that two or more files committed at `HEAD` declare
+(exit `1`, naming every file), and look the id up by the files whose text holds it rather than by reading
+every committed document. A committed document whose frontmatter does not parse is therefore reported only
+when its text holds the id. A transition also refuses an edit `git status` does not show (a file marked
+`assume-unchanged` or `skip-worktree`, or `core.ignoreStat`), and when its own commit carries more than the
+change it declares (a hook's edit) it undoes that commit before it exits `1`.
 
 New in 0.3: the transition verbs (`submit`, `approve`, `reject`, `deprecate`, `park`, `amend`) look an
 id up among the documents committed at `HEAD`. A committed document whose frontmatter is not valid
@@ -742,7 +749,11 @@ $ wingfoil memory submit task-001-my-first-task
   field is empty → exit `1` (`error: missing required field on submit: <fields>`). New in 0.3:
   a required field holds `n/a` but the type does not list it, holds it with no reason, or separates
   the reason with anything but an em dash → exit `1`, naming the field
-  (`error: not-applicable value on submit: <field> …`).
+  (`error: not-applicable value on submit: <field> …`). New in 0.4: a field whose type declares
+  `template.frontmatter.values` for it holds a value outside the set → exit `1`, naming the field, the
+  refused value as JSON and the allowed values (`error: value not allowed on submit: kind "bogus" (allowed:
+  feature, fix)`); a list is checked entry by entry, an absent or blank value and an accepted
+  `n/a — <reason>` are not checked, and several fields are joined by `, `.
 
 ### `wingfoil memory approve`
 
@@ -833,7 +844,7 @@ refused every time. Reject the element back to `draft`, fix or empty `supersedes
 approve it again.
 
 One exit-`1` case does leave a commit behind: the approve commit lands, and then git fails on the
-second commit (a commit hook refuses it, the disk is full). The error says so and names the approve
+second commit (a commit hook refuses it, the disk is full, or its scope check undoes it). The error says so and names the approve
 commit. The superseded element's new `status` is left in the working tree. The error ends with the
 command that completes the pair, ready to paste:
 
@@ -994,7 +1005,9 @@ Other modified or staged files are left as they are and are not committed.
   committed at all → exit `1`; the edit changes one of those six fields → exit `1`, naming the field;
   past `draft`, the edit empties `title` or a required field → exit `1`
   (`error: missing required field on amend: <fields>`), or (new in 0.3) sets a not-applicable
-  value the type does not allow on that field → exit `1` (`error: not-applicable value on amend: <field> …`);
+  value the type does not allow on that field → exit `1` (`error: not-applicable value on amend: <field> …`),
+  or (new in 0.4) gives a field a value outside its declared set → exit `1`, naming the field, the value
+  and the allowed values (`error: value not allowed on amend: kind "bogus" (allowed: feature, fix)`);
   the type is not amendable → exit `1` (`error: type 'release-line' is not amendable: …`); not an approver →
   exit `1` (`error: user not authorized to approve type 'tech-spec'`): the message names `approve` because
   `approve`, `reject` and `amend` share one authority check and one message (REQ-SEC-03, `dl-063` clause B); run in
