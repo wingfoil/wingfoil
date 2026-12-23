@@ -344,3 +344,9 @@ searched: the other entries of `[Unreleased]` all end with their elements.
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- The first review rejected with four findings (`72bbf49bc`): ten allowlist entries left in place, documents made false,
+  three cases of AC 1 without a test, and no red or green notes.
+- The second review rejected only because the CHANGELOG entry did not name its elements (`046361715`). The approver
+  approved, and `ef79d59be` adds them after the merge. Proposal: a check that every entry of `[Unreleased]` ends with
+  its elements, so that no review round is spent on it.
