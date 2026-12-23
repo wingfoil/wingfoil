@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:review-reject-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-085 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** open
+- **Kind:** review
+- **Opened:** 2026-12-23T09:00:43Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses rejected task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Previous reject re-verified: (1) the failed index restore after the undo is now carried in CheckedCommit.indexProblem and named in the message, and red's restore-failure test passes (resolved); (2) memoryApproveFn reads the typed outcome.undone, with no regular expression left on the message (resolv
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses --reject --reason 'Previous reject re-verified: (1) the failed index restore after the undo is now carried in CheckedCommit.indexProblem and named in the message, and red'\''s restore-failure test passes (resolved); (2) me'`
+
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-050 · 2026-12-19 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
 
