@@ -420,7 +420,8 @@ limits:
   base (`bug-617`: a branch cut before the entry was declared), the name exactly and the email in any letter
   case — so a runtime-injected name such as `Claude Opus …` fails, and a `dna.yaml` change cannot legitimise its own
   commit; an entry declared and used on an older branch inside one unpushed range is still a finding, so push the
-  declaration first, or merge the integration branch before signing with it — and the paragraph carries no two `Co-Authored-By:` lines naming the same co-author (the name exactly, the email
+  declaration first, or merge the integration branch before signing with it (that merge's first parent does not declare
+  the entry, so the merge itself cannot sign with it) — and the paragraph carries no two `Co-Authored-By:` lines naming the same co-author (the name exactly, the email
   in any letter case) and at most one `AI-Model:` line (§7, §8); a merge's lines starting `#` — the `# Conflicts:`
   block a conflicted merge keeps under `--cleanup=whitespace` — are dropped before its final paragraph is read, as
   git's trailer reader does (`bug-540`). With `--base` only (CI passes it), it also checks the version bump of the four versioned
