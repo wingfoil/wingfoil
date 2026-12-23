@@ -284,6 +284,17 @@ Answers the reject's four findings. Runs with `npm run test:no-identity` (bug-61
   `npm run test:no-identity`: `Test Suites: 841 passed, 841 total`, `Tests: 15437 passed, 15437 total` (no failed or skipped line printed).
 - **(4)** This entry is red's. Green's own entry was not written by green and is not reconstructed here.
 
+### green (developer, 2026-12-23, after the review reject)
+
+Answers finding (2), the part red could not do, and (4) for this step. Red's tests (`23adb8a3e`) untouched.
+
+- The TSDoc of `loadWorkflowsYaml` (`src/core/loaders.ts`) now names `E_INVALID_WORKFLOWS_YAML_SCHEMA` for the manifest's Zod
+  issues, and that of `formatField` (`src/validation/format.ts`) says it surfaces as `E_VALIDATION` or the file's schema code.
+  `zodDiagnostics`'s TSDoc was already right. `grep -rn E_VALIDATION src` on lines naming memory.yaml, dna.yaml or the
+  manifest finds no other stale mention; the documents were corrected by red.
+- Run with `npm run test:no-identity` (bug-616), full suite: `Test Suites: 841 passed, 841 total`, `Tests: 15437 passed,
+  15437 total` (no failed or skipped count printed).
+
 ### refactor (developer, 2026-12-22)
 
 Reviewed the branch diff for duplication and dead code; none found worth a change, so no code moved. Merged `main` into the
