@@ -197,6 +197,29 @@ Written on 2026-12-23 after the refactor checks, from the commits and the runs' 
 - `gate.slot-free`: the build, the suite and the type-check ran through `scripts/heavy-gate.cjs`. `tests.unchanged`: as under
   green.
 
+### review (reviewer, 2026-12-23)
+
+By a fresh agent that wrote none of the change: 21:29 to 21:37 at `ec0aaeca4`, and 21:41 at `9b7cc4fb7`, the head after F2.
+Verdict: approval recommended, no blocking finding; the approver decides.
+
+- **A commit accepted through the base without being declared there:** about 20 shapes tried on throwaway repositories, against
+  this script and the one at `17cd27cb2` (letter case, spaces, repeated lines, merges, root commits, an entry added in the
+  range, a missing or invalid `dna.yaml` on either side, a diverged base). One gets through, F1.
+- **AC 1 to 5:** `npm run test:no-identity -- test/cli/check-governance-co-author-base.test.ts --maxWorkers=2`:
+  `Tests:       31 passed, 31 total`; with the script of `17cd27cb2` put back, `Tests:       16 failed, 15 passed, 31 total`.
+  Seven neighbouring governance suites, run one at a time, pass. Message, header, `spec-020` and `git-conventions` §9 agree with
+  the code. AC 3's whole-history run on the five real commits was not made: it follows from the code and the fixtures.
+- **AC 6:** `node scripts/check-governance.cjs --base 923398608` on the branch: `gated: 0 findings`, exit 0; the old script on the
+  same range reports exactly the five commits of `bug-617`. The run on `main` is owed after the merge.
+- The full suite, coverage, typecheck, lint and API docs are refactor's runs; the reviewer did not repeat them.
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| F1: with `--base` at a branch's former tip, since rewritten, a co-author that only the dropped commit declared is accepted | low | open, for the approver: a bug, or the limit stated in `spec-020` |
+| F2: `git-conventions` §9 advised to merge the integration branch without saying that the merge itself cannot sign with the new entry | low | fixed in `9b7cc4fb7`; `test/docs`, `test/directives` and the version-bump suite on it: `Tests:       1042 passed, 1042 total` |
+| F3: the subjects of the red and green commits deviate from `git-conventions` §4 | low | not rewritten; a line in the Retrospective |
+| F4: a root commit and a signed merge whose co-author only the base declares have no test; both behave rightly when run | low | open, with F1 |
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
