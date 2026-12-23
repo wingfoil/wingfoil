@@ -274,6 +274,22 @@ uncommitted file. They assume every recommendation above.
 - `tests.unchanged(since: red)`: the last commit touching red's test files is `375b77bfa` (red/3), before green; green and
   refactor commits touch `src/` only.
 
+### green (developer, 2026-12-23), answering the reject a3d7340a0
+
+- Answers the reject `a3d7340a0` (G02's definition of catalogue version 3 next to figures measured under version 2) and
+  the red test at `ec9400355` (`test/docs/presentation.test.ts` requires the note for every metric a `changes[].redefined`
+  entry newer than a committed report's `catalogue_version` names). The document is fixed at `3b5b08429`:
+  `docs/case-study.md` says G02's four figures were measured under catalogue version 2, which counted a subject-only
+  `wf()` commit, while version 3 (`dl-189`) leaves them out. No test file was touched.
+- Command: `npm run test:no-identity` in `<worktree>` (heavy gate through `scripts/heavy-gate.cjs`, as the npm script
+  runs it; `ps` not run). First run printed `Tests:       1 failed, 15435 passed, 15436 total`: the one failure was
+  `test/cli/mcp-registration-wiring.test.ts` (suite took 100 s under the full run). Cause found: a timing failure under
+  load, not a regression; that file alone (`npm run test -- test/cli/mcp-registration-wiring.test.ts`) printed
+  `Tests:       5 passed, 5 total`. Second full run printed `Test Suites: 841 passed, 841 total` and
+  `Tests:       15436 passed, 15436 total` (0 failed, 0 skipped).
+- `tests.unchanged(since: red)`: the last commit touching red's test files is `ec9400355` (red/4); green's commit
+  `3b5b08429` touches `docs/case-study.md` only.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
