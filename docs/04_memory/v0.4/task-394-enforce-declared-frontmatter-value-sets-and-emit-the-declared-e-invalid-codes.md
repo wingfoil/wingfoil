@@ -302,6 +302,16 @@ task branch (clean). Run with `npm run test:no-identity -- --coverage` (bug-616)
 (0 failed, 0 skipped), `Test Suites: 841 passed, 841 total`, coverage 99.1 % statements. `npm run typecheck` and `npm run lint`
 print no error. Red's test files are unchanged by this step.
 
+### refactor (developer, 2026-12-23, after the review reject)
+
+Reviewed the branch diff after red's and green's changes for duplication and dead code; none worth a change, so no code
+moved. Merged `main` into the task branch (clean, runner records and notices only). Checks of the reject's findings still
+hold: `test/docs/name-resolvability.allowlist.ts` names none of the `E_INVALID_*` codes; no document says `E_VALIDATION` for
+`paths.extras` (the one remaining mention is a dated plan of v0.3.2, history). Run with `npm run test:no-identity --
+--coverage` (bug-616): `Test Suites: 841 passed, 841 total`, `Tests: 15437 passed, 15437 total` (no failed or skipped
+count printed), coverage 99.1 % statements. `npm run typecheck` and `npm run lint` print no error. Red's test files are
+unchanged by this step.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
