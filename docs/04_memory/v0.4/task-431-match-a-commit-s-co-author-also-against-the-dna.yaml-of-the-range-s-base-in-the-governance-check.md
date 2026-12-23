@@ -165,6 +165,38 @@ The tests go to a new file beside `test/cli/check-governance-co-author-identity.
 - The fix makes the check more lenient, so the review looks first for a commit of the range that could pass through the base
   without being declared there.
 
+### red (tester, 2026-12-23)
+
+Written on 2026-12-23 after the refactor checks, from the commits and the runs' output, not during the work.
+
+- 16:32 to 16:36: a fresh agent that did not read `src/`, `dist/` or `scripts/check-governance.cjs` (its transcript was
+  checked for it) wrote `test/cli/check-governance-co-author-base.test.ts`, 31 tests, commit `17cd27cb2`, classified as the
+  design's table says.
+- `npm run test:no-identity -- test/cli/check-governance-co-author-base.test.ts --maxWorkers=2`, run by the tester and again
+  by the orchestrator with the same result: 16 failed, 15 passed, 31 total. The 16 are the red-first tests: a finding on a co-author the base
+  declares, or a message that does not name `--base`. The neighbour `check-governance-co-author-identity.test.ts`: 28 of 28.
+
+### green (developer, 2026-12-23)
+
+- 16:42 to 16:44, commit `ff3f26b21`: `coAuthorFindings` takes the base's `dna.yaml` too and accepts an entry it declares;
+  the finding's message and the script's header name both places; `git-conventions` 3.6, §9. Red's test file is unchanged:
+  `git diff 17cd27cb2 ec0aaeca4 -- test/cli/check-governance-co-author-base.test.ts` prints nothing.
+- The governance, directive, version-bump and documentation suites at `ff3f26b21`: `Tests: 1 failed, 1274 passed, 1275 total`. The one
+  failure, `test/docs/name-resolvability.test.ts`, came from `spec-020`'s revision text on `main`, which quoted this task's
+  full id, whose slug holds `dna.yaml`; the approver's amend `05a45e924` cites the short id instead.
+
+### refactor (developer, 2026-12-23)
+
+- 17:47: `main` merged into the branch (`ec0aaeca4`), with the amend above. No code was changed in this phase.
+- 17:59 to 18:27, through the heavy gate, `npm run test:no-identity -- --coverage --maxWorkers=2` at `ec0aaeca4`: exit 0,
+  `Test Suites: 847 passed, 847 total`, `Tests:       15525 passed, 15525 total`. Coverage: statements 99.07 %, branches
+  97.01 %, functions 98.86 %, lines 99.53 %.
+- 21:24 to 21:25, the machine having been suspended from 18:36 to 21:23: `npm run typecheck`, `npm run lint` and
+  `npm run docs:api` exit 0; `node scripts/check-governance.cjs --base 923398608` on the branch exits 0,
+  `gated: 0 findings`, `history: 0 findings`.
+- `gate.slot-free`: the build, the suite and the type-check ran through `scripts/heavy-gate.cjs`. `tests.unchanged`: as under
+  green.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -172,3 +204,9 @@ The tests go to a new file beside `test/cli/check-governance-co-author-identity.
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- The design's revision of `spec-020` went to the approver without a run of `test/docs`: `3923bdcdc` made
+  `name-resolvability.test.ts` fail on `main` and stopped `task-395` and `task-396` in refactor, until `05a45e924`. Proposal:
+  run `test/docs` on a clone before a specification or directive edit goes to the approver.
+- The two code commits do not follow `git-conventions` §4's subject form (`17cd27cb2` has the task id where the module goes,
+  `ff3f26b21` no task id), as the review found. Proposal: a check of the subject form on the task branch before the review.
