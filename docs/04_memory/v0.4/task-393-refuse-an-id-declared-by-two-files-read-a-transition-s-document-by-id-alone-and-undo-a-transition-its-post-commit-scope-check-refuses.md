@@ -381,6 +381,31 @@ failures are the message "… it could not be undone (…) and is still on the b
 review described. The table of every way out of `writeAndCommitChecked` and its callers needs the implementation, which
 red does not read (`dl-134` §1): it is green's to write here.
 
+### red, after the third reject (tester, 2026-12-23)
+
+Findings (1), (2) and (4) of the third review, tests only (<worktree> commit `96ff7fa49`); finding (3)'s two ways out
+(`HEAD` read after the writes, `check(sha)` throwing) cannot be forced by a hook or by the public operations, and the
+reject asks no test for them, so they are green's to table and fix.
+- `test/core/memory-approve-supersede-undo.test.ts`, red-first, black-box on `memoryApprove`: the approve has
+  `supersedes:`, a `pre-commit` hook adds `stow.txt` when the old ADR is staged, a `post-commit` hook turns the old ADR's
+  path into a directory (the review's reproduction). Asserts the call does not throw, `HEAD` is the approve, and the
+  error says the approve was committed with its short sha, names the old ADR relative to the root, quotes a
+  `git commit` that completes the pair and holds no absolute path. It failed with `Error: EISDIR: illegal operation on a
+  directory, open '<tmp repo>/docs/adrs/adr-1-old.md'` thrown out of the call.
+- `test/storage/write-and-commit-restore-failures.test.ts`, on `writeAndCommit` directly (a module mock of
+  `node:fs`'s `writeFileSync`, passing through by default): (a) red-first, the second file's write fails (`ENOSPC`) and
+  the restore of the first (`docs/kept.md`) fails (`EIO`): asserts the error names `docs/kept.md` and that it could not
+  be put back, with no absolute path. It failed with the message `ENOSPC: no space left on device, write` alone. (b)
+  characterization, passes on first run: a refusing `pre-commit` hook that turns the file's path into a directory gives
+  `E_COMMIT_FAILED` whose message says `the working tree could not be put back` and names `docs/kept.md`
+  (`CommitFailure.fileProblem`, untested until now).
+`npm run test:no-identity -- test/core/memory-approve-supersede-undo.test.ts
+test/storage/write-and-commit-restore-failures.test.ts`, run before the mock was settled, printed `Tests:       2 failed,
+1 passed, 3 total`; the last run of the storage file alone printed `Tests:       1 failed, 1 passed, 2 total`, and the
+approve file alone failed as quoted above, so the two red-first cases fail and the characterization passes.
+The table (finding 5) needs the implementation, which red does not read (`dl-134` §1): green moves it above the
+Retrospective heading, corrects the write-failure row and adds the rows of findings (1) and (3).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
