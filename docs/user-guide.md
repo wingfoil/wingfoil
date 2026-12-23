@@ -238,7 +238,7 @@ each key goes.
 You may also declare a category of your own by editing `dna.yaml` by hand and committing it (new in
 0.3.2): `extras: [notes/]` under `paths:` loads without a warning, and `wingfoil paths extras` prints
 it. Its value must be a list of paths — `extras: notes/` is refused with
-`error: E_VALIDATION paths.extras (.wingfoil/dna.yaml): Invalid input: expected array, received string`.
+`error: E_INVALID_DNA_YAML_SCHEMA paths.extras (.wingfoil/dna.yaml): Invalid input: expected array, received string`.
 `dna set`, `dna add` and `dna update` write only the seven categories above
 (`error: unknown DNA field 'paths.extras': 'extras' is not declared under 'paths'`).
 

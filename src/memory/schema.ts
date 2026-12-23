@@ -10,6 +10,7 @@
  */
 import { z } from 'zod';
 
+import { E_INVALID_STATE_GRAPH } from '../validation/errors';
 import { formatField, MEMORY_TEMPLATE_FORMAT, MEMORY_YAML_FORMAT } from '../validation/format';
 import { idPatternIssues } from '../validation/id';
 
@@ -58,7 +59,12 @@ export const StateMachine = z
     limits: z.record(z.string(), z.number().int().positive()).optional(),
   })
   .passthrough()
-  .superRefine((value, ctx) => {
+  .superRefine((value, rawCtx) => {
+    // Every rule of this paragraph is a state-graph rule (`task-394` D2): each issue carries the one code.
+    const ctx = {
+      addIssue: (issue: Parameters<typeof rawCtx.addIssue>[0] & object) =>
+        rawCtx.addIssue({ ...issue, params: { errorCode: E_INVALID_STATE_GRAPH } }),
+    };
     const sequenceSet = new Set(value.sequence);
 
     value.sequence.forEach((state, index) => {
@@ -163,6 +169,8 @@ const TemplateFrontmatter = z
     not_applicable_allowed: z.array(z.string()).optional(),
     lists: z.array(z.string()).optional(),
     exempt: z.record(z.string(), z.array(z.string())).optional(),
+    // field -> the non-empty list of values it may hold (`bug-195`, `task-394`); required or not.
+    values: z.record(z.string(), z.array(z.string()).min(1)).optional(),
   })
   .passthrough()
   .superRefine((value, ctx) => {
@@ -305,6 +313,7 @@ export const MemoryYaml = z
             code: 'custom',
             message: `transition target '${state}' not in declared states for type '${typeName}'`,
             path: ['types', typeName, 'states', ...path],
+            params: { errorCode: E_INVALID_STATE_GRAPH },
           });
         }
       };

@@ -128,3 +128,22 @@ export function requireCommitName(name: string, command: string): string {
   }
   return name;
 }
+
+/**
+ * The paths of the blobs of commit `sha` whose bytes contain the literal text `needle`, in git's own path
+ * order (`git grep -l -z -F -e <needle> <sha> -- <pathspecs>`, `task-393`, `bug-211`). Exit `1` is "none";
+ * any other failure throws. It names candidates only: the caller reads and parses them.
+ *
+ * @param pathspecs - Directories to look under; empty means the whole tree.
+ * @throws {@link StorageError} `E_GIT_READ_FAILED` when git fails for a reason other than "no match".
+ */
+export function grepPathsAtCommit(root: string, sha: string, needle: string, pathspecs: readonly string[]): string[] {
+  const args = ['grep', '-l', '-z', '-F', '-e', needle, sha, ...(pathspecs.length > 0 ? ['--', ...pathspecs] : [])];
+  const run = runGitRead(root, args, { accepted: [0, 1] });
+  if (run.status === 1) return [];
+  const prefix = `${sha}:`;
+  return run.stdout
+    .split('\0')
+    .filter((entry) => entry.length > 0)
+    .map((entry) => (entry.startsWith(prefix) ? entry.slice(prefix.length) : entry));
+}

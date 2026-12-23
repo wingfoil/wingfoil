@@ -5,6 +5,10 @@
  * error-code naming, and ID generation stay uniform project-wide.
  */
 export {
+  E_INVALID_DNA_YAML_SCHEMA,
+  E_INVALID_MEMORY_YAML_SCHEMA,
+  E_INVALID_STATE_GRAPH,
+  E_INVALID_WORKFLOWS_YAML_SCHEMA,
   E_VALIDATION,
   E_YAML_PARSE_ERROR,
   EXIT_INTEGRITY,

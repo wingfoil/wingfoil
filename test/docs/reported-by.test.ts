@@ -168,8 +168,11 @@ describe('AC 1: `reported_by:` is declared on the five types dl-163 S3c names (t
       // The author fills the required fields (the title was set by add) and cites the note.
       const entry = `svc-001-a-consumer-repository/F-001@${SHA}`;
       let content = readFileSync(absolute, 'utf-8').replace(new RegExp(`^${REPORTED_BY}: \\[\\].*$`, 'm'), `${REPORTED_BY}: [ "${entry}" ]`);
+      // A field with a declared value set (task-394, `template.frontmatter.values`) takes its first allowed value.
+      const declaredValues = (resolved(type).template.frontmatter as { values?: Record<string, string[]> } | undefined)?.values ?? {};
       for (const field of resolved(type).template.frontmatter?.required ?? []) {
-        content = content.replace(new RegExp(`^${field}: "".*$`, 'm'), `${field}: "filled"`);
+        const value = declaredValues[field]?.[0] ?? 'filled';
+        content = content.replace(new RegExp(`^${field}: "".*$`, 'm'), `${field}: "${value}"`);
       }
       writeFileSync(absolute, content, 'utf-8');
 

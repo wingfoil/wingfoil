@@ -288,7 +288,9 @@ describe('task-247 — a transition decides from the status committed at HEAD (b
   // Review fix 5 (task-247), amended by task-171 (bug-031): a malformed document committed at HEAD,
   // sorting before the target, no longer refuses the transition of ANOTHER element. It is reported as
   // a W_MEMORY_UNREADABLE warning naming its repository-relative path.
-  it('task-171: a committed document that does not parse no longer refuses another element; it is a warning', async () => {
+  // task-393 D4: the lookup reads only the files whose text holds the id, so an unrelated unreadable document is
+  // never read and raises no warning (it cannot be the element); a miss still names each one (next case).
+  it('task-171/task-393 D4: a committed document that does not parse no longer refuses another element, and an unrelated one is not even read', async () => {
     writeFixtureFile(repo, 'docs/memory/bugs/bug-000.md', '---\nid: [unclosed\n---\n');
     commitAll(repo, 'a malformed document');
     const before = head(repo);
@@ -296,7 +298,7 @@ describe('task-247 — a transition decides from the status committed at HEAD (b
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(head(repo)).not.toBe(before);
-    expect(result.warnings).toEqual([expect.stringMatching(/^W_MEMORY_UNREADABLE \(docs\/memory\/bugs\/bug-000\.md\): unreadable frontmatter in docs\/memory\/bugs\/bug-000\.md: /)]);
+    expect(result.warnings ?? []).toEqual([]);
   });
 
   // The id may be in the unreadable document, so a miss says so — after the pinned P1.6 sentence.
