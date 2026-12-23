@@ -310,6 +310,20 @@ case "the refusal names a copy kept under another file name" (`docs/notes/anythi
 The revised `spec-006` §6 item 1 ("files committed at `HEAD`") covers both; the approver may want the design and the spec
 to agree on which.
 
+### green, after the reject (developer, 2026-12-23)
+
+Findings (1) and (2) of the review are in the code of `6e72aa199` on the task branch (`CheckedCommit` carries the failed
+index restore; the undone commit is a typed value that `memoryApproveFn` reads). Finding (3) is red's, amended at
+`2de9de46b`; no test file was touched by this step.
+
+**Full suite.** Run with `npm run test:no-identity` (`bug-616`) on the task branch at `6e72aa199`. Whole lines printed:
+`Test Suites: 842 passed, 842 total`; `Tests:       15433 passed, 15433 total` (0 failed, 0 skipped); `Time: 380.074 s`.
+The run went through `scripts/run-tests.cjs`, which is what `npm test` runs and which takes the heavy-gate slot; no `ps`
+was run.
+
+**`test/core/memory-deprecate.test.ts`** does not fail in this run: the output holds no `FAIL` line and no
+"'.wingfoil/memory.yaml' is not committed at HEAD", so there was no cause to find.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
