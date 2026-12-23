@@ -31,6 +31,7 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
   `memory submit` and `memory amend` refuse a value outside the set a type declares in `template.frontmatter.values`
   (`value not allowed on submit: kind "bogus" (allowed: feature, fix)`); a `values` key that is not a mapping of
   non-empty string lists, ignored until now, fails the load.
+  (task-394, bug-195, bug-205)
 - `directives list`, `memory search`, `workflow list` and `agent list` print one compact record per item, in `json`
   and `yaml` too: `directives list` `id`, `title`, `assignment`, `precedence`; `memory search` `id`, `status`, `title`
   (and `unverified` under `--verify`); `workflow list` `name`, `startable`, `executableNow`; `agent list` the fields
