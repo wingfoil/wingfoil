@@ -16,7 +16,7 @@ bug: [bug-503, bug-494, bug-512, bug-211]                # optional — LIST of 
 wave: "w2"               # optional — the release wave this task runs in, one of its release's `waves:` keys (dl-100 §1 (a)); set at build-backlog or when the task is admitted
 depends_on: []         # optional — ids of tasks whose Execution Notes constrain this one (dl-015); authored at planning time, may be appended during design
 tmpl_version: 261012   # Original template version
-rejection_reason: "Rejected at review (approver, 2026-12-22), three findings; the review's notes in this task hold the first two in full.\n(1) False claim in a message, with dead code that hides it: src/storage/commit.ts writeAndCommitChecked drops a failed index restore after the undo (the line that returns on indexProblem returns the same as the next one), so commitMemoryTransition says the branch, the file and its index entry are as they were while the index still holds the undone blob. Carry the index problem in CheckedCommit as CommitFailure does, let the message name it, and add a test that forces the restore to fail. memoryApproveFn repeats the clause.\n(2) Control flow keyed on message text: memoryApproveFn decides whether to rewrite the superseded document by matching the undone message with a regular expression. Return whether the commit was undone as a typed value and read that.\n(3) A flaky red test, from the approver's close of N-075: in the full suite at 088951b65, \"memorySubmit refuses a hidden edit under ignoreStat, writes nothing, and the message names the cause\" failed once (Tests: 1 failed, 15431 passed, 15432 total) and passes alone. hide() in test/core/memory-transition-hidden-edit-and-undo.test.ts never asserts that the edit is hidden; under core.ignoreStat its git add follows the draft commit at once, the index entry can be racy and the edit stay visible to git status, and then memorySubmit carries it as ordinary content, which is correct. The hidden-edit tests must assert their precondition (git status --porcelain -- DOC is empty after hide(), for every way of hiding) and make the ignoreStat hide deterministic, for example by moving DOC's mtime back before the git add. This one is red's (tester); (1) and (2) are green's."
+rejection_reason: "Rejected at the second review (approver, 2026-12-23), one finding; the review's notes of today in this task hold it in full. The three findings of the first reject are resolved and stay as they are.\nIn src/storage/commit.ts, writeAndCommitChecked has one try over the update-ref that moves the branch back and over the restores that follow it. When a step after the update-ref throws (the reset of the other paths, or the restore of the written files), the catch answers undone: false, so the message says the commit could not be undone and is still on the branch, while the branch is already back; memoryApproveFn then takes the branch meant for a commit that is still there. The message also shows the repository's absolute path.\nThe rule to apply: once the update-ref has succeeded the commit is undone, whatever follows. Keep notUndoneReason for a failure before the update-ref or of the update-ref itself. Try every restore even when an earlier one fails, and report each failure as a typed field of CheckedCommit, worded relative to the root and named in the message.\nThis is the second finding of one class, a failure path whose report states another case than the one that happened. Before completing, go through every way out of writeAndCommitChecked and of its callers in src/core/memory-transition.ts and src/core/index.ts, and write in this task's notes a table: what fails, what is left on the branch, in the files and in the index, and what the message says.\nRed (tester) adds the tests: a failure of the reset after the update-ref, forced by hooks as the review did, and a failure of the restore of a written file, each asserting the branch, the file and the message. The code is green's."
 ---
 
 ## Description
@@ -324,6 +324,63 @@ was run.
 **`test/core/memory-deprecate.test.ts`** does not fail in this run: the output holds no `FAIL` line and no
 "'.wingfoil/memory.yaml' is not committed at HEAD", so there was no cause to find.
 
+### review, second pass (reviewer, 2026-12-23) — rejected
+
+**Previous reject, item by item** (`memory history <task-id>`, the `reject` entry `9600960a8`):
+
+1. *Failed index restore dropped.* Resolved for that case. `git show 6e72aa199 -- src/storage/commit.ts` shows the
+   dead return replaced by `indexProblem: withoutRoot(…)` on `CheckedCommit`; `commitMemoryTransitionOutcome` words it
+   ("…the branch and <path> are as they were, but the index entry of <path> could not be put back (…)"). Red's test
+   "an index that cannot be restored after the undo…" (`2de9de46b`) passes: `npm run test:no-identity --
+   test/core/memory-transition-hidden-edit-and-undo.test.ts test/core/memory-transition-commit-scope.test.ts` printed
+   `Tests:       41 passed, 41 total`.
+2. *Control flow keyed on message text.* Resolved. `grep -n "undoClause\|are as they were" src` finds no regular
+   expression left; `memoryApproveFn` reads `outcome.undone` and `outcome.detail`. `git diff a1a4e4ac0 HEAD -- src`
+   searched for `.message` used in a test, match, includes or replace: only the reason string built from `undoDetail`
+   and a sort key, neither a branch decision.
+3. *Flaky hidden-edit test.* Resolved by red's `2de9de46b`: `hide()` moves the mtime back before and after the edit
+   under `ignoreStat` and asserts `git status --porcelain -- DOC` is empty for all three ways; the `amend` and
+   `dna set` cases assert it too (lines 163 and 175). `git diff --stat 2de9de46b HEAD -- test` prints nothing: red's
+   files are unchanged since.
+
+**Git handoff.** `git log --first-parent main..HEAD`: red `c34138b90`, green `7b9b8acb5`, `41295f532`, `5c7193776`, red
+amendments `d93f49d80` and `2de9de46b`, then green `6e72aa199`, then the merge of `main` `6ae0e629b`.
+
+**Full suite.** `npm run test:no-identity` (`bug-616`) on the task branch at `6ae0e629b`: `Test Suites: 842 passed, 842
+total`, `Tests:       15433 passed, 15433 total` (0 failed, 0 skipped), `Time: 395.265 s`. The total is the previous
+review's 15432 plus red's one new test.
+
+**New finding, same class as item 1** (a failure path whose report states another case than the one that happened),
+in the block the fix touched, `src/storage/commit.ts` `writeAndCommitChecked`: one `try` covers both the
+`update-ref` that moves the branch back and the restores that follow (`git reset -- <others>`, `restoreWorkingTree()`).
+When a step after `update-ref` throws, the `catch` returns `refused(…)`, `undone: false`, and the message says "it
+could not be undone (…) and is still on the branch", while the branch has been moved back and the element still holds
+the refused status. Reproduced with a throwaway test (run with `npm run test:no-identity --`, then removed): a
+`pre-commit` hook that adds `stow.txt` and a `post-commit` hook that touches `.git/index.lock`, then `memoryDeprecate`.
+It printed `ok=false`, the message "commit cbc8a77… carries more than the change it declares: it also contains
+'stow.txt' — it could not be undone (fatal: Unable to create '<tmp repo>/.git/index.lock': File exists.", `HEAD`
+back at the seed commit, and the file at `status: deprecated`. The message also carries the repository's absolute
+path, which the index case strips with `withoutRoot`. In `memoryApproveFn`, the same case takes the "Complete the
+pair" branch for a commit that is no longer on the branch. Structural solution: once `update-ref` has moved the
+branch, the commit is undone whatever follows; report each restore that fails after it (the other paths' index
+entries, the written files' bytes, their index entries) as a typed field of `CheckedCommit`, worded relative to the
+root, and keep `notUndoneReason` for a failure before or of the `update-ref` alone; a test forces a failure after the
+`update-ref` with a hook that adds a file.
+
+### red, after the second reject (tester, 2026-12-23)
+
+Two tests added to `test/core/memory-transition-hidden-edit-and-undo.test.ts` (<worktree> commit `c6c0f436e`), both
+red-first, black-box on `memoryDeprecate` with hooks. (a) A `pre-commit` hook adds `stow.txt` and a `post-commit` hook
+leaves `.git/index.lock`: the reset of the other paths fails after the branch moved back; asserts `HEAD` as before, a
+message that says undone, not "could not be undone" nor "is still on the branch", names the index and `stow.txt`, and
+holds no absolute path. (b) The same pre-commit hook and a `post-commit` hook that turns the element's path into a
+directory: the restore of the written file fails; asserts the same, plus the element's path named relative to the root
+and `git diff --cached --name-only` empty (the other restores were still tried). `npm run test:no-identity --
+test/core/memory-transition-hidden-edit-and-undo.test.ts` printed `Tests:       2 failed, 20 passed, 22 total`; both
+failures are the message "… it could not be undone (…) and is still on the branch" with the absolute path, the case the
+review described. The table of every way out of `writeAndCommitChecked` and its callers needs the implementation, which
+red does not read (`dl-134` §1): it is green's to write here.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -331,3 +388,21 @@ was run.
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+### green (developer, 2026-12-23, after the second reject)
+
+The rule applied: once `git update-ref` has succeeded the commit is undone, whatever follows. `notUndoneReason` is only for a failure before the update-ref or of the update-ref. After it, the reset of the other paths, the restore of each written file and the restore of the index entries are each tried, and each failure is a typed field of `CheckedCommit` (`resetProblem`, `restoreProblems`, `indexProblem`), worded relative to the root (`withoutRoot`, also applied to `notUndoneReason`). Red's two new tests pass (`npm run test -- test/core/memory-transition-hidden-edit-and-undo.test.ts`, 49 storage suites + it green). Table of every way out of `writeAndCommitChecked` (`src/storage/commit.ts`) and of its caller `commitMemoryTransitionOutcome` (`src/core/memory-transition.ts`), whose `undone` and `detail` `memoryApproveFn` (`src/core/index.ts`) reads:
+
+| What fails | Branch | Files | Index | What the message says |
+|---|---|---|---|---|
+| The guards, a dry run, the approval-trailer refusal | untouched | untouched | untouched | their own refusal; nothing was written |
+| Writing a file (fs error) | untouched | restored (each path tried), created directories removed | untouched | the fs error as raised (caller's path as given) |
+| `git add` / `git commit` (a refusing hook) | untouched | restored, each path tried; a file that cannot be restored is named | restored; if not, named | `E_COMMIT_FAILED`, paths root-relative; now also `the working tree could not be put back (<path> …)` (`CommitFailure.fileProblem`) |
+| The check finds no problem | at the new commit | as written | as committed | success |
+| `check` problems, no commit before it | at the commit | as written | as committed | "could not be undone (there was no commit before it) and is still on the branch" |
+| Branch moved since / parent differs / `diff` or `rev-parse` fails / the update-ref itself fails | at the commit | as written | as committed | "could not be undone (<reason, root removed>) and is still on the branch"; `memoryApproveFn` takes `undone: false` |
+| Update-ref ok, everything restored | back | restored | restored | "the commit was undone, and the branch, <path> and its index entry are as they were" |
+| Update-ref ok, the reset of the other paths fails | back | restored | the other paths stay staged; the written path restored if it can be | "the commit was undone … and the branch is back, but the index entries of <paths> could not be reset (<git, root removed>)"; `undone: true` |
+| Update-ref ok, a written file cannot be restored | back | that file as the failure left it, the others restored | restored | "… but <path> could not be put back (<reason, root removed>)"; `undone: true`; the reset and the index restore were still tried |
+| Update-ref ok, the index entry cannot be restored | back | restored | the written path stale | "… the branch and <path> are as they were, but the index entry of <path> could not be put back (…)"; `undone: true` |
+| Two or three of the three above | back | per row | per row | each named, joined by `;`, in one message |
