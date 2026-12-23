@@ -305,6 +305,25 @@ uncommitted file. They assume every recommendation above.
   `da65432ec` and `0d9648237` (both `test/docs/name-resolvability.allowlist.ts`, cancelling); `git diff main --
   test/docs/name-resolvability.allowlist.ts` prints nothing.
 
+### review (reviewer, 2026-12-24), re-review after the reject a3d7340a0
+
+- Reject item (G02's version 3 definition beside version 2 figures): `grep '"catalogue_version"' docs/08_health/*.json`
+  prints `2` for all five reports, and `docs/08_health/metrics.yaml` `changes` version 3 has `redefined: [G02]`. The
+  case-study paragraph added at `3b5b08429` names G02, version 2 and version 3 (dl-189) and that the four figures are
+  version 2 figures; the table shows four G02 figure columns. Resolved.
+- Reject item (the test must require the note for every metric a newer `changes[].redefined` names): red's N1–N6 at
+  `ec9400355` derive the stale metrics from the catalogue and the reports (`staleDefinitions`), not from a typed list,
+  so the whole class is covered; N2 is the positive case that keeps N1 from being vacuous.
+  `npm run test:no-identity -- test/docs/presentation.test.ts -t "N[1-6]"` printed
+  `Tests:       59 skipped, 6 passed, 65 total`. Resolved.
+- Optional item: `881f76ed6` names the 40-character slug bound in the `id_pattern` row of `docs/user-guide.md`. Done.
+- Git handoff: red `ec9400355` precedes green `3b5b08429`; `git log --no-merges --name-only ec9400355..HEAD --not main
+  -- test` lists only `da65432ec` and its revert `0d9648237` (both `test/docs/name-resolvability.allowlist.ts`), and
+  `git diff main -- test/docs/name-resolvability.allowlist.ts` prints nothing: red's tests stand as on `main`.
+- Full suite: `npm run test:no-identity` (heavy gate through `scripts/run-tests.cjs` and `scripts/heavy-gate.cjs`)
+  printed `Test Suites: 849 passed, 849 total` and `Tests:       15571 passed, 15571 total` (0 failed, 0 skipped), the
+  same total as refactor's run. No new finding: accepted.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
