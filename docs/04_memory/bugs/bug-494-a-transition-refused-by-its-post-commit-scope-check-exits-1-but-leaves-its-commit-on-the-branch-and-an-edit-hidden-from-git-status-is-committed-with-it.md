@@ -60,3 +60,13 @@ marked `assume-unchanged` exits 0 and commits the hidden edit under a subject th
   (a transition commits only the change it declares). No element names the post-commit case
   (`grep -rliE 'carries more than the change' docs/04_memory` → two unrelated symlink items).
 - Merges two consumer notes: the hidden edit (F-023) and the broader late refusal (F-035).
+
+## Triage & Execution Notes
+
+### Retrospective
+
+- fix: `task-393` refuses an edit hidden from `git status` before committing, and undoes a transition's commit that carries
+  more than its scope. The undo covers the transitions only (D5 (a), `ab7a682f3`): `memory add` and the `dna`, `directive`
+  and workflow writes keep reporting after the commit. Reviewed head `b625b1836`, merged by `bf0e7c2a6`.
+- why it took four reviews: each reject (`9600960a8`, `1f192c61b`, `0dbda2eb5`) names failure paths of the undo whose message
+  did not say what had happened. The task's own entry holds the detail.
