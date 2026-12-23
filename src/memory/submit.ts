@@ -124,6 +124,39 @@ export function notApplicableRefusals(
   return refusals;
 }
 
+/** One field holding a value outside the set its type declares (`bug-195`, `task-394`). */
+export interface ValueRefusal {
+  readonly field: string;
+  /** The offending value, as JSON (a list is shown by its first bad entry). */
+  readonly value: string;
+  readonly allowed: readonly string[];
+}
+
+const isNotApplicableAccepted = (value: unknown): boolean => isNotApplicableShaped(value) && NOT_APPLICABLE_WITH_REASON.test(value.trim());
+
+/**
+ * The fields holding a value outside their declared set (`template.frontmatter.values`), in declared
+ * order, own properties only. An absent, `null` or blank value and an accepted `n/a — <reason>` are not
+ * checked (whether they may stand is {@link missingRequiredFields}'s and {@link notApplicableRefusals}'s
+ * question); a string must equal a value exactly; a list is checked entry by entry; anything else is
+ * refused. Pure and deterministic (REQ-SYS-07).
+ */
+export function valueRefusals(
+  frontmatter: Readonly<Record<string, unknown>>,
+  values: Readonly<Record<string, readonly string[]>> = {},
+): ValueRefusal[] {
+  const refusals: ValueRefusal[] = [];
+  for (const [field, allowed] of Object.entries(values)) {
+    const value = ownValue(frontmatter, field);
+    if (value === undefined || value === null) continue;
+    if (typeof value === 'string' && (value.trim() === '' || isNotApplicableAccepted(value))) continue;
+    const entries: unknown[] = Array.isArray(value) ? value : [value];
+    const bad = entries.find((entry) => typeof entry !== 'string' || !allowed.includes(entry));
+    if (bad !== undefined) refusals.push({ field, value: JSON.stringify(bad), allowed });
+  }
+  return refusals;
+}
+
 /** The submitted document: `status` set to `target` and `rejection_reason` removed; nothing else changes. */
 export function renderSubmitDocument(content: string, target: string): string {
   return removeFrontmatterField(setFrontmatterField(content, 'status', target), REJECTION_REASON_FIELD);

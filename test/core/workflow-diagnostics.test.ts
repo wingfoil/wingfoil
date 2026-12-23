@@ -551,7 +551,7 @@ describe('YAML and manifest failures join the one array (review finding 5)', () 
 
   it('a structurally invalid manifest reports its Zod issues as diagnostics of workflows.yaml', () => {
     writeFixtureFile(repo, '.wingfoil/workflows.yaml', 'version: 1.0\ninclude: []\n');
-    expect(diagnosticsOf(repo).diagnostics.map((d) => [d.code, d.file, d.path])).toEqual([['E_VALIDATION', 'workflows.yaml', 'include']]);
+    expect(diagnosticsOf(repo).diagnostics.map((d) => [d.code, d.file, d.path])).toEqual([['E_INVALID_WORKFLOWS_YAML_SCHEMA', 'workflows.yaml', 'include']]);
   });
 });
 

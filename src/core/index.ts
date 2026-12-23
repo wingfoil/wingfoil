@@ -15,7 +15,7 @@ import { join, relative, sep } from 'path';
 
 import { dump } from 'js-yaml';
 
-import { type Diagnostic, DiagnosticsError, diagnosticWarning, E_INVALID_FORMAT, formatDiagnostic, generateId, isNewerFormatError, parseYaml, patternTokens, raiseConfigVersion, reportWarning, toValidationError, ValidationError } from '../validation';
+import { type Diagnostic, DiagnosticsError, diagnosticWarning, E_INVALID_DNA_YAML_SCHEMA, E_INVALID_FORMAT, formatDiagnostic, generateId, isNewerFormatError, parseYaml, patternTokens, raiseConfigVersion, reportWarning, toValidationError, ValidationError } from '../validation';
 import { DnaYaml, Paths } from '../dna/schema';
 import { applyDnaEditInText } from '../dna/edit';
 import { applyDnaMutation, type DnaMutationRequest, type DnaMutationVerb } from '../dna/mutate';
@@ -772,7 +772,7 @@ async function runDnaMutation(
   // Labelled repository-relative, as every working-tree loader labels it (task-179, `bug-245`).
   const parsed = DnaYaml.safeParse(parseYaml(serialized, DNA_YAML_PATH));
   if (!parsed.success) {
-    const validationError = toValidationError(parsed.error, DNA_YAML_PATH);
+    const validationError = toValidationError(parsed.error, DNA_YAML_PATH, {}, E_INVALID_DNA_YAML_SCHEMA);
     return coreErr({ code: 'VALIDATION', message: validationError.message, details: { issues: validationError.issues } });
   }
 

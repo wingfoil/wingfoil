@@ -24,6 +24,13 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 ### Upgrading from 0.3.2
 
+- A malformed `memory.yaml`, `dna.yaml` or `workflows.yaml` manifest reports `E_INVALID_MEMORY_YAML_SCHEMA`,
+  `E_INVALID_DNA_YAML_SCHEMA` or `E_INVALID_WORKFLOWS_YAML_SCHEMA` for a shape failure, and `E_INVALID_STATE_GRAPH` for
+  a state-machine rule (a `gates`, `waiting`, `returns` or `limits` state outside `sequence`), instead of
+  `E_VALIDATION`, in `--format json` too; a script that matches `E_VALIDATION` for these files stops matching.
+  `memory submit` and `memory amend` refuse a value outside the set a type declares in `template.frontmatter.values`
+  (`value not allowed on submit: kind "bogus" (allowed: feature, fix)`); a `values` key that is not a mapping of
+  non-empty string lists, ignored until now, fails the load.
 - `directives list`, `memory search`, `workflow list` and `agent list` print one compact record per item, in `json`
   and `yaml` too: `directives list` `id`, `title`, `assignment`, `precedence`; `memory search` `id`, `status`, `title`
   (and `unverified` under `--verify`); `workflow list` `name`, `startable`, `executableNow`; `agent list` the fields
