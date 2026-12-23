@@ -507,3 +507,45 @@ outcome, `memoryApproveFn`'s rows included. Red adds a test per row not yet cove
 **Notes.** Green's note of today quotes `npm run test -- …` with "49 storage suites + it green", and no `Tests:` line.
 The `bug-616` rule asks for `test:no-identity` and the whole line. The note also sits under the *Retrospective*
 heading instead of above it.
+
+### review, fourth pass (reviewer, 2026-12-23) — accepted
+
+**Previous reject, item by item** (the approver's reject of 2026-12-23, its `rejection_reason`):
+
+1. *Guard the rewrite of the superseded file in `memoryApproveFn`.* Resolved. `git diff 96ff7fa49 HEAD -- src/core/index.ts`
+   (in <worktree>): both rewrites (the `CommitFailure` catch and the undone path) call one `writeBack` that catches the
+   error and keeps it root-relative (`withoutRoot`); the message keeps "<id> was approved in <sha>", adds "The approve
+   stays committed in <sha>. Its status could not be written in the working tree (<path>: <cause>); set `status: <to>`
+   in that file first" and the `git commit --only …` command. Red's `test/core/memory-approve-supersede-undo.test.ts`
+   (the review's reproduction: no throw, `HEAD` the approve, short sha, the path, `git commit`, no absolute path) passes
+   in the full suite below.
+2. *Name every file the restore could not put back after a failed write.* Resolved: `src/storage/commit.ts` the write
+   catch keeps `restoreWorkingTree()`'s result and, when it is not empty, throws `<error> — the working tree could not be
+   put back (<path>: <cause>; …)`, root-relative. Red's case (a) of `test/storage/write-and-commit-restore-failures.test.ts`
+   passes.
+3. *Read `HEAD` before the writes; a throwing `check(sha)` says the commit was made and is still on the branch.*
+   Resolved: `headBefore` is read after `bytesBefore` and before the first write; `check(sha)` runs in a `try` whose
+   error reads "the commit <sha> was made and is still on the branch; its scope check failed: <cause, root removed>".
+   Neither can be forced by a hook (red's note); read in the code only.
+4. *Red's tests.* Present at `96ff7fa49`: the approve case, the failed restore after a failed write (red-first), the
+   `fileProblem` wording (characterization). `grep -rln "working tree could not be put back" test` now prints
+   `test/storage/write-and-commit-restore-failures.test.ts` (the third review's grep printed nothing).
+5. *The table.* Resolved: it sits in green's note above the *Retrospective* heading; the write-failure row is split in
+   two (every restore worked / a restore failed, with the new wording); the rows "Reading `HEAD`", "`check(sha)` throws"
+   and the three `memoryApproveFn` rows are there and match the code read above. Green quotes the whole line
+   `Tests:       15444 passed, 15444 total` of `npm run test:no-identity`.
+
+**Git handoff.** `git log --first-parent main..HEAD`: red `96ff7fa49` (11:48) before green `6f2b6c8a1` (12:14), then
+the merge of `main` `862d021e6` and refactor `b625b1836`. `git diff --stat 96ff7fa49 HEAD -- test` prints nothing; its
+positive case, `git diff --stat c6c0f436e HEAD -- test`, lists red's two files of `96ff7fa49`, so red's tests are
+unchanged since.
+
+**Full suite and lint.** `npm run test:no-identity` (`bug-616`) on <worktree> at `b625b1836`: `Test Suites: 844 passed,
+844 total`, `Tests:       15444 passed, 15444 total`, `Snapshots:   0 total`, `Time:        505.94 s`; the same totals green
+and refactor quote. `npm run lint` prints no finding.
+
+**Regressions.** None found. Not a reason to reject, per the reject's scope, and left to the element of the single typed
+outcome: when `check(sha)` throws on the second commit of a supersede, `memoryApproveFn`'s catch still words it as a
+failed commit and prints the command that completes the pair, though the second commit stands (the same wording as before
+this pass, now with a message that says the commit is on the branch); and a write failure whose restore all worked still
+throws the fs error as raised, which may carry an absolute path (unchanged from `main`, the table's row says so).
