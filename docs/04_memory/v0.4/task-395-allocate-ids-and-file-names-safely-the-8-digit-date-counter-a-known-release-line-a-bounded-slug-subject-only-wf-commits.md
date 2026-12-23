@@ -16,6 +16,7 @@ bug: [bug-215, bug-229, bug-277]                # optional — LIST of bug ids t
 wave: "w2"               # optional — the release wave this task runs in, one of its release's `waves:` keys (dl-100 §1 (a)); set at build-backlog or when the task is admitted
 depends_on: []         # optional — ids of tasks whose Execution Notes constrain this one (dl-015); authored at planning time, may be appended during design
 tmpl_version: 261012   # Original template version
+rejection_reason: "Rejected at review (approver, 2026-12-23), one finding: a false statement in a user document.\ndocs/case-study.md gives G02 the definition of catalogue version 3, which leaves subject-only wf() commits out, next to figures measured under version 2, which counted them (docs/08_health/release-health-v0.3.1.json has catalogue_version 2). test/docs/presentation.test.ts forces that column to equal the live catalogue, so every redefinition repeats the fault.\nThe case study must say under which catalogue version a redefined metric's figures were measured (G02: version 2, while version 3 from dl-189 leaves subject-only wf() commits out), and test/docs/presentation.test.ts must require that note for every metric a changes[].redefined entry newer than a committed report's catalogue_version names. The test is red's (tester); the document is green's.\nOptional: the id_pattern row of docs/user-guide.md (line 255) could name the 40-character slug bound, as design item 7 planned."
 ---
 
 ## Description
@@ -262,6 +263,16 @@ uncommitted file. They assume every recommendation above.
 5. The next release-health run re-measures the previous release, because the catalogue version changed. That is the
    catalogue's own rule, and it makes the run longer.
 6. The amendments must reach the task branch before `red`: the approver amends on `main`, and the branch then takes it.
+
+### refactor (developer, 2026-12-22)
+
+- Refactor already on the branch: `a97137376` (`unknownReferences` moved above `memoryAddFn`'s doc comment). Nothing
+  further found worth changing; no test file touched in this step.
+- Merged `main` into the task branch (`git merge --no-edit main`): docs/Memory files only, no `src/` or `test/` change.
+- Command: `npm run test:no-identity -- --coverage` in `<worktree>`. Printed `Test Suites: 841 passed, 841 total` and
+  `Tests:       15430 passed, 15430 total` (0 failed, 0 skipped). Coverage `All files | 99.09 | 97.14 | 98.85 | 99.55`.
+- `tests.unchanged(since: red)`: the last commit touching red's test files is `375b77bfa` (red/3), before green; green and
+  refactor commits touch `src/` only.
 
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 

@@ -16,6 +16,7 @@ bug: [bug-195, bug-205]                # optional — LIST of bug ids this task 
 wave: "w2"               # optional — the release wave this task runs in, one of its release's `waves:` keys (dl-100 §1 (a)); set at build-backlog or when the task is admitted
 depends_on: []         # optional — ids of tasks whose Execution Notes constrain this one (dl-015); authored at planning time, may be appended during design
 tmpl_version: 261012   # Original template version
+rejection_reason: "Rejected at review (approver, 2026-12-23), four findings, all inside this task's own change.\n(1) AC 5 is not met: test/docs/name-resolvability.allowlist.ts still lists the six E_INVALID_* codes (lines 70-72, 74, 87, 150-154), which now resolve; its test only warns. Remove the ten entries.\n(2) Design item 9 is not done and documents are now false: docs/cli-reference.md:544 and docs/user-guide.md:241 say E_VALIDATION for paths.extras, which is now E_INVALID_DNA_YAML_SCHEMA; the errors of memory submit and memory amend in docs/cli-reference.md do not name the refused value; the TSDoc of src/core/loaders.ts:538 and src/validation/format.ts:94 and the header of test/core/helpers/service-fields.ts describe the old behaviour. Search every document for the same stale code before closing.\n(3) Three cases of the design's AC 1 table have no test: a bad entry in a list-valued field, an empty list accepted on a list field, and an accepted \"n/a\" value with its reason. These are red's (tester).\n(4) The Execution Notes have no red and no green entry. Each step writes its own, quoting the whole Tests: line it printed."
 ---
 
 ## Description
@@ -262,6 +263,44 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
 - the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
   explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
   and explains any gap between its total and the total on the task branch's base.
+
+### red (tester, 2026-12-23, after the review reject)
+
+Answers the reject's four findings. Runs with `npm run test:no-identity` (bug-616).
+
+- **(1) AC 5.** The ten `E_INVALID_*` entries are out of `test/docs/name-resolvability.allowlist.ts` (spec-001 3, spec-002 1,
+  spec-003 1, spec-009 5). `npm run test:no-identity -- test/docs/name-resolvability` passes with no unlisted name
+  (characterization: it passes on its first run, as the codes resolve in `src/`).
+- **(2) Text made false.** `docs/cli-reference.md` (`paths.extras` code; the errors of `memory submit` and `memory amend` now name
+  the refused value) and `docs/user-guide.md` (`paths.extras`) corrected, and the header of `test/core/helpers/service-fields.ts`.
+  Every other `E_VALIDATION` in `docs/*.md` is a named rule that keeps it (reserved type name, `types.<t>.path`, D4). **Not done:**
+  the TSDoc of `src/core/loaders.ts` (`zodDiagnostics`, `loadWorkflowsYaml`) and `src/validation/format.ts` (`formatField`): the
+  tester's session may not read `src/` (dl-134 §1), so those two comments are left to the next step that may edit them.
+- **(3) AC 1 cases.** Four tests added to `test/core/frontmatter-values.test.ts`: a bad entry in a list-valued field
+  (refused, names the field, the entry and `(allowed: f1, f2)`), an empty list accepted, a list of allowed entries accepted, and an
+  accepted `n/a — <reason>` on a not-applicable field. All four pass on first run because green's code exists
+  (the list-entry case would have been red-first); none had to go back to design.
+- **Runs.** `npm run test:no-identity -- test/core/frontmatter-values.test.ts`: `Tests: 17 passed, 17 total`. Full suite,
+  `npm run test:no-identity`: `Test Suites: 841 passed, 841 total`, `Tests: 15437 passed, 15437 total` (no failed or skipped line printed).
+- **(4)** This entry is red's. Green's own entry was not written by green and is not reconstructed here.
+
+### green (developer, 2026-12-23, after the review reject)
+
+Answers finding (2), the part red could not do, and (4) for this step. Red's tests (`23adb8a3e`) untouched.
+
+- The TSDoc of `loadWorkflowsYaml` (`src/core/loaders.ts`) now names `E_INVALID_WORKFLOWS_YAML_SCHEMA` for the manifest's Zod
+  issues, and that of `formatField` (`src/validation/format.ts`) says it surfaces as `E_VALIDATION` or the file's schema code.
+  `zodDiagnostics`'s TSDoc was already right. `grep -rn E_VALIDATION src` on lines naming memory.yaml, dna.yaml or the
+  manifest finds no other stale mention; the documents were corrected by red.
+- Run with `npm run test:no-identity` (bug-616), full suite: `Test Suites: 841 passed, 841 total`, `Tests: 15437 passed,
+  15437 total` (no failed or skipped count printed).
+
+### refactor (developer, 2026-12-22)
+
+Reviewed the branch diff for duplication and dead code; none found worth a change, so no code moved. Merged `main` into the
+task branch (clean). Run with `npm run test:no-identity -- --coverage` (bug-616): `Tests: 15433 passed, 15433 total`
+(0 failed, 0 skipped), `Test Suites: 841 passed, 841 total`, coverage 99.1 % statements. `npm run typecheck` and `npm run lint`
+print no error. Red's test files are unchanged by this step.
 
 ### Retrospective
 
