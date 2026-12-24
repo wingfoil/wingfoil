@@ -58,4 +58,5 @@ tmpl_version: 261010   # Orignal template version
 
 ### Retrospective
 
-- None yet.
+- fix: `task-404`: `devHeader` is exported and its three texts are pinned; a refused stamp says the build cannot be shown to be built from this checkout (AC 4, 5).
+  Reviewed head `8d78b60e8`, merged by `d6927073e`.
