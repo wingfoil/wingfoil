@@ -221,6 +221,21 @@ Run with `npm run test:no-identity`. Red commit on the task branch; the sources 
   is for `review` to check with `grep`).
 - Tests on the branch: 3 files new red, 1 new characterization, 1 edited (`mcp-registration-wiring`). Last run: `Tests: 12 failed, 10 passed, 22 total` over those five files.
 
+### green (developer, 2026-12-24)
+
+Run with `npm run test:no-identity`; its whole last lines: `Test Suites: 851 passed, 851 total` / `Tests:       15557 passed, 15557 total`
+(no failed, none skipped). `npm run -s build` and `npm run -s lint` print nothing. No file red's commit touched was edited.
+
+- AC 3: `CoreOperation.approverGated` (`src/core/registry.ts`), declared on the six operations of the design in `src/core/index.ts`;
+  `src/mcp/tools.ts` `toolDescription` words it.
+- AC 4, 5: `devHeader` exported and declared in `scripts/check-mcp-registration.d.cts`; stamp texts are the D3 (a) ones.
+- AC 6: the three comments of `src/core/index.ts` now say the Tool is served since v0.4.
+- AC 7: `src/core/loader-error.ts` holds `coreErrorOf`; `index.ts` re-exports it; `memory-show`, `agent-list`, `agent-show`,
+  `directive-assign`, `agent/step` and `agent/execute` call it (D4 (a)). Two helpers (`validationError`, `validationRefusal`) keep
+  their name and call it, rethrowing on the unreachable `null`.
+- AC 1, 2: the `spec-014` / `spec-019` amendments stay the approver's, as the design's "Pending amendments".
+- `CHANGELOG.md` has the entry; `docs/agents.md` and `docs/cli-reference.md` are left to `user-docs` (design item 6).
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
