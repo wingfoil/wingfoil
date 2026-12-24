@@ -384,7 +384,7 @@ same one commit, and a warning on stderr names what was not kept:
 
 ### `wingfoil dna show`
 
-Print dna.yaml, or the value at one dotted path in it.
+Print dna.yaml, or the value at one dotted path in it; a key the schema does not declare reads back as written.
 
 ```
 wingfoil dna show [<path>]
@@ -395,7 +395,9 @@ wingfoil dna show [<path>]
 (`stacks.technologies`), an entry or one of its fields (`'stacks.technologies."Node.js".version'`). Double-quote
 a segment that holds a dot or is made of digits alone; a bare segment of digits alone is an index and is refused.
 The value is printed whatever its kind: a section or an entry as a mapping, a collection or a list as a list, a
-single value as itself. A key `dna.yaml` carries but the schema does not declare is readable too. The first segment
+single value as itself. A key `dna.yaml` carries but the schema does not declare is readable too, as the document
+holds it; the load's warning says so: `<file>: unknown field(s) kept but not used: <paths>` (a script that searched
+stderr for `unknown field(s) ignored` looks for the new text). A write of such a key is refused. The first segment
 `tech_stack` reads `stacks`. Omit `<path>` for the whole file.
 
 ```console
@@ -1479,7 +1481,13 @@ $ wingfoil directive assign --directive api-style --role developer
 ```
 
 - **Commit:** `wf(directive): assign <name> to <role>`. It raises `roles.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1), in place or under `--force`; a `roles.yaml` written for the first time starts at `version: 1.0`.
-- **Errors:** missing option → exit `2`; role not in the committed `dna.yaml` → exit `1`.
+- **Errors:** missing option → exit `2`; role not in the committed `dna.yaml` → exit `1`. A `roles.yaml` that exists and
+  cannot be read → exit `1`, `.wingfoil/roles.yaml cannot be read: permission denied` (or `is a directory, not a file`,
+  or `cannot be read (<code>)`), the file named from the project root, nothing written. A `version:` the raise cannot
+  make in place (a tag, an anchor used elsewhere, a flow mapping, an indented root, a merge key) → exit `1`,
+  `.wingfoil/roles.yaml: the version cannot be raised as it is written ('<line>'): write 'version:' at the start of a
+  line with a plain number, commit it, then retry. Nothing has been written.` The raise reads the number YAML reads,
+  whatever its spelling (`1e1` becomes `10.1`).
 - **`--force`** — New in 0.3. `directive assign` edits `roles.yaml` in place, keeping its
   comments and layout. When it cannot — for example, the role's list is written inline as
   `developer: [code-quality]` — it refuses with exit `1`, writes nothing, and says
@@ -2079,7 +2087,9 @@ created workflow arch-review (.wingfoil/workflows/custom/arch-review.yaml) in 4f
   workflow files, or a file already at the path; `workflow '<name>' would not load: …` (for example an
   `--element` type `memory.yaml` does not declare); `workflows.yaml cannot be edited in place: …` (an
   `include:` written inline as `[ … ]`: write it as one `- <file>` per line); an uncommitted change to
-  `workflows.yaml`.
+  `workflows.yaml`; a `workflows.yaml` that exists and cannot be read (`.wingfoil/workflows.yaml cannot be read:
+  permission denied`, the file named from the project root, nothing written); a `version:` that cannot be raised in place
+  (`.wingfoil/workflows.yaml: the version cannot be raised as it is written ('<line>'): …`, nothing written).
 - **Errors (exit `2`):** no `<name>`, or more than one positional; a name outside `[a-z][a-z0-9-]*`
   (`invalid workflow name '<name>' (allowed: [a-z][a-z0-9-]*)`); `--kind` other than `main` or `sub`;
   `--kind` together with `--startable` or `--includable`; none of the three.
@@ -2109,7 +2119,8 @@ Otherwise it deletes the file and its `include:` entry, keeping the rest of `wor
 
 - **Errors (exit `1`):** the four refusals above; `unknown workflow: <name>`; `workflows.yaml cannot be
   edited in place: …` (an `include:` written inline as `[ … ]`: write it as one `- <file>` per line); an
-  uncommitted change to the workflow file or to `workflows.yaml`.
+  uncommitted change to the workflow file or to `workflows.yaml`; a `workflows.yaml` that cannot be read or whose
+  `version:` cannot be raised in place, with the messages of `workflow create`.
 - **Errors (exit `2`):** no `<ref>`, or more than one positional.
 - **Commit:** `wf(workflow): remove <name>`, holding the deletion and `workflows.yaml`, whose `version:` it raises by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1).
 

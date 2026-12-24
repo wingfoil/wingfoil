@@ -123,7 +123,8 @@ export function raiseConfigVersion(text: string, file = ''): string {
   const raised = Math.round((current + 0.1) * 1e6) / 1e6;
   const next = Number.isInteger(raised) ? raised.toFixed(1) : String(raised);
   const expected = typeof record.version === 'string' ? next : Number(next);
-  const { version: _version, ...rest } = record;
+  const rest: Record<string, unknown> = { ...record };
+  delete rest.version;
 
   const keyLines = [...text.matchAll(KEY_LINE_RE)];
   if (raised > current) {

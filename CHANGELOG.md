@@ -19,6 +19,14 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
   makes it carry more than its declared change; reports an unreadable document once per (blob, path) whatever the read
   order; and finds its element by the files whose text holds the id, not by reading every committed blob.
   (task-393, bug-503, bug-494, bug-512, bug-211)
+- `directive assign`, `workflow create` and `workflow remove` refuse a `roles.yaml` or `workflows.yaml` that exists and
+  cannot be read as the read commands do (`.wingfoil/<file> cannot be read: permission denied`, exit `1`, never the host
+  path); a tool write raises the `version:` YAML reads, whatever its spelling (`1e1` becomes `10.1`), and refuses, with
+  nothing written, a spelling it cannot raise in place (a tag, an anchor used elsewhere, a flow mapping, an indented root, a
+  merge key); a `version:` line inside a string is never edited. One deduction snapshot lists the tree once and reads its
+  configuration in one batch. The warning for a key a schema does not declare reads `unknown field(s) kept but not used`
+  instead of `ignored`, since `dna show` and `wingfoil://dna/{section}` read it as written: a script that searches stderr
+  for `unknown field(s) ignored` stops matching. (task-400, bug-454, bug-425, bug-297, bug-605)
 - The built-in adapters declare `mcp.max_read_bytes`: `claude-code` 49,152 and `codex-cli` 32,768, found by a by-hand pass
   on 2026-12-19, so the 32,768-byte session page fits under both. (task-392, bug-573)
 
