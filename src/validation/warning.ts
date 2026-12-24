@@ -226,7 +226,9 @@ function collectUnknownFields(
 /**
  * Raise one warning (spec-009 §2) listing every raw key not declared in `schema`'s shape, recursively
  * through nested passthrough object/array-of-object schemas, through {@link reportWarning} (`bug-202`):
- * `<file>: unknown field(s) ignored: <paths>`. Raises nothing when there are no unknown fields.
+ * `<file>: unknown field(s) kept but not used: <paths>` (`task-400`, `bug-605`: an unknown key is read back as the
+ * document holds it — `dna show`, `wingfoil://dna/{section}` — and no rule of WingFoil uses it). Raises nothing when
+ * there are no unknown fields.
  */
 export function emitUnknownFieldWarning(
   raw: Record<string, unknown>,
@@ -235,6 +237,6 @@ export function emitUnknownFieldWarning(
 ): void {
   const unknown = collectUnknownFields(raw, schema, '');
   if (unknown.length > 0) {
-    reportWarning(`${filePath}: unknown field(s) ignored: ${unknown.join(', ')}`);
+    reportWarning(`${filePath}: unknown field(s) kept but not used: ${unknown.join(', ')}`);
   }
 }

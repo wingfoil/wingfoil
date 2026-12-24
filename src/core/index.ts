@@ -3204,7 +3204,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
       dnaShow: {
         name: 'dnaShow',
         mutates: false,
-        description: 'print dna.yaml, or the value at one dotted path in it',
+        description: 'print dna.yaml, or the value at one dotted path in it; a key the schema does not declare reads back as written',
         positional: { name: 'path', description: 'a dotted path into dna.yaml, as the write verbs take it (double-quote a segment holding a dot or made of digits alone); omit it for the whole file' },
         example: 'wingfoil dna show project',
         fn: dnaShowFn,
