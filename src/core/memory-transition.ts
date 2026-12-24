@@ -48,7 +48,7 @@ import type { DocumentScope, MemoryDocumentSummary, MemoryYaml, StateMachine, Tr
 import { mergeBasesWith, pathPorcelainStatus, readDocument, readPathAtRev, writeAndCommit } from '../storage';
 import { type Diagnostic, formatDiagnostic, isNewerFormatError, ValidationError } from '../validation';
 
-import { requireConfinedWriteTarget } from './confinement';
+import { requireConfinedWriteTarget, requireStateTarget } from './confinement';
 import { requireGitIdentity, type GitIdentity } from './git-identity';
 import { resolveGatedAgentContext, resolveOperationAgentContext, type AgentContext } from './agent-context';
 import { requireTeamMembership } from './team-membership';
@@ -811,6 +811,8 @@ export function checkMemoryTransition(
   const owned = { status: prepared.to, ...expected };
   const confined = requireConfinedWriteTarget(root, prepared.path, 'write');
   if (!confined.ok) return confined;
+  const stateTarget = requireStateTarget(root, prepared.path, `memory.yaml types.${prepared.type}.path`);
+  if (!stateTarget.ok) return stateTarget;
   const unmodified =
     scope === 'declared-fields-only'
       ? requireUnmodifiedDocument(root, prepared)

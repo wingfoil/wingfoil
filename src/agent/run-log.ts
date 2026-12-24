@@ -23,7 +23,7 @@ import { basename, posix, relative, resolve, sep } from 'node:path';
 
 import { CommitFailure, isDryRunActive, pathPorcelainStatus, readPathAtRev, writeAndCommit } from '../storage';
 import { isIdPiece } from '../validation/id';
-import { requireConfinedTarget, requireConfinedWriteTarget } from '../core/confinement';
+import { requireConfinedTarget, requireConfinedWriteTarget, requireStateTarget } from '../core/confinement';
 import { listBlobEntriesAtCommit, resolveRevision, RevisionError } from '../core/revision';
 import { coreErr, coreOk, type CoreError, type CoreResult } from '../core/types';
 import { requireInspectableTarget, type WriteTargetContract } from '../core/write-guard';
@@ -486,6 +486,11 @@ export function resolveRunLogPath(
   // target `paths.runs` gives rather than its `../` climb from the root (bug-288).
   const confined = requireConfinedTarget(root, joined, action);
   if (!confined.ok) return confined;
+  // Reads still read a log committed in an off-limits location (spec-016 §4.1); a write is refused (bug-279).
+  if (action === 'write') {
+    const stateTarget = requireStateTarget(root, joined, 'dna.yaml paths.runs');
+    if (!stateTarget.ok) return stateTarget;
+  }
   return coreOk(relativePath);
 }
 
