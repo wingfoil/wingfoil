@@ -59,3 +59,5 @@ workflow", covers creating a new workflow, not restructuring one in use.
 
 - The story is tagged MVP v0.3 and reached the release with no scenario: found while testing the
   engine on this repository (`dl-186` E4), not by the release's own checks.
+- fix: `task-396` deduces an open instance against the workflows it started with, and `workflow rekey --move` takes it to the ones at
+  `HEAD`; `US-6-E2` has its scenarios in `P4.13-state-deduction.feature`. Reviewed head `192dad112`, merged by `eabf6e311`.
