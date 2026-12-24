@@ -284,6 +284,12 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
 
 - `bug-575` counted two copies of the loader-error mapping; the code has seven. Evidence: the list in the design notes. Proposal:
   a bug about duplicated code records the search that counts the copies.
+- Red ran twice: its first run failed `sources-read-only`, which counted commits of `main` that red had merged as the tester's own.
+  Every later step passed once, with no block and no reject.
+- Its merge met a conflict in `CHANGELOG.md` alone, where every open task adds its item at the same place (also `task-396`).
+  Proposal: one file per change, joined at the release.
+- The structural test of AC 7 looks for the variable name `error`, so a copy of the mapping with another name would escape it; accepted
+  at the review.
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
