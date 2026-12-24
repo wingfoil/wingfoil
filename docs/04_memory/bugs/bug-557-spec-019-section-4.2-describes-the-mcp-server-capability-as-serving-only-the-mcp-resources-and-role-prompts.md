@@ -45,4 +45,5 @@ does.
 
 ### Retrospective
 
-- None yet.
+- fix: `task-404`: the `mcp-server` row of `spec-019` §4.2 names the Tools (AC 2).
+  Reviewed head `8d78b60e8`, merged by `d6927073e`.
