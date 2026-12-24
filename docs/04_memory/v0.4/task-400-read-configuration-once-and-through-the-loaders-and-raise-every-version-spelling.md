@@ -242,6 +242,26 @@ For `green`: the write guard of `src/core/write-guard.ts` reads the file before 
 return the `IO` refusal (the stack of the first run shows it for the three commands). The `directive assign` fixtures use a
 block-style `roles.yaml`, because a flow-style list is refused as `CONFLICT` before the raise.
 
+### green (developer, 2026-12-24)
+
+Runs made with `npm run test:no-identity` (`bug-616`). Four commits on the task branch (`<worktree>`): AC 1 to 3, AC 5,
+AC 4, and the documents (`docs/cli-reference.md`, `CHANGELOG.md`, the comment in `src/storage/builtin-directives.ts`).
+
+- AC 1: `readConfigFileResult` (`src/core/loaders.ts`) returns the `IO` refusal; `directive assign`, `workflow create` and
+  `workflow remove` read the file with it before the write guards, and hand the text to `requireUnmodifiedTarget`.
+- AC 2, 3: `raiseConfigVersion(text, file)` reads the value with a YAML load, replaces it on the first column-0 key line whose
+  re-read equals the original with only `version` raised, or throws a `ValidationError` on path `version`;
+  `raiseVersionOrRefuse` (`src/core/config-version-raise.ts`) returns it as `VALIDATION` in the four callers.
+- AC 4: `openCommitReader` (`src/storage/commit-reader.ts`) lists the tree once and reads the manifest, `memory.yaml`,
+  `dna.yaml`, `.wingfoil/workflows/**` and the templates in one batch; the loaders, the registry and the Memory scan take it
+  as an optional last parameter.
+- AC 5: the warning text, `dna show`'s description and the Resource's description.
+- Full suite, whole `Tests:` line: failed 6, skipped 0 (pending), passed 15584, total 15590. Six failures, none in code of this
+  step: 4 in `test/cli/unknown-field-warning.integration.test.ts` and 1 in `test/core/paths-extra-category.test.ts` (c) still
+  pin `unknown field(s) ignored` (red's list of 13 files missed these two), and `test/lint/lint-clean.test.ts` fails on two
+  unused destructured names in `test/validation/config-version-raise-spellings.test.ts` (lines 64, 65). All three are red's files.
+  Answer: `blocked`, red amendment for those three.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
