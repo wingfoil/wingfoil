@@ -266,6 +266,15 @@ was forced to fail):
 Nothing to refactor: no code changed in green. `npm run lint` (`eslint .`) printed no finding. The coverage of the full run above
 is the one `npm run test:no-identity` reports; the run made no change to the working tree.
 
+### refactor, after red's amendment (developer, 2026-12-24)
+
+Red amended its REQ-SEC-06 text test at `328c16aa9` (typecheck under `noUncheckedIndexedAccess`); the step resumed from there.
+`git merge --no-edit main` brought only Memory records and `docs/notices.md`: no source or test file moved, so there is still
+nothing to refactor and no test file of red's was touched. Command, from the worktree: `npm run test:no-identity` (`bug-616`, whole
+suite, coverage on): `Tests: 15757 passed, 15757 total` (0 failed, 0 skipped; `Test Suites: 864 passed, 864 total`). `npm run lint`
+(`eslint .`) printed no finding. New passes, as recorded in the green entry above: the 7 + 6 + 18 cases of the three suites added
+after the reject, all characterization (none forced to fail), and the four first-round suites, all green in the same run.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
