@@ -56,3 +56,8 @@ give the same capture (second reproduction).
 Captured on 2026-10-05 by `bug-ingest-rel-v0.3-w1b5-review-findings-plan`, from the independent reviews of wave 1
 batch B5 (`dev-loop-rel-v0.3-plan`), reproduced against `main` at `1127a0fd` with the code build
 (`npm run -s build && node dist/cli.js`).
+
+### Retrospective
+
+- fix: `task-395` makes the `{n}` counter ignore a number above 9999999, so an 8-digit `{date}` of an earlier pattern is
+  no longer taken as the last one (D1, `71b945d2c`). Reviewed head `511c031a7`, merged by `790470e6b`.
