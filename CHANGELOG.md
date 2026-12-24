@@ -16,6 +16,11 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 - The built-in adapters declare `mcp.max_read_bytes`: `claude-code` 49,152 and `codex-cli` 32,768, found by a by-hand pass
   on 2026-12-19, so the 32,768-byte session page fits under both. (task-392, bug-573)
+- The governance check judges a merge whose subject is a `workflow:` record and that carries an `Approver:` line; the sync
+  citation's short form comes from the type's `id_pattern`; only the `bug:` field of a rejected document links a sync
+  citation; `scripts/check-governance.cjs` reads brackets through `parseBracketHops`; `lint-claims` reads notes headings
+  with a suffix; the readers of one path's `git log` pass `--no-follow`, so `log.follow=true` no longer drops merges.
+  (task-398, bug-564, bug-565, bug-566, bug-553, bug-563, bug-560)
 
 ### Upgrading from 0.3.2
 
