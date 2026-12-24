@@ -104,17 +104,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Evidence:** run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/1 rejected
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-101 --reason 'Approved dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure at ef641dac: run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/1 rejected'`
 
-<!-- key:review-reject-trunk-task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure -->
-### N-100 · 2026-12-24 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
-
-- **Status:** open
-- **Kind:** review
-- **Opened:** 2026-12-24T02:26:30Z
-- **Line:** trunk
-- **Element:** trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
-- **Reason:** dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure rejected task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) test-coverage: the new refusal in checkMemoryTransition (src/core/memory-transition.ts:840, used by memory submit, every transition verb, memory amend and workflow end) has no test, nor do three rows of the design's case table: memory submit of a document under a built-in/ directory, a {scope} v
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure --reject --reason '(1) test-coverage: the new refusal in checkMemoryTransition (src/core/memory-transition.ts:840, used by memory submit, every transition verb, memory amend and workflow end) has no test, nor do three r'`
-
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow -->
 ### N-099 · 2026-12-24 · trunk:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow
 
@@ -259,6 +248,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:review-reject-trunk-task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure -->
+### N-100 · 2026-12-24 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
+
+- **Status:** closed 2026-12-24T08:54:39Z — Rejected by the approver in 3cbfe8f38; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-24T02:26:30Z
+- **Line:** trunk
+- **Element:** trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
+- **Reason:** dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure rejected task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) test-coverage: the new refusal in checkMemoryTransition (src/core/memory-transition.ts:840, used by memory submit, every transition verb, memory amend and workflow end) has no test, nor do three rows of the design's case table: memory submit of a document under a built-in/ directory, a {scope} v
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure --reject --reason '(1) test-coverage: the new refusal in checkMemoryTransition (src/core/memory-transition.ts:840, used by memory submit, every transition verb, memory amend and workflow end) has no test, nor do three r'`
 
 <!-- key:blocked-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/7 -->
 ### N-096 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
