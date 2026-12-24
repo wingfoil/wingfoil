@@ -264,6 +264,21 @@ The six red files (`governance-check-task-398`, `log-follow-setting`, `lint-clai
 - `test/directives/git-conventions-records-on-the-line.test.ts`, two cases (`task-384`, `task-385`) fail because they
   read the newest clause of `git-conventions`' `version:` comment, which already named `task-429` before this task
   (3.5); the 3.6 bump of AC 6 does not change that reason. Not touched.
+  *Correction (orchestrator, 2026-12-24):* the reason given in this item is wrong. The two failures were this task's own: its
+  3.6 clause opened the older text with `(prev 3.5 §7`, and the test reads as the newest clause what stands before the first `(prev `,
+  so `task-384` and `task-385` fell out of it. On `main`, `task-431`'s 3.6 clause, joined with `; `, passed. Repaired by `980f74ca0`.
+
+### refactor (written afterwards by the orchestrator, 2026-12-24)
+
+The step's agent wrote no entry here. This one is drawn from the commits, the run record `refactor/1` in `docs/06_runs/` and the
+agent's answer; it is not the agent's own note, and no test was run again to write it.
+
+- No refactor was made. `main` was merged in `1e10f9401`; the one conflict was the `version:` line and the date of
+  `git-conventions`, since this task and `task-431` had both taken 3.6. This task's clause became 3.7, followed by `task-431`'s 3.6.
+- The agent ran `npm run test -- <four of the task's test files> test/lint`: 25 suites and 316 tests, all passed. It ran neither the
+  full suite nor the coverage and said so. The script runner's own checks passed at `1e10f9401`: `tests.passing`,
+  `tests.coverage`, both `docs.api` checks, `lint.clean` and `typecheck.clean`; its record holds no test count.
+- `gate.slot-free`: the agent answered that it had started no full suite and no coverage run.
 
 ### review (reviewer, 2026-12-24)
 
