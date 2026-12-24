@@ -265,6 +265,28 @@ The six red files (`governance-check-task-398`, `log-follow-setting`, `lint-clai
   read the newest clause of `git-conventions`' `version:` comment, which already named `task-429` before this task
   (3.5); the 3.6 bump of AC 6 does not change that reason. Not touched.
 
+### review (reviewer, 2026-12-24)
+
+Reviewed head `1e10f9401` of the task branch (base `727209ec7`, `main` since then adds only the refactor's records).
+First review: `wingfoil memory history <task-id>` lists no reject or park before it.
+
+- **Git handoff.** `git log --stat main..HEAD --no-merges` on the task branch: red `452ba9a2e` precedes green `c641cd929`;
+  the later test commits `71a96798f` and `c7db9332f` are red's amendments (run records `red/2`, `red/3`), and green's
+  commits (`c641cd929`, `7b858897b`, `980f74ca0`) touch no file under `test/`.
+- **Full suite**, `npm run test:no-identity` (bug-616): `Tests: 15575 passed, 15575 total` (850 suites), exit 0. The
+  flake green reported in `log-follow-setting.test.ts` is gone with red's `c7db9332f` (subjects and masked values, no
+  shas), and the two `git-conventions` version-comment cases pass after `980f74ca0`. Gap to the base: the task adds 41
+  tests (`git diff --stat 727209ec7 HEAD -- test`: 38 in the three new files, `npm run test:no-identity -- <the three>`
+  printed `Tests: 38 passed, 38 total`, and `check-governance-extension.test.ts` gains 4 and loses 1); the other three
+  changed test files change expectations only. The larger gap to green's 15440 is the merge of `main` in `1e10f9401`.
+- **Green's claim re-run**, the six red files: `Tests: 115 passed, 115 total`.
+- **AC 8's class.** Every `git log` in `src/` and `scripts/` with a single path (searched for `'log'`) passes
+  `--no-follow`, except the `--follow` readers of `src/memory/history.ts` (kept, AC 8), `scripts/runner/` (copied files,
+  `dl-248` D2, already in the Retrospective) and `scripts/release-health/measure.cjs:2031`, which means `--follow`.
+  The three `git log` calls of `src/core/governance-check.ts` take no path, as the design said.
+- **Code.** AC 1–6 and 8 match the design and `spec-020` §0, §4.6, §4.16 as amended (T-50 to T-52 present); AC 6's
+  text and `git-conventions` 3.6 (one bump, date updated); the changelog entry is there. No finding.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
