@@ -46,4 +46,5 @@ The 14 suffixed headings are skipped, so a claim written in one of them is not c
 
 ### Retrospective
 
-- None yet.
+- fix: `task-398`: `lint-claims` reads a notes heading that carries a suffix (AC 5).
+  Reviewed head `1e10f9401`, merged by `4ac983dfc`.
