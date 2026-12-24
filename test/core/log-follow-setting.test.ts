@@ -63,8 +63,11 @@ describe('task-398 AC 8 — single-path git log readers are immune to log.follow
   });
 
   it('red-first: workflow tree on a merge-ended run answers the same under log.follow=true', async () => {
-    const off = treeValue(await callTree(mergeEndedRun(false), { positional: CLOSED_INSTANCE }));
-    const on = treeValue(await callTree(mergeEndedRun(true), { positional: CLOSED_INSTANCE }));
+    // The two repositories are built apart, so their shas and dates differ: compare the value with both masked.
+    const masked = (value: unknown): string =>
+      JSON.stringify(value).replace(/\b[0-9a-f]{40}\b/g, '<sha>').replace(/\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2})/g, '<date>');
+    const off = masked(treeValue(await callTree(mergeEndedRun(false), { positional: CLOSED_INSTANCE })));
+    const on = masked(treeValue(await callTree(mergeEndedRun(true), { positional: CLOSED_INSTANCE })));
     expect(on).toEqual(off);
   });
 
@@ -72,7 +75,8 @@ describe('task-398 AC 8 — single-path git log readers are immune to log.follow
     const off = auditAttribution(mergeEndedRun(false), [PLAN_PATH]);
     const on = auditAttribution(mergeEndedRun(true), [PLAN_PATH]);
     expect(off.length).toBeGreaterThan(0);
-    expect(on.map((entry) => entry.sha)).toEqual(off.map((entry) => entry.sha));
+    // Shas differ between the two repositories built apart: compare the subjects, in order.
+    expect(on.map((entry) => entry.subject)).toEqual(off.map((entry) => entry.subject));
   });
 });
 
@@ -90,9 +94,12 @@ describe('task-398 AC 8 — the --follow readers keep following renames (charact
       commitAll(root, 'docs: move t-1');
       return reconstructMemoryTransitions(root, 'docs/b-t-1.md');
     };
-    const off = run(false) as { sha: string }[];
-    const on = run(true) as { sha: string }[];
+    // Built apart, so shas and dates differ: compare the entries with both masked.
+    const masked = (value: unknown): string =>
+      JSON.stringify(value).replace(/\b[0-9a-f]{40}\b/g, '<sha>').replace(/\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2})/g, '<date>');
+    const off = run(false) as unknown[];
+    const on = run(true) as unknown[];
     expect(off.length).toBeGreaterThan(0);
-    expect(on.map((entry) => entry.sha)).toEqual(off.map((entry) => entry.sha));
+    expect(masked(on)).toEqual(masked(off));
   });
 });
