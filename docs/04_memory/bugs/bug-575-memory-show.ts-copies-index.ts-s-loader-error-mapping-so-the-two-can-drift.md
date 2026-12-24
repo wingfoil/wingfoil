@@ -65,3 +65,6 @@ Two mappings exist. They agree today for the failures `loadMemoryYaml` can raise
      An item met while fixing goes in the fix task's own subsection; this one holds what belongs to
      the bug itself (its finding, its triage, why it took more than one task). The retrospective's
      `explore` reads this subsection first. -->
+
+- fix: `task-404`: `coreErrorOf` in `src/core/loader-error.ts` is the one mapping of the loader's failures (AC 7).
+  Reviewed head `8d78b60e8`, merged by `d6927073e`.
