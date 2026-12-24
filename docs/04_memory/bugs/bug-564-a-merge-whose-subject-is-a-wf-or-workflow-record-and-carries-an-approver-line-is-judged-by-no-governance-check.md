@@ -44,4 +44,5 @@ The commit is reported by no check, whatever its `Approver:` line says.
 
 ### Retrospective
 
-- None yet.
+- fix: `task-398`: a merge whose subject is a `workflow:` record is now judged by `approver-line` (AC 1).
+  Reviewed head `1e10f9401`, merged by `4ac983dfc`.
