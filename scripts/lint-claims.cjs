@@ -26,7 +26,8 @@
  *   --base    lint the Memory documents `<rev>...HEAD` added or modified (`.md` under the content roots of
  *             the committed `.wingfoil/memory.yaml`), and in each only the items of its Execution Notes
  *             sections holding an added line (task-377, bug-319): a section opened by a `## Execution Notes`
- *             or `## Triage & Execution Notes` heading, its `###` subsections included, up to the next heading
+ *             or `## Triage & Execution Notes` heading, alone or followed by blanks and then `—` or `(` (task-398,
+ *             bug-563), its `###` subsections included, up to the next heading
  *             of level 1 or 2; a heading in a fenced block or an HTML comment opens nothing, and a changed
  *             document with no such section is not read
  *   --format  `text` (default) or `github` (`::warning file=…,line=…::…` annotations)
@@ -78,6 +79,12 @@ const COMMANDS = [
 
 /** The headings (level 2, the text after `## `) that open the sections `--base` reads (task-377, `bug-319`). */
 const NOTES_HEADINGS = ['Execution Notes', 'Triage & Execution Notes'];
+/** A suffix a notes heading may carry after its name: blanks, then `—` or `(` (task-398, `bug-563`). */
+const NOTES_SUFFIX_RE = /^[ \t]+(?:—|\()/;
+/** Whether the text of a level-2 heading opens a notes section: one of {@link NOTES_HEADINGS}, alone or with a suffix. */
+function isNotesHeading(text) {
+  return NOTES_HEADINGS.some((name) => text === name || (text.startsWith(name) && NOTES_SUFFIX_RE.test(text.slice(name.length))));
+}
 /** A heading of level 1 or 2, which closes a section: its level and its text. */
 const SECTION_HEADING_RE = /^(#{1,2})(?:[ \t]+(.*?))?[ \t]*$/;
 
@@ -156,7 +163,7 @@ function splitItems(text) {
     }
     const heading = SECTION_HEADING_RE.exec(line);
     if (heading) {
-      notes = heading[1] === '##' && NOTES_HEADINGS.includes(heading[2] ?? '');
+      notes = heading[1] === '##' && isNotesHeading(heading[2] ?? '');
       if (notes) sections += 1;
     }
     if (line.trim() === '' || /^\s*#/.test(line)) {

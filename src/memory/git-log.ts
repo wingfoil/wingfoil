@@ -104,7 +104,7 @@ export function walkGitLogFields(
 ): string[][] {
   if (fields.length === 0) return [];
   const format = fields.map((field) => `${field}${NUL_PLACEHOLDER}`).join('');
-  const args = ['log', '--no-show-signature', ...extraArgs, `--format=${format}`, '--', ...pathspecs];
+  const args = ['log', '--no-show-signature', '--no-follow', ...extraArgs, `--format=${format}`, '--', ...pathspecs];
   const run = runGitRead(root, args, { accepted: [0, GIT_FATAL] });
   if (run.status === GIT_FATAL) {
     if (isUnbornHead(root)) return [];

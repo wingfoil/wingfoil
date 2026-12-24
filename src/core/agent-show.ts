@@ -105,7 +105,7 @@ function addingCommit(root: string, commit: string, logPath: string, record: Run
   if (line === undefined) return coreErr({ code: 'IO', message: `run ${record.id}: its line is not in ${logPath} at ${commit}` });
   let stdout: string;
   try {
-    stdout = runGitRead(root, ['log', '--no-show-signature', '-S', needle, '--format=%H', commit, '--', logPath]).stdout;
+    stdout = runGitRead(root, ['log', '--no-show-signature', '--no-follow', '-S', needle, '--format=%H', commit, '--', logPath]).stdout;
   } catch (error) {
     if (!(error instanceof StorageError)) throw error;
     return coreErr({ code: 'IO', message: error.message });
