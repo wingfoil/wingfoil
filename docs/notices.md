@@ -51,34 +51,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 of line trunk, each launches once)
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-104 --reason "<what you checked>" [--reject]`
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
-### N-103 · 2026-12-24 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-24T04:13:00Z
-- **Line:** trunk
-- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
-- **Reason:** dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling waits for the approver
-- **Ready:** no: the last run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/1 ended rejected; open notices: N-102
-- **Head:** 50ec9381
-- **Evidence:** run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/1 rejected
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-103 --reason 'Approved dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling at 50ec9381: run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/1 rejected'`
-
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure -->
-### N-101 · 2026-12-24 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-24T02:26:37Z
-- **Line:** trunk
-- **Element:** trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
-- **Reason:** dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure waits for the approver
-- **Ready:** no: the last run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/1 ended rejected; open notices: N-100
-- **Head:** ef641dac
-- **Evidence:** run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/1 rejected
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-101 --reason 'Approved dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure at ef641dac: run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/1 rejected'`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-050 · 2026-12-19 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
 
@@ -181,6 +153,34 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure -->
+### N-101 · 2026-12-24 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
+
+- **Status:** closed 2026-12-24T08:55:44Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-24T02:26:37Z
+- **Line:** trunk
+- **Element:** trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
+- **Reason:** dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure waits for the approver
+- **Ready:** no: the last run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/1 ended rejected; open notices: N-100
+- **Head:** ef641dac
+- **Evidence:** run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-101 --reason 'Approved dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure at ef641dac: run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/1 rejected'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
+### N-103 · 2026-12-24 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+
+- **Status:** closed 2026-12-24T08:55:44Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-24T04:13:00Z
+- **Line:** trunk
+- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+- **Reason:** dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling waits for the approver
+- **Ready:** no: the last run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/1 ended rejected; open notices: N-102
+- **Head:** 50ec9381
+- **Evidence:** run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-103 --reason 'Approved dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling at 50ec9381: run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/1 rejected'`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits -->
 ### N-097 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
