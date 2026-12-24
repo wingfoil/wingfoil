@@ -57,3 +57,8 @@ configuration reads.
        live on those tasks (docs/04_memory/{release}/{id}.md, `bug: {this id}`, their own
        Execution Notes section) — this section only needs a pointer plus anything that doesn't
        belong on a specific fix task (e.g. why 2 tasks were needed instead of 1). -->
+
+### Retrospective
+
+- fix: `task-395` bounds the `{slug}` of a new id at 40 characters, cut at a word boundary, and refuses a file or folder
+  name over 255 bytes with a WingFoil error (D5 to D7, `71b945d2c`, `c256f6247`). Reviewed head `511c031a7`, merged by `790470e6b`.
