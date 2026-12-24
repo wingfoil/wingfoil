@@ -85,6 +85,19 @@ function replaceValue(text: string, afterColon: number, next: string): string | 
   return `${text.slice(0, tokenStart)}${quote}${next}${quote}${text.slice(tokenStart + token[0].length)}`;
 }
 
+/** Whether `candidate` loads to a mapping equal to `rest` plus `version: expected`: the line replaced was the key's own. */
+function onlyVersionRaised(candidate: string, expected: unknown, rest: Record<string, unknown>): boolean {
+  let reread: unknown;
+  try {
+    reread = load(candidate);
+  } catch {
+    return false;
+  }
+  if (typeof reread !== 'object' || reread === null || Array.isArray(reread)) return false;
+  const { version, ...others } = reread as Record<string, unknown>;
+  return version === expected && isDeepStrictEqual(others, rest);
+}
+
 /**
  * The `version:` a tool writes into a versioned config file it writes whole for the first time
  * (`spec-006` §6 item 7, `dl-174` (a)): `directive assign` with no `roles.yaml` (`spec-011`), `workflow create`
@@ -130,16 +143,7 @@ export function raiseConfigVersion(text: string, file = ''): string {
   if (raised > current) {
     for (const match of keyLines) {
       const candidate = replaceValue(text, match.index + match[0].length, next);
-      if (candidate === null) continue;
-      let reread: unknown;
-      try {
-        reread = load(candidate);
-      } catch {
-        continue;
-      }
-      if (typeof reread !== 'object' || reread === null || Array.isArray(reread)) continue;
-      const { version, ...others } = reread as Record<string, unknown>;
-      if (version === expected && isDeepStrictEqual(others, rest)) return candidate;
+      if (candidate !== null && onlyVersionRaised(candidate, expected, rest)) return candidate;
     }
   }
   const first = keyLines[0];
