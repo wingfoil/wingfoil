@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow -->
+### N-099 · 2026-12-24 · trunk:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-24T01:24:38Z
+- **Line:** trunk
+- **Element:** trunk:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow
+- **Reason:** dev-loop.review@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow waits for the approver
+- **Ready:** yes
+- **Head:** 9da8d1c1
+- **Evidence:** run task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-099 --reason 'Approved dev-loop.review@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow at 9da8d1c1: run task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario -->
 ### N-098 · 2026-12-24 · trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
 
