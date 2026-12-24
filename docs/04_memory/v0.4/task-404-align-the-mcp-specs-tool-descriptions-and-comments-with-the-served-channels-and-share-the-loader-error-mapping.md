@@ -198,6 +198,29 @@ Each of them, in its closing notes: **Revision (2026-12-20, `task-404`) — the 
    its `when`, and the count of six becomes seven. Any later approver verb does the same, or the test of AC 3 fails.
 2. `task-400` also edits `src/core/directive-assign.ts`, in another function. Whichever merges second merges the imports.
 
+### red (tester, 2026-12-24)
+
+Run with `npm run test:no-identity`. Red commit on the task branch; the sources were not read (black-box, `dl-134`).
+
+| AC | Class | File | First run |
+|---|---|---|---|
+| 3 | red-first | `test/mcp/mcp-tool-descriptions.test.ts`: six descriptions whole; `approverGated` declared on exactly the `GATED_CASES` operations, with `{}` / `when` as designed | fails: descriptions read `<module> <verb> (mutating)`, no declaration |
+| 3 | characterization | same file: the other sixteen descriptions | passes |
+| 4 | red-first | `test/cli/mcp-registration-header.test.ts`: `devHeader(true,true)`, `(false,true)`, `(true,false)`; a namespace import, so only these cases fail | fails: `devHeader` not exported (the `(true,false)` text is unchanged, as the design says) |
+| 5 | red-first | `test/cli/mcp-registration-wiring.test.ts`: the stale-build case expects the stamp-only header | fails on the old text |
+| 7 | red-first | `test/core/loader-error.test.ts`: `src/core/loader-error.ts` exports `coreErrorOf`, `src/core` the same function; only that file holds the issues and diagnostics forms | suite fails: module not found |
+| 7 | characterization (D4 ruling) | `test/cli/loader-error-refusals.integration.test.ts`: exit 1, one `error:` line, no stack, no host path, HEAD unchanged, for `directive assign` (unreadable `roles.yaml`), `agent execute` (missing and unreadable `dna.yaml`), `memory types` (unreadable `memory.yaml`), `agent list` (unreadable `dna.yaml`) | passes (5 of 5) |
+
+- Ruling gap: a missing `roles.yaml` makes `directive assign` succeed (exit 0), and `memory validate` / `agent show` exit 2 on the
+  arguments I gave, so those three cases were dropped, not pinned. The unreadable `memory.yaml` / `agent show` refusals of the
+  design table are therefore covered by `memory types` and `agent list` only.
+- The diagnostics form of the structural test is a regex guessed from the design's wording
+  (`message: error.message, details: { diagnostics: error.diagnostics`); `green` may adjust it if the code spells it otherwise, in a
+  commit that states why.
+- AC 1, 2, 6 are documentation: no test written (`spec-014`/`spec-019` amendments are the approver's; AC 6's "serves no Tool" absence
+  is for `review` to check with `grep`).
+- Tests on the branch: 3 files new red, 1 new characterization, 1 edited (`mcp-registration-wiring`). Last run: `Tests: 12 failed, 10 passed, 22 total` over those five files.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
