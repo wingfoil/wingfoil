@@ -45,4 +45,5 @@ The fixed shape refuses the short forms of id patterns whose prefix holds a digi
 
 ### Retrospective
 
-- None yet.
+- fix: `task-398`: the short form of an id comes from the synced type's `id_pattern`, so `us2-7` and `7` count (AC 2).
+  Reviewed head `1e10f9401`, merged by `4ac983dfc`.
