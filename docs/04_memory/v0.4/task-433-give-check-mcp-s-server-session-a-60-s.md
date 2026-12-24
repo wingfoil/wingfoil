@@ -62,6 +62,73 @@ only; why the session is slow is another element's.
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-24)
+
+Design of the fix of `bug-601`, for this task's three acceptance criteria (`task-112`, `task-239`, `task-368`). Drafted on
+2026-12-24 beside the running line, on `main` at `22499d409`, and written here when the line stopped. No `src/` change and no
+spec change: no tech-spec names the limit (`grep -rnE '20000|20 s' docs/04_memory/design/specs` finds no line).
+
+#### The change
+
+In `scripts/check-mcp-registration.cjs` and its types, `scripts/check-mcp-registration.d.cts`:
+
+1. The limit goes from 20000 to 60000 ms, and is exported as `SERVER_SESSION_LIMIT_MS`, so the tests compute from it.
+2. `observeServer(dir, entry, limitMs = SERVER_SESSION_LIMIT_MS)` and
+   `checkMcpRegistration(dir, expectedChannels = EXPECTED_CHANNELS, limitMs = SERVER_SESSION_LIMIT_MS)`: an optional last argument,
+   which applies to each of the two sessions. The command line gets no option.
+3. The constant's comment says what the limit covers: one server's whole session, that is the handshake, the lists, and every
+   Resource and Prompt; today it names the handshake and the lists only.
+
+The message keeps its text, `no answer within <limit> ms`, with the limit in force.
+
+The MCP SDK has a limit of its own for each request, also 60000 ms (`DEFAULT_REQUEST_TIMEOUT_MSEC`, `@modelcontextprotocol/sdk`
+1.32.0). The script's timer starts before the first request, so on a server that never answers it ends first and its message is the
+one reported. A limit above 60 s would need the SDK's raised with it; the constant's comment says so.
+
+#### The two test files
+
+- One helper, `test/cli/helpers/mcp-check-timeout.ts`, exports `MCP_CHECK_TIMEOUT_MS = 2 * SERVER_SESSION_LIMIT_MS + 30_000`, 150 s:
+  a check opens two sessions, one after the other, and the 30 s cover starting them, git and the `init` of one case.
+- `test/cli/mcp-registration.test.ts` and `test/cli/mcp-registration-wiring.test.ts` use it in place of their own
+  `SERVER_TIMEOUT_MS = 60_000`.
+
+#### What a hung server costs
+
+A check whose two servers both hang ends after 120 s instead of 40 s. `.github/workflows/ci.yml` declares no `timeout-minutes`, so
+GitHub's default of 360 minutes applies, and `e2e-smoke` runs the command by hand: neither is at risk.
+
+#### Decision
+
+None is open. The figure, 60 s with no setting, was ruled with this task's approval.
+
+#### Acceptance criteria, classified, and the tests for `red`
+
+New file `test/cli/mcp-registration-limit.test.ts`. The fixture is a temporary project: `package.json` with the pin, `.mcp.json`
+whose server is a small script under `node_modules/wingfoil-released/`, and the same script as `dist/cli.js`. The script answers the
+MCP handshake after a delay given in its environment, or never.
+
+| AC | Class | Test |
+|---|---|---|
+| 1 | red-first | `observeServer` with a server that answers after 500 ms: a limit of 50 ms refuses it with `no answer within 50 ms`; a limit of 30000 ms returns its observation |
+| 1 | red-first | `observeServer` with a server that never answers and a limit of 300 ms: refused with `no answer within 300 ms` |
+| 1 | red-first | `checkMcpRegistration` with a limit of 300 ms and two servers that never answer: the verdict names the limit for the registered server and for the build under development |
+| 2 | red-first | `SERVER_SESSION_LIMIT_MS` is 60000 |
+| 2 | red-first | `MCP_CHECK_TIMEOUT_MS` is more than twice the limit, and neither file declares a jest timeout of its own |
+| 3 | verification | the full suite with coverage, its whole `Tests:` line and the load, in these notes |
+
+In the first case the refused limit is a tenth of the delay and the accepted one sixty times it, so a loaded machine can only make
+the refused case slower; no test waits for the real limit. Today the argument is ignored, so the short limits fail the first three.
+
+#### Documents
+
+- `CHANGELOG.md`: one line, since it already describes what this check says; the published package does not hold the script.
+- `bug-601`'s title and Notes already name both files (the approver's amend of 2026-12-24).
+- No directive, spec or workflow changes.
+
+#### Not in this task
+
+Why a session takes 11 to 13 s on this repository. It is a separate finding for the wave's checkpoint.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
