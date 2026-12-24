@@ -171,6 +171,30 @@ Why a session takes 11 to 13 s on this repository. It is a separate finding for 
   takes 5 to 7 s. And the cost of a hung server also falls on `publish.yml`, whose gate runs these tests within
   `timeout-minutes: 45`: eight tests open both servers, about 2 minutes each if both hang. The total was not measured.
 
+### review (reviewer, 2026-12-24)
+
+By a fresh agent that wrote none of the change: 17:25 to 17:51 at `297ab08ea` and `de3afe6f0`, then the diff up to `d2c1c4d8e`.
+Verdict: approval recommended at `d2c1c4d8e`; the approver decides.
+
+- **The script:** both defaults are the constant. The limit covers the lists, the reads and the prompts as well as the handshake.
+  0, -5, NaN, null, Infinity, 3e9 and a string are refused at once. Ten hung servers that ignored SIGTERM were dead afterwards.
+  With no argument and two hung servers, the check names 60000 ms for each and ends in 128 s, inside the 150 s of the tests.
+- **The two added cases:** the default-limit case proves both defaults, and its use of `setTimeout` is sound: the script's timer is
+  set before the SDK's. The handshake case fails when the script clears its timer after the handshake, and only that case does.
+- **Mutations:** eight in the script, each caught. Pinned to one core beside six busy loops, the new file passed 10 of 10.
+- **The shared author of red and green** showed as missing cases, not as wrong assertions; the two added cases close both gaps.
+- `mcp-registration*` at `297ab08ea`: `Tests:       63 passed, 63 total`; `test/docs`: `Tests:       703 passed, 703 total`. The BDD
+  features were not searched for a scenario on this limit.
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| F1: the notes of red, green, refactor and AC 3 were missing from this file | medium | written above |
+| F2: the script's comment called "quiet" a machine at a load of 4 to 6 | low | fixed in `d2c1c4d8e` |
+| F3: the changelog said that a loaded machine no longer fails the check; a session over 60 s still does | low | fixed in `d2c1c4d8e` |
+| F4: the design weighs a hung server's cost for `ci.yml` only, not for `publish.yml`'s 45 minutes | low | stated under refactor; no change |
+| F5: a test comment missed one way of failing | nit | fixed in `04985abc3` |
+| F6: the guard on private timeouts saw one indentation only | nit | fixed in `04985abc3` |
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
