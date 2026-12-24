@@ -53,4 +53,5 @@ accepted-finding sentence that `task-366` adds to rule 6 (`bug-448`) depends on 
 
 ### Retrospective
 
-- None yet.
+- fix: `task-398`: step (1) of `git-conventions` §1 rule 6 runs `npm ci` and `npm run build` (AC 6).
+  Reviewed head `1e10f9401`, merged by `4ac983dfc`.
