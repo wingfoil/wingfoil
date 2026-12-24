@@ -62,7 +62,7 @@
 # and `decision-log` content recorded by initial-design (under design/adrs/ and design/dls/).
 # The per-type `template.file:` scaffolds live alongside the config under .wingfoil/memory/templates/.
 # `version:` is a NUMBER, compared numerically (spec-001): after 1.9 comes 2.0, never 1.10, which YAML reads as 1.1.
-version: 3.8                    # [AUTHORING] content revision (WingFoil convention, dl-047): every wingfoil write raises it by one tenth in its own commit (dl-174), a hand edit once per branch (doc-versioning); its history is the file's git log, never this comment (bug-543); the file's FORMAT is the separate `format:` key [SPEC: spec-001, dl-149], absent here and so read as 1
+version: 3.9                    # [AUTHORING] content revision (WingFoil convention, dl-047): every wingfoil write raises it by one tenth in its own commit (dl-174), a hand edit once per branch (doc-versioning); its history is the file's git log, never this comment (bug-543); the file's FORMAT is the separate `format:` key [SPEC: spec-001, dl-149], absent here and so read as 1
 
 # Default machine used by any type that does not declare its own `states` block.
 # [SPEC: REQ-STATE-08] default machine: draft -> pending -> approved, reject from pending back to draft,
