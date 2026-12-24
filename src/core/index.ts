@@ -15,7 +15,7 @@ import { join, relative, sep } from 'path';
 
 import { dump } from 'js-yaml';
 
-import { type Diagnostic, DiagnosticsError, diagnosticWarning, E_INVALID_DNA_YAML_SCHEMA, E_INVALID_FORMAT, formatDiagnostic, generateId, isNewerFormatError, parseYaml, patternTokens, raiseConfigVersion, reportWarning, toValidationError, ValidationError } from '../validation';
+import { type Diagnostic, DiagnosticsError, diagnosticWarning, E_INVALID_DNA_YAML_SCHEMA, E_INVALID_FORMAT, formatDiagnostic, generateId, isNewerFormatError, parseYaml, patternTokens, reportWarning, toValidationError, ValidationError } from '../validation';
 import { DnaYaml, Paths } from '../dna/schema';
 import { applyDnaEditInText } from '../dna/edit';
 import { applyDnaMutation, type DnaMutationRequest, type DnaMutationVerb } from '../dna/mutate';
@@ -157,6 +157,7 @@ import {
 } from './governance-check';
 import { resolveRevision, RevisionError } from './revision';
 import type { CoreFlag, CoreFn, CoreModule, CoreOption } from './registry';
+import { raiseVersionOrRefuse } from './config-version-raise';
 import { missingOperandReason } from './registry';
 import { coreErr, coreFailed, coreOk } from './types';
 import type { CoreError, CoreResult } from './types';
@@ -767,7 +768,12 @@ async function runDnaMutation(
   const produced = inPlace ?? dump(applied.dna, { lineWidth: -1 });
   // dl-174 (a), spec-006 §6 item 7 (task-299): a write raises dna.yaml's `version:` in its own commit; a write
   // that changes nothing stays no write, so it is not raised either.
-  const serialized = current === produced ? produced : raiseConfigVersion(produced);
+  let serialized = produced;
+  if (current !== produced) {
+    const raised = raiseVersionOrRefuse(produced, DNA_YAML_PATH);
+    if (!raised.ok) return raised;
+    serialized = raised.value;
+  }
 
   // Labelled repository-relative, as every working-tree loader labels it (task-179, `bug-245`).
   const parsed = DnaYaml.safeParse(parseYaml(serialized, DNA_YAML_PATH));

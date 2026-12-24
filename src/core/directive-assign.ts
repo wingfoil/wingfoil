@@ -57,8 +57,8 @@ import { isRoleDefined, UnknownRoleError } from '../dna/roles';
 import type { DnaYaml } from '../dna/schema';
 import { setRoleAssignmentsInText } from '../directives/roles-edit';
 import { RolesYaml } from '../directives/schema';
-import { documentExists, readDocument, writeAndCommit, type CommitAttribution } from '../storage';
-import { INITIAL_CONFIG_VERSION, parseYaml, raiseConfigVersion, toValidationError, ValidationError } from '../validation';
+import { documentExists, writeAndCommit, type CommitAttribution } from '../storage';
+import { INITIAL_CONFIG_VERSION, parseYaml, toValidationError, ValidationError } from '../validation';
 import { newerFormatIssue, ROLES_YAML_FORMAT } from '../validation/format';
 
 import { requireConfinedWriteTarget } from './confinement';
@@ -69,9 +69,11 @@ import {
   loadDnaYaml,
   loadDnaYamlAtHead,
   loadRolesYamlAtHead,
+  readConfigFileResult,
   ROLES_YAML_PATH,
   type DirectiveFile,
 } from './loaders';
+import { raiseVersionOrRefuse } from './config-version-raise';
 import type { CoreError, CoreResult } from './types';
 import { coreErr, coreOk } from './types';
 import { committedScopeError, requireUnmodifiedTarget } from './write-guard';
@@ -375,12 +377,15 @@ export function updateRoleAssignments(
   // outside the project, or is itself a link, is refused before any read or write.
   const confined = requireConfinedWriteTarget(root, ROLES_YAML_PATH, 'write');
   if (!confined.ok) return confined;
-  const unmodified = requireUnmodifiedTarget(root, ROLES_YAML_PATH);
-  if (!unmodified.ok) return unmodified;
-
+  // task-400 (`bug-454`): a `roles.yaml` that exists and cannot be read is refused as the read commands refuse it,
+  // before the guards below read it with their own tools.
   const filePath = join(root, ROLES_YAML_PATH);
   const exists = documentExists(filePath);
-  const text = exists ? readDocument(filePath) : '';
+  const read = exists ? readConfigFileResult(root, ROLES_YAML_PATH) : coreOk('');
+  if (!read.ok) return read;
+  const text = read.value;
+  const unmodified = requireUnmodifiedTarget(root, ROLES_YAML_PATH, undefined, exists ? text : undefined);
+  if (!unmodified.ok) return unmodified;
 
   let raw: Record<string, unknown> = {};
   let current: readonly string[] = [];
@@ -411,7 +416,11 @@ export function updateRoleAssignments(
   }
 
   // dl-174 (a): the write raises the existing file's content revision; a first file carries 1.0.
-  if (exists) serialized = raiseConfigVersion(serialized);
+  if (exists) {
+    const raised = raiseVersionOrRefuse(serialized, ROLES_YAML_PATH);
+    if (!raised.ok) return raised;
+    serialized = raised.value;
+  }
   const sha = writeAndCommit(root, [{ path: ROLES_YAML_PATH, content: serialized }], message, {
     warnings,
     plannedWarnings,
