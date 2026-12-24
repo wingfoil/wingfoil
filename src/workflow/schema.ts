@@ -203,23 +203,22 @@ function withUnknownKey(message: string, input: unknown, allowed: readonly strin
   return unknown === undefined ? message : `${message} (unknown key '${unknown}')`;
 }
 
-/** Whether `input` is a map holding a key outside `allowed`. */
-function hasKeyOutside(input: unknown, allowed: readonly string[]): boolean {
-  return isMap(input) && Object.keys(input).some((key) => !allowed.includes(key));
+/**
+ * A pre-check refusing a map that holds a key outside `allowed`, with WingFoil's own message (task-407, bug-441),
+ * before the shape union or strict object runs: from zod 4.6 a union may report a branch's own issue, so the text
+ * would depend on the zod release the lock resolves. `suffix` follows the message when given.
+ */
+function refuseUnknownKey(allowed: readonly string[], message: string, suffix = ''): z.ZodType<unknown> {
+  return z.unknown().superRefine((input, ctx) => {
+    if (isMap(input) && Object.keys(input).some((key) => !allowed.includes(key))) {
+      ctx.addIssue({ code: 'custom', message: `${withUnknownKey(message, input, allowed)}${suffix}` });
+    }
+  });
 }
 
-/**
- * An unknown key is refused before the union, with WingFoil's own message (task-407, bug-441): from zod 4.6 a
- * union may report a branch's own issue, so the text would depend on the zod release the lock resolves.
- */
-export const Produces = z
-  .unknown()
-  .superRefine((input, ctx) => {
-    if (hasKeyOutside(input, ['type', 'path'])) {
-      ctx.addIssue({ code: 'custom', message: withUnknownKey(PRODUCES_SHAPE_MESSAGE, input, ['type', 'path']) });
-    }
-  })
-  .pipe(z.union([z.string(), z.object({ type: z.string(), path: z.string() }).strict()], { error: () => PRODUCES_SHAPE_MESSAGE }));
+export const Produces = refuseUnknownKey(['type', 'path'], PRODUCES_SHAPE_MESSAGE).pipe(
+  z.union([z.string(), z.object({ type: z.string(), path: z.string() }).strict()], { error: () => PRODUCES_SHAPE_MESSAGE }),
+);
 /** Parsed shape of one {@link Produces} entry. */
 export type Produces = z.infer<typeof Produces>;
 
@@ -227,41 +226,21 @@ export type Produces = z.infer<typeof Produces>;
  * `awaits` (`dl-104` D4): the phase waits on an actor outside the project — `party` names it,
  * `evidence` is a check token (Layer 3) that observes the outcome. Evaluated from v1.0 (P4.12).
  */
-const Awaits = z
-  .unknown()
-  .superRefine((input, ctx) => {
-    if (hasKeyOutside(input, ['party', 'evidence'])) {
-      ctx.addIssue({ code: 'custom', message: withUnknownKey(AWAITS_KEYS_MESSAGE, input, ['party', 'evidence']) });
-    }
-  })
-  .pipe(z.object({ party: z.string().min(1), evidence: Check }).strict());
+const Awaits = refuseUnknownKey(['party', 'evidence'], AWAITS_KEYS_MESSAGE).pipe(
+  z.object({ party: z.string().min(1), evidence: Check }).strict(),
+);
 
 /** `approval`: exactly one of `by_role` / `by_person`, no other key, with WingFoil's own message (task-407, bug-441). */
-const Approval = z
-  .unknown()
-  .superRefine((input, ctx) => {
-    if (hasKeyOutside(input, ['by_role', 'by_person'])) {
-      ctx.addIssue({ code: 'custom', message: withUnknownKey(APPROVAL_SHAPE_MESSAGE, input, ['by_role', 'by_person']) });
-    }
-  })
-  .pipe(
-    z.union([z.object({ by_role: z.string() }).strict(), z.object({ by_person: z.string() }).strict()], {
-      error: () => APPROVAL_SHAPE_MESSAGE,
-    }),
-  );
+const Approval = refuseUnknownKey(['by_role', 'by_person'], APPROVAL_SHAPE_MESSAGE).pipe(
+  z.union([z.object({ by_role: z.string() }).strict(), z.object({ by_person: z.string() }).strict()], { error: () => APPROVAL_SHAPE_MESSAGE }),
+);
 
 /** `fallback`: `step` and `set_state` only; the reject path's actions go in the fallback step (task-407, bug-305). */
-const Fallback = z
-  .unknown()
-  .superRefine((input, ctx) => {
-    if (hasKeyOutside(input, ['step', 'set_state'])) {
-      ctx.addIssue({
-        code: 'custom',
-        message: `${withUnknownKey(FALLBACK_KEYS_MESSAGE, input, ['step', 'set_state'])}: the reject path's actions go first in the fallback step's own actions`,
-      });
-    }
-  })
-  .pipe(z.object({ step: z.string(), set_state: z.string().optional() }).strict());
+const Fallback = refuseUnknownKey(
+  ['step', 'set_state'],
+  FALLBACK_KEYS_MESSAGE,
+  ": the reject path's actions go first in the fallback step's own actions",
+).pipe(z.object({ step: z.string(), set_state: z.string().optional() }).strict());
 
 /**
  * A path pattern (spec-003 § "Evidence"): the characters `[A-Za-z0-9._/{}-]`, no whitespace — a
