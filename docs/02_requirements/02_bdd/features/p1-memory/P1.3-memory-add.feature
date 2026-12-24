@@ -67,3 +67,32 @@ Feature: P1.3 (US-4-01) - wingfoil memory add
     When I run "wingfoil memory add --type decision --title 'Use Redis'"
     Then no file is created
     And the command exits with code 1 and message "unknown team.agents entry 'Nobody' (from WINGFOIL_AGENT): the committed dna.yaml declares Claude"
+
+  # task-395 (bug-215, dl-189): the counter counts only numbers a {n} produced.
+  Scenario: The counter ignores an 8-digit date left by an earlier id_pattern
+    Given the type "bug" has the id_pattern "bug-{n}-{slug}"
+    And the committed file "bug-20261005-dated.md" and no other bug
+    When I run "wingfoil memory add --type bug --title 'Numbered one'"
+    Then the new document's id is "bug-001-numbered-one"
+    And the command exits with code 0
+
+  # task-395 (bug-229): a field the type declares in `references` must name a committed element.
+  Scenario: Error - a release-line value that names no release-line is refused
+    Given the committed release-line "rl-v1" has the version "v1"
+    When I run "wingfoil memory add --type release --title 'A release' --set kind=patch --set version=v0.9.9 --set release-line=v9"
+    Then no file is created and no commit is written
+    And the command exits with code 1 and message '--set release-line: no committed release-line has version "v9" (known: v1)'
+
+  # task-395 (bug-277, dl-189): the {slug} token holds at most 40 characters.
+  Scenario: A long title gives a bounded slug and the whole title stays in the document
+    Given the type "bug" has the id_pattern "bug-{n}-{slug}"
+    When I run "wingfoil memory add --type bug --title" with a title of 50 words "word"
+    Then the new document's id is "bug-001-word-word-word-word-word-word-word-word"
+    And the document's title is the whole title
+    And the command exits with code 0
+
+  Scenario: Error - a title whose first word cannot fit in the slug is refused
+    Given the type "bug" has the id_pattern "bug-{n}-{slug}"
+    When I run "wingfoil memory add --type bug" with a title whose first word has 41 letters
+    Then no file is created
+    And the command exits with code 2 and message "invalid flag value: --title starts with a word of 41 characters once slugged; the {slug} token holds at most 40"

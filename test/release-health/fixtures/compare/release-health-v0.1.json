@@ -1,5 +1,5 @@
 {
-  "catalogue_version": 2,
+  "catalogue_version": 3,
   "measurement_point": {
     "basis": "released-transition",
     "commit": "1111111111111111111111111111111111111111",

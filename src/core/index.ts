@@ -67,7 +67,9 @@ import {
   withLineEndingsOf,
   searchMemoryDocuments,
   setFrontmatterField,
-  slugifyTitle,
+  loadMemoryDocumentsAtRev,
+  MAX_NAME_BYTES,
+  overlongName,
   unknownSetNames,
   validateSearchQuery,
   writeMemoryEntry,
@@ -144,6 +146,7 @@ import { agentListFn, renderAgentListConsole } from './agent-list';
 import { agentShowFn, renderAgentShowConsole } from './agent-show';
 import { memoryShowFn } from './memory-show';
 import { memoryTypesFn } from './memory-types';
+import { slugForId } from './bounded-slug';
 import { UsageError } from './usage-error';
 import { buildCapabilitiesDocument, renderCapabilitiesConsole, type CapabilitiesDocument } from './capabilities';
 import {
@@ -1029,6 +1032,45 @@ function singleOption(options: MemoryAddParams['options'], name: string): string
 }
 
 /**
+ * `spec-001` `references` (`bug-229`, `task-395`, D2–D4): each `--set` value for a field the type declares in `references`
+ * must equal `field` of a committed, not-`deprecated` document of the referenced type. Names in sorted order, known values
+ * sorted and without repeats; the documents are read only when the type declares a rule (`command-baseline`: `HEAD`).
+ */
+function unknownReferences(
+  root: string,
+  memoryYaml: MemoryYaml,
+  type: string,
+  values: Readonly<Record<string, string>>,
+): CoreResult<never> | undefined {
+  const rules = memoryYaml.types[type]?.references;
+  if (rules === undefined) return undefined;
+  const names = Object.keys(rules)
+    .filter((name) => values[name] !== undefined)
+    .sort();
+  if (names.length === 0) return undefined;
+  const documents = loadMemoryDocumentsAtRev(root, 'HEAD', memoryYaml);
+  for (const name of names) {
+    const rule = rules[name]!;
+    const known = [
+      ...new Set(
+        documents
+          .filter((document) => document.frontmatter['type'] === rule.type && document.frontmatter['status'] !== 'deprecated')
+          .map((document) => document.frontmatter[rule.field])
+          .filter((value): value is string => typeof value === 'string'),
+      ),
+    ].sort();
+    const given = values[name]!;
+    if (!known.includes(given)) {
+      return coreErr({
+        code: 'VALIDATION',
+        message: `--set ${name}: no committed ${rule.type} has ${rule.field} "${given}" (known: ${known.length === 0 ? 'none' : known.join(', ')})`,
+      });
+    }
+  }
+  return undefined;
+}
+
+/**
  * `memory add` `CoreOperation.fn` (P1.3, `mutates: true` — the first Memory-document mutation and the
  * pattern for all Memory CRUD; spec-006-core-domain-api §3 memory table). Follows `dna set`'s
  * mutating-op template (task-025) exactly, over the Memory store instead of `dna.yaml`:
@@ -1104,6 +1146,8 @@ const memoryAddFn: CoreFn<unknown, { id: string; path: string }> = async (params
   const resolved = resolveAddType(root, type);
   if (!resolved.ok) return resolved;
   const { pathPattern, idPattern, scaffold, initialState, memoryYaml: committedMemoryYaml } = resolved.value;
+  // task-395 (`bug-277`, D6): a title whose first word cannot fit the `{slug}` bound is a usage error, before any id.
+  const slug = slugForId(idPattern, title);
 
   const unknown = unknownSetNames(set.values, idPattern, pathPattern);
   if (unknown.length > 0) {
@@ -1114,6 +1158,8 @@ const memoryAddFn: CoreFn<unknown, { id: string; path: string }> = async (params
         .join('; '),
     });
   }
+  const unreferenced = unknownReferences(root, committedMemoryYaml, type, set.values);
+  if (unreferenced !== undefined) return unreferenced;
 
   try {
     // task-227: the step the element is linked to, decided at HEAD before the id is allocated, so every
@@ -1136,7 +1182,7 @@ const memoryAddFn: CoreFn<unknown, { id: string; path: string }> = async (params
     const sequence = hasNumericToken(materialized)
       ? nextSequenceNumber(root, pathPattern, materialized)
       : 0;
-    const id = generateId(materialized, { slug: slugifyTitle(title), n: sequence });
+    const id = generateId(materialized, { slug, n: sequence });
     const extra = Object.keys(extraFields ?? {})
       .sort()
       .map((name): [string, string] => [name, extraFields![name]!]);
@@ -1156,6 +1202,13 @@ const memoryAddFn: CoreFn<unknown, { id: string; path: string }> = async (params
     // is pure, so doing it twice is free of side effects and keeps that throwing storage primitive's
     // contract untouched. A confinement escape still throws `StorageError` from this same call.
     const targetPath = relative(root, resolveConfinedMemoryPath(root, pathPattern, pathValues)).split(sep).join('/');
+    const overlong = overlongName(targetPath);
+    if (overlong !== undefined) {
+      return coreErr({
+        code: 'VALIDATION',
+        message: `the document's path holds a name of ${Buffer.byteLength(overlong, 'utf8')} bytes, over the limit of ${MAX_NAME_BYTES}: "${[...overlong].slice(0, 40).join('')}…" (path '${pathPattern}', id_pattern '${idPattern}')`,
+      });
+    }
     const absent = requireAbsentTarget(root, targetPath);
     if (!absent.ok) return absent;
     // `add` is the verb that enters the initial state, so a WIP limit declared there holds here too
