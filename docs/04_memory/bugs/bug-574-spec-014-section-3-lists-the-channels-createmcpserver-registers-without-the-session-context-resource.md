@@ -48,4 +48,5 @@ Captured on 2026-11-30 by `bug-ingest-rel-v0.4-w1-spec-014-channel-list-plan`, f
 
 ### Retrospective
 
-- None yet.
+- fix: `task-404`: `spec-014` §3 lists every channel the server registers, the session context Resource included (AC 1).
+  Reviewed head `8d78b60e8`, merged by `d6927073e`.
