@@ -80,9 +80,10 @@ const DEV_BUILD_ENTRY = Object.freeze({ command: 'node', args: Object.freeze(['d
 
 /**
  * How long one server's whole session may take: the handshake, the lists, and the read or get of every Resource and
- * Prompt it lists (task-433, `bug-601`: a session of this repository takes 11 to 13 s on a quiet machine). Not above
- * 60 s without raising the MCP SDK's own limit of a request too (`DEFAULT_REQUEST_TIMEOUT_MSEC`, 60000 ms): this timer
- * starts before the first request, so at the same figure it is the one that reports a server that never answers.
+ * Prompt it lists (task-433, `bug-601`: on one machine a session of this repository took 5 to 7 s at a load average
+ * under 2, 11 to 13 s at 4 to 6). Not above 60 s without raising the MCP SDK's own limit of a request too
+ * (`DEFAULT_REQUEST_TIMEOUT_MSEC`, 60000 ms): this timer starts before the first request, so at the same figure it is the
+ * one that reports a server that never answers.
  */
 const SERVER_SESSION_LIMIT_MS = 60000;
 
