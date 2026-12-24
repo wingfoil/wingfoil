@@ -97,7 +97,7 @@ describe('checkMcpRegistration — the build stamps in its verdict (task-368, bu
     expect(result).toEqual({
       ok: false,
       message: [
-        'The build under development is not built from this checkout:',
+        'The build under development cannot be shown to be built from this checkout:',
         '',
         `  - ${LABEL}: dist/ was built from ${base}, but HEAD is ${head} and src/wiring-fixture.ts changed since: run npm run build`,
       ].join('\n'),
