@@ -158,6 +158,23 @@ export function readRekey(position: WalkPosition, subject: string, trailers: str
   return { commit: position.commit, position: position.position, instance, from, to };
 }
 
+/** Whether a rekey maps a workflow name (both values bare, no `.`), the workflow form of task-397 (`bug-424`). */
+export function isWorkflowRekey(entry: { readonly from: string; readonly to: string }): boolean {
+  return !entry.from.includes('.') && !entry.to.includes('.');
+}
+
+/**
+ * The workflow an instance is deduced against: the plan's `workflow:` value after the workflow-form rekeys of
+ * `instance` in its walk, oldest first (`spec-017` §3.1, §4.8). `rekeys` is any order; the document is never edited.
+ */
+export function rekeyedWorkflow(rekeys: readonly RekeyRecord[], instance: string, workflow: string): string {
+  let name = workflow;
+  for (const entry of [...rekeys].filter((rekey) => rekey.instance === instance && isWorkflowRekey(rekey)).sort((a, b) => b.position - a.position)) {
+    if (entry.from === name) name = entry.to;
+  }
+  return name;
+}
+
 /** Byte-wise order of two strings (`spec-017` §1.3). */
 function compareText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -239,7 +256,10 @@ export function resolveProvenance(
   const remap = (instance: string, commit: string, base: string): string => {
     let key = base;
     for (const entry of rekeys) {
-      if (entry.instance === instance && entry.from === key && ancestry.descends(entry.commit, commit)) key = entry.to;
+      if (entry.instance !== instance || !ancestry.descends(entry.commit, commit)) continue;
+      if (entry.from === key) key = entry.to;
+      // The workflow form (task-397, bug-424): a bare name maps every `<from>.<phase>` to `<to>.<phase>`.
+      else if (isWorkflowRekey(entry) && key.startsWith(`${entry.from}.`)) key = `${entry.to}${key.slice(entry.from.length)}`;
     }
     return key;
   };

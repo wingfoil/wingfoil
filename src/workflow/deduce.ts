@@ -84,7 +84,7 @@ import {
   type CollectionEntry,
   type MemoryAddArgument,
 } from './bindings';
-import { resolveProvenance, W_PROVENANCE_CONFLICT, W_PROVENANCE_ORPHAN, type AdoptionRecord, type RekeyRecord } from './provenance';
+import { rekeyedWorkflow, resolveProvenance, W_PROVENANCE_CONFLICT, W_PROVENANCE_ORPHAN, type AdoptionRecord, type RekeyRecord } from './provenance';
 import type { MoveRecord } from './provenance-move';
 import { workflowFacts, type Phase, type Workflow } from './schema';
 
@@ -2031,7 +2031,8 @@ export function deduceWorkflowState(snapshot: DeductionSnapshot, options: Deduce
     .filter((plan) => OPEN_PLAN_STATUSES.includes(plan.status) && scalarText(plan.frontmatter['parent']) === null)
     .map((plan) => {
       const start = snapshot.starts.get(plan.path);
-      const workflowName = scalarText(plan.frontmatter['workflow']) ?? '';
+      // task-397 (bug-424): the plan's workflow after the workflow-form rekeys of its walk; the document is not edited.
+      const workflowName = rekeyedWorkflow(start === undefined ? [] : (snapshot.history.get(start.commit)?.rekeys ?? []), plan.id, scalarText(plan.frontmatter['workflow']) ?? '');
       // task-396: an instance reads its configuration's workflows, or `HEAD`'s when that configuration does not declare its workflow.
       const configured = snapshot.configurations?.get(plan.path);
       const own = configured?.workflows.find((candidate) => candidate.name === workflowName);
