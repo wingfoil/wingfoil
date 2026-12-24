@@ -16,6 +16,7 @@
  * warning there (design, "Risks" 1).
  */
 import { deduceWorkflowStateAtHead } from '../../src/core';
+import { runAsDryRun } from '../../src/core/dry-run';
 import { exitCodeForResult } from '../../src/core/exit-code';
 import type { CoreResult } from '../../src/core/types';
 import { UsageError } from '../../src/core/usage-error';
@@ -113,7 +114,7 @@ describe('task-397 AC 1 — the record of the workflow form (red-first)', () => 
 
   it('--dry-run: the same commit is previewed and nothing is written', async () => {
     const unchanged = snapshotPersistence(root);
-    const result = await asMorgan(() => rekey(root, 'life-1-plan', { ...VALID }, { dryRun: true }));
+    const result = await asMorgan(() => runAsDryRun(() => rekey(root, 'life-1-plan', { ...VALID })));
     ok(result);
     expect(exitCodeForResult(result)).toBe(0);
     assertPersistenceUnchanged(root, unchanged);
@@ -274,7 +275,7 @@ describe('task-397 AC 1 — the refusals of the workflow form, in order, nothing
   });
 
   it('<from> is the instance\'s workflow and <to> is not startable: CONFLICT "cannot rekey <from>: <to> is not startable"', async () => {
-    writeFixtureFile(root, '.wingfoil/workflows/custom/helper.yaml', 'name: helper\nphases:\n  - name: only\n    role: developer\n');
+    writeFixtureFile(root, '.wingfoil/workflows/custom/helper.yaml', 'name: helper\nincludable: true\nphases:\n  - name: only\n    role: developer\n');
     writeFixtureFile(root, '.wingfoil/workflows.yaml', 'version: 1.0\ninclude:\n  - workflows/custom/course.yaml\n  - workflows/custom/helper.yaml\n');
     commitAll(root, 'add a workflow that is not startable');
     await expectRefusal(root, () => asMorgan(() => rekey(root, 'life-1-plan', { ...VALID, to: 'helper' })), 'CONFLICT', 'cannot rekey life: helper is not startable');
