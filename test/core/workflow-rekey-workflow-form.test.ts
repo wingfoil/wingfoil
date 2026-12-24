@@ -22,7 +22,7 @@ import type { CoreResult } from '../../src/core/types';
 import { UsageError } from '../../src/core/usage-error';
 import { commitAll, git, removeTempDir, writeFixtureFile } from '../storage/helpers/git-fixture';
 import { assertPersistenceUnchanged, snapshotPersistence } from '../storage/helpers/persistence-snapshot';
-import { asMorgan, buildRekeyRepo, call, commitWith, lifeYaml, ok, renameWorkflow } from './helpers/rekey-fixture';
+import { asIdentity, asMorgan, buildRekeyRepo, call, commitWith, DEVELOPER, lifeYaml, ok, renameWorkflow } from './helpers/rekey-fixture';
 
 const VALID = { from: 'life', to: 'course', reason: 'workflow renamed' } as const;
 const SUBJECT = 'workflow: rekey life-1-plan life course';
@@ -303,7 +303,8 @@ describe('task-397 AC 1 — the refusals of the workflow form, in order, nothing
   });
 
   it('no approver authority: VALIDATION "user not authorized to rekey", before the instance', async () => {
-    await expectRefusal(root, () => rekey(root, 'nope', { ...VALID }), 'VALIDATION', 'user not authorized to rekey');
+    // A team member without the approver role: the git identity passes (spec-017 §7.12 order), authority refuses.
+    await expectRefusal(root, () => asIdentity(DEVELOPER, () => rekey(root, 'nope', { ...VALID })), 'VALIDATION', 'user not authorized to rekey');
   });
 });
 
