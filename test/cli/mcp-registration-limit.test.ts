@@ -16,6 +16,7 @@ import { join } from 'node:path';
 
 import * as script from '../../scripts/check-mcp-registration.cjs';
 import type { McpRegistrationCheck, McpServerEntry, McpServerObservation } from '../../scripts/check-mcp-registration.cjs';
+import { MCP_CHECK_TIMEOUT_MS } from './helpers/mcp-check-timeout';
 
 interface LimitedScript {
   readonly SERVER_SESSION_LIMIT_MS?: number;
@@ -99,8 +100,7 @@ describe('the limit and the jest timeouts agree (task-433 AC 2, bug-601)', () =>
     expect(limited.SERVER_SESSION_LIMIT_MS).toBe(60_000);
   });
 
-  it('a test that runs the whole check has more than twice the limit', async () => {
-    const { MCP_CHECK_TIMEOUT_MS } = await import('./helpers/mcp-check-timeout');
+  it('a test that runs the whole check has more than twice the limit', () => {
     expect(MCP_CHECK_TIMEOUT_MS).toBeGreaterThan(2 * Number(limited.SERVER_SESSION_LIMIT_MS));
   });
 
