@@ -71,7 +71,7 @@ describe('emitUnknownFieldWarning — passthrough unknown-field policy (spec-009
     expect(writes).toHaveLength(1);
     expect(writes[0]).toContain('block.mysteryNested');
     // The bare key alone must not appear — only the path that locates the offending block.
-    expect(writes[0]).not.toContain('unknown field(s) ignored: mysteryNested');
+    expect(writes[0]).not.toContain('unknown field(s) kept but not used: mysteryNested');
   });
 
   it('stays silent when a nested passthrough block contains only declared keys', () => {

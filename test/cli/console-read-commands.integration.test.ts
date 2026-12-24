@@ -188,7 +188,7 @@ describe('task-370 AC 2 — stderr is outside the rendering: a warning stays `wa
     expect(outcome(runCliHarness(root, ['paths', ...extra]))).toEqual({
       status: 0,
       stdout: 'sources: src/\n',
-      stderr: 'warning: .wingfoil/dna.yaml: unknown field(s) ignored: bogus\n',
+      stderr: 'warning: .wingfoil/dna.yaml: unknown field(s) kept but not used: bogus\n',
     });
   });
 
@@ -196,7 +196,7 @@ describe('task-370 AC 2 — stderr is outside the rendering: a warning stays `wa
     expect(outcome(runCliHarness(root, ['paths', '--format', 'json']))).toEqual({
       status: 0,
       stdout: '{"sources":["src/"]}\n',
-      stderr: '{"warning":".wingfoil/dna.yaml: unknown field(s) ignored: bogus"}\n',
+      stderr: '{"warning":".wingfoil/dna.yaml: unknown field(s) kept but not used: bogus"}\n',
     });
   });
 });

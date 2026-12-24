@@ -35,11 +35,11 @@ describe('task-354 D2 (b) — buildSessionContext labels its warnings with the s
 
   it('state HEAD → the warning names HEAD:.wingfoil/dna.yaml, not the sha', () => {
     const warnings = dnaWarnings('HEAD');
-    expect(warnings).toContain('HEAD:.wingfoil/dna.yaml: unknown field(s) ignored: mystery');
+    expect(warnings).toContain('HEAD:.wingfoil/dna.yaml: unknown field(s) kept but not used: mystery');
     expect(warnings.filter((text) => text.includes(sha))).toEqual([]);
   });
 
   it('state <sha> → the warning names <sha>:.wingfoil/dna.yaml, the revision as given', () => {
-    expect(dnaWarnings(sha)).toContain(`${sha}:.wingfoil/dna.yaml: unknown field(s) ignored: mystery`);
+    expect(dnaWarnings(sha)).toContain(`${sha}:.wingfoil/dna.yaml: unknown field(s) kept but not used: mystery`);
   });
 });

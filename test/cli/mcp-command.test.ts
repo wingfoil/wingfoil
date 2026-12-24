@@ -181,7 +181,7 @@ describe('runMcp — the `wingfoil mcp` command handler (spec-014 §1)', () => {
  * committed `.wingfoil/dna.yaml` carries `probe_unknown_key: 1` (today as `Warning: …` in both formats, the red).
  */
 describe('task-375 AC 3 — runMcp writes the pre-flight warning with the one prefix (bug-304)', () => {
-  const TEXT = '.wingfoil/dna.yaml: unknown field(s) ignored: probe_unknown_key';
+  const TEXT = '.wingfoil/dna.yaml: unknown field(s) kept but not used: probe_unknown_key';
   let exitSpy: jest.SpyInstance;
   let stderrSpy: jest.SpyInstance;
   let project: string;

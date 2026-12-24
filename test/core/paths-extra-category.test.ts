@@ -114,13 +114,13 @@ describe('task-312 AC 3 — unknown fields elsewhere still warn, and the write s
   it('(e) an unknown root field still warns', () => {
     writeFixtureFile(repo, '.wingfoil/dna.yaml', `${DNA_FIXTURE}mystery: 1\n`);
     const { warnings } = loadCollecting(repo);
-    expect(warnings).toEqual(['.wingfoil/dna.yaml: unknown field(s) ignored: mystery']);
+    expect(warnings).toEqual(['.wingfoil/dna.yaml: unknown field(s) kept but not used: mystery']);
   });
 
   it('(e) an unknown field nested under team still warns, by its dotted path', () => {
     writeFixtureFile(repo, '.wingfoil/dna.yaml', DNA_FIXTURE.replace('    - name: approver\n', '    - name: approver\n  mystery: 1\n'));
     const { warnings } = loadCollecting(repo);
-    expect(warnings).toEqual(['.wingfoil/dna.yaml: unknown field(s) ignored: team.mystery']);
+    expect(warnings).toEqual(['.wingfoil/dna.yaml: unknown field(s) kept but not used: team.mystery']);
   });
 
   it("(f) `dna add paths.extras --value x` is still refused at exit 1: unknown DNA field 'paths.extras' (dl-081)", async () => {

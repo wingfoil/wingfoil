@@ -42,11 +42,11 @@ import { commitAll, git, removeTempDir, writeFixtureFile } from '../storage/help
 const WORKFLOWS_YAML = 'version: 1.0\nenigma: 4\ninclude:\n  - workflows/custom/only.yaml\n';
 const ONLY_WORKFLOW = 'name: only\nkind: main\nversion: 1.0\nriddle: 5\nphases:\n  - name: only-phase\n    role: developer\n    actions:\n      - agent.execute\n';
 
-const DNA = '.wingfoil/dna.yaml: unknown field(s) ignored: mystery';
-const MEMORY = '.wingfoil/memory.yaml: unknown field(s) ignored: arcane';
-const ROLES = '.wingfoil/roles.yaml: unknown field(s) ignored: cipher';
-const MANIFEST = '.wingfoil/workflows.yaml: unknown field(s) ignored: enigma';
-const WORKFLOW = '.wingfoil/workflows/custom/only.yaml: unknown field(s) ignored: riddle';
+const DNA = '.wingfoil/dna.yaml: unknown field(s) kept but not used: mystery';
+const MEMORY = '.wingfoil/memory.yaml: unknown field(s) kept but not used: arcane';
+const ROLES = '.wingfoil/roles.yaml: unknown field(s) kept but not used: cipher';
+const MANIFEST = '.wingfoil/workflows.yaml: unknown field(s) kept but not used: enigma';
+const WORKFLOW = '.wingfoil/workflows/custom/only.yaml: unknown field(s) kept but not used: riddle';
 
 /** The warnings `run` raises, in order. */
 function warningsOf(run: () => unknown): string[] {
