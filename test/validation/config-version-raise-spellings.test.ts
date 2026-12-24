@@ -61,9 +61,12 @@ describe('task-400 AC 2 — every numeric spelling YAML reads is raised, as a de
   ])('the raise of %j is a version YAML reads as higher, and nothing else changes', (before) => {
     const after = raiseConfigVersion(before);
     expect(Number(versionOf(after))).toBeGreaterThan(Number(versionOf(before)));
-    const { version: _b, ...restBefore } = load(before) as Record<string, unknown>;
-    const { version: _a, ...restAfter } = load(after) as Record<string, unknown>;
-    expect(restAfter).toEqual(restBefore);
+    const withoutVersion = (text: string): Record<string, unknown> => {
+      const parsed = { ...(load(text) as Record<string, unknown>) };
+      delete parsed.version;
+      return parsed;
+    };
+    expect(withoutVersion(after)).toEqual(withoutVersion(before));
   });
 });
 
