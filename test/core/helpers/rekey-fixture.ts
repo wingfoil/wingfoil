@@ -177,6 +177,20 @@ export interface RekeyFixtureOptions {
   readonly rename?: boolean;
   /** task-396: the text of `life.yaml` the instances start under, instead of `lifeYaml('seed')`. */
   readonly life?: string;
+  /**
+   * task-397: open `life-1-plan` as a plan written by hand with no start marker (the pre-marker form, `spec-017`
+   * §3.1), so a later rename of the workflow reads as `W_INSTANCE_WORKFLOW_UNKNOWN` at once, whatever `task-396`
+   * does for an instance that carries the marker. Default `false`: `workflowStart` opens it.
+   */
+  readonly legacy?: boolean;
+}
+
+/** task-397: rename the workflow `life` to `to` (its `name:` and its file), keeping its phases, and commit. */
+export function renameWorkflow(root: string, to: string): void {
+  git(root, ['rm', '--quiet', LIFE_FILE]);
+  writeFixtureFile(root, `.wingfoil/workflows/custom/${to}.yaml`, lifeYaml('seed').replace('name: life\n', `name: ${to}\n`));
+  writeFixtureFile(root, '.wingfoil/workflows.yaml', `version: 1.0\ninclude:\n  - workflows/custom/${to}.yaml\n`);
+  commitAll(root, `rename workflow life to ${to}`);
 }
 
 /** Build the fixture described in the module doc; answers the repository root. */
@@ -190,8 +204,13 @@ export async function buildRekeyRepo(options: RekeyFixtureOptions = {}): Promise
   writeFixtureFile(root, 'docs/rl/rl-v1.md', releaseLine('rl-v1', 'planning'));
   commitAll(root, 'fixture');
 
-  const first = ok<{ instance: { id: string } }>(await asIdentity(DEVELOPER, () => call('workflowStart', root, 'life'))).instance.id;
-  if (first !== 'life-1-plan') throw new Error(`fixture: expected life-1-plan, started ${first}`);
+  if (options.legacy === true) {
+    writeFixtureFile(root, 'docs/plans/life/life-1-plan.md', '---\nid: life-1-plan\ntype: plan\ntitle: life-1-plan\nstatus: active\nworkflow: life\nphase: ""\nelement: ""\nparent: ""\n---\n\n## Steps\n');
+    commitAll(root, 'wf(plan): add life-1-plan');
+  } else {
+    const first = ok<{ instance: { id: string } }>(await asIdentity(DEVELOPER, () => call('workflowStart', root, 'life'))).instance.id;
+    if (first !== 'life-1-plan') throw new Error(`fixture: expected life-1-plan, started ${first}`);
+  }
   if (options.secondInstance === true) {
     const second = ok<{ instance: { id: string } }>(await asIdentity(DEVELOPER, () => call('workflowStart', root, 'life', { set: ['phase=2'] }))).instance.id;
     if (second !== 'life-2-plan') throw new Error(`fixture: expected life-2-plan, started ${second}`);
