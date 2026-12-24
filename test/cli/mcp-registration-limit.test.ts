@@ -28,7 +28,8 @@ const limited = script as unknown as LimitedScript;
 
 /**
  * Far above every limit these cases give. If the limit argument were ignored, a case of one session would fail on the
- * message; the case of two sessions would fail on the message with a 20 s limit, on jest's timeout with a 60 s one.
+ * message, or because the slow server was accepted; the case of two sessions would fail on the message with a 20 s limit,
+ * on jest's timeout with a 60 s one.
  */
 const CASE_TIMEOUT_MS = 90_000;
 
@@ -142,6 +143,6 @@ describe('the limit and the jest timeouts agree (task-433 AC 2, bug-601)', () =>
     const text = readFileSync(join(__dirname, file), 'utf-8');
     expect(text).toContain("import { MCP_CHECK_TIMEOUT_MS } from './helpers/mcp-check-timeout';");
     expect(text).not.toMatch(/_TIMEOUT_MS = |jest\.setTimeout\(/);
-    expect(text).not.toMatch(/^ {2}\}, (?!MCP_CHECK_TIMEOUT_MS\);)/m);
+    expect(text).not.toMatch(/^[ \t]*\}, (?!MCP_CHECK_TIMEOUT_MS\);)/m);
   });
 });
