@@ -94,6 +94,7 @@ describe('memory add — off-limits in-root locations (REQ-SEC-06, bug-279)', ()
   it('refuses a type directory that is a symbolic link to a built-in/ directory, and writes nothing there', async () => {
     repo = seed('docs/alias');
     mkdirSync(join(repo, '.wingfoil/agents/built-in'), { recursive: true });
+    mkdirSync(join(repo, 'docs'), { recursive: true });
     symlinkSync(join(repo, '.wingfoil/agents/built-in'), join(repo, 'docs/alias'));
     commitAll(repo, 'alias');
     const headBefore = out(repo, ['rev-parse', 'HEAD']);
