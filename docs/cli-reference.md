@@ -546,7 +546,10 @@ change the output.
 
 `runs` is the directory of the agent run log, and it holds exactly one entry: a `dna.yaml` that
 declares none or two is refused, naming `paths.runs`. `wingfoil init` scaffolds it as `docs/runs/`;
-change it with `wingfoil dna update paths.runs --value <dir>`.
+change it with `wingfoil dna update paths.runs --value <dir>`. A directory in `.git/`, a `built-in/` directory or
+`.wingfoil/run/` is refused when a run log is written (`agent execute`), at exit `1`, naming `dna.yaml paths.runs`
+and writing nothing; `memory add` and the transition verbs refuse a Memory type `path` there the same way, naming
+`memory.yaml types.<type>.path`.
 
 `health` is the directory of the release-health metric catalogue and reports, and it also holds exactly
 one entry; `wingfoil init` does not scaffold it, since only a project that runs a release-health workflow
