@@ -36,7 +36,7 @@ import { walkGitLogFields } from '../memory/git-log';
 import { computeMemoryContentRoots, loadMemoryDocumentsAtCommit, type MemoryDocumentSummary } from '../memory/query';
 import type { MemoryYaml } from '../memory/schema';
 import { resolveStateMachine } from '../memory/state-machine';
-import { APPROVER_LINE_RE, readRevisionPaths, requireCommitName, runGitRead, splitFrontmatter } from '../storage';
+import { APPROVER_LINE_RE, openCommitReader, readRevisionPaths, requireCommitName, runGitRead, splitFrontmatter } from '../storage';
 import { parseYaml, type Diagnostic } from '../validation';
 import {
   deduceWorkflowState,
@@ -60,7 +60,7 @@ import { producesPath, type Workflow } from '../workflow/schema';
 
 import { approverGrammarMessages, authorityMessages, type ConfigRead } from './approval-authority';
 import { DIRECTIVES_DIR_PATH, DNA_YAML_PATH, loadDnaYamlAtCommit, loadMemoryYamlAtCommit, MEMORY_YAML_PATH, ROLES_YAML_PATH } from './loaders';
-import { atHeadOr, listPathsAtCommit, resolveRevision } from './revision';
+import { atHeadOr, resolveRevision } from './revision';
 import { loadWorkflowRegistryAtCommit } from './workflow-registry';
 
 /** The trailer that marks a phase record (`spec-003` § "Evidence"). */
@@ -687,15 +687,22 @@ export function readDeductionSnapshotAtCommit(root: string, sha: string, label: 
   // The commit is resolved once, by the caller, and every pillar is read at that sha (task-283, `bug-309`): no
   // loader resolves it again, and `memory.yaml` / `dna.yaml` are read and parsed once, for the registry's core
   // checks and for the snapshot alike, in the order the registry reads them.
-  const memoryYamlOnce = once(() => loadMemoryYamlAtCommit(root, sha, label));
-  const dnaYamlOnce = once(() => loadDnaYamlAtCommit(root, sha, label));
-  const registry = loadWorkflowRegistryAtCommit(root, sha, undefined, { memoryYaml: memoryYamlOnce, dnaYaml: dnaYamlOnce }, label);
+  // The tree is listed once and the configuration files read in one batch (`task-400`, `bug-297`, `spec-017` §4.8): the
+  // manifest, `memory.yaml`, `dna.yaml`, every workflow file and `bindings.yaml`, and the Memory templates. The
+  // Memory documents stay a batch of their own, since `memory.yaml` says where they are.
+  const reader = openCommitReader(root, sha, {
+    files: ['.wingfoil/workflows.yaml', MEMORY_YAML_PATH, DNA_YAML_PATH],
+    directories: ['.wingfoil/workflows', '.wingfoil/memory/templates'],
+  });
+  const memoryYamlOnce = once(() => loadMemoryYamlAtCommit(root, sha, label, reader));
+  const dnaYamlOnce = once(() => loadDnaYamlAtCommit(root, sha, label, reader));
+  const registry = loadWorkflowRegistryAtCommit(root, sha, undefined, { memoryYaml: memoryYamlOnce, dnaYaml: dnaYamlOnce }, label, reader);
   const memoryYaml = memoryYamlOnce();
   const dnaYaml = dnaYamlOnce();
   const scanDiagnostics: Diagnostic[] = [];
   // The whole scan keeps archived documents: an archived bound element abandons its instance (§4.11), and
   // the deduction keeps them out of every selection and iteration itself.
-  const documents = memoryYaml === null ? [] : loadMemoryDocumentsAtCommit(root, sha, memoryYaml, { onDiagnostic: (diagnostic) => scanDiagnostics.push(diagnostic) });
+  const documents = memoryYaml === null ? [] : loadMemoryDocumentsAtCommit(root, sha, memoryYaml, { onDiagnostic: (diagnostic) => scanDiagnostics.push(diagnostic), reader });
 
   // The plans that may be open instances (§3.2's status and `parent` rules; the workflow rule is the deduction's).
   // The start lookup reads every instance plan, any status: a marked start counts whatever its plan's status now is.
@@ -720,7 +727,7 @@ export function readDeductionSnapshotAtCommit(root: string, sha: string, label: 
     memoryYaml,
     documents,
     scanDiagnostics,
-    tree: listPathsAtCommit(root, sha, '').sort(),
+    tree: reader.entries('').map((entry) => entry.path).sort(),
     starts,
     history,
     transitions,

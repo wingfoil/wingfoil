@@ -16,7 +16,7 @@ import { DirectiveFrontmatter, RolesYaml } from '../directives/schema';
 import { checkDirectiveVersion } from '../directives/version';
 import { DnaYaml } from '../dna/schema';
 import { MemoryYaml } from '../memory/schema';
-import { extractFrontmatter, readDocument, readPathAtRev, readPathsAtRev } from '../storage';
+import { type CommitReader, extractFrontmatter, readDocument, readPathAtRev, readPathsAtRev } from '../storage';
 import {
   Diagnostic,
   DiagnosticsError,
@@ -332,12 +332,12 @@ export function loadMemoryYamlAtRev(root: string, rev: string, label: string = r
  * @param label - How warnings and errors name the revision (`<label>:<path>`); `sha` by default. A caller that
  *   resolved `HEAD` to that sha passes `'HEAD'` (task-354, `bug-317`).
  */
-export function loadMemoryYamlAtCommit(root: string, sha: string, label: string = sha): MemoryYaml | null {
-  return memoryYamlAt(root, sha, label);
+export function loadMemoryYamlAtCommit(root: string, sha: string, label: string = sha, reader?: CommitReader): MemoryYaml | null {
+  return memoryYamlAt(root, sha, label, reader);
 }
 
-function memoryYamlAt(root: string, sha: string, label: string): MemoryYaml | null {
-  const raw = readPathAtRev(root, sha, MEMORY_YAML_PATH);
+function memoryYamlAt(root: string, sha: string, label: string, reader?: CommitReader): MemoryYaml | null {
+  const raw = reader === undefined ? readPathAtRev(root, sha, MEMORY_YAML_PATH) : reader.read(MEMORY_YAML_PATH);
   if (raw === null) return null;
   return parseMemoryYaml(raw, `${label}:${MEMORY_YAML_PATH}`);
 }
@@ -450,12 +450,12 @@ export function loadDnaYamlAtRev(root: string, rev: string, label: string = rev)
  * @param label - How warnings and errors name the revision (`<label>:<path>`); `sha` by default. A caller that
  *   resolved `HEAD` to that sha passes `'HEAD'` (task-354, `bug-317`).
  */
-export function loadDnaYamlAtCommit(root: string, sha: string, label: string = sha): DnaYaml | null {
-  return dnaYamlAt(root, sha, label);
+export function loadDnaYamlAtCommit(root: string, sha: string, label: string = sha, reader?: CommitReader): DnaYaml | null {
+  return dnaYamlAt(root, sha, label, reader);
 }
 
-function dnaYamlAt(root: string, sha: string, label: string): DnaYaml | null {
-  const raw = readPathAtRev(root, sha, DNA_YAML_PATH);
+function dnaYamlAt(root: string, sha: string, label: string, reader?: CommitReader): DnaYaml | null {
+  const raw = reader === undefined ? readPathAtRev(root, sha, DNA_YAML_PATH) : reader.read(DNA_YAML_PATH);
   if (raw === null) return null;
   return parseDnaYaml(raw, `${label}:${DNA_YAML_PATH}`);
 }
@@ -624,17 +624,25 @@ export function loadWorkflowsYamlAtCommit(
   sha: string,
   overlay: ReadonlyMap<string, string | null> = new Map(),
   label: string = sha,
+  reader?: CommitReader,
 ): WorkflowsLoadResult {
-  return workflowsYamlAt(root, sha, label, overlay);
+  return workflowsYamlAt(root, sha, label, overlay, reader);
 }
 
-function workflowsYamlAt(root: string, sha: string, label: string, overlay: ReadonlyMap<string, string | null>): WorkflowsLoadResult {
+function workflowsYamlAt(
+  root: string,
+  sha: string,
+  label: string,
+  overlay: ReadonlyMap<string, string | null>,
+  reader?: CommitReader,
+): WorkflowsLoadResult {
   const committedPath = (file: string): string => posix.normalize(`.wingfoil/${file}`);
   // The included files and `bindings.yaml`, read in one `cat-file --batch` once the manifest names them
-  // (task-216, REQ-PERF-03: one spawn instead of one per workflow file).
+  // (task-216, REQ-PERF-03: one spawn instead of one per workflow file); through a commit reader, already read.
   const fetched = new Map<string, string | null>();
   const fetch = (files: readonly string[]): (string | null)[] => {
-    const answers = readPathsAtRev(root, sha, files.map(committedPath));
+    const paths = files.map(committedPath);
+    const answers = reader === undefined ? readPathsAtRev(root, sha, paths) : reader.readMany(paths);
     return files.map((file, index) => {
       const path = committedPath(file);
       return overlay.has(path) ? overlay.get(path)! : (answers[index] ?? null);

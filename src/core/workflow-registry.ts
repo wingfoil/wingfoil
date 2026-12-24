@@ -22,7 +22,7 @@ import { join, posix } from 'path';
 
 import type { DnaYaml } from '../dna/schema';
 import type { MemoryYaml } from '../memory/schema';
-import { extractFrontmatter, readDocument, readPathsAtRev } from '../storage';
+import { type CommitReader, extractFrontmatter, readDocument, readPathsAtRev } from '../storage';
 import { DiagnosticsError, parseYaml } from '../validation';
 
 import {
@@ -182,6 +182,7 @@ export function loadWorkflowRegistryAtRev(
  * @param label - How warnings and errors name the revision (`<label>:<path>`), for the workflow files and the
  *   pillars loaded here; `sha` by default. A caller that resolved `HEAD` to that sha passes `'HEAD'` (task-354,
  *   `bug-317`).
+ * @param reader - The commit already listed and read once (`task-400`, `bug-297`); absent, every read is its own.
  * @throws `DiagnosticsError` (`VALIDATION`) when the loader or a core check reports an error.
  */
 export function loadWorkflowRegistryAtCommit(
@@ -190,14 +191,16 @@ export function loadWorkflowRegistryAtCommit(
   overlay?: ReadonlyMap<string, string | null>,
   pillars?: RegistryPillars,
   label: string = sha,
+  reader?: CommitReader,
 ): WorkflowsLoadResult {
-  return withCoreChecks(loadWorkflowsYamlAtCommit(root, sha, overlay, label), {
-    memoryYaml: pillars?.memoryYaml ?? (() => loadMemoryYamlAtCommit(root, sha, label)),
-    dnaYaml: pillars?.dnaYaml ?? (() => loadDnaYamlAtCommit(root, sha, label)),
+  return withCoreChecks(loadWorkflowsYamlAtCommit(root, sha, overlay, label, reader), {
+    memoryYaml: pillars?.memoryYaml ?? (() => loadMemoryYamlAtCommit(root, sha, label, reader)),
+    dnaYaml: pillars?.dnaYaml ?? (() => loadDnaYamlAtCommit(root, sha, label, reader)),
     configFiles: (relatives) => {
       const paths = relatives.map(configPath);
       const inside = paths.filter((path): path is string => path !== null);
-      const answers = new Map(readPathsAtRev(root, sha, inside).map((raw, index) => [inside[index]!, raw as string | null]));
+      const read = reader === undefined ? readPathsAtRev(root, sha, inside) : reader.readMany(inside);
+      const answers = new Map(read.map((raw, index) => [inside[index]!, raw as string | null]));
       return paths.map((path) => (path === null ? null : answers.get(path)!));
     },
   });
