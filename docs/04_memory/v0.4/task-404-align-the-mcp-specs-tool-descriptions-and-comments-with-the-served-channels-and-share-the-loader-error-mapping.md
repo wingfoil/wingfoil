@@ -236,6 +236,14 @@ Run with `npm run test:no-identity`; its whole last lines: `Test Suites: 851 pas
 - AC 1, 2: the `spec-014` / `spec-019` amendments stay the approver's, as the design's "Pending amendments".
 - `CHANGELOG.md` has the entry; `docs/agents.md` and `docs/cli-reference.md` are left to `user-docs` (design item 6).
 
+### refactor (developer, 2026-12-24)
+
+Reviewed the branch's `src` diff against `main` (`git diff main...HEAD -- src scripts`): the seven loader-error homes already call
+`coreErrorOf` and `toolDescription` is one small function, so no source change was needed. Merged `main` (Memory records only,
+`git merge --no-edit main`). Ran with `npm run test:no-identity -- --coverage`: `Test Suites: 851 passed, 851 total` /
+`Tests:       15557 passed, 15557 total` (no failed, none skipped); coverage `All files | 99.06 | 96.99 | 98.86 | 99.54`.
+`npm run -s lint` and `npm run -s build` print nothing. `git diff d0df71ce0 HEAD --stat -- test` prints nothing: red's tests are unchanged.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
