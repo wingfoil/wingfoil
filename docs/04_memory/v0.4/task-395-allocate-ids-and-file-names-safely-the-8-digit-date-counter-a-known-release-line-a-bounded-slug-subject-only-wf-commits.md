@@ -344,3 +344,10 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- The first review rejected because the case study gave G02 its new definition beside figures measured under the old one
+  (`a3d7340a0`); a test now asks for a note on every metric redefined after a committed report (`ec9400355`).
+- Refactor ran eight times: a wrong test text on `main` and a red amendment that hid it (`da65432ec`, reverted by `0d9648237`),
+  manual checks with no readable definition, and a suite stopped by its own agent, then cut by a suspended machine.
+- The branch and `task-394` both took version 3.8 of `memory.yaml`, and neither the suite nor the review saw that the merge had no
+  version step; `6199d870c` adds it. Proposal: the review runs `check-governance.cjs --base main` at the head it accepts.
