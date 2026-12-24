@@ -503,6 +503,11 @@ next step: bug-ingest.report@bug:bug-001-login-fails
 …
 ```
 
+**Editing a workflow in use** (new in 0.4). A workflow started with `workflow start` keeps reading the workflows it
+started with: renaming a workflow, inserting a phase or adding evidence changes the progress of no run already open, and
+`workflow status` says `workflows: as of <commit>, not HEAD's` under such a run. An approver moves a run to the
+workflows at `HEAD` with `wingfoil workflow rekey <ref> --move --reason "<why>"`; a run started after the edit follows it.
+
 **Checks a person confirms** (new in 0.3.1). A phase's `checks:` are prose or tokens. `workflow list` warns
 (`W_WORKFLOW_UNBOUND_TOKEN`) about each check that is neither a built-in token nor bound in `.wingfoil/workflows/bindings.yaml`. A check that
 a person confirms on purpose is bound `manual: true`, and the warning goes away:

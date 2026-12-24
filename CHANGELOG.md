@@ -22,6 +22,13 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 - The built-in adapters declare `mcp.max_read_bytes`: `claude-code` 49,152 and `codex-cli` 32,768, found by a by-hand pass
   on 2026-12-19, so the 32,768-byte session page fits under both. (task-392, bug-573)
 
+- An open workflow started with `workflow start` is deduced against the workflows it started with, not `HEAD`'s: a
+  commit that renames a workflow, inserts a phase or adds evidence no longer moves the progress of a run already open,
+  or leaves it `W_INSTANCE_WORKFLOW_UNKNOWN`. `workflow status` shows `workflows: as of <commit>` for such an instance,
+  and a start configuration that no longer loads is deduced against `HEAD`'s with `W_INSTANCE_CONFIGURATION_UNREADABLE`.
+  The approver moves a run to the new workflows with the new `workflow rekey <ref> --move --reason <text>`. (task-396,
+  bug-388)
+
 ### Upgrading from 0.3.2
 
 - `memory add` and `workflow start` bound the `{slug}` of a new id at 40 characters, cut at a word boundary (the whole
@@ -32,6 +39,8 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
   referenced type, so `--set release-line=v9` is refused when no release-line has that version. Release-health G02
   leaves a `wf()` commit with no body out of its share (catalogue version 3). (task-395, bug-215, bug-229, bug-277,
   dl-189)
+- An edit to a workflow no longer reaches the runs already open: run `workflow rekey <ref> --move` for each one that
+  should follow it. (task-396)
 - A malformed `memory.yaml`, `dna.yaml` or `workflows.yaml` manifest reports `E_INVALID_MEMORY_YAML_SCHEMA`,
   `E_INVALID_DNA_YAML_SCHEMA` or `E_INVALID_WORKFLOWS_YAML_SCHEMA` for a shape failure, and `E_INVALID_STATE_GRAPH` for
   a state-machine rule (a `gates`, `waiting`, `returns` or `limits` state outside `sequence`), instead of

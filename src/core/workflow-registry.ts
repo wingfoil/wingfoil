@@ -64,6 +64,11 @@ export interface RegistryPillars {
   readonly memoryYaml: () => MemoryYaml | null;
   /** `dna.yaml` at the registry's commit, `null` when that commit does not hold it. */
   readonly dnaYaml: () => DnaYaml | null;
+  /**
+   * The commit the Memory templates are read at, when it is not the registry's (task-396): an open instance's older
+   * workflows are checked against today's `memory.yaml` and templates. Absent: the registry's commit.
+   */
+  readonly templatesCommit?: string;
 }
 
 /** The template files `memoryYaml` declares, as paths relative to `.wingfoil/`, sorted, each once. */
@@ -197,7 +202,7 @@ export function loadWorkflowRegistryAtCommit(
     configFiles: (relatives) => {
       const paths = relatives.map(configPath);
       const inside = paths.filter((path): path is string => path !== null);
-      const answers = new Map(readPathsAtRev(root, sha, inside).map((raw, index) => [inside[index]!, raw as string | null]));
+      const answers = new Map(readPathsAtRev(root, pillars?.templatesCommit ?? sha, inside).map((raw, index) => [inside[index]!, raw as string | null]));
       return paths.map((path) => (path === null ? null : answers.get(path)!));
     },
   });

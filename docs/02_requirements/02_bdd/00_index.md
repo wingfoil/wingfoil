@@ -88,7 +88,7 @@ and edge cases, expressed in Gherkin (Given-When-Then).
 | P4.10   | US-0A-20   | `features/p4-workflow/P4.10-workflow-steps.feature`                |
 | P4.11   | US-4-08    | `features/p4-workflow/P4.11-deliverables.feature`                  |
 | P4.12   | US-6-03    | `features/p4-workflow/P4.12-workflow-checks.feature`               |
-| P4.13   | US-1-02    | `features/p4-workflow/P4.13-state-deduction.feature`               |
+| P4.13   | US-1-02, US-6-E2 | `features/p4-workflow/P4.13-state-deduction.feature`               |
 | P4.14   | US-4-07    | `features/p4-workflow/P4.14-approval-routing.feature`              |
 | P4.15   | US-4-12    | `features/p4-workflow/P4.15-fallback-on-rejection.feature`         |
 | P4.16   | US-6-04    | `features/p4-workflow/P4.16-include-composition.feature`           |

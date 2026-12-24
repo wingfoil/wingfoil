@@ -2289,6 +2289,29 @@ adoption).
   a missing or blank `--reason`.
 - **Commit:** `workflow: rekey <instance> <from> <to>`, no file changed.
 
+#### `--move`
+
+New in 0.4. A workflow started with `workflow start` keeps reading the workflows it started with, `workflows.yaml`,
+the files it includes and `bindings.yaml` at the commit of its newest `rekey` record, or else its start: a commit that
+renames a workflow, inserts a phase or adds evidence changes the progress of no workflow already open, and
+`workflow status` prints, under such an instance, `workflows: as of <commit>, not HEAD's`. `--move` moves it to the
+workflows at `HEAD`:
+
+```
+wingfoil workflow rekey <ref> --move --reason <text>
+```
+
+`--move` takes no `--from` or `--to`. The record is an empty commit, `workflow: rekey <instance>`, with the `Approver:`
+and `Reason:` lines and the trailers `WingFoil-Instance: <instance>` and `WingFoil-Move: <workflow>`. From it on the
+instance reads the workflows `HEAD` holds, until a later change to them; one that already reads `HEAD`'s writes nothing
+and exits `0` (`commit: null`). `--format json|yaml` prints the result as above, with `"move": true` and an empty
+`from` and `to`. To adapt in-flight work to a restructured workflow while the old one stays in use, make the
+restructuring and these records on a branch and merge it.
+
+- **Errors, exit `1`:** `HEAD` does not load the instance's workflow as startable →
+  `cannot move <instance>: HEAD does not load workflow '<workflow>' as startable`; the other refusals above.
+- **Errors, exit `2`:** `--move` with `--from` or `--to` → `invalid flag value: --move takes no --from or --to`.
+
 ## Governance — checking committed history
 
 ### `wingfoil verify`
