@@ -79,17 +79,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Evidence:** run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/1 rejected
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-103 --reason 'Approved dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling at 50ec9381: run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/1 rejected'`
 
-<!-- key:review-reject-trunk-task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
-### N-102 · 2026-12-24 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
-
-- **Status:** open
-- **Kind:** review
-- **Opened:** 2026-12-24T04:12:52Z
-- **Line:** trunk
-- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
-- **Reason:** dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling rejected task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Documentation finding in this task's change, class "a refusal added in a shared helper but documented on only some of its callers". docs/cli-reference.md does not document the VALIDATION refusal "<file>: the version cannot be raised as it is written ('<line>'): …" or the spelling rule (1e1 becomes 1
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling --reject --reason 'Documentation finding in this task'\''s change, class "a refusal added in a shared helper but documented on only some of its callers". docs/cli-reference.md does not document the VALIDATION refusal "<fil'`
-
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure -->
 ### N-101 · 2026-12-24 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
 
@@ -248,6 +237,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:review-reject-trunk-task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
+### N-102 · 2026-12-24 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+
+- **Status:** closed 2026-12-24T08:55:01Z — Rejected by the approver in 807afb721; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-24T04:12:52Z
+- **Line:** trunk
+- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+- **Reason:** dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling rejected task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Documentation finding in this task's change, class "a refusal added in a shared helper but documented on only some of its callers". docs/cli-reference.md does not document the VALIDATION refusal "<file>: the version cannot be raised as it is written ('<line>'): …" or the spelling rule (1e1 becomes 1
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling --reject --reason 'Documentation finding in this task'\''s change, class "a refusal added in a shared helper but documented on only some of its callers". docs/cli-reference.md does not document the VALIDATION refusal "<fil'`
 
 <!-- key:review-reject-trunk-task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure -->
 ### N-100 · 2026-12-24 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
