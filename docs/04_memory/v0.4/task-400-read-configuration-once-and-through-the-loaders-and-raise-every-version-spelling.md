@@ -262,6 +262,12 @@ AC 4, and the documents (`docs/cli-reference.md`, `CHANGELOG.md`, the comment in
   unused destructured names in `test/validation/config-version-raise-spellings.test.ts` (lines 64, 65). All three are red's files.
   Answer: `blocked`, red amendment for those three.
 
+### green, second run (developer, 2026-12-24)
+
+After red's amendments (`facf7eeb0`, `702e4123c`) no code changed: the first run's code already satisfies them. Full suite on
+`<worktree>` at `702e4123c`, `npm run test:no-identity`: `Test Suites: 850 passed, 850 total`; `Tests: 15590 passed, 15590
+total` (failed 0, skipped 0). No test file was edited by green.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
