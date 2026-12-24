@@ -15,7 +15,7 @@ import { join, relative, sep } from 'path';
 
 import { dump } from 'js-yaml';
 
-import { type Diagnostic, DiagnosticsError, diagnosticWarning, E_INVALID_DNA_YAML_SCHEMA, E_INVALID_FORMAT, formatDiagnostic, generateId, isNewerFormatError, parseYaml, patternTokens, raiseConfigVersion, reportWarning, toValidationError, ValidationError } from '../validation';
+import { type Diagnostic, diagnosticWarning, E_INVALID_DNA_YAML_SCHEMA, E_INVALID_FORMAT, formatDiagnostic, generateId, isNewerFormatError, parseYaml, patternTokens, raiseConfigVersion, reportWarning, toValidationError, ValidationError } from '../validation';
 import { DnaYaml, Paths } from '../dna/schema';
 import { applyDnaEditInText } from '../dna/edit';
 import { applyDnaMutation, type DnaMutationRequest, type DnaMutationVerb } from '../dna/mutate';
@@ -77,7 +77,6 @@ import {
 } from '../memory';
 
 import {
-  ConfigFileUnreadableError,
   type DirectiveInventory,
   DIRECTIVES_DIR_PATH,
   DNA_YAML_PATH,
@@ -87,6 +86,7 @@ import {
   loadDnaYaml,
   loadMemoryYaml,
 } from './loaders';
+import { coreErrorOf } from './loader-error';
 import { compactListResult, workflowListAtHead, workflowShowAtHead, type CompactListResult, type ListResult, type ShowResult } from './workflow-list-show';
 import { renderNextConsole, workflowNextAtHead, type NextResult } from './workflow-next';
 import {
@@ -162,7 +162,7 @@ import { resolveRevision, RevisionError } from './revision';
 import type { CoreFlag, CoreFn, CoreModule, CoreOption } from './registry';
 import { missingOperandReason } from './registry';
 import { coreErr, coreFailed, coreOk } from './types';
-import type { CoreError, CoreResult } from './types';
+import type { CoreResult } from './types';
 
 /** This module's `dna.yaml` name (`core`) — the stable identifier surfaces and tests key it by. */
 export const MODULE_NAME = 'core' as const;
@@ -471,36 +471,7 @@ function loadOrError<R>(loader: () => R): CoreResult<R> {
   }
 }
 
-/**
- * The expected failure a pillar loader throws, as the {@link CoreError} a read-only query returns for
- * it, or `null` when `error` is not one (a programmer bug, which the caller re-throws). This is
- * {@link loadOrError}'s mapping on its own, for a surface that calls a loader directly rather than
- * through a `CoreOperation` — the MCP server's Resource and Prompt handlers (task-174, `bug-184`), so a
- * refusal there carries the same details (`./error-details.ts`) the CLI prints:
- *
- * - a loader that collects spec-003 diagnostics (task-136): the first error is the reason, and the whole
- *   ordered array rides `details` under spec-003's own name for it, `diagnostics`;
- * - a `ValidationError` from the shared two-pass pipeline: `details.issues`;
- * - a missing file (`ENOENT`): `NOT_FOUND`, with the system message;
- * - a configuration file that exists but cannot be read (`ConfigFileUnreadableError`, task-309,
- *   `bug-251`): `IO`, with its repository-relative message.
- */
-export function coreErrorOf(error: unknown): CoreError | null {
-  if (error instanceof DiagnosticsError) {
-    return { code: 'VALIDATION', message: error.message, details: { diagnostics: error.diagnostics } };
-  }
-  if (error instanceof ValidationError) {
-    return { code: 'VALIDATION', message: error.message, details: { issues: error.issues } };
-  }
-  if (error instanceof ConfigFileUnreadableError) {
-    return { code: 'IO', message: error.message };
-  }
-  const errno = error as NodeJS.ErrnoException | null;
-  if (errno && errno.code === 'ENOENT') {
-    return { code: 'NOT_FOUND', message: errno.message };
-  }
-  return null;
-}
+export { coreErrorOf };
 
 /**
  * The DNA role set — `dna.yaml` `team.roles[].name`, in declaration order — read once, by `wingfoil
@@ -3128,9 +3099,9 @@ export const CORE_MODULES: readonly CoreModule[] = [
     description: 'launch an agent on an element, and read recorded agent runs',
     operations: {
       // task-218 (`spec-016` §3): `mutates: true` — its one write is the run record's commit (§4.4,
-      // task-228), so it takes `--dry-run`, which prints the launch plan. CLI only in v0.3: the
-      // production server does not run `registerCoreModules`, and the `agent.execute` Tool is v0.4
-      // (spec-016 §7, §8). Reads `HEAD` (spec-008 §11).
+      // task-228), so it takes `--dry-run`, which prints the launch plan. The production server serves
+      // its `agent.execute` Tool since v0.4 (`registerCoreTools`, P5.2.3; a headless work run only,
+      // spec-016 §7, §8). Reads `HEAD` (spec-008 §11).
       agentExecute: {
         name: 'agentExecute',
         // `spec-018` §1.1: its record commit names the launched agent in its `run`, so it takes no `--co-author`.
@@ -3409,6 +3380,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
       memoryApprove: {
         name: 'memoryApprove',
         mutates: true,
+        approverGated: {},
         description: 'pass a gate: move a document forward from a gated state (default machine: pending → approved)',
         positional: { name: 'id', required: true, description: 'the document id, e.g. task-001-my-first-task, or a short reference (e.g. dl-1, or a unique prefix of the id)' },
         options: [{ name: 'reason', required: true, valueName: 'text', description: "why you approve it, recorded as the commit's Reason:; needs the approver role" }],
@@ -3423,6 +3395,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
       memoryReject: {
         name: 'memoryReject',
         mutates: true,
+        approverGated: {},
         description: "send a gated document back to its gate's reject target (default machine: pending → draft)",
         positional: { name: 'id', required: true, description: 'the document id, e.g. task-001-my-first-task, or a short reference (e.g. dl-1, or a unique prefix of the id)' },
         options: [{ name: 'reason', required: true, valueName: 'text', description: "what must change before resubmitting, recorded as the commit's Reason: and as rejection_reason; needs the approver role" }],
@@ -3463,6 +3436,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
       memoryAmend: {
         name: 'memoryAmend',
         mutates: true,
+        approverGated: {},
         description: 'record an uncommitted correction to a document as an amendment, leaving its state unchanged',
         positional: { name: 'id', required: true, description: 'the document id, e.g. spec-001-storage-layout, or a short reference (e.g. dl-1, or a unique prefix of the id)' },
         options: [
@@ -3584,7 +3558,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
       // instance as a `plan` element in one commit (`wf(plan): add`), the plan left `draft` for its author's
       // `memory submit` (task-346); `end` closes it
       // with `wf(plan): finalize <id> [active → done]`. The MCP Tools `workflow.start` / `workflow.end` are
-      // v0.4 (P5.2.3); the production server serves no Tool.
+      // served by the production server since v0.4 (`registerCoreTools`, P5.2.3).
       workflowStart: {
         name: 'workflowStart',
         mutates: true,
@@ -3621,10 +3595,11 @@ export const CORE_MODULES: readonly CoreModule[] = [
       // task-226 (`spec-017` §7.9, ruling R11): records a checkpoint, an `awaits` or an approval no element
       // carries as one commit with no file change, `workflow: finalize <instance> <key>`, carrying the
       // phase-record trailers. Gates on the deduction and `dna.yaml` at `HEAD` (§11). The MCP Tool
-      // `workflow.finalize` is v0.4 (P5.2.3): the production server serves no Tool (§9).
+      // `workflow.finalize` is served by the production server since v0.4 (`registerCoreTools`, P5.2.3, §9).
       workflowFinalize: {
         name: 'workflowFinalize',
         mutates: true,
+        approverGated: { when: 'on a phase that declares approval:' },
         description: 'record that a step of an open workflow is complete, as an empty commit with the phase-record trailers',
         positional: { name: 'ref', description: 'a workflow name or an open workflow instance id (default: the active instance)' },
         options: [
@@ -3642,6 +3617,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
       workflowAdopt: {
         name: 'workflowAdopt',
         mutates: true,
+        approverGated: { when: 'with plan and apply' },
         description: 'record which step of an open workflow an existing element counts as created by, as an empty commit (--plan proposes every adoption, --plan --apply writes them)',
         positional: { name: 'ref', required: true, description: 'a workflow name or an open workflow instance id' },
         options: [
@@ -3664,6 +3640,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
       workflowRekey: {
         name: 'workflowRekey',
         mutates: true,
+        approverGated: {},
         description: 'remap the records of an open workflow from a renamed step key to its new one, as an empty commit (approver only)',
         positional: { name: 'ref', required: true, description: 'a workflow name or an open workflow instance id' },
         flags: [{ name: 'move', description: "move the open workflow to the workflows at HEAD instead of remapping a key; takes no --from or --to" }],

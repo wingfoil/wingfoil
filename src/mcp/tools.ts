@@ -61,6 +61,17 @@ export function deriveMcpToolName(moduleName: string, verb: string): string {
   return verb ? `${moduleName}.${verb}` : moduleName;
 }
 
+/**
+ * A Tool's description: `<module> <verb> (mutating)`, and, for an operation declared `approverGated` (`spec-006` §2),
+ * the approver-only condition and the refusal an agent's call meets (`spec-004` §4.3, task-404, `bug-558`).
+ */
+function toolDescription(moduleName: string, verb: string, gated: { readonly when?: string } | undefined): string {
+  const refusal = 'a call through MCP never succeeds, E_AGENT_CONTEXT';
+  if (gated === undefined) return `${moduleName} ${verb} (mutating)`;
+  if (gated.when === undefined) return `${moduleName} ${verb} (mutating; approver only: ${refusal})`;
+  return `${moduleName} ${verb} (mutating; approver only ${gated.when}, where ${refusal})`;
+}
+
 /** `schema` in the SDK's mutable wire type (a copy: the derived schema stays read-only). */
 function wireSchema(schema: ToolInputSchema): Tool['inputSchema'] {
   const { required, ...rest } = schema;
@@ -136,7 +147,7 @@ export function registerCoreTools(server: McpServer, modules: readonly CoreModul
     tools.set(toolName, {
       moduleName: module.name,
       operation,
-      tool: { name: toolName, description: `${module.name} ${verb} (mutating)`, inputSchema: wireSchema(deriveToolInputSchema(operation)) },
+      tool: { name: toolName, description: toolDescription(module.name, verb, operation.approverGated), inputSchema: wireSchema(deriveToolInputSchema(operation)) },
     });
   }
 

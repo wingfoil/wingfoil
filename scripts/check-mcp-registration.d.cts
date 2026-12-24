@@ -94,6 +94,9 @@ export function evaluateRegistration(
 /** Judge what the build under development answered: every list, read and get, with no known failure. */
 export function evaluateDevBuild(observed: McpServerObservation | { readonly error: string }): DevBuildCheck;
 
+/** The header of a failing verdict on the build under development: what it serves (`serving`), its stamp (`stamped`), or both. */
+export function devHeader(serving: boolean, stamped: boolean): string;
+
 /** Spawn the server `dir/.mcp.json` registers, from `dir`, and ask it what it serves. */
 export function observeServer(dir: string, entry: McpServerEntry): Promise<McpServerObservation>;
 

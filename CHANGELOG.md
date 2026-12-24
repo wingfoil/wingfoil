@@ -33,6 +33,11 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
   and a start configuration that no longer loads is deduced against `HEAD`'s with `W_INSTANCE_CONFIGURATION_UNREADABLE`.
   The approver moves a run to the new workflows with the new `workflow rekey <ref> --move --reason <text>`. (task-396,
   bug-388)
+- The MCP Tool descriptions of `memory approve`, `reject`, `amend` and `workflow rekey` read `(mutating; approver only: a
+  call through MCP never succeeds, E_AGENT_CONTEXT)`; `workflow finalize` and `workflow adopt` say the same of the calls
+  that need the approver. `scripts/check-mcp-registration.cjs` says a build "cannot be shown to be built from this
+  checkout" when its stamp is refused, and one function (`src/core/loader-error.ts`) maps the loader's failures to a
+  refusal. (task-404, bug-558, bug-561, bug-575)
 
 ### Upgrading from 0.3.2
 
