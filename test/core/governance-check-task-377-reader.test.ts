@@ -59,14 +59,14 @@ describe('task-377 — rejectCitation on the frontmatter shapes of the documents
     [TASK('t-1')]: 'No frontmatter here.\n',
     [TASK('t-2')]: '---\nid: [unclosed\n---\n\nBody.\n',
     [TASK('t-3')]: '---\njust a scalar\n---\n\nBody.\n',
-    [TASK('t-4')]: '---\nid: "t-4"\nstatus: draft\npriority: 3\nbug: [b-1, 7, b-2]\n---\n\nBody.\n',
+    [TASK('t-4')]: '---\nid: "t-4"\nstatus: draft\npriority: 3\nbug: [b-1, 7, b-2, 1.5, true]\n---\n\nBody.\n',
   }, APPROVER);
   const deleted = repo.commit(REJECT('t-5'), { [TASK('t-5')]: null }, APPROVER);
   const unparsed = repo.commit(REJECT('t-4,t-5'), { [TASK('t-4')]: '---\nid: "t-4"\nstatus: draft\n---\n\nMore.\n' }, APPROVER);
   const reader = createGitHistoryReader(repo.root, { head: repo.head() });
 
-  it('no frontmatter, one that does not parse, and one that is no mapping give no value; a number and a non-string list item are left out', () => {
-    expect(reader.rejectCitation(plain.slice(0, 12))).toEqual({ ids: ['t-1', 't-2', 't-3', 't-4'], values: ['b-1', 'b-2'] });
+  it('no frontmatter, one that does not parse, and one that is no mapping give no value; a non-negative integer counts as its digits (a bare counter id, T-51), a non-integer number and a boolean are left out', () => {
+    expect(reader.rejectCitation(plain.slice(0, 12))).toEqual({ ids: ['t-1', 't-2', 't-3', 't-4'], values: ['b-1', '7', 'b-2'] });
   });
 
   it('a named document the reject deletes has no blob at the reject: its ids, no value', () => {
