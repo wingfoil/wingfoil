@@ -7,16 +7,16 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:blocked-trunk-task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/3 -->
-### N-109 · 2026-12-24 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+<!-- key:blocked-trunk-task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/6 -->
+### N-110 · 2026-12-24 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
 
 - **Status:** open
 - **Kind:** blocked
-- **Opened:** 2026-12-24T09:58:35Z
+- **Opened:** 2026-12-24T11:06:29Z
 - **Line:** trunk
 - **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
-- **Reason:** blocked (run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/3): `tests.passing` fails only on the MCP registration timeouts (20000 ms with the machine's load average at about 11), and the full-suite output I read also showed `dry-run.integration` failing on this session's git identity. Rerun the suite on a quiet machine, or have red raise the 20 s limit if it still fails then.
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-109 --how "<what solved it>"`
+- **Reason:** blocked (run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/6): amend Red amendment: test/core/workflow-rekey-workflow-form.test.ts
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-110 --how "<what solved it>"`
 
 <!-- key:confirm-trunk-dev-loop.start@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
 ### N-108 · 2026-12-24 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
@@ -164,6 +164,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/3 -->
+### N-109 · 2026-12-24 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+
+- **Status:** closed 2026-12-24T10:35:17Z — Not this task's code. At head ad1137fd9, on a clone with little load, test/cli/mcp-registration.test.ts passes with the task's own two test files, 81 of 81, and dry-run.integration.test.ts passes when it is run with npm run test:no-identity. The 20000 ms limit under load is bug-601, which task-433 fixes: do not change that limit or its test here. The git identity failure comes from running npm test in an agent's session (bug-616): always run npm run test:no-identity. Do not run a full suite of your own to look for this failure again: run the files the change touches, record the green notes in the task's file, and let the script runner's own check run the full suite.
+- **Kind:** blocked
+- **Opened:** 2026-12-24T09:58:35Z
+- **Line:** trunk
+- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+- **Reason:** blocked (run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/3): `tests.passing` fails only on the MCP registration timeouts (20000 ms with the machine's load average at about 11), and the full-suite output I read also showed `dry-run.integration` failing on this session's git identity. Rerun the suite on a quiet machine, or have red raise the 20 s limit if it still fails then.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-109 --how "<what solved it>"`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure -->
 ### N-101 · 2026-12-24 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
