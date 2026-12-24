@@ -411,3 +411,11 @@ commits' bodies carry what they did, and this entry records each finding's evide
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- The first review rejected on four findings, one of them a part of the approved design that the code left out (`b1bb0d492`): the
+  uncommitted-files check read `HEAD`'s workflows only. Fixed by `fe9037c02` and `d542aae7f`.
+- Refactor's checks failed twice after that for reasons outside this change: a fault of `main`'s text (`test/docs/name-resolvability.test.ts`)
+  and the 20 s limit of `test/cli/mcp-registration.test.ts` under load (`bug-601`).
+- No agent wrote its entry after the reject, though a note in this file asked for them; the orchestrator wrote them afterwards.
+  Proposal: the check of a step that owes notes reads the task's file for them.
+- `task-395` and this task both added the first item of *Upgrading from 0.3.2*, a conflict in `CHANGELOG.md` alone; both items stay.
