@@ -5,18 +5,21 @@
  *   "A fresh git clone of the repository reconstructs 100% of Memory/DNA/Directives/Workflow state
  *   with no external data source; a state dump before and after clone is byte-identical."
  *
- * `computeStateSnapshot` is a pure function of what's on disk under `root`: every file under
- * `.wingfoil/` in full (DNA/Directives/Workflow config, per spec-011-storage-layout's directory
- * layout) plus every `docs/04_memory/**\/*.md` document's frontmatter only (Memory content — state
- * lives in frontmatter, AGENTS.md §5 / REQ-STATE-01/-02, so the body text isn't part of "state").
- * It holds no module-level cache and consults nothing outside `root`, so recomputing it — from the
- * original working copy, from a fresh clone, or from a freshly re-imported module — always yields
- * the same result for the same on-disk bytes.
+ * `computeStateSnapshot` is a function of the files git tracks under `root`, as they are on disk: every
+ * tracked file under `.wingfoil/` in full, except the active-run registry `.wingfoil/run/`
+ * (DNA/Directives/Workflow config, per spec-011-storage-layout's directory layout), plus every tracked
+ * `docs/04_memory/**\/*.md` document's frontmatter only (Memory content — state lives in frontmatter,
+ * AGENTS.md §5 / REQ-STATE-01/-02, so the body text isn't part of "state"). Git-ignored and untracked
+ * files are not state, so a dump equals the one of a fresh clone (`bug-545`). It holds no module-level
+ * cache; it asks git's index of `root`, which in a linked worktree is kept outside it, and needs a git
+ * repository (`E_GIT_READ_FAILED` otherwise).
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'fs';
+import { existsSync, readFileSync, statSync } from 'fs';
 import { join, relative, sep } from 'path';
 
 import { extractFrontmatter } from './frontmatter';
+import { runGitRead } from './git-read';
+import { ACTIVE_RUNS_DIR } from './layout';
 
 /** One entry of a state snapshot: a root-relative, POSIX-separated path and its recorded content. */
 export interface SnapshotEntry {
@@ -31,27 +34,17 @@ function toPosixRelative(root: string, absolute: string): string {
 }
 
 /**
- * Recursively list every regular file under `dir`, as root-relative POSIX paths, sorted
- * lexicographically. Directory-entry order from `readdirSync` is not guaranteed stable across
- * filesystems/platforms, so traversal always sorts explicitly (REQ-SYS-07: no unordered iteration
- * in a context-building path) rather than trusting it. Returns `[]` if `dir` doesn't exist.
+ * List the files git tracks under `dir` (`git ls-files`, so git-ignored and untracked files are not state),
+ * as root-relative POSIX paths, sorted and without duplicates (an unmerged path is listed once per stage).
+ * `.wingfoil/run/` is left out even if someone committed it (`bug-545`). Sorting is explicit
+ * (REQ-SYS-07: no unordered iteration in a context-building path). Returns `[]` if nothing is tracked there.
  */
 function listFilesSorted(root: string, dir: string): string[] {
-  if (!existsSync(dir) || !statSync(dir).isDirectory()) return [];
-
-  const out: string[] = [];
-  const walk = (current: string): void => {
-    for (const entry of readdirSync(current).sort()) {
-      const full = join(current, entry);
-      if (statSync(full).isDirectory()) {
-        walk(full);
-      } else {
-        out.push(full);
-      }
-    }
-  };
-  walk(dir);
-  return out.map((absolute) => toPosixRelative(root, absolute)).sort();
+  const scope = toPosixRelative(root, dir);
+  const listed = runGitRead(root, ['ls-files', '-z', '--', scope]).stdout.split('\0').filter((path) => path !== '');
+  const tracked = [...new Set(listed)].filter((path) => path !== ACTIVE_RUNS_DIR && !path.startsWith(`${ACTIVE_RUNS_DIR}/`));
+  // A tracked file that is missing from disk (deleted, not yet committed) is left out.
+  return tracked.filter((path) => existsSync(join(root, path)) && statSync(join(root, path)).isFile()).sort();
 }
 
 /**
