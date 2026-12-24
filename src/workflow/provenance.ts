@@ -27,6 +27,7 @@
 // The module, not the `../core` barrel: `src/core` imports this one.
 import { parseElementRef } from '../core/element-ref';
 
+import { isWorkflowRekey } from './provenance-rename';
 import type { InstanceHistory, PhaseRecord, StepLink, WalkPosition } from './deduce';
 import type { Workflow } from './schema';
 
@@ -156,23 +157,6 @@ export function readRekey(position: WalkPosition, subject: string, trailers: str
   const to = trailer(trailers, REKEY_TO_TRAILER);
   if (instance === null || from === null || to === null || from.includes('@') || to.includes('@')) return null;
   return { commit: position.commit, position: position.position, instance, from, to };
-}
-
-/** Whether a rekey maps a workflow name (both values bare, no `.`), the workflow form of task-397 (`bug-424`). */
-export function isWorkflowRekey(entry: { readonly from: string; readonly to: string }): boolean {
-  return !entry.from.includes('.') && !entry.to.includes('.');
-}
-
-/**
- * The workflow an instance is deduced against: the plan's `workflow:` value after the workflow-form rekeys of
- * `instance` in its walk, oldest first (`spec-017` §3.1, §4.8). `rekeys` is any order; the document is never edited.
- */
-export function rekeyedWorkflow(rekeys: readonly RekeyRecord[], instance: string, workflow: string): string {
-  let name = workflow;
-  for (const entry of [...rekeys].filter((rekey) => rekey.instance === instance && isWorkflowRekey(rekey)).sort((a, b) => b.position - a.position)) {
-    if (entry.from === name) name = entry.to;
-  }
-  return name;
 }
 
 /** Byte-wise order of two strings (`spec-017` §1.3). */

@@ -37,7 +37,8 @@
  * nothing is read from the working tree but the index.
  */
 import { deduceWorkflowState, resolveInstanceRef, type Baseline, type Deduction, type DeductionSnapshot, type Instance } from '../workflow/deduce';
-import { rekeyedWorkflow, resolveProvenance } from '../workflow/provenance';
+import { resolveProvenance } from '../workflow/provenance';
+import { rekeyedWorkflow } from '../workflow/provenance-rename';
 import { unknownWorkflowMessage } from './workflow-list-show';
 import { workflowFacts } from '../workflow/schema';
 

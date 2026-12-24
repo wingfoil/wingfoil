@@ -84,7 +84,8 @@ import {
   type CollectionEntry,
   type MemoryAddArgument,
 } from './bindings';
-import { rekeyedWorkflow, resolveProvenance, W_PROVENANCE_CONFLICT, W_PROVENANCE_ORPHAN, type AdoptionRecord, type RekeyRecord } from './provenance';
+import { rekeyedWorkflow } from './provenance-rename';
+import { resolveProvenance, W_PROVENANCE_CONFLICT, W_PROVENANCE_ORPHAN, type AdoptionRecord, type RekeyRecord } from './provenance';
 import type { MoveRecord } from './provenance-move';
 import { workflowFacts, type Phase, type Workflow } from './schema';
 
