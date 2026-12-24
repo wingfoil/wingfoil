@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
+### N-103 · 2026-12-24 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-24T04:13:00Z
+- **Line:** trunk
+- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+- **Reason:** dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling waits for the approver
+- **Ready:** no: the last run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/1 ended rejected; open notices: N-102
+- **Head:** 50ec9381
+- **Evidence:** run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-103 --reason 'Approved dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling at 50ec9381: run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/1 rejected'`
+
 <!-- key:review-reject-trunk-task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
 ### N-102 · 2026-12-24 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
 
