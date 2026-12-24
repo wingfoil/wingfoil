@@ -62,7 +62,7 @@
 # and `decision-log` content recorded by initial-design (under design/adrs/ and design/dls/).
 # The per-type `template.file:` scaffolds live alongside the config under .wingfoil/memory/templates/.
 # `version:` is a NUMBER, compared numerically (spec-001): after 1.9 comes 2.0, never 1.10, which YAML reads as 1.1.
-version: 3.7                     # [AUTHORING] content revision (WingFoil convention, dl-047): every wingfoil write raises it by one tenth in its own commit (dl-174), a hand edit once per branch (doc-versioning); its history is the file's git log, never this comment (bug-543); the file's FORMAT is the separate `format:` key [SPEC: spec-001, dl-149], absent here and so read as 1
+version: 3.8                    # [AUTHORING] content revision (WingFoil convention, dl-047): every wingfoil write raises it by one tenth in its own commit (dl-174), a hand edit once per branch (doc-versioning); its history is the file's git log, never this comment (bug-543); the file's FORMAT is the separate `format:` key [SPEC: spec-001, dl-149], absent here and so read as 1
 
 # Default machine used by any type that does not declare its own `states` block.
 # [SPEC: REQ-STATE-08] default machine: draft -> pending -> approved, reject from pending back to draft,
@@ -117,6 +117,8 @@ types:
         not_applicable_allowed: [ pillar, requirements ]   # [AUTHORING] dl-124 Action 4, task-168 (2.0, approver ruling 2026-10-02): a patch may write "n/a — <reason>" here; `features` takes [] instead
         lists: [ features ]   # [AUTHORING] bug-147, task-168 (2.0, approver ruling 2026-10-02): the required fields whose value is a list — there `[]` is filled ("none"); a list anywhere else is missing
         exempt: { kind: [ minor-v0.1, minor-v0.2, minor-v0.3, minor-v0.4, minor-v1.0 ] }   # [AUTHORING] bug-342, task-279 (3.5, approver ruling 2026-10-12 D1 (a)): the releases added before dl-092 carry no `kind:` (see id_pattern), so it is not required of them by `memory submit` or `memory amend`; the ONE declaration of the exemption — release-planning's define-scope and initial-design's seed-releases checks restate it (test/workflow/release-kind-rule.test.ts holds them equal)
+        values:                 # [AUTHORING] bug-195, task-394 D7: the declared value set of `kind`, enforced by `memory submit` and `memory amend`
+          kind: [ minor, patch ]
       file: "memory/templates/release.md"
     fields:                     # [AUTHORING] task-230 (3.2): optional frontmatter the release workflow phases read; `memory submit` does not require them
       backlog_committed: "the count of the release's tasks when release-planning's commit-backlog ran (dl-100 §2); fixed there, never recounted; the growth threshold's baseline"
@@ -145,7 +147,7 @@ types:
       frontmatter:
         required: [ title, release, kind ]   # `kind` [AUTHORING] dl-133 Q1 (b), task-150 (1.9): checked by every submit and by amend past draft — the
                                              # v0.1/v0.2 tasks (all `done`) carry none; an amend of one must add it; task-233 classifies them by the name-or-`bug:` heuristic
-        values:                 # [AUTHORING] dl-133 Q1 (b): the declared value set; not enforced by the tool (no frontmatter enum validation, spec-001 passthrough)
+        values:                 # [AUTHORING] dl-133 Q1 (b): the declared value set; `memory submit` and `memory amend` refuse any other value (bug-195, task-394, spec-001 `values`)
           kind: [ feature, fix ]   # a feature task that absorbs a bug (dl-045) stays `feature`
       file: "memory/templates/task.md"
     fields:                     # [AUTHORING] task-230 (3.2): optional frontmatter the release workflow phases read
@@ -297,7 +299,7 @@ types:
     template:                   # [AUTHORING] dl-132 Action 2 — scaffold for `wingfoil memory add --type change-proposal`
       frontmatter:
         required: [ title, kind ]
-        values:                 # [AUTHORING] the declared value set; not enforced by the tool (spec-001 passthrough), as `task`'s
+        values:                 # [AUTHORING] the declared value set, enforced as `task`'s is (bug-195, task-394)
           kind: [ feature, vision ]   # dl-132 Q1 (a): a feature request is the most common vision change
       file: "memory/templates/change-proposal.md"
     amendable: true      # key [SPEC: spec-001, dl-108 A3]; value [AUTHORING] task-212: a proposal's analysis is corrected like a decision-log's content

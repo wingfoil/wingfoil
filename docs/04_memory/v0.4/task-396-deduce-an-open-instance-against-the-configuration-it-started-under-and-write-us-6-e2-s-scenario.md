@@ -316,6 +316,54 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
   explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
   and explains any gap between its total and the total on the task branch's base.
 
+### Note for the next refactor (orchestrator, 2026-12-23)
+
+The code stays as it is: refactor's third run failed only on `test/cli/mcp-registration.test.ts`, which then passed by itself
+at the same head (`90a3d858a`, `Tests:       47 passed, 47 total`). What this step still owes:
+
+- **One full run with coverage:** `npm run test:no-identity -- --coverage --maxWorkers=2`, in the background from the start,
+  with no pipe and no redirection. It takes about 30 minutes, longer when another worktree holds the lock: waiting is not a
+  block. Do not stop it, and write no RESULT line before it has ended. `npm test` alone fails here with `E_NOT_A_MEMBER` (`bug-616`).
+- **If only `test/cli/mcp-registration.test.ts` or `test/cli/mcp-registration-wiring.test.ts` fail**, that is the time limit of `bug-601`
+  under load: run the failed file by itself with `npm run test:no-identity -- <file>` and quote both results. Any other
+  failure needs its cause found first.
+- **`gate.slot-free`:** quote what `scripts/heavy-gate.cjs` printed for each heavy run. Do not run `ps`.
+- **`tests.unchanged`:** `git log --no-merges --format=%h --name-only fe9037c02..HEAD --not main -- test`, where `fe9037c02` is the last red
+  commit, must print nothing; quote the command and that result.
+- **Notes owed in this section since the review's reject** (`b1bb0d492`): a red entry for `fe9037c02`; a green entry for `d542aae7f`,
+  saying for each of the four findings what changed; and a refactor entry with the whole `Tests:` line, the coverage figures and
+  the two checks above.
+
+### review (reviewer, 2026-12-24), pass after the reject `b1bb0d492`
+
+Head reviewed: `192dad112` on the task branch. One line per item of the reject (`dl-098` (b)):
+
+1. **Dirty check over every configuration.** `git show d542aae7f -- src/core/workflow-deduction.ts`: `readDirty` now takes
+   `HEAD`'s workflows plus every entry of `readConfigurations` (read just before it, line 800). Red's
+   `test/core/workflow-open-instance-evidence.test.ts` (finding 1 `describe`, a dirty `notes/old.md` named only by the start's
+   `close.produces`) passes. No other caller builds the dirty list (`readDirty(` has one call site).
+2. **Evidence added to a completed phase.** The same file's finding 2 `describe`: `life.seed`, complete on two open
+   instances, gains a `produces:` (with an inserted `intake`, the scenario's When clause); both frontiers stay `life.close`,
+   no `W_INSTANCE_WORKFLOW_UNKNOWN`, a third instance starts at `life.intake`. Passes.
+3. **Diagnostic matched by code.** `src/core/workflow-rekey.ts:127-130` matches `W_INSTANCE_CONFIGURATION_UNREADABLE` and
+   `file` equal to the instance plan's path, the fields `readConfigurations` writes (`workflow-deduction.ts:654-657`). Other
+   cases of the class looked for: `grep message.startsWith|message.includes` in `src/` finds only `memory-supersede.ts`,
+   `mcp/wire-errors.ts` and `error-details.ts`, none on a workflow diagnostic.
+4. **Rekey row alternatives.** `docs/01_vision/X_cli-cmds.md:191` reads `(--from <key> --to <key> \| --move)`. Other spellings
+   looked for (`rekey <…--move`, `[--move]`): `cli-reference.md:2290`, `user-guide.md:509`, `CHANGELOG.md`, `spec-017`, the
+   feature file all show `--move` alone.
+
+Git handoff: red `fe9037c02` precedes green `d542aae7f`; `git log --no-merges --format=%h --name-only fe9037c02..HEAD --not main -- test`
+prints nothing. Tests, run in `<worktree>` with `npm run test:no-identity` (`bug-616`):
+- targeted (the two open-instance suites, `workflow-rekey-bdd`, `workflow-adopt-bdd`): `Tests:       33 passed, 33 total`;
+- full, `-- --maxWorkers=2`: `Test Suites: 849 passed, 849 total`, `Tests:       15550 passed, 15550 total`. `scripts/heavy-gate.cjs`
+  printed no line (the slot was free at once). No test failed or was skipped, so no failure needs explaining; the base's total
+  was not measured in this step, and the branch adds tests (`workflow-open-instance-configuration`, `-evidence`).
+
+The red, green and refactor entries the orchestrator's note asks for were not written in this file; the run log
+(`docs/06_runs/…task-396….jsonl`, `red/2`, `green/4`, `refactor/4` with `tests.passing:pass,tests.coverage:pass`) and the two
+commits' bodies carry what they did, and this entry records each finding's evidence.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not

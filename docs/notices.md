@@ -8,101 +8,32 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 <!-- runner:open -->
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario -->
-### N-084 · 2026-12-22 · trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+### N-098 · 2026-12-24 · trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
 
 - **Status:** open
 - **Kind:** gate
-- **Opened:** 2026-12-22T19:27:20Z
+- **Opened:** 2026-12-24T00:17:28Z
 - **Line:** trunk
 - **Element:** trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
 - **Reason:** dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario waits for the approver
-- **Ready:** no: the last run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/1 ended rejected; open notices: N-083
-- **Head:** 76d87589
-- **Evidence:** run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/1 rejected
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-084 --reason 'Approved dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario at 76d87589: run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/1 rejected'`
-
-<!-- key:review-reject-trunk-task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario -->
-### N-083 · 2026-12-22 · trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
-
-- **Status:** open
-- **Kind:** review
-- **Opened:** 2026-12-22T19:27:14Z
-- **Line:** trunk
-- **Element:** trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
-- **Reason:** dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario rejected task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) [part of an approved design item not implemented] src/core/workflow-deduction.ts:829 checks for uncommitted files only against HEAD's workflows, so the produces patterns of an instance's older version are missed, against design item 2 ("The files its produces patterns name join the dirty check")
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario --reject --reason '(1) [part of an approved design item not implemented] src/core/workflow-deduction.ts:829 checks for uncommitted files only against HEAD'\''s workflows, so the produces patterns of an instance'\''s older ver'`
+- **Ready:** yes
+- **Head:** d7468b8a
+- **Evidence:** run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-098 --reason 'Approved dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario at d7468b8a: run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits -->
-### N-082 · 2026-12-22 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+### N-097 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
 
 - **Status:** open
 - **Kind:** gate
-- **Opened:** 2026-12-22T18:14:01Z
+- **Opened:** 2026-12-23T23:28:35Z
 - **Line:** trunk
 - **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
 - **Reason:** dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits waits for the approver
-- **Ready:** no: the last run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/1 ended rejected; open notices: N-081
-- **Head:** ce5bed2a
-- **Evidence:** run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/1 rejected
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-082 --reason 'Approved dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits at ce5bed2a: run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/1 rejected'`
-
-<!-- key:review-reject-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits -->
-### N-081 · 2026-12-22 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
-
-- **Status:** open
-- **Kind:** review
-- **Opened:** 2026-12-22T18:13:55Z
-- **Line:** trunk
-- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
-- **Reason:** dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits rejected task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Stale or false description (class: a document column tied to the live catalogue next to figures measured under an older catalogue version). docs/case-study.md now gives G02 the catalogue-v3 definition (subject-only wf() commits left out) next to the v0.1–v0.3.1 figures measured under catalogue v2, w
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits --reject --reason 'Stale or false description (class: a document column tied to the live catalogue next to figures measured under an older catalogue version). docs/case-study.md now gives G02 the catalogue-v3 definition'`
-
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
-### N-080 · 2026-12-22 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-22T17:22:48Z
-- **Line:** trunk
-- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
-- **Reason:** dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes waits for the approver
-- **Ready:** no: the last run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/1 ended rejected; open notices: N-079
-- **Head:** 4f3d7929
-- **Evidence:** run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/1 rejected
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-080 --reason 'Approved dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes at 4f3d7929: run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/1 rejected'`
-
-<!-- key:review-reject-trunk-task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
-### N-079 · 2026-12-22 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
-
-- **Status:** open
-- **Kind:** review
-- **Opened:** 2026-12-22T17:22:41Z
-- **Line:** trunk
-- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
-- **Reason:** dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes rejected task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) AC 5 not met: test/docs/name-resolvability.allowlist.ts lines 70–72, 74, 87, 150–154 still list the six E_INVALID_* codes, all reported stale by test/docs/name-resolvability.test.ts in warn mode; remove them (class: a criterion whose check only warns; structural fix: the test's v0.4 fail mode). 
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes --reject --reason '(1) AC 5 not met: test/docs/name-resolvability.allowlist.ts lines 70–72, 74, 87, 150–154 still list the six E_INVALID_* codes, all reported stale by test/docs/name-resolvability.test.ts in warn mode; '`
-
-<!-- key:blocked-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/5 -->
-### N-078 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-22T16:31:43Z
-- **Line:** trunk
-- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
-- **Reason:** blocked (run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/5): gate.slot-free could not be confirmed: `ps -eo pid,etime,args` needed approval and none was available, so I have no process-list evidence. Code, commit and tests.unchanged are done.
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-078 --how "<what solved it>"`
-
-<!-- key:review-reject-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
-### N-076 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
-
-- **Status:** open
-- **Kind:** review
-- **Opened:** 2026-12-22T16:06:43Z
-- **Line:** trunk
-- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
-- **Reason:** dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses rejected task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) correctness/false claim, class "a failure path whose report states the success case": src/storage/commit.ts writeAndCommitChecked drops a failed index restore after the undo (the dead line `if (indexProblem !== undefined) return {…undone: true…}` returns the same as the next line), so the messag
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses --reject --reason '(1) correctness/false claim, class "a failure path whose report states the success case": src/storage/commit.ts writeAndCommitChecked drops a failed index restore after the undo (the dead line `if (in'`
+- **Ready:** yes
+- **Head:** f3fc8357
+- **Evidence:** run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-097 --reason 'Approved dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits at f3fc8357: run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
 
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-050 · 2026-12-19 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
@@ -206,6 +137,247 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/7 -->
+### N-096 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-23T22:19:38Z — The gate was not held by task-431 for the whole step. The trace shows this step's own first full suite holding the slot from 17:48 until the step stopped it at 17:59, task-431's suite from 17:59 to 18:27, and this step's second suite from 18:27; the machine was suspended from 18:36 to 21:23, so that suite did not hang: it was cut when the step ended at the resume. The slot is free for this step now or after a normal wait. How to run the full suite this time: start it once, in the background, with no pipe (no tail, no grep: they hide the output until the end) and no redirect; it takes 10 to 30 minutes, plus any wait for the slot. An empty output file, or a line saying it waits for the slot, is not a reason to stop it. Do not start a second copy, and do not give the RESULT line while it runs: wait for its completion notice. If it is still running 60 minutes after it got the slot, stop it, and report blocked with the last lines it printed. The rest is as ruled when N-095 was closed: Both manual checks have a definition, and here is the evidence that closing this notice accepts for them. The name-resolvability failure was a fault of spec-020's text on main, not of this task: spec-020 is repaired on main (amend 05a45e924), and the allowlist entry da65432ec is reverted on this branch (0d9648237). Do not add it again, do not touch test/docs/name-resolvability.allowlist.ts or its scanner, and ask for no red amendment. What is left for this step: merge main into the branch if it moved; run the full suite with coverage, npm run test:no-identity -- --coverage --maxWorkers=2 (plain npm test fails with E_NOT_A_MEMBER here, bug-616), then the other checks of refactor. gate.slot-free means that every heavy gate ran through scripts/heavy-gate.cjs: do not run ps, it is not allowed here; quote what the heavy gate printed. tests.unchanged means that no test file red wrote changed after the last red commit, ec9400355: git log --no-merges --format=%h --name-only ec9400355..HEAD --not main -- test may list only da65432ec and 0d9648237, which cancel each other, and git diff main -- test/docs/name-resolvability.allowlist.ts must print nothing. Before the RESULT line, answer with these two lines, each starting exactly so and completed with what you found: Manual check gate.slot-free: <the commands run and what the heavy gate printed> and, on a line of its own, Manual check tests.unchanged: <the two git commands and what they printed>. Write a refactor entry in this task's Execution Notes on main: the whole Tests: line, the coverage figures, the commit 881f76ed6 (user guide), and that the red amendment da65432ec cited task-431 as its deciding element wrongly, since task-431 decides nothing about that test, and was reverted. If a test fails, find the cause before completing.
+- **Kind:** blocked
+- **Opened:** 2026-12-23T20:23:59Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** blocked (run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/7): the heavy gate's machine-wide lock stayed held by the task-431 run (pid 3945961) for the whole step, so the full suite with coverage never ran to completion and gate.slot-free cannot be confirmed
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-096 --how "<what solved it>"`
+
+<!-- key:blocked-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/6 -->
+### N-095 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-23T16:47:58Z — Both manual checks have a definition, and here is the evidence that closing this notice accepts for them. The name-resolvability failure was a fault of spec-020's text on main, not of this task: spec-020 is repaired on main (amend 05a45e924), and the allowlist entry da65432ec is reverted on this branch (0d9648237). Do not add it again, do not touch test/docs/name-resolvability.allowlist.ts or its scanner, and ask for no red amendment. What is left for this step: merge main into the branch if it moved; run the full suite with coverage, npm run test:no-identity -- --coverage --maxWorkers=2 (plain npm test fails with E_NOT_A_MEMBER here, bug-616), then the other checks of refactor. gate.slot-free means that every heavy gate ran through scripts/heavy-gate.cjs: do not run ps, it is not allowed here; quote what the heavy gate printed. tests.unchanged means that no test file red wrote changed after the last red commit, ec9400355: git log --no-merges --format=%h --name-only ec9400355..HEAD --not main -- test may list only da65432ec and 0d9648237, which cancel each other, and git diff main -- test/docs/name-resolvability.allowlist.ts must print nothing. Before the RESULT line, answer with these two lines, each starting exactly so and completed with what you found: Manual check gate.slot-free: <the commands run and what the heavy gate printed> and, on a line of its own, Manual check tests.unchanged: <the two git commands and what they printed>. Write a refactor entry in this task's Execution Notes on main: the whole Tests: line, the coverage figures, the commit 881f76ed6 (user guide), and that the red amendment da65432ec cited task-431 as its deciding element wrongly, since task-431 decides nothing about that test, and was reverted. If a test fails, find the cause before completing.
+- **Kind:** blocked
+- **Opened:** 2026-12-23T16:14:54Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** blocked (run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/6): cannot confirm manual checks gate.slot-free and tests.unchanged: workflow next showed no text for them in this headless session
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-095 --how "<what solved it>"`
+
+<!-- key:blocked-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/green/4 -->
+### N-094 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-23T14:51:47Z — The slot check is settled, as for task-393 (approver, 2026-12-23): do not run ps, it is not allowed here. The evidence accepted for gate.slot-free is that every heavy command ran through scripts/heavy-gate.cjs, quoting what it printed. The fix is committed at 3b5b08429 and stays. What is left for this step: run the full suite with npm run test:no-identity (plain npm run test fails with E_NOT_A_MEMBER here, bug-616) and quote its whole Tests: line in a green entry of this task's Execution Notes, which names the reject a3d7340a0 it answers and the red test at ec9400355. If a test fails, find the cause before completing.
+- **Kind:** blocked
+- **Opened:** 2026-12-23T14:33:08Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** blocked (run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/green/4): gate.slot-free could not be confirmed: the `ps` check for a live gate process on the worktree was refused in this headless run. The work is complete and committed, and `tests.unchanged` holds.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-094 --how "<what solved it>"`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
+### N-093 · 2026-12-23 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+
+- **Status:** closed 2026-12-23T14:30:51Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-23T13:24:12Z
+- **Line:** trunk
+- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+- **Reason:** dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes waits for the approver
+- **Ready:** no: the last run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/2 ended rejected; open notices: N-092
+- **Head:** d523ff72
+- **Evidence:** run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/2 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-093 --reason 'Approved dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes at d523ff72: run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/2 rejected'`
+
+<!-- key:review-reject-trunk-task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
+### N-092 · 2026-12-23 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+
+- **Status:** closed 2026-12-23T14:08:03Z — The approver approved task-394 despite the review's one finding; the CHANGELOG entry is completed right after the merge.
+- **Kind:** review
+- **Opened:** 2026-12-23T13:24:03Z
+- **Line:** trunk
+- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+- **Reason:** dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes rejected task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: The previous reject's four items are all fixed: (1) `test/docs/name-resolvability.allowlist.ts` lists no `E_INVALID_*` code; (2) both documents give `E_INVALID_DNA_YAML_SCHEMA` for `paths.extras`, `docs/cli-reference.md` gives the refused value for submit and amend, and the TSDoc and the helper head
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes --reject --reason 'The previous reject'\''s four items are all fixed: (1) `test/docs/name-resolvability.allowlist.ts` lists no `E_INVALID_*` code; (2) both documents give `E_INVALID_DNA_YAML_SCHEMA` for `paths.extras`, `do'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-091 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T13:03:14Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-23T12:16:53Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses waits for the approver
+- **Ready:** yes
+- **Head:** d2deadf7
+- **Evidence:** run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/4 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-091 --reason 'Approved dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses at d2deadf7: run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/4 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:review-reject-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-089 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T10:45:39Z — Rejected by the approver in 0dbda2eb5; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-23T10:34:09Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses rejected task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Third review, four findings of the class the second reject named (a failure path whose report says something other than what happened); items 1 and 2 of that reject are fixed, item 3 (the table of every way out) is not. (1) src/core/index.ts:1861 (and :1853): memoryApproveFn rewrites the superseded 
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses --reject --reason 'Third review, four findings of the class the second reject named (a failure path whose report says something other than what happened); items 1 and 2 of that reject are fixed, item 3 (the table of eve'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-090 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T10:44:50Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-23T10:34:16Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses waits for the approver
+- **Ready:** no: the last run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/3 ended rejected; open notices: N-089
+- **Head:** e87316d3
+- **Evidence:** run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/3 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-090 --reason 'Approved dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses at e87316d3: run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/3 rejected'`
+
+<!-- key:pre-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-088 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T10:22:20Z — the pre checks pass
+- **Kind:** pre
+- **Opened:** 2026-12-23T10:11:49Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** pre checks of dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses fail: tests.bdd.passing: error: gpg.ssh.allowedSignersFile needs to be configured and exist for ssh signature verification; FAIL test/cli/mcp-registration.test.ts (118.814 s)
+- **Unblock:** `fix the cause, then the next run launches dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-087 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T09:17:35Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-23T09:00:50Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses waits for the approver
+- **Ready:** no: the last run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/2 ended rejected; open notices: N-086, N-085
+- **Head:** 0f270f03
+- **Evidence:** run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/2 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-087 --reason 'Approved dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses at 0f270f03: run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/2 rejected'`
+
+<!-- key:halt-trunk-rejected-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-086 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T09:17:28Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-23T09:00:44Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses rejected 2 times in review: rule it first (npx wingfoil memory history task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:review-reject-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-085 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T09:17:07Z — Rejected by the approver in 1f192c61b; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-23T09:00:43Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses rejected task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Previous reject re-verified: (1) the failed index restore after the undo is now carried in CheckedCommit.indexProblem and named in the message, and red's restore-failure test passes (resolved); (2) memoryApproveFn reads the typed outcome.undone, with no regular expression left on the message (resolv
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses --reject --reason 'Previous reject re-verified: (1) the failed index restore after the undo is now carried in CheckedCommit.indexProblem and named in the message, and red'\''s restore-failure test passes (resolved); (2) me'`
+
+<!-- key:review-reject-trunk-task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario -->
+### N-083 · 2026-12-22 · trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+
+- **Status:** closed 2026-12-23T08:22:41Z — Rejected by the approver in b1bb0d492; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-22T19:27:14Z
+- **Line:** trunk
+- **Element:** trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+- **Reason:** dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario rejected task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) [part of an approved design item not implemented] src/core/workflow-deduction.ts:829 checks for uncommitted files only against HEAD's workflows, so the produces patterns of an instance's older version are missed, against design item 2 ("The files its produces patterns name join the dirty check")
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario --reject --reason '(1) [part of an approved design item not implemented] src/core/workflow-deduction.ts:829 checks for uncommitted files only against HEAD'\''s workflows, so the produces patterns of an instance'\''s older ver'`
+
+<!-- key:review-reject-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits -->
+### N-081 · 2026-12-22 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-23T08:22:39Z — Rejected by the approver in a3d7340a0; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-22T18:13:55Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits rejected task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Stale or false description (class: a document column tied to the live catalogue next to figures measured under an older catalogue version). docs/case-study.md now gives G02 the catalogue-v3 definition (subject-only wf() commits left out) next to the v0.1–v0.3.1 figures measured under catalogue v2, w
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits --reject --reason 'Stale or false description (class: a document column tied to the live catalogue next to figures measured under an older catalogue version). docs/case-study.md now gives G02 the catalogue-v3 definition'`
+
+<!-- key:review-reject-trunk-task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
+### N-079 · 2026-12-22 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+
+- **Status:** closed 2026-12-23T08:22:36Z — Rejected by the approver in 72bbf49bc; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-22T17:22:41Z
+- **Line:** trunk
+- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+- **Reason:** dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes rejected task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) AC 5 not met: test/docs/name-resolvability.allowlist.ts lines 70–72, 74, 87, 150–154 still list the six E_INVALID_* codes, all reported stale by test/docs/name-resolvability.test.ts in warn mode; remove them (class: a criterion whose check only warns; structural fix: the test's v0.4 fail mode). 
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes --reject --reason '(1) AC 5 not met: test/docs/name-resolvability.allowlist.ts lines 70–72, 74, 87, 150–154 still list the six E_INVALID_* codes, all reported stale by test/docs/name-resolvability.test.ts in warn mode; '`
+
+<!-- key:review-reject-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-076 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T08:22:30Z — Rejected by the approver in 9600960a8; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-22T16:06:43Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses rejected task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) correctness/false claim, class "a failure path whose report states the success case": src/storage/commit.ts writeAndCommitChecked drops a failed index restore after the undo (the dead line `if (indexProblem !== undefined) return {…undone: true…}` returns the same as the next line), so the messag
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses --reject --reason '(1) correctness/false claim, class "a failure path whose report states the success case": src/storage/commit.ts writeAndCommitChecked drops a failed index restore after the undo (the dead line `if (in'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
+### N-080 · 2026-12-22 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+
+- **Status:** closed 2026-12-23T08:08:54Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-22T17:22:48Z
+- **Line:** trunk
+- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+- **Reason:** dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes waits for the approver
+- **Ready:** no: the last run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/1 ended rejected; open notices: N-079
+- **Head:** 4f3d7929
+- **Evidence:** run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-080 --reason 'Approved dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes at 4f3d7929: run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/1 rejected'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits -->
+### N-082 · 2026-12-22 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-23T08:08:54Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-22T18:14:01Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits waits for the approver
+- **Ready:** no: the last run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/1 ended rejected; open notices: N-081
+- **Head:** ce5bed2a
+- **Evidence:** run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-082 --reason 'Approved dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits at ce5bed2a: run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/1 rejected'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario -->
+### N-084 · 2026-12-22 · trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+
+- **Status:** closed 2026-12-23T08:08:54Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-22T19:27:20Z
+- **Line:** trunk
+- **Element:** trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+- **Reason:** dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario waits for the approver
+- **Ready:** no: the last run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/1 ended rejected; open notices: N-083
+- **Head:** 76d87589
+- **Evidence:** run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-084 --reason 'Approved dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario at 76d87589: run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/1 rejected'`
+
+<!-- key:blocked-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/5 -->
+### N-078 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T08:08:36Z — The slot check is settled (approver, 2026-12-23): do not run ps, it is not allowed here. The evidence accepted for gate.slot-free is that every heavy command ran through scripts/heavy-gate.cjs, quoting what it printed. The code of findings (1) and (2) is committed at 6e72aa199 and stays. What is left for this step: run the full suite with npm run test:no-identity (plain npm run test fails with E_NOT_A_MEMBER here, bug-616), quote its whole Tests: line in this task's notes, and say whether test/core/memory-deprecate.test.ts still fails with "'.wingfoil/memory.yaml' is not committed at HEAD". If it does, find the cause before completing.
+- **Kind:** blocked
+- **Opened:** 2026-12-22T16:31:43Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** blocked (run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/5): gate.slot-free could not be confirmed: `ps -eo pid,etime,args` needed approval and none was available, so I have no process-list evidence. Code, commit and tests.unchanged are done.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-078 --how "<what solved it>"`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
 ### N-077 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses

@@ -14,6 +14,11 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 ## [Unreleased]
 
+- A Memory transition refuses an id that two or more files committed at `HEAD` declare, naming every file; refuses an edit
+  `git status` does not show (`assume-unchanged`, `skip-worktree`, `core.ignoreStat`); undoes its own commit when a hook
+  makes it carry more than its declared change; reports an unreadable document once per (blob, path) whatever the read
+  order; and finds its element by the files whose text holds the id, not by reading every committed blob.
+  (task-393, bug-503, bug-494, bug-512, bug-211)
 - The built-in adapters declare `mcp.max_read_bytes`: `claude-code` 49,152 and `codex-cli` 32,768, found by a by-hand pass
   on 2026-12-19, so the 32,768-byte session page fits under both. (task-392, bug-573)
 - The governance check judges a merge whose subject is a `workflow:` record and that carries an `Approver:` line; the sync
@@ -24,6 +29,14 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 ### Upgrading from 0.3.2
 
+- A malformed `memory.yaml`, `dna.yaml` or `workflows.yaml` manifest reports `E_INVALID_MEMORY_YAML_SCHEMA`,
+  `E_INVALID_DNA_YAML_SCHEMA` or `E_INVALID_WORKFLOWS_YAML_SCHEMA` for a shape failure, and `E_INVALID_STATE_GRAPH` for
+  a state-machine rule (a `gates`, `waiting`, `returns` or `limits` state outside `sequence`), instead of
+  `E_VALIDATION`, in `--format json` too; a script that matches `E_VALIDATION` for these files stops matching.
+  `memory submit` and `memory amend` refuse a value outside the set a type declares in `template.frontmatter.values`
+  (`value not allowed on submit: kind "bogus" (allowed: feature, fix)`); a `values` key that is not a mapping of
+  non-empty string lists, ignored until now, fails the load.
+  (task-394, bug-195, bug-205)
 - `directives list`, `memory search`, `workflow list` and `agent list` print one compact record per item, in `json`
   and `yaml` too: `directives list` `id`, `title`, `assignment`, `precedence`; `memory search` `id`, `status`, `title`
   (and `unverified` under `--verify`); `workflow list` `name`, `startable`, `executableNow`; `agent list` the fields

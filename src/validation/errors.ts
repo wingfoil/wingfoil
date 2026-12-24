@@ -48,6 +48,18 @@ export const E_YAML_PARSE_ERROR = 'E_YAML_PARSE_ERROR';
 /** Generic fallback code for any issue with no explicit `ErrorMap` entry (spec-009 §3). */
 export const E_VALIDATION = 'E_VALIDATION';
 
+/** A shape failure Zod itself raises on `memory.yaml` (spec-009 §3, `task-394` D1). */
+export const E_INVALID_MEMORY_YAML_SCHEMA = 'E_INVALID_MEMORY_YAML_SCHEMA';
+
+/** A shape failure Zod itself raises on `dna.yaml` (spec-009 §3). */
+export const E_INVALID_DNA_YAML_SCHEMA = 'E_INVALID_DNA_YAML_SCHEMA';
+
+/** A shape failure Zod itself raises on the `workflows.yaml` manifest (spec-009 §3). */
+export const E_INVALID_WORKFLOWS_YAML_SCHEMA = 'E_INVALID_WORKFLOWS_YAML_SCHEMA';
+
+/** Any rule of a state machine: a `gates`, `waiting`, `returns` or `limits` state outside `sequence`, and the like (spec-001, `task-394` D2). */
+export const E_INVALID_STATE_GRAPH = 'E_INVALID_STATE_GRAPH';
+
 /**
  * The single error type thrown by every validation path. Extends {@link Error} so it integrates
  * with normal throw/catch, but always carries the structured {@link issues} list and the process

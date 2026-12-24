@@ -2,7 +2,7 @@
 id: bug-205-spec-001-and-spec-009-declare-e-invalid-schema-error-codes-that-src-never-emits
 type: bug
 title: "spec-001 and spec-009 declare E_INVALID_* schema error codes that src never emits"
-status: in-progress
+status: closed
 severity: "medium"           # REQUIRED — critical | high | medium | low
 release-origin: "v0.3"     # optional — release where the bug was FOUND (dl-016), e.g. "v0.1"
 release: "v0.4"            # optional — fix/implementation release, stamped by release-planning/build-backlog (dl-016)
@@ -44,3 +44,9 @@ The specs declare six codes no code path produces; the invalid-gate case above r
 
 Captured on 2026-10-02 by `bug-ingest-rel-v0.3-w1b4-review-findings-plan`, from the independent reviews of wave 1
 batch B4 (`dev-loop-rel-v0.3-plan`), against `main` at `243f8f05` (B4 merges up to `ea637c43`).
+
+### Retrospective
+
+- fix: `task-394` reports a shape failure of `memory.yaml`, `dna.yaml` or the `workflows.yaml` manifest with that file's
+  `E_INVALID_…_YAML_SCHEMA` code, and a state-machine rule with `E_INVALID_STATE_GRAPH`; the other named rules keep
+  `E_VALIDATION` (D1 (a), D2 (a), D4 (a), `02960de37`). The specs were amended before red. Reviewed head `81fe0e9f7`, merged by `17a25a15c`.
