@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/6 -->
+### N-110 · 2026-12-24 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-24T11:06:29Z
+- **Line:** trunk
+- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+- **Reason:** blocked (run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/6): amend Red amendment: test/core/workflow-rekey-workflow-form.test.ts
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-110 --how "<what solved it>"`
+
 <!-- key:confirm-trunk-dev-loop.start@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
 ### N-108 · 2026-12-24 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
 
