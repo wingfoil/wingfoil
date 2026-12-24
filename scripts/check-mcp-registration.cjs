@@ -78,8 +78,13 @@ const KNOWN_READ_FAILURES = Object.freeze([]);
 /** The build under development, started from the project directory (task-239, `bug-292`). */
 const DEV_BUILD_ENTRY = Object.freeze({ command: 'node', args: Object.freeze(['dist/cli.js', 'mcp']) });
 
-/** How long a server may take to answer the handshake and the list requests. */
-const TIMEOUT_MS = 20000;
+/**
+ * How long one server's whole session may take: the handshake, the lists, and the read or get of every Resource and
+ * Prompt it lists (task-433, `bug-601`: a session of this repository takes 11 to 13 s on a quiet machine). Not above
+ * 60 s without raising the MCP SDK's own limit of a request too (`DEFAULT_REQUEST_TIMEOUT_MSEC`, 60000 ms): this timer
+ * starts before the first request, so at the same figure it is the one that reports a server that never answers.
+ */
+const SERVER_SESSION_LIMIT_MS = 60000;
 
 /**
  * @param {import('./check-mcp-registration.cjs').McpRegistrationManifest} manifest
@@ -409,9 +414,10 @@ const LISTS = Object.freeze({
 /**
  * @param {string} dir
  * @param {import('./check-mcp-registration.cjs').McpServerEntry} entry
+ * @param {number} [limitMs]
  * @returns {Promise<import('./check-mcp-registration.cjs').McpServerObservation>}
  */
-async function observeServer(dir, entry) {
+async function observeServer(dir, entry, limitMs = SERVER_SESSION_LIMIT_MS) {
   const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
   const { StdioClientTransport } = require('@modelcontextprotocol/sdk/client/stdio.js');
   const transport = new StdioClientTransport({
@@ -427,7 +433,7 @@ async function observeServer(dir, entry) {
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let timer;
   const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`no answer within ${TIMEOUT_MS} ms`)), TIMEOUT_MS);
+    timer = setTimeout(() => reject(new Error(`no answer within ${limitMs} ms`)), limitMs);
   });
   const session = (async () => {
     await client.connect(transport);
@@ -489,15 +495,16 @@ async function observeServer(dir, entry) {
 /**
  * @param {string} dir
  * @param {readonly string[]} [expectedChannels]
+ * @param {number} [limitMs] the limit of each of the two sessions
  * @returns {Promise<import('./check-mcp-registration.cjs').McpRegistrationCheck>}
  */
-async function checkMcpRegistration(dir, expectedChannels = EXPECTED_CHANNELS) {
+async function checkMcpRegistration(dir, expectedChannels = EXPECTED_CHANNELS, limitMs = SERVER_SESSION_LIMIT_MS) {
   const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf-8'));
   const config = JSON.parse(readFileSync(join(dir, '.mcp.json'), 'utf-8'));
   const entry = (config.mcpServers || {})[SERVER_NAME];
   const observe = async (/** @type {import('./check-mcp-registration.cjs').McpServerEntry} */ server) => {
     try {
-      return await observeServer(dir, server);
+      return await observeServer(dir, server, limitMs);
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error) };
     }
@@ -571,6 +578,7 @@ module.exports = {
   EXPECTED_CHANNELS,
   KNOWN_READ_FAILURES,
   DEV_BUILD_ENTRY,
+  SERVER_SESSION_LIMIT_MS,
   pinnedVersion,
   channelSet,
   registrationProblems,
