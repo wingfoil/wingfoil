@@ -170,14 +170,15 @@ export function symlinkTargetRefusal(action: string, path: string): string {
   );
 }
 
-/**
- * The in-root locations a target that comes from configuration may not name (REQ-SEC-06, `task-399`,
- * `bug-279`): a `.git/` directory at any depth, the three `built-in/` directories REQ-SEC-07 makes immutable,
- * and `.wingfoil/run/`, the git-ignored registry of running agents. Each is printed ending with `/`.
- */
+/** The directories under `.wingfoil/` that hold a `built-in/` directory REQ-SEC-07 makes immutable. */
 const BUILT_IN_PARENTS = ['agents', 'directives', 'workflows'] as const;
 
-/** The off-limits location the root-relative `segments` lie in, or `null`. Segments compare without regard to case. */
+/**
+ * The in-root location a target that comes from configuration may not name (REQ-SEC-06, `task-399`,
+ * `bug-279`) that the root-relative `segments` lie in, or `null`: a `.git/` directory at any depth, a
+ * `built-in/` directory of {@link BUILT_IN_PARENTS}, or `.wingfoil/run/`, the git-ignored registry of running
+ * agents. Each is printed ending with `/`. Segments compare without regard to case.
+ */
 function locationOfSegments(segments: readonly string[]): string | null {
   const lower = segments.map((segment) => segment.toLowerCase());
   if (lower.includes('.git')) return '.git/';
