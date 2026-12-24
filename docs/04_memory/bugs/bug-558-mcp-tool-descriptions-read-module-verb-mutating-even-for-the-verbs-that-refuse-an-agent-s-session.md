@@ -46,4 +46,5 @@ All Tools read the same; the refusal shows only when the agent calls one.
 
 ### Retrospective
 
-- None yet.
+- fix: `task-404`: the description of a Tool that needs the approver says so, from `CoreOperation.approverGated` (AC 3).
+  Reviewed head `8d78b60e8`, merged by `d6927073e`.
