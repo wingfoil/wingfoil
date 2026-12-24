@@ -268,6 +268,18 @@ name with no `.`; a name with a key is refused as a malformed key." The same dat
    closed plan is not read there. `workflow tree` is not affected: it reads the run while it was open.
 4. Green also adds the two changes to `CHANGELOG.md`.
 
+### green (developer, 2026-12-24)
+
+Implementation at `ad1137fd9` on the task branch (`src/core/workflow-rekey.ts`, `workflow-adopt.ts`, `workflow-tree.ts`,
+`src/workflow/adopt.ts`, `deduce.ts`, `provenance.ts`, `provenance-rename.ts`; docs and changelog). Targeted run, made with
+`npm run test:no-identity -- <the five rekey and adopt-plan files>`: `Tests: 82 passed, 82 total` (0 failed, 0 skipped).
+Not run: the full suite (the script runner's check does it, as the approver ruled on N-109).
+
+**Held back.** Commit `ad1137fd9` edited a file red's commit wrote, `test/core/workflow-rekey-workflow-form.test.ts`: the
+`--dry-run` case called `rekey(..., { dryRun: true })` where the repository's mechanism is `runAsDryRun`, and the
+not-startable fixture `helper` lacked `includable: true`. Both are faults of the test, not of a decision, but the green
+phase may not edit red's files, so the red amendment is requested for that file.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
