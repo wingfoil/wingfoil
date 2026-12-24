@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:confirm-trunk-dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 -->
+### N-104 · 2026-12-24 · trunk:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214
+
+- **Status:** open
+- **Kind:** confirm
+- **Opened:** 2026-12-24T04:13:02Z
+- **Line:** trunk
+- **Element:** trunk:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214
+- **Reason:** dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-104 --reason "<what you checked>" [--reject]`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
 ### N-103 · 2026-12-24 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
 
