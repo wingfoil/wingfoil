@@ -17,6 +17,8 @@ export type SemanticCheck = () => void;
 export interface RunValidationOptions {
   /** Dot-path → `E_*` code map for Pass-1 issues (spec-009 §3). */
   errorMap?: Record<string, string>;
+  /** The file's own code for the issues Zod itself raises (spec-009 §3), e.g. `E_INVALID_DNA_YAML_SCHEMA`. */
+  schemaCode?: string;
   /** Pass-2 checks, run in order only after Pass 1 succeeds. */
   semanticChecks?: SemanticCheck[];
 }
@@ -35,7 +37,7 @@ export function runValidation<T>(
   const result = schema.safeParse(raw);
   if (!result.success) {
     // Pass 1 fatal — Pass 2 never runs.
-    throw toValidationError(result.error, filePath, opts.errorMap);
+    throw toValidationError(result.error, filePath, opts.errorMap, opts.schemaCode);
   }
   // Every consuming schema is a `.passthrough()` object (spec-009 Consequences), so it exposes
   // `.shape`; the cast narrows the generic `ZodType<T>` to that structural view for the warning.

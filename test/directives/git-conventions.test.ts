@@ -50,8 +50,10 @@ describe('git-conventions §7 — bug-240', () => {
     expect(s7).toContain('AI-Model:');
   });
 
-  it('defaults the email to the vendor address and allows an id-qualified machine account (approver ruling F1)', () => {
-    expect(s7).toContain('noreply@anthropic.com');
+  // task-429 AC 9 (its design gate of 2026-12-21, D3–D5) replaces the vendor default: every agent signs on the one
+  // machine account `dna.yaml` `team.agents` declares, and §7 names no address of its own.
+  it('allows an id-qualified machine account and, since task-429 AC 9, names no vendor address (approver ruling F1)', () => {
+    expect(s7).not.toContain('noreply@anthropic.com');
     expect(s7).toContain('<id>+<login>@users.noreply.github.com');
   });
 

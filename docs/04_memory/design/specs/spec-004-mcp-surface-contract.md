@@ -67,7 +67,8 @@ wingfoil://capabilities                       # the build's capabilities documen
 - `{section}` is any path `wingfoil dna show` reads (`spec-008` §9): a top-level key (`team`, `paths`) or a dotted
   path below one, with `spec-008` §9's quoted segments, percent-encoded as one URI segment and decoded before it is
   read (`"` is `%22`, `/` is `%2F`): `wingfoil://dna/stacks.technologies.%22Node.js%22.version` serves what
-  `dna show 'stacks.technologies."Node.js".version'` prints. A path that reaches nothing, or does not parse, is "resource
+  `dna show 'stacks.technologies."Node.js".version'` prints. A key the schema does not declare is served as the document
+  holds it (`spec-009` §2). A path that reaches nothing, or does not parse, is "resource
   not found" (§2.2), `resource not found: dna/<path>` with the decoded path, and the CLI's refusal message as its
   `error.data.details` (§4.3 item 4); a variable that is not valid percent-encoding is refused as
   `invalid argument: section must be percent-encoded`.
@@ -404,6 +405,11 @@ declaration the CLI registers (`spec-006` §2, `dl-040` option 1), so neither is
   (`memory.approve` requires `id` and `reason`, matching REQ-SEC-04's mandatory `--reason`); the
   schema admits no other property (`additionalProperties: false`). An operation that declares no
   parameter has an empty schema.
+
+A Tool's description is `<module> <verb> (mutating)`. When the operation is declared approver-gated (`spec-006` §2),
+it says so: `<module> <verb> (mutating; approver only: a call through MCP never succeeds, E_AGENT_CONTEXT)`, or, when
+only some calls are gated, `(mutating; approver only <when>, where a call through MCP never succeeds,
+E_AGENT_CONTEXT)`. The six are those of `spec-018` §3.1.
 
 Before the operation runs, the arguments are checked against the schema, and the first finding is the
 refusal, a usage refusal (exit-equivalent `2`): an argument the schema does not name
@@ -822,3 +828,11 @@ the approver's `memory amend` at `task-382`'s design gate.
 which does not fit in what is left of a page starts on the next one, even when it is itself longer than a page, so a
 page can hold much less than 32,768 bytes. Edited in place without a supersede or a state change (`dl-047`), by the
 approver's `memory amend` at `task-392`'s design gate.
+
+**Revision (2026-12-20, `task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling`)
+— reading and raising configuration files (`bug-454`, `bug-425`, `bug-297`, `bug-605`).**
+Edited in place without a supersede or a state change (`dl-047`).
+
+**Revision (2026-12-20, `task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping`)
+— the served channels and the approver-gated Tools (`bug-574`, `bug-557`, `bug-558`).**
+Edited in place without a supersede or a state change (`dl-047`).

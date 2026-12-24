@@ -8,7 +8,7 @@ pillar: "P5"
 features: [P1.14, P4.18, P4.19, P4.20, P4.21, P5.1.1, P5.1.4, P5.1.5, P5.2.3]
 requirements: "docs/03_backlog/04_backlog/by-release/v0.4.json"
 release-line: "v1"
-backlog_committed: 96   # optional — set at release-planning's commit-backlog: the count of the release's tasks then (dl-100 §2); the growth threshold's baseline (memory.yaml `release.growth_threshold`)
+backlog_committed: 99   # optional — set at release-planning's commit-backlog: the count of the release's tasks then (dl-100 §2); the growth threshold's baseline (memory.yaml `release.growth_threshold`)
 waves: [w0, w1, w2]          # optional — the release's wave keys, e.g. [w0] (dl-100 §1 (a)); a non-empty list fixed at commit-backlog; each later wave is appended at the previous wave's re-plan (every listed wave runs at once)
 tmpl_version: 260703
 ---
@@ -135,6 +135,34 @@ waits for the approver on approval phases and ends `task-427`'s stopgap. `backlo
 | Task | From | Admitted at | Count vs backlog_committed |
 |---|---|---|---|
 | `task-428` (1 task, `feature`, `wave: w2`, exempt from the fix share) | `dl-255` D4 and D5 (b); `dl-248` D1, D2; the script runner 1.2.26, published 2026-12-15 | during `w2`, by the approver's ruling of 2026-12-15 | 96 task files carry `release: "v0.4"` (`grep -lE '^release: "v0\.4"' docs/04_memory/v0.4/task-*.md \| wc -l`), against the new baseline 96 |
+
+Recorded during `w2`, before its re-plan checkpoint, by the approver's ruling of 2026-12-21: the adoption of the script
+runner 1.2.30 with the continuous loop, the review reject route, the agents' permissions and the single commit
+signature, as one package, first in `w2`'s remaining start order and exempt from the fix share (the stop-the-line
+override at its start); `svc-024` records the machine account the signature names. `backlog_committed` moves from 96
+to 97.
+
+| Task | From | Admitted at | Count vs backlog_committed |
+|---|---|---|---|
+| `task-429` (1 task, `feature`, `wave: w2`, exempt from the fix share) | `dl-248` D2; the script runner 1.2.30, published 2026-12-19; `svc-024` | during `w2`, by the approver's ruling of 2026-12-21 | 97 task files carry `release: "v0.4"` (`grep -lE '^release: "v0\.4"' docs/04_memory/v0.4/task-*.md \| wc -l`), against the new baseline 97 |
+
+Recorded during `w2`, before its re-plan checkpoint, by the approver's ruling of 2026-12-22: the fix of `bug-616`, the jest
+run keeping the git identity of the shell that starts it, which fails every membership-gated case in the tests an agent
+runs under the script runner 1.2.30. It goes first in `w2`'s remaining start order; until it is merged, an agent runs the
+suites with the four identity variables unset and records it in its task's Execution Notes. `backlog_committed` moves
+from 97 to 98.
+
+| Task | From | Admitted at | Count vs backlog_committed |
+|---|---|---|---|
+| `task-430` (1 task, `fix`, `wave: w2`, `bug: [bug-616]`) | `bug-616`, found at `task-393`'s second green on 2026-12-22 | during `w2`, by the approver's ruling of 2026-12-22 | 98 task files carry `release: "v0.4"` (`grep -lE '^release: "v0\.4"' docs/04_memory/v0.4/task-*.md \| wc -l`), against the new baseline 98 |
+
+Recorded during `w2`, before its re-plan checkpoint, by the approver's ruling of 2026-12-23: the fix of `bug-617`, the
+governance check reporting a correct co-author pair on a branch cut before the merge that declares its `team.agents`
+entry. The next push of `main` waits for it. `backlog_committed` moves from 98 to 99.
+
+| Task | From | Admitted at | Count vs backlog_committed |
+|---|---|---|---|
+| `task-431` (1 task, `fix`, `wave: w2`, `bug: [bug-617]`) | `bug-617`, found by the checks before the push on 2026-12-23 | during `w2`, by the approver's ruling of 2026-12-23 | 99 task files carry `release: "v0.4"` (`grep -lE '^release: "v0\.4"' docs/04_memory/v0.4/task-*.md \| wc -l`), against the new baseline 99 |
 
 ## Execution Notes
 

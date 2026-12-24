@@ -16,7 +16,7 @@
  * `memory.yaml` is the only source of the exemption — this repository's releases added before
  * `dl-092` carry no `kind`; no id is written here.
  */
-import { missingRequiredFields, notApplicableRefusals, type MemoryYaml, type NotApplicableRefusal } from '../memory';
+import { missingRequiredFields, notApplicableRefusals, valueRefusals, type MemoryYaml, type NotApplicableRefusal } from '../memory';
 
 import { coreErr, coreOk, type CoreResult } from './types';
 
@@ -56,6 +56,14 @@ export function requireRequiredFields(
   if (missing.length > 0) clauses.push(`missing required field on ${verb}: ${missing.join(', ')}`);
   if (refused.length > 0) {
     clauses.push(`not-applicable value on ${verb}: ${refused.map((refusal) => describeRefusal(type, refusal)).join(', ')}`);
+  }
+  // A field already refused as missing or not applicable is not named again (task-394 design, item 7).
+  const named = new Set([...missing, ...refused.map((refusal) => refusal.field)]);
+  const outside = valueRefusals(frontmatter, template?.values).filter((r) => !named.has(r.field));
+  if (outside.length > 0) {
+    clauses.push(
+      `value not allowed on ${verb}: ${outside.map((r) => `${r.field} ${r.value} (allowed: ${r.allowed.join(', ')})`).join(', ')}`,
+    );
   }
   if (clauses.length === 0) return coreOk(undefined);
   return coreErr({ code: 'VALIDATION', message: clauses.join('; ') });

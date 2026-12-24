@@ -137,7 +137,9 @@ scheme (§4), not hand-edited at publish time.
   for — `npm run test:latency`, or `WINGFOIL_LATENCY=1 npm test` — and never from `prepublishOnly`,
   so no publish waits on a wall-clock measurement and no budget in the parallel run depends on an idle
   machine. See the *Revision (2026-10-03) — §2 `test`* and *Revision (2026-11-07) — §2 in-process latency
-  suites* notes below.
+  suites* notes below. The local Node version is declared in `.nvmrc`: the one the stored coverage baselines are
+  measured on. It is neither the `engines.node` floor nor CI's Node. Outside CI, a run with no suite filter on another
+  version prints one warning line and goes on; `npm run check:node` exits `1` on a mismatch (`bug-596`).
 - `test:report`: `node scripts/run-tests.cjs --coverage --json --outputFile=coverage/jest-results.json` — the same suite as
   `test`, once, with coverage (`coverage/coverage-summary.json`, `coverage/lcov.info`: `jest.config.js`
   `coverageReporters`) and Jest's own JSON results, the inputs of `scripts/test-report.cjs` (§3 stage 1,
@@ -925,3 +927,10 @@ gates and none of them starts beside it while the cap is one. `wave.wave-checks`
 `latency.passing`; CI, `prepublishOnly` and the publish workflow still do not. Edited in place: no supersede, no state
 change, no `version:` bump (`dl-047`), as in the revisions above, by the approver's `memory amend` after `task-387`'s
 design gate.
+
+**Revision (2026-12-20, `task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report`) —
+§2 `test`: the local Node version is declared in `.nvmrc` (`bug-596`).** The `test` bullet now says that `.nvmrc`
+declares the Node version the stored coverage baselines are measured on, distinct from the `engines.node` floor and
+from CI's Node, that a run with no suite filter on another version warns and goes on outside CI, and that
+`npm run check:node` exits `1` on a mismatch. Edited in place: no supersede, no state change, no `version:` bump
+(`dl-047`), as in the revisions above, by the approver's `memory amend` after `task-419`'s design gate.

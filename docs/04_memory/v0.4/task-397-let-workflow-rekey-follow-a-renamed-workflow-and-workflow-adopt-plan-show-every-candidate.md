@@ -14,7 +14,7 @@ bug: [bug-424, bug-426]                # optional — LIST of bug ids this task 
                        # here never advances past `triaged` (only a reject to `closed`, dl-123). A single string is still accepted for documents predating dl-045.
                        # dev-loop keeps the source bug's state in sync with this task via bug.sync_state
 wave: "w2"               # optional — the release wave this task runs in, one of its release's `waves:` keys (dl-100 §1 (a)); set at build-backlog or when the task is admitted
-depends_on: []         # optional — ids of tasks whose Execution Notes constrain this one (dl-015); authored at planning time, may be appended during design
+depends_on: [task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario]         # optional — ids of tasks whose Execution Notes constrain this one (dl-015); authored at planning time, may be appended during design
 tmpl_version: 261012   # Original template version
 ---
 
@@ -267,6 +267,20 @@ name with no `.`; a name with a key is refused as a malformed key." The same dat
 3. `workflow show <id>` of a run that was rekeyed and then closed still looks up the old name, because the walk of a
    closed plan is not read there. `workflow tree` is not affected: it reads the run while it was open.
 4. Green also adds the two changes to `CHANGELOG.md`.
+
+### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
+
+`bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
+and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 tests that are not this task's fail on
+`main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
+- make every test run with `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage): it runs what
+  `npm test` runs with the four dropped, and a headless run allows it (the `env -u …` form is refused there); say so
+  in this task's notes for the step, quoting the whole `Tests:` line it printed (failed, skipped, passed, total),
+  never only the passed count;
+- change no code and no test because of those failures;
+- the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
+  explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
+  and explains any gap between its total and the total on the task branch's base.
 
 ### Retrospective
 

@@ -15,7 +15,7 @@ import { join, relative, sep } from 'path';
 
 import { dump } from 'js-yaml';
 
-import { type Diagnostic, DiagnosticsError, diagnosticWarning, E_INVALID_FORMAT, formatDiagnostic, generateId, isNewerFormatError, parseYaml, patternTokens, raiseConfigVersion, reportWarning, toValidationError, ValidationError } from '../validation';
+import { type Diagnostic, DiagnosticsError, diagnosticWarning, E_INVALID_DNA_YAML_SCHEMA, E_INVALID_FORMAT, formatDiagnostic, generateId, isNewerFormatError, parseYaml, patternTokens, raiseConfigVersion, reportWarning, toValidationError, ValidationError } from '../validation';
 import { DnaYaml, Paths } from '../dna/schema';
 import { applyDnaEditInText } from '../dna/edit';
 import { applyDnaMutation, type DnaMutationRequest, type DnaMutationVerb } from '../dna/mutate';
@@ -34,7 +34,7 @@ import {
   renderCustomDirective,
 } from '../directives/create';
 import { parseDirectiveIds, withAssignedDirectives } from '../directives/roles-edit';
-import { commitFailureSummary, documentExists, pathPorcelainStatus, readBuildIdentity, readDocument, readPathAtRev, resolveRealPathInRoot, storesAsBlob, StorageError, writeAndCommit, writeDocument } from '../storage';
+import { commitFailureSummary, documentExists, pathPorcelainStatus, readBuildIdentity, readDocument, readPathAtRev, resolveRealPathInRoot, storesAsBlob, StorageError, withoutRoot, writeAndCommit, writeDocument } from '../storage';
 // Not re-exported by the `../storage` barrel, imported directly per that module's own convention
 // (same as `src/memory/entry.ts`): `memory add` needs the CONFINED target path before it writes, to
 // run task-092's absence guard on it.
@@ -131,7 +131,7 @@ import { requireCustomAsset } from './builtin-asset';
 import { requireConfinedTarget, requireConfinedWriteTarget, requireStateTarget } from './confinement';
 import { APPROVER_ROLE, requireApprovalAuthority } from './approval-authority';
 import { optionalReason, requireReason } from './require-reason';
-import { beginMemoryTransition, checkMemoryTransition, commitMemoryTransition, requireWipSlot, type PreparedMemoryTransition } from './memory-transition';
+import { beginMemoryTransition, checkMemoryTransition, commitMemoryTransition, commitMemoryTransitionOutcome, requireWipSlot, type PreparedMemoryTransition } from './memory-transition';
 import { checkMemorySubmit } from './memory-submit-check';
 import { memoryValidateFn } from './memory-validate';
 import { prepareSupersede, supersedeReason } from './memory-supersede';
@@ -772,7 +772,7 @@ async function runDnaMutation(
   // Labelled repository-relative, as every working-tree loader labels it (task-179, `bug-245`).
   const parsed = DnaYaml.safeParse(parseYaml(serialized, DNA_YAML_PATH));
   if (!parsed.success) {
-    const validationError = toValidationError(parsed.error, DNA_YAML_PATH);
+    const validationError = toValidationError(parsed.error, DNA_YAML_PATH, {}, E_INVALID_DNA_YAML_SCHEMA);
     return coreErr({ code: 'VALIDATION', message: validationError.message, details: { issues: validationError.issues } });
   }
 
@@ -1838,8 +1838,22 @@ const memoryApproveFn: CoreFn<unknown, MemoryApproveResult> = async (params) => 
     reason: supersedeReason(id, committed.value),
   });
   let finalized: CoreResult<string>;
+  let wasUndone = false;
+  let undoDetail: string | undefined;
+  let writeProblem: string | undefined;
+  const writeBack = (): void => {
+    try {
+      writeDocument(join(root, superseded.path), renderedSuperseded);
+      writeProblem = undefined;
+    } catch (error) {
+      writeProblem = withoutRoot(root, error instanceof Error ? error.message : String(error)).replace(/^Error: /, '');
+    }
+  };
   try {
-    finalized = commitMemoryTransition(root, superseded, renderedSuperseded, finalizeMessage);
+    const outcome = commitMemoryTransitionOutcome(root, superseded, renderedSuperseded, finalizeMessage);
+    finalized = outcome.result;
+    wasUndone = outcome.undone;
+    undoDetail = outcome.detail;
   } catch (error) {
     // A refused commit is worded from its parts, without the primitive's "the working tree and the index
     // are as they were": the next statement makes the working tree differ on purpose (task-210 review,
@@ -1848,17 +1862,26 @@ const memoryApproveFn: CoreFn<unknown, MemoryApproveResult> = async (params) => 
     // The commit primitive put the file back when git refused the commit (task-210, `bug-217`); the
     // recovery below commits the file as it stands, so write the finalized status into it again — the
     // one write here meant to outlive a failed commit, because the approve has already happened.
-    writeDocument(join(root, superseded.path), renderedSuperseded);
+    writeBack();
   }
   if (!finalized.ok) {
     // Reachable only when git itself fails between the two commits (a hook, a full disk): every
     // refusal was checked above. The approve stays — rewriting a commit behind the user's back is
     // worse (dl-035) — so say exactly what is left to do.
+    // A second commit the scope check undid (task-393, `bug-494`) restored the file: write the finalized status again,
+    // and leave out the clause saying the working tree is as it was, which is no longer true.
+    if (wasUndone) writeBack();
+    const reason = (wasUndone && undoDetail !== undefined ? undoDetail : finalized.error.message).trim();
+    // A guarded write: when the file cannot be written, say so, with the cause relative to the root (task-393, third review).
+    const state =
+      writeProblem === undefined
+        ? `Its status is written in the working tree (${superseded.path}). `
+        : `Its status could not be written in the working tree (${superseded.path}: ${writeProblem}); set \`status: ${superseded.to}\` in that file first. `;
     return coreErr({
       ...finalized.error,
       message:
         `${id} was approved in ${committed.value}, but the commit moving ${superseded.id} to ${superseded.to} failed: ` +
-        `${finalized.error.message.trim()}. Its status is written in the working tree (${superseded.path}). ` +
+        `${reason}. ${writeProblem === undefined ? '' : `The approve stays committed in ${committed.value}. `}${state}` +
         `Complete the pair by committing that file alone, from the repository root:\n\n` +
         // `--cleanup=whitespace`, as `commitPaths` passes it (bug-051, task-192 review): under the
         // operator's `commit.cleanup=strip` a reason line opening with `#` would otherwise be lost.

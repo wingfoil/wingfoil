@@ -69,7 +69,179 @@ read twice, the tree listed three times and the revision resolved eight times, a
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-20)
+
+**Measured at `2bfa80c1b`**, with one throwaway test in `<worktree>` (`npm run test -- test/core/zz-proto.test.ts`),
+then removed (`git status --short` there prints nothing). The prototype lived in the test: a copy of the new raise, and a
+mock of the storage reads for the snapshot. No file of `src/` was changed.
+
+- **`bug-454`.** With `chmod 000`, `directiveAssign`, `workflowCreate` and `workflowRemove` each throw
+  `EACCES: permission denied, open '<host path>/.wingfoil/<file>'`.
+- **`bug-425`.** The spellings the bug lists are left unraised today, and the `version:` line inside a string is raised. On the
+  prototype every one is raised correctly (table below).
+- **`bug-297`.** Its figure of 52 git processes is out of date: `task-283` (`bug-309`) already resolves the revision once
+  and reads `memory.yaml` and `dna.yaml` once each. One `readDeductionSnapshotAtHead` on this repository:
+
+| | rev-parse | ls-tree | show | cat-file | log | merge-base | status | total |
+|---|---|---|---|---|---|---|---|---|
+| today | 1 | 3 | 2 | 6 | 11 | 1 | 2 | **26** |
+| prototype | 1 | 1 | 0 | 4 | 11 | 1 | 2 | **20** |
+
+  The two snapshots are identical (same sha256 of their JSON). No time was measured.
+
+#### Rulings proposed for the design gate
+
+- **D1: which `version:` spellings are raised (AC 2).** (a) Raise every one whose key starts a line and whose value is a
+  plain or quoted number, and refuse the others; (b) refuse every spelling the tool does not raise today. *Recommendation:
+  (a).* It covers all the spellings of `bug-425`, and the refusal is left for rare forms such as a tag or a flow mapping.
+  The cost: the value is rewritten as a decimal (`1e1` becomes `10.1`).
+- **D2: the rule for an undeclared key of `dna.yaml` (AC 5).** (a) It is read back as written, and the warning stops
+  saying "ignored"; (b) it is ignored, and `dna show` and the Resource refuse it. *Recommendation: (a).* `spec-008` §9
+  already says so, approved for `task-382`; (b) would reverse it.
+- **D3: the new warning text, and where it applies.** (a) `<file>: unknown field(s) kept but not used: <paths>`, for every
+  configuration file; (b) that text for `dna.yaml` only, with "ignored" kept elsewhere. *Recommendation: (a).* `spec-009`
+  §2 defines one text, and the new one is true for every file. The cost: 14 test files name the old text.
+
+#### The design
+
+1. **The refusal of an unreadable file (AC 1).** `src/core/loaders.ts` exports a reader that returns a `CoreResult`:
+   `readConfigFile`'s text, or code `IO` with `ConfigFileUnreadableError`'s message. `updateRoleAssignments`,
+   `workflowCreate` and `workflowRemove` use it in place of `readDocument`. The order of the checks does not change, and an absent
+   file is still created. A file that vanishes after the existence check gives `NOT_FOUND` with `ConfigFileMissingError`'s text.
+2. **The raise (AC 2, 3).** `raiseConfigVersion(text, file)` in `src/validation/config-version.ts`:
+   - it reads the value with a YAML load. No top-level `version`, or one that is not a number (or a quoted digit string, as today):
+     the text is returned unchanged;
+   - the new value is computed as today: plus 0.1, rounded at 1e-6, at least one decimal;
+   - it tries each line that starts with the key `version`, `"version"` or `'version'`, in order. It replaces the value there and
+     loads the result again. It accepts the first one whose data equals the original with only `version` raised. A
+     line inside a string can never pass, because replacing it changes another value;
+   - if none passes, or the value does not increase (`1e16`), it throws a `ValidationError` (`E_VALIDATION`, path `version`).
+3. **The refusal of the raise.** The four callers (`runDnaMutation` and the three above) return it as `VALIDATION`, exit `1`,
+   before anything is written, also under `--dry-run`:
+   `<file>: the version cannot be raised as it is written ('<line>'): write 'version:' at the start of a line with a plain number,
+   commit it, then retry. Nothing has been written.` `<line>` is the first line tried, trimmed, or else the first line
+   that contains `version`. A write that changes nothing is not raised, so it is not refused.
+4. **One read per object (AC 4).** `readDeductionSnapshotAtCommit` lists the commit's tree once, then reads
+   `workflows.yaml`, `memory.yaml`, `dna.yaml`, `.wingfoil/workflows/**` and `.wingfoil/memory/templates/**` in one
+   `cat-file --batch`. It passes that reader to the `…AtCommit` loaders and the registry as an optional parameter, and the tree
+   to `loadMemoryDocumentsAtCommit`, which filters it by content root. A declared file outside those folders is read in one
+   further batch; a path the tree does not hold is absent. Without the parameter, every loader reads as it does today. The Memory
+   documents stay a batch of their own, because `memory.yaml` says where they are. Warnings and the order of errors do not change.
+5. **The undeclared key (AC 5).** The text in `src/validation/warning.ts`; `readDnaPath` does not change. `dna show`'s `--help` and
+   the Resource's description both gain "a key the schema does not declare reads back as written".
+6. **Documents**, in `green`: `docs/cli-reference.md` (the two refusals, `dna show`), `CHANGELOG.md`, and the comments that quote
+   the old warning in `src/storage/builtin-directives.ts` and `src/validation/warning.ts`. `scripts/check-role-directives.cjs`
+   describes what a pinned build prints, so it stays. `scripts/runner/` is never edited.
+
+#### Acceptance criteria, classified (`dl-014` T1) and red cases
+
+| AC | Class | Cases |
+|---|---|---|
+| 1 | red-first | Mode `000` on `roles.yaml` (`directive assign`) and on `workflows.yaml` (`workflow create`, `workflow remove`): code `IO`, exit `1`, exactly `.wingfoil/<file> cannot be read: permission denied`, `HEAD` unchanged. |
+| 1 | characterization | No `roles.yaml`, or no `workflows.yaml`: the first `assign` or `create` still writes it with `version: 1.0`. |
+| 2 | red-first | The raises in the table below; for `roles.yaml`, `workflows.yaml` and `dna.yaml`, one command each on `version: 1e1`, whose commit holds `version: 10.1`. |
+| 2 | red-first | The refusals below: the message of item 3 with the file and the line, code `VALIDATION`, nothing written, also with `--dry-run`. |
+| 2 | characterization | All the cases of `test/validation/config-version-raise.test.ts`, unchanged. |
+| 3 | red-first | `description: "a long⏎version: 9 text"⏎version: 1.2` raises the last line only; the same with single quotes, and with the string after the real key. |
+| 4 | red-first | One snapshot on the fixture of `test/core/workflow-next-spawn-count.test.ts`: rev-parse 1, ls-tree 1, show 0, cat-file 2, log 2, merge-base 1, status 2, so 9. One `workflow next`: rev-parse 1, ls-tree 2, show 1 (`roles.yaml`), cat-file 3, log 2, merge-base 1, status 2, so 12 (20 today). |
+| 4 | characterization | One `rev-parse`; more templates or directives start no more processes; a template outside `.wingfoil/memory/templates/` is still read. |
+| 5 | red-first | `custom: { key: v }` in `dna.yaml`: the warning reads `.wingfoil/dna.yaml: unknown field(s) kept but not used: custom`; `dna show --help` and the Resource's description state the rule. |
+| 5 | characterization | `dna show custom.key` prints `v`; `wingfoil://dna/custom.key` returns `"v"`; `dna set custom.key` is refused. |
+
+| `version:` as written | Result on the prototype |
+|---|---|
+| `1e1` · `.5` · `1.` · `+1.2` · `0x10` · `-1.2` | `10.1` · `0.6` · `1.1` · `1.3` · `16.1` · `-1.1` |
+| `"version": 1.2` · `'version': 1.2` · `version : 1.2` | the value becomes `1.3`, the key is kept |
+| the value on the next line, with LF, with CRLF or after a comment | the value becomes `1.3`, the layout is kept |
+| a byte-order mark before the key | `1.3`, the mark is kept |
+| `version: *v` (an alias) | `1.3`, the anchor elsewhere is not touched |
+| `&v 1.2` used elsewhere · `!!float 1.2` · `{version: 1.2, a: 1}` · an indented root · `? version` · a `<<` merge · `1e16` | refused |
+
+**For `tester`.**
+- The 9 and the 12 of AC 4 are derived from today's pinned counts, not run on that fixture. Cases (b), (c) and (e) of that
+  file pin the old counts and change in `red`.
+- The 14 test files that name the old warning are listed by `grep -rlE "unknown field\(s\) ignored" test`. Those that pin the output
+  change in `red` too.
+- A test of mode `000` proves nothing when run as root. A directory or a link in place of the file was not tried: the write guards
+  run first and may refuse it with their own message.
+- The refusals' wording and the `--dry-run` cases were not run on the prototype.
+
+#### Checks of the step
+
+- **`dl-015`.** `depends_on` is empty and `ref` names `bug-454`, no decision-log. The four bugs were read in full.
+- **Tech-specs.** None is missing: the seven below exist and are `approved`, and they need the revisions below.
+- **Criteria.** No contradiction with a directive. AC 5 asks for a ruling between two rules, and `spec-008` §9 already holds
+  one of them. AC 4's "revision resolved once" and "read once" already hold, so those parts are characterization.
+- **Pinned build.** No file under `.wingfoil/` changes, so there is nothing to load with the pinned build.
+
+#### Pending amendments (approver)
+
+To be applied with `memory amend` before `red`. They are text here because the step may leave no uncommitted file. They
+assume every recommendation above.
+
+- **`spec-006-core-domain-api`** §6 item 7, after "A file with no `version:` gains none.": "The value raised is the one YAML reads
+  for the top-level `version:`, whatever its numeric spelling, and is written as a decimal; a `version:` line inside a string is never
+  touched. When the raise cannot be made in place (a tag, an anchor used elsewhere, a flow mapping, an indented root, a merge
+  key, a value 0.1 does not increase), the operation is refused as `VALIDATION` and writes nothing (`spec-008` §6)."
+- **`spec-008-cli-grammar`**
+  - §6, two rows after the `dna set`, `dna add`, … one: "`dna set`, `dna add`, `dna update`, `dna remove`, `directive assign`,
+    `workflow create`, `workflow remove` | `1` | `<file>: the version cannot be raised as it is written ('<line>'): write 'version:'
+    at the start of a line with a plain number, commit it, then retry. Nothing has been written.` (`spec-006` §6 item 7)" and
+    "`directive assign`, `workflow create`, `workflow remove` | `1` | `<file> cannot be read: permission denied`, `<file> is a
+    directory, not a file` or `<file> cannot be read (<code>)`: the file exists and cannot be read; code `IO`, `<file>`
+    repository-relative".
+  - §6, the warning row: `unknown field(s) ignored` becomes `unknown field(s) kept but not used`.
+  - §9, "Reading a path", the bullet on undeclared keys, at its end: "the load's warning says the same: the key is kept but not
+    used (`spec-009` §2)".
+- **`spec-009-validation-strategy`** §2: the new text in the listing and in "The warning is never written from inside a loader".
+  A paragraph after the first one: "**What the warning means.** An unknown key is kept as the document holds it and no rule of
+  WingFoil uses it. A command that prints the document prints the key: `dna show` and `wingfoil://dna/{section}` read it as any
+  other (`spec-008` §9). Writing one is refused."
+- **`spec-004-mcp-surface-contract`** §2.1, the `{section}` bullet, after its first sentence: "A key the schema does not declare
+  is served as the document holds it (`spec-009` §2)."
+- **`spec-017-workflow-commands-and-state-deduction`**
+  - §4.8 *Cost*, in place of "`memory.yaml` and `dna.yaml` are read once each, and the Memory templates, the Memory documents and the
+    directives are each read in one batch": "the tree is listed once and filtered in memory, the manifest, the workflow files,
+    the bindings, `memory.yaml`, `dna.yaml` and the Memory templates are read in one batch, and the Memory documents and the
+    directives in one batch each". `workflow next` lists the directives' folder with one more `ls-tree`.
+  - §10, a row after "`workflows.yaml` cannot be edited in place": "`workflows.yaml` cannot be read, or its `version:` cannot be raised
+    (`create`, `remove`) | the messages of `spec-008` §6 | `IO` / `VALIDATION` | 1".
+- **`spec-020-the-governance-check-verb-the-authority-and-state-rules-over-a-commit-range`**, "Historical configuration reads are
+  silent": the quoted text becomes `<file>: unknown field(s) kept but not used: …`, and its line numbers become the function
+  name `emitUnknownFieldWarning` (`dl-075`).
+- **`spec-002-dna-yaml-schema`**: in "Writes keep the file's text, or are refused", the sentence on the raise gains "or refuses the
+  write when it cannot". Its 2026-11-13 revision quotes what the pinned build 0.3.2 prints, so it stays.
+
+Each of them, in its closing notes: **Revision (2026-12-20, `task-400`) — reading and raising configuration files (`bug-454`,
+`bug-425`, `bug-297`, `bug-605`).** Edited in place without a supersede or a state change (`dl-047`).
+
+#### Risks
+
+1. `task-396` also changes `readDeductionSnapshotAtCommit`, to read workflows at another commit. The reader of item 4 serves
+   one commit, so that task would open one per commit. Whichever merges second adapts.
+2. `task-399` changes the failure text of `readPathsAtRev`. No code overlaps with item 4, which only calls it.
+3. A script that searches stderr for "unknown field(s) ignored" stops matching. `CHANGELOG.md` says so.
+
+### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
+
+`bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
+and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 tests that are not this task's fail on
+`main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
+- make every test run with `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage): it runs what
+  `npm test` runs with the four dropped, and a headless run allows it (the `env -u …` form is refused there); say so
+  in this task's notes for the step, quoting the whole `Tests:` line it printed (failed, skipped, passed, total),
+  never only the passed count;
+- change no code and no test because of those failures;
+- the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
+  explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
+  and explains any gap between its total and the total on the task branch's base.
+
 ### Retrospective
+
+- `bug-297` described a state that `task-283` had already half fixed: 52 git processes in the bug, 26 today on the same
+  repository. Evidence: the table in the design notes. Proposal: when a task closes one of two overlapping bugs, it
+  also updates the figures of the other.
+
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it

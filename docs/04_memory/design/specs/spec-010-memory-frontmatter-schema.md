@@ -195,6 +195,7 @@ legal from any state (`dl-065` Q3; pinned by `test/core/memory-deprecate.test.ts
 | `title` must be non-empty once `status` is anything other than `draft`                  | missing title on submit                                      |
 | Every field in the type's `template.frontmatter.required` must be non-empty once `status` is anything other than `draft`, except a field the type's `template.frontmatter.exempt` lists for the document's `id` (`spec-001`), which is not required of it and not named in the failure | missing required field on submit                              |
 | A required field may hold a not-applicable value only if the type lists it in `template.frontmatter.not_applicable_allowed` (`spec-001`), and only as `n/a — <reason>` with a non-blank reason | not-applicable value on submit: `<field>` does not accept one / needs a reason / must be written "n/a — <reason>" |
+| A field the type lists in `template.frontmatter.values` (`spec-001`) holds one of the listed values, compared exactly; a list is checked entry by entry; an absent or blank value and an accepted not-applicable value are not checked | value not allowed on submit: `<field> <value> (allowed: <values>)` |
 
 **What "non-empty" means** (`bug-147`, approver rulings 2026-10-02 at `task-168`'s reviews). A
 required field is empty when it is absent, `null` (an empty YAML value, `features:`), a blank string,
@@ -214,7 +215,7 @@ or `P1 (n/a for docs)` are ordinary data. On a listed field the full form counts
 `n/a`, or a blank reason, is refused as needing a reason. A reason after any other separator
 (`n/a - x`, `n/a: x`) is refused as the wrong form. On any other required field — `title` always included — the
 value is refused whatever its form, so a field the type does not list cannot be skipped by writing
-`n/a` in it. Optional fields are not checked. The same rule applies to `memory.amend` past the type's
+`n/a` in it. Optional fields are not checked for this value. The same rule applies to `memory.amend` past the type's
 initial state (the § Field-write ownership row).
 
 *Note (non-normative):* readers of these fields, such as queries and the MCP Resources, should treat
@@ -354,3 +355,7 @@ a field the type's `template.frontmatter.exempt` (`spec-001`) lists for the docu
 that document, on `memory submit` and on `memory amend` alike, and the failure message does not name it
 (`bug-342`: the releases added before `dl-092` carry no `kind:`). Edited in place without a supersede or a state
 change (`dl-047`), pending the approver's `memory amend` at `task-279`'s review.
+
+**Revision (2026-12-20, `task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes`) —
+the `values` key and the schema's error codes (`bug-195`, `bug-205`).** Edited in place without a supersede or a state
+change (`dl-047`).

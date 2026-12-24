@@ -65,7 +65,182 @@ on a race, so the coverage of `src/storage/commit.ts` differs between identical 
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-20)
+
+**Measured at `5f982c3e7`.** A throwaway test and a throwaway prototype of every code change, in `<worktree>`, run with
+`npm run test:no-identity -- <files>`, then removed (`git status --short` there prints nothing).
+
+`bug-279`. A `note` type whose `path` is `<dir>/{id}.md`, and `paths.runs: [<dir>]`:
+
+| `<dir>` | `memory add` today | `memory submit` today | `resolveRunLogPath` today |
+|---|---|---|---|
+| `.wingfoil/{agents,workflows,directives}/built-in` | commits | commits | accepts |
+| `.git/wf` | fails in git: `E_COMMIT_FAILED … did not match any file(s)`, code `IO` | `NOT_FOUND` | accepts |
+| `.wingfoil/run` | fails in git: `E_COMMIT_FAILED … ignored by one of your .gitignore files`, code `IO` | throws the same `CommitFailure` | accepts |
+
+On the prototype every accepting or committing cell is a `VALIDATION` refusal that names the key, with nothing written.
+So is `memory add` into `.git/` and `.wingfoil/run/`. `.wingfoil/memory` and `.wingfoil/directives/custom` still work.
+A directory that is a symbolic link to `.wingfoil/agents/built-in` is refused too, for `memory add` and the run log.
+
+`bug-545`. With a registry entry on disk, the dump of the checkout differs from its clone's today. On the prototype the
+two are equal, and stay equal with an untracked file under `.wingfoil/`.
+
+`bug-509`. `git -C <missing dir> cat-file --batch`, with one request line, spawned 60 times: while 439 suites ran beside
+it, 7 runs set `run.error` to `EPIPE` and 53 did not. With nothing else running, 0 of 60 did. In all 60, git's `status`
+was 128 and its stderr was complete. So the race changes which text is reported, never whether git's own text is there. A
+request of 200,000 lines, larger than the pipe, gives `EPIPE` each time (5 runs of 5).
+
+#### Rulings proposed for the design gate
+
+- **D1: what is off-limits (AC 1).** (a) `.git/`, the three `built-in/` directories of REQ-SEC-07, and `.wingfoil/run/`;
+  (b) `.git/` and all of `.wingfoil/`; (c) only AC 1's minimum, (a) without `.wingfoil/run/`. *Recommendation: (a).* (b)
+  breaks on upgrade a project that keeps Memory in `.wingfoil/memory/` or its log in `.wingfoil/runs/`: both work today,
+  no text forbids them, and git versions them. `.wingfoil/run/` is different: git ignores it, so a write there can
+  only fail, and late.
+- **D2: where the refusal comes (AC 2).** (a) at the write, before anything is written; (b) when `dna.yaml` or
+  `memory.yaml` loads; (c) both. *Recommendation: (a).* Only the write sees a symbolic link or a token value
+  (`{scope}` = `.git`). (b) also makes every command that reads the file fail, the ones that repair it included. Its cost:
+  `wingfoil paths runs` still prints a forbidden directory with exit 0.
+- **D3: which files the state dump holds (AC 4).** (a) the files git tracks, as they are on disk, never
+  `.wingfoil/run/`; (b) every file git does not ignore, untracked ones included. *Recommendation: (a).* A clone has no
+  untracked file, so only (a) gives the equality AC 4 asks for. (b) also depends on the operator's own global ignore file.
+
+#### The design
+
+1. **The predicate**, `src/storage/confinement.ts`: `offLimitsLocation(root, relativePath)` returns the off-limits
+   location a path lies in, or `null`. It judges both spellings, the textual and the one resolved on the filesystem
+   (`resolveRealPathInRoot`). A `.git` segment counts at any depth, so a nested repository is covered. Segments are compared
+   without regard to case, since on a case-insensitive filesystem `.GIT` is git's directory (git refuses to add it: `error:
+   invalid path '.GIT/y'`). `.gitx/` is not matched.
+2. **The refusal**, `src/core/confinement.ts`: `requireStateTarget(root, path, key)`, code `VALIDATION`, exit `1`:
+   `cannot write '<path>': it lies in '<location>', which is off-limits to Memory documents and the run log. Nothing has
+   been written; change <key>.` `<key>` is `memory.yaml types.<type>.path` or `dna.yaml paths.runs`; `<location>` ends with
+   `/`. It is a function of its own, not part of `requireConfinedWriteTarget`: `wingfoil init` writes the `built-in/` files
+   through that one.
+3. **The callers.** `memoryAddFn`, after `resolveConfinedMemoryPath` and before `requireAbsentTarget` (`workflow start` adds its
+   plan through it); `checkMemoryTransition`, after its confinement check, which every transition verb, `memory amend`
+   and `workflow end` pass through; `resolveRunLogPath` when its action is `write`, so `agent execute` refuses before the
+   spawn. Reads are unchanged: `agent show` and `agent list` still read a log committed there.
+   A path outside the root keeps today's refusal, which is checked first.
+4. **The dump**, `src/storage/snapshot.ts`: the paths come from `git ls-files -z` over `.wingfoil` and `docs/04_memory`,
+   through `runGitRead`, sorted and without duplicates (an unmerged path is listed three times). A tracked file missing from disk
+   is left out. `.wingfoil/run/` is left out even if someone committed it. `ACTIVE_RUNS_DIR` moves to
+   `src/storage/layout.ts`, and `src/agent/active-runs.ts` re-exports it, because `storage` may not import `agent`. The module
+   comment "consults nothing outside `root`" becomes false in a linked worktree, whose index is elsewhere: correct it.
+5. **The failure text**, `src/storage/git-read.ts`: one helper for `runGitRead`, `runGitReadBytes` and `readPathsAtRev`. When git
+   exited with a non-zero status the detail is git's stderr; otherwise it is the spawn error. The status decides, not the
+   error code, because a `maxBuffer` overrun was seen with status `0` and with `null`. The race then cannot change the message or
+   the branch taken. Fixing only the test, as `bug-509` proposes, would leave the message to the race.
+6. **AC 3**: the SARD text below, in `green`, on the task branch. `green` also updates `docs/cli-reference.md` (`memory add`,
+   `agent execute` and the `paths.runs` note) and `CHANGELOG.md`.
+
+#### Acceptance criteria, classified (`dl-014` T1) and red cases
+
+| AC | Class | Cases |
+|---|---|---|
+| 1, 2 | red-first | `memory add`, for each of the five locations: `VALIDATION`, the message of item 2 with `types.note.path`, `HEAD` and `git status` unchanged. |
+| 1, 2 | red-first | `memory submit` of a document committed under a `built-in/`: the same refusal, the file unchanged. |
+| 1, 2 | red-first | `resolveRunLogPath` and `agent execute`, for each location: the message with `paths.runs`, and no agent spawned. |
+| 1 | red-first | A directory linked to a `built-in/`; a `{scope}` value of `.git`; `sub/.git/`; `.GIT/`. |
+| 1 | characterization | Accepted: `.wingfoil/memory/`, `.wingfoil/directives/custom/`, `.gitx/`, `docs/built-in/`. `wingfoil init` still installs the built-in files. A path outside the root keeps its message. |
+| 3 | documentation | REQ-SEC-06 names the five locations and quotes the refusal; REQ-SEC-07 points at it. `test/docs/req-sec-06-confinement-text.test.ts` compares such quotes with the code. |
+| 4 | red-first | With an entry under `.wingfoil/run/`, the dump equals a fresh clone's. The same with an untracked file, and with the entry committed by force: no `.wingfoil/run/` path. |
+| 4 | characterization | The existing `test/storage/snapshot.test.ts` cases, an uncommitted edit of a tracked file included. |
+| 5 | red-first | A missing root and a batch of 200,000 paths: the message ends with git's `fatal: cannot change to …`, not `spawnSync git EPIPE`. |
+| 5 | characterization | A `git` earlier on `PATH` (given through `options.env`) that reads its whole input, prints `fatal: provoked` and exits 128: that text. An empty `PATH`: the spawn error, as the suite tests today. |
+
+**For `tester`.** `<agents|workflows|directives>/built-in`, `.git` and `.wingfoil/run` are the five locations. No existing
+test has to change: on the prototype, `test/storage`, `test/agent`, `test/memory`, `test/core` and the two related `docs`
+and `lint` suites passed, 9330 tests in 439 suites. `test/cli`, `test/mcp` and the rest were not run. The prototype's
+message was worded differently from item 2, and these cases were not run on it: the
+`{scope}` value, `sub/.git/`, `.GIT/`, `.gitx/` and `docs/built-in/` as targets, a whole `agent execute` launch, and the dump's
+forced-commit and unmerged cases.
+
+#### Checks of the step
+
+- **`dl-015`.** `depends_on` is empty and `ref` names `bug-279`, no decision-log. The three bugs were read in full.
+- **Tech-specs.** None is missing. `spec-001`, `spec-008`, `spec-011` and `spec-016` are `approved`; three need the revisions
+  below. No spec describes the state dump: REQ-SYS-01's fit criterion does, and it stays as it is. `spec-005` §3.2 already gives
+  the confinement refusal the code `VALIDATION`.
+- **Criteria.** No contradiction with a spec or directive once the specs are revised. AC 5 asks to fix the test; the
+  design also fixes the code, so that the message is deterministic as the task's title says.
+- **Pinned build.** No file under `.wingfoil/` changes, so there is nothing to load with the pinned build.
+
+#### Pending amendments (approver)
+
+To be applied with `memory amend` before `red`. They are text here because the step may leave no uncommitted file. They
+assume every recommendation above.
+
+**`spec-001-memory-yaml-schema`**, after the paragraph "`path` is **one relative path**, checked at load": "A `path` that
+places a document in a location REQ-SEC-06 declares off-limits (`.git/`, `.wingfoil/{directives,workflows,agents}/built-in/`,
+`.wingfoil/run/`) loads, and is refused when a document is written, `spec-008` §10: only then are the token values and the
+symbolic links on the way known."
+
+**`spec-008-cli-grammar`** §10, a row after the `E_PATH_OUTSIDE_TYPE_FOLDER` one: "The committed `path`, rendered, textually or
+once symbolic links are resolved, lies in an off-limits location (REQ-SEC-06) | `error: cannot write '<path>': it lies in
+'<location>', which is off-limits to Memory documents and the run log. Nothing has been written; change memory.yaml
+types.<type>.path.` | `1`". And after the table: "The Memory transition verbs refuse a document in such a location with the same
+message."
+
+**`spec-016-agent-execution`**
+- §3.7, a row after `NO_RUN_LOG`: "the run log lies in an off-limits location (REQ-SEC-06) | `VALIDATION` | `1` | `cannot write
+  '<path>': it lies in '<location>', which is off-limits to Memory documents and the run log. Nothing has been written; change
+  dna.yaml paths.runs.` (refused at step 6, nothing spawned)".
+- §4.1, a bullet: "`paths.runs` may not place the log in a location REQ-SEC-06 declares off-limits; the recorder refuses it
+  (§3.7). `agent show` and `agent list` still read a log committed there."
+
+Each of the three, in its closing notes: **Revision (2026-12-20, `task-399`) — the in-root locations off-limits to Memory
+documents and the run log (`bug-279`).** Edited in place without a supersede or a state change (`dl-047`).
+
+**REQ-SEC-06 and REQ-SEC-07** (SARD, written by `green`, not an amendment):
+- REQ-SEC-06, Description: "Inside the project root, some locations are off-limits to a target that comes from configuration
+  (a Memory type's `path` in `memory.yaml`, `paths.runs` in `dna.yaml`): a `.git/` directory at any depth, the `built-in/`
+  directories of REQ-SEC-07, and `.wingfoil/run/`, the git-ignored registry of running agents." Fit Criterion: a bullet with
+  the refusal of item 2. Traceability: `task-399` (`bug-279`).
+- REQ-SEC-07, Fit Criterion: "No Memory document and no run log is written there either (REQ-SEC-06)."
+
+#### Risks
+
+1. A project that already has documents under a `built-in/` can no longer move them through their states until it changes the
+   type's `path` and moves the files with `git mv`. The message names the key.
+2. `task-400` (configuration loaders) is open on the same line, and may touch `src/core/index.ts` too. The edit here is two lines, so no order
+   is needed.
+3. `computeStateSnapshot` now needs a git repository and throws `E_GIT_READ_FAILED` without one. It has no production
+   caller (`bug-545`), and its tests all use one.
+
+### red (tester, 2026-12-24)
+
+Four suites on the task branch, written from the ACs and the design's cases, without reading the code they constrain. Run with
+`npm run test:no-identity -- <the four files> --coverage=false` (`bug-616`): `Tests: 19 failed, 11 passed, 30 total`.
+
+| AC | File | Class | First run |
+|---|---|---|---|
+| 1, 2 | `test/core/memory-add-off-limits.test.ts` | red-first: 7 locations and a symbolic link; characterization: 4 accepted paths | 8 failed, 4 passed |
+| 1, 2 | `test/agent/run-log-off-limits.test.ts` | red-first: 7 locations; characterization: 4 accepted paths | 7 failed, 4 passed |
+| 4 | `test/storage/snapshot-run-registry.test.ts` | red-first: 3; characterization: 1 | 3 failed, 1 passed |
+| 5 | `test/storage/read-paths-at-rev-failure.test.ts` | red-first: 1 (200,000 paths, missing root); characterization: 2 | 1 failed, 2 passed |
+
+Not covered here, left to `green`: the `memory submit` of a document already under a `built-in/` and a whole `agent execute`
+launch (AC 1, 2), the `{scope}` token value of `.git`, and AC 3 (SARD text).
+
+### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
+
+`bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
+and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 tests that are not this task's fail on
+`main` too, 829 of them with `E_NOT_A_MEMBER`. Until `task-430` is merged:
+- make every test run with `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage): it runs what
+  `npm test` runs with the four dropped, and a headless run allows it (the `env -u …` form is refused there); say so
+  in this task's notes for the step, quoting the whole `Tests:` line it printed (failed, skipped, passed, total),
+  never only the passed count;
+- change no code and no test because of those failures;
+- the reviewer checks that the green and refactor runs were made that way, or that each failure they report is
+  explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
+  and explains any gap between its total and the total on the task branch's base.
+
 ### Retrospective
+
+- `bug-509` names the coverage, but the same race also changes the error message a user reads. Evidence: the measurement of
+  the design notes (7 runs of 60 under load). Proposal: a bug on run-dependent coverage says what the two branches print.
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
