@@ -244,6 +244,28 @@ Reviewed the branch's `src` diff against `main` (`git diff main...HEAD -- src sc
 `Tests:       15557 passed, 15557 total` (no failed, none skipped); coverage `All files | 99.06 | 96.99 | 98.86 | 99.54`.
 `npm run -s lint` and `npm run -s build` print nothing. `git diff d0df71ce0 HEAD --stat -- test` prints nothing: red's tests are unchanged.
 
+### review (reviewer, 2026-12-24)
+
+First review: `memory history` of the task shows no reject, so `rereview.previous-reject` is a no-op.
+
+- **Suite.** `npm run test:no-identity` in `<worktree>` at `8d78b60e8`: `Test Suites: 851 passed, 851 total` /
+  `Tests:       15557 passed, 15557 total` (no failed, none skipped), the same total green and refactor quote. The base's
+  total was not run; the five red files are the branch's only test changes (`git diff --stat main...HEAD -- test`).
+- **Handoff.** Red `d0df71ce0` precedes green `02b8bf43c`; `git diff --stat d0df71ce0 HEAD` over red's five files prints
+  nothing, and green's commit touches no file under `test/`.
+- **AC 1, 2.** `spec-014` §3's block on `main` lists the five calls in `src/mcp/server.ts`'s order (lines 102–108), the session
+  context Resource included; `spec-019` §4.2's `mcp-server` row names the Tools since v0.4. Both carry the `task-404` revision note.
+- **AC 3.** `approverGated` declared on the six operations of D1/D2 in `src/core/index.ts`; `toolDescription` in `src/mcp/tools.ts`
+  words them; `test/mcp/mcp-tool-descriptions.test.ts` pins the six texts, the sixteen unchanged, and the set against `GATED_CASES`.
+- **AC 4, 5.** `devHeader` exported and declared in the `.d.cts`; the D3 (a) texts. A search of the repository (outside Memory,
+  plans and runs) for "is not built from this checkout" finds it only in the test that asserts its absence.
+- **AC 6.** A search of `src` for "serves no Tool" or "Tool is v0.4" finds nothing; the three comments now say "since v0.4".
+- **AC 7.** `coreErrorOf` lives in `src/core/loader-error.ts`; the seven homes call it. The other `details: { issues: … }` sites
+  in `src` add their own sentence (D4's exception) or are not a loader catch (`src/core/index.ts` 747, a post-write schema
+  check). `ConfigFileMissingError` carries `code = 'ENOENT'`, so `memory-show`'s missing-file refusal stays `NOT_FOUND`.
+- **Observation (no finding).** The structural test's regex keys on the variable name `error`; a copy spelled with another name
+  would escape it. It holds today, and the design named that form.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
