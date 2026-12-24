@@ -43,4 +43,5 @@ A citation of a reject whose document merely references the synced element in an
 
 ### Retrospective
 
-- None yet.
+- fix: `task-398`: only the `bug:` field of a rejected document links a sync citation (AC 3).
+  Reviewed head `1e10f9401`, merged by `4ac983dfc`.
