@@ -59,4 +59,5 @@ T-30 parity byte-equal on a fixture with findings.
 
 ### Retrospective
 
-- None yet.
+- fix: `task-398`: `scripts/check-governance.cjs` reads the bracket through `parseBracketHops` and keeps no grammar of its own (AC 4).
+  Reviewed head `1e10f9401`, merged by `4ac983dfc`.
