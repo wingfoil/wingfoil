@@ -21,6 +21,11 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
   (task-393, bug-503, bug-494, bug-512, bug-211)
 - The built-in adapters declare `mcp.max_read_bytes`: `claude-code` 49,152 and `codex-cli` 32,768, found by a by-hand pass
   on 2026-12-19, so the 32,768-byte session page fits under both. (task-392, bug-573)
+- The MCP Tool descriptions of `memory approve`, `reject`, `amend` and `workflow rekey` read `(mutating; approver only: a
+  call through MCP never succeeds, E_AGENT_CONTEXT)`; `workflow finalize` and `workflow adopt` say the same of the calls
+  that need the approver. `scripts/check-mcp-registration.cjs` says a build "cannot be shown to be built from this
+  checkout" when its stamp is refused, and one function (`src/core/loader-error.ts`) maps the loader's failures to a
+  refusal. (task-404, bug-558, bug-561, bug-575)
 
 ### Upgrading from 0.3.2
 

@@ -532,8 +532,8 @@ async function checkMcpRegistration(dir, expectedChannels = EXPECTED_CHANNELS) {
  * @returns {string}
  */
 function devHeader(serving, stamped) {
-  if (serving && stamped) return 'The build under development does not serve what it lists, and is not built from this checkout:';
-  if (stamped) return 'The build under development is not built from this checkout:';
+  if (serving && stamped) return 'The build under development does not serve what it lists, and cannot be shown to be built from this checkout:';
+  if (stamped) return 'The build under development cannot be shown to be built from this checkout:';
   return 'The build under development does not serve what it lists:';
 }
 
@@ -576,6 +576,7 @@ module.exports = {
   registrationProblems,
   evaluateRegistration,
   evaluateDevBuild,
+  devHeader,
   isFullSha,
   readBuildStampFile,
   evaluateBuildStamp,
