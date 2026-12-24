@@ -251,6 +251,20 @@ two existing `values` cases and the git-reader one fail until green narrows `rej
 moved-element characterization as failed; three reruns of its file printed `Tests: 2 failed, 2 passed, 4 total`
 with it passing, so it is a single unexplained flake, to watch in review.
 
+### green (developer, 2026-12-24, second pass after red's amendment `71a96798f`)
+
+Code commit `c641cd929` (AC 1–6, 8) and the changelog entry on the task branch. Runs with `npm run test:no-identity`.
+The six red files (`governance-check-task-398`, `log-follow-setting`, `lint-claims-suffixed-headings`,
+`governance-check-task-377-reader`, `governance-check-git-reader`, `check-governance-extension`) printed
+`Tests: 115 passed, 115 total` in one run. The full suite printed `Tests: 4 failed, 15436 passed, 15440 total`:
+- `test/core/log-follow-setting.test.ts`, the `auditAttribution` and `workflow tree` cases, fail on some runs and pass on
+  others: each compares commit shas (and a tree value holding them) of two repositories `mergeEndedRun` builds apart,
+  and the shas agree only when both are built in the same second. A flake of red's test, not of the code (red noted one
+  such flake); it needs a red amendment that compares counts or subjects, not shas.
+- `test/directives/git-conventions-records-on-the-line.test.ts`, two cases (`task-384`, `task-385`) fail because they
+  read the newest clause of `git-conventions`' `version:` comment, which already named `task-429` before this task
+  (3.5); the 3.6 bump of AC 6 does not change that reason. Not touched.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
