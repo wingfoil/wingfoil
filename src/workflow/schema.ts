@@ -216,6 +216,7 @@ function refuseUnknownKey(allowed: readonly string[], message: string, suffix = 
   });
 }
 
+/** Schema of one `produces` entry: a path string, or `{ type, path }`; any other key is refused with a diagnostic. */
 export const Produces = refuseUnknownKey(['type', 'path'], PRODUCES_SHAPE_MESSAGE).pipe(
   z.union([z.string(), z.object({ type: z.string(), path: z.string() }).strict()], { error: () => PRODUCES_SHAPE_MESSAGE }),
 );
