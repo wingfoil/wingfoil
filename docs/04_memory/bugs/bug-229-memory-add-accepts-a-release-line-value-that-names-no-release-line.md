@@ -58,3 +58,8 @@ release-line owns.
        live on those tasks (docs/04_memory/{release}/{id}.md, `bug: {this id}`, their own
        Execution Notes section) — this section only needs a pointer plus anything that doesn't
        belong on a specific fix task (e.g. why 2 tasks were needed instead of 1). -->
+
+### Retrospective
+
+- fix: `task-395` adds the `references` rule to `memory.yaml`: `memory add` refuses a `--set release-line` value that is
+  the version of no committed release-line, before writing the file (D2 to D4, `c256f6247`). Reviewed head `511c031a7`, merged by `790470e6b`.
