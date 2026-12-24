@@ -70,7 +70,8 @@ const OFF_LIMITS_LOCATIONS = [
   '.wingfoil/workflows/built-in/',
   '.wingfoil/run/',
 ];
-const OFF_LIMITS_KEYS = ['memory.yaml types.<type>.path', 'dna.yaml paths.runs'];
+const OFF_LIMITS_KEYS: readonly string[] = ['memory.yaml types.<type>.path', 'dna.yaml paths.runs'];
+const FIRST_KEY = 'memory.yaml types.<type>.path';
 const OFF_LIMITS_TEMPLATE =
   "cannot write '<path>': it lies in '<location>', which is off-limits to Memory documents and the run log. Nothing has been written; change <key>.";
 
@@ -146,7 +147,7 @@ describe('REQ-SEC-06 quotes the off-limits refusal the code prints (task-399, bu
   );
 
   it('quotes the sentence the code builds', () => {
-    expect(requirement()).toContain(`\`"${offLimitsTemplate(root(), '.git/', OFF_LIMITS_KEYS[0])}"\``);
+    expect(requirement()).toContain(`\`"${offLimitsTemplate(root(), '.git/', FIRST_KEY)}"\``);
   });
 
   it.each(OFF_LIMITS_LOCATIONS)('names the location %s', (location) => {
