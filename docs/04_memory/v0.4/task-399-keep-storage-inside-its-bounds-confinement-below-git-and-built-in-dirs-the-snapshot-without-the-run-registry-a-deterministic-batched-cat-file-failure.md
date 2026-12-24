@@ -208,6 +208,21 @@ documents and the run log (`bug-279`).** Edited in place without a supersede or 
 3. `computeStateSnapshot` now needs a git repository and throws `E_GIT_READ_FAILED` without one. It has no production
    caller (`bug-545`), and its tests all use one.
 
+### red (tester, 2026-12-24)
+
+Four suites on the task branch, written from the ACs and the design's cases, without reading the code they constrain. Run with
+`npm run test:no-identity -- <the four files> --coverage=false` (`bug-616`): `Tests: 19 failed, 11 passed, 30 total`.
+
+| AC | File | Class | First run |
+|---|---|---|---|
+| 1, 2 | `test/core/memory-add-off-limits.test.ts` | red-first: 7 locations and a symbolic link; characterization: 4 accepted paths | 8 failed, 4 passed |
+| 1, 2 | `test/agent/run-log-off-limits.test.ts` | red-first: 7 locations; characterization: 4 accepted paths | 7 failed, 4 passed |
+| 4 | `test/storage/snapshot-run-registry.test.ts` | red-first: 3; characterization: 1 | 3 failed, 1 passed |
+| 5 | `test/storage/read-paths-at-rev-failure.test.ts` | red-first: 1 (200,000 paths, missing root); characterization: 2 | 1 failed, 2 passed |
+
+Not covered here, left to `green`: the `memory submit` of a document already under a `built-in/` and a whole `agent execute`
+launch (AC 1, 2), the `{scope}` token value of `.git`, and AC 3 (SARD text).
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
