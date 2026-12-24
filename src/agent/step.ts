@@ -24,7 +24,7 @@ import type { ExecutionContextElement } from '../core/context';
 import { coreErr, coreOk, type CoreResult } from '../core/types';
 import { ambiguousStepKey, resolveFrontierKey } from '../core/workflow-step-key';
 import { humanNeededLine, workflowNextAtHead, type NextResult, type Step } from '../core/workflow-next';
-import { DiagnosticsError, ValidationError } from '../validation';
+import { coreErrorOf } from '../core/loader-error';
 import type { Instance } from '../workflow/deduce';
 
 /** P5.3.1 sc. 3, verbatim (§3.7 `NO_NEXT_STEP`). */
@@ -48,9 +48,9 @@ export function readNextAtHead(root: string, ref: string | undefined): CoreResul
   try {
     return workflowNextAtHead(root, ref);
   } catch (error) {
-    if (error instanceof DiagnosticsError) return coreErr({ code: 'VALIDATION', message: error.message, details: { diagnostics: error.diagnostics } });
-    if (error instanceof ValidationError) return coreErr({ code: 'VALIDATION', message: error.message, details: { issues: error.issues } });
-    throw error;
+    const refusal = coreErrorOf(error);
+    if (refusal === null) throw error;
+    return coreErr(refusal);
   }
 }
 

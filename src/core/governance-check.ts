@@ -52,7 +52,7 @@ import {
 } from '../memory';
 import type { MemoryYaml as MemoryYamlValue, StateMachine } from '../memory/schema';
 import { AGENT_TRAILER_LINE_RE, APPROVER_LINE_RE, readBlobs, readRevisionPaths, requireCommitName, runGitRead, splitFrontmatter } from '../storage';
-import { isNewerFormatError, MEMORY_TEMPLATE_FORMAT, newerFormatIssue, parseYaml, ValidationError } from '../validation';
+import { isNewerFormatError, isNumericToken, MEMORY_TEMPLATE_FORMAT, newerFormatIssue, parseYaml, patternToRegExp, ValidationError } from '../validation';
 
 import { approverGrammarMessages, authorityMessages, type ConfigRead } from './approval-authority';
 import { escapeControls } from './console-text';
@@ -302,20 +302,34 @@ function isMemoryCommit(commit: HistoryCommit): boolean {
 }
 
 /**
- * The shape a short form must have to name an element (§4.6's sixth row, `task-377`): one or more words of letters
- * joined by `-`, then `-` and digits — `task-377`, `bug-319`, `t-1` — so a frontmatter value such as `type: task` or
- * `status: in-review` is never read as the short form of an id.
+ * The shape a short form has when the synced type declares no `id_pattern` (§4.6's sixth row, `task-377`): one or more
+ * words of letters joined by `-`, then `-` and digits — `task-377`, `bug-319`, `t-1` — so a frontmatter value such as
+ * `type: task` or `status: in-review` is never read as the short form of an id.
  */
 const SHORT_FORM_RE = /^[A-Za-z]+(?:-[A-Za-z]+)*-\d+$/;
 
 /**
- * Whether two ids name the same element (§4.6's sixth row): equal, or the shorter is a short form of the longer — a
- * prefix of it followed by `-`, with the id shape of `SHORT_FORM_RE`.
+ * The shape of a short form of an id of `idPattern` (§4.6, `task-398`, `bug-565`): the pattern cut after its first
+ * `{n}`-family token (`us2-{n}` for `us2-{n}-{slug}`, `{n}` for `{n}-{slug}`), matched whole; `null` for a pattern with
+ * no such token, whose ids have no short form. With no pattern, the fixed shape {@link SHORT_FORM_RE}.
  */
-function sameElement(a: string, b: string): boolean {
+function shortFormShape(idPattern: string | undefined): RegExp | null {
+  if (idPattern === undefined) return SHORT_FORM_RE;
+  for (const match of idPattern.matchAll(/\{([^{}]*)\}/g)) {
+    if (isNumericToken(match[1] as string)) return patternToRegExp(idPattern.slice(0, (match.index as number) + match[0].length));
+  }
+  return null;
+}
+
+/**
+ * Whether two ids name the same element (§4.6's sixth row): equal, or the shorter is a short form of the longer — a
+ * prefix of it followed by `-`, with the shape {@link shortFormShape} gives for the synced type's `idPattern`.
+ */
+function sameElement(a: string, b: string, idPattern: string | undefined): boolean {
   if (a === b) return true;
   const [short, long] = a.length < b.length ? [a, b] : [b, a];
-  return long.startsWith(`${short}-`) && SHORT_FORM_RE.test(short);
+  const shape = shortFormShape(idPattern);
+  return shape !== null && long.startsWith(`${short}-`) && shape.test(short);
 }
 
 /** Whether `commit` is an other commit (§0): not a merge and not a Memory `wf()` commit. */
@@ -426,8 +440,8 @@ function readFrontmatterFields(text: string | null, label: string): FrontmatterF
   return { status: field('status'), type: field('type'), supersedes: field('supersedes'), id: field('id') };
 }
 
-/** Every string value and string list item of a document's frontmatter, in the order written; none when it does not parse (§4.6's sixth row). */
-function frontmatterStrings(text: string | null): string[] {
+/** The string value or string list items of one frontmatter field of a document (§4.6's sixth row, `bug:` only, `bug-566`); none when it does not parse. */
+function frontmatterStrings(text: string | null, field: string): string[] {
   if (text === null) return [];
   const { frontmatter } = splitFrontmatter(text);
   if (!frontmatter) return [];
@@ -439,9 +453,12 @@ function frontmatterStrings(text: string | null): string[] {
   }
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return [];
   const values: string[] = [];
-  for (const value of Object.values(parsed as Record<string, unknown>)) {
-    if (typeof value === 'string') values.push(value);
-    else if (Array.isArray(value)) for (const item of value) if (typeof item === 'string') values.push(item);
+  const value = (parsed as Record<string, unknown>)[field];
+  // A bare counter id (`7` for `{n}-{slug}`) is a YAML number, so an integer counts as its digits.
+  const asId = (item: unknown): string | null => (typeof item === 'string' ? item : typeof item === 'number' && Number.isInteger(item) && item >= 0 ? String(item) : null);
+  for (const item of Array.isArray(value) ? value : [value]) {
+    const read = asId(item);
+    if (read !== null) values.push(read);
   }
   return values;
 }
@@ -742,10 +759,11 @@ export const checkVerbEdge: GovernanceCheckFn = (commit, reader) => {
       const tokens = [...new Set(commit.body.match(SHA_TOKEN_RE) ?? [])];
       const cited = tokens.map((token) => reader.rejectCitation(token)).filter((citation): citation is RejectCitation => citation !== null);
       const what = `${crossing.from} → ${crossing.to} is a reject edge of the '${type}' machine`;
+      const idPattern = reading.memoryYaml !== null && reading.memoryYaml.ok ? reading.memoryYaml.value.types[type]?.id_pattern : undefined;
       if (cited.length === 0) {
         add(`${what}: the body must cite the approver's reject commit by sha (dl-061 B.1)`);
       } else {
-        const unlinked = reading.ids.find((id) => !cited.some((citation) => [...citation.ids, ...citation.values].some((value) => sameElement(id, value))));
+        const unlinked = reading.ids.find((id) => !cited.some((citation) => [...citation.ids, ...citation.values].some((value) => sameElement(id, value, idPattern))));
         if (unlinked !== undefined) add(`${what}: no reject commit the body cites is of ${unlinked} or of an element that lists it (dl-061 B.1, bug-319)`);
       }
     }
@@ -1054,11 +1072,12 @@ export const checkSubjectId: GovernanceCheckFn = (commit, reader, context) => {
 
 /**
  * `approver-line` (`spec-020` §4.16, `bug-467`, categories `body` and `authority`): a commit, merges included, that is
- * neither a Memory `wf()` commit nor a `workflow: finalize|adopt|rekey` record and has an `Approver:` line is held to
+ * neither a Memory `wf()` commit nor a non-merge `workflow: finalize|adopt|rekey` record (a merge with such a subject is
+ * judged here, `bug-564`) and has an `Approver:` line is held to
  * §4.4's grammar and authority, against the first parent's `dna.yaml`, as an approval commit (`spec-018` §0).
  */
 export const checkApproverLine: GovernanceCheckFn = (commit, reader) => {
-  if (isMemoryCommit(commit) || WORKFLOW_RECORD_RE.test(commit.subject)) return EMPTY;
+  if (isMemoryCommit(commit) || (!isMerge(commit) && WORKFLOW_RECORD_RE.test(commit.subject))) return EMPTY;
   const approverLines = approverLinesOf(commit.body);
   if (approverLines.length === 0) return EMPTY;
   const check = 'approver-line';
@@ -1359,7 +1378,7 @@ export function createGitHistoryReader(root: string, range: GitHistoryRange): Gi
             .filter((path) => path.endsWith('.md') && isNamed(path))
             .sort();
           const values: string[] = [];
-          for (const path of paths) values.push(...frontmatterStrings(blob(sha.trim(), path)));
+          for (const path of paths) values.push(...frontmatterStrings(blob(sha.trim(), path), 'bug'));
           citation = { ids, values };
         }
       }

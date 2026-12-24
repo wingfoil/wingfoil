@@ -21,6 +21,23 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
   (task-393, bug-503, bug-494, bug-512, bug-211)
 - The built-in adapters declare `mcp.max_read_bytes`: `claude-code` 49,152 and `codex-cli` 32,768, found by a by-hand pass
   on 2026-12-19, so the 32,768-byte session page fits under both. (task-392, bug-573)
+- The governance check judges a merge whose subject is a `workflow:` record and that carries an `Approver:` line; the sync
+  citation's short form comes from the type's `id_pattern`; only the `bug:` field of a rejected document links a sync
+  citation; `scripts/check-governance.cjs` reads brackets through `parseBracketHops`; `lint-claims` reads notes headings
+  with a suffix; the readers of one path's `git log` pass `--no-follow`, so `log.follow=true` no longer drops merges.
+  (task-398, bug-564, bug-565, bug-566, bug-553, bug-563, bug-560)
+
+- An open workflow started with `workflow start` is deduced against the workflows it started with, not `HEAD`'s: a
+  commit that renames a workflow, inserts a phase or adds evidence no longer moves the progress of a run already open,
+  or leaves it `W_INSTANCE_WORKFLOW_UNKNOWN`. `workflow status` shows `workflows: as of <commit>` for such an instance,
+  and a start configuration that no longer loads is deduced against `HEAD`'s with `W_INSTANCE_CONFIGURATION_UNREADABLE`.
+  The approver moves a run to the new workflows with the new `workflow rekey <ref> --move --reason <text>`. (task-396,
+  bug-388)
+- The MCP Tool descriptions of `memory approve`, `reject`, `amend` and `workflow rekey` read `(mutating; approver only: a
+  call through MCP never succeeds, E_AGENT_CONTEXT)`; `workflow finalize` and `workflow adopt` say the same of the calls
+  that need the approver. `scripts/check-mcp-registration.cjs` says a build "cannot be shown to be built from this
+  checkout" when its stamp is refused, and one function (`src/core/loader-error.ts`) maps the loader's failures to a
+  refusal. (task-404, bug-558, bug-561, bug-575)
 
 - `memory add`, the Memory transition verbs and `agent execute` refuse a Memory type `path` or `paths.runs` that lies in
   `.git/`, a `built-in/` directory or `.wingfoil/run/`, at exit `1`, naming the key and writing nothing. The state dump
@@ -29,6 +46,16 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 ### Upgrading from 0.3.2
 
+- `memory add` and `workflow start` bound the `{slug}` of a new id at 40 characters, cut at a word boundary (the whole
+  title stays in `title`; ids already written do not change), so new ids are shorter and two long titles that start
+  alike can give one slug. A title whose first word is over 40 characters is refused at exit `2`, a file or folder name
+  over 255 bytes at exit `1`, and a `{n}` counter ignores a number above 9999999 (an earlier `{date}`). A type may
+  declare `references` in `memory.yaml`: a `--set` value for that field must name a committed element of the
+  referenced type, so `--set release-line=v9` is refused when no release-line has that version. Release-health G02
+  leaves a `wf()` commit with no body out of its share (catalogue version 3). (task-395, bug-215, bug-229, bug-277,
+  dl-189)
+- An edit to a workflow no longer reaches the runs already open: run `workflow rekey <ref> --move` for each one that
+  should follow it. (task-396)
 - A malformed `memory.yaml`, `dna.yaml` or `workflows.yaml` manifest reports `E_INVALID_MEMORY_YAML_SCHEMA`,
   `E_INVALID_DNA_YAML_SCHEMA` or `E_INVALID_WORKFLOWS_YAML_SCHEMA` for a shape failure, and `E_INVALID_STATE_GRAPH` for
   a state-machine rule (a `gates`, `waiting`, `returns` or `limits` state outside `sequence`), instead of

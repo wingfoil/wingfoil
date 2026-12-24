@@ -232,6 +232,7 @@ function instanceLines(entry: StatusEntry): string[] {
   const lines = [`${instance.active ? '*' : ' '} ${instance.id} (${instance.workflow})${flags.length === 0 ? '' : ` — ${flags.join(', ')}`}`];
   const element = instance.element;
   lines.push(`    element: ${element === null ? '(none)' : `${element.type}:${element.id} (${element.status})`}`);
+  if (instance.configuration !== undefined) lines.push(`    workflows: as of ${instance.configuration.slice(0, 9)}, not HEAD's; workflow rekey ${instance.id} --move takes HEAD's`);
   if (entry.phases.length > 0) lines.push(`    phases: ${entry.phases.map(describePhase).join(', ')}`);
   if (entry.frontier.length > 0) lines.push('    frontier:');
   for (const step of entry.frontier) {

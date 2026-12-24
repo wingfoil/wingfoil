@@ -200,7 +200,7 @@ function frontmatterField(text: string | null | undefined, field: string): strin
   return (match[1] as string).trim().replace(/^"(.*)"$/, '$1');
 }
 
-/** Every string value and string list item of a document's frontmatter, in the order written (task-377). */
+/** The string value or string list items of a document's `bug:` field, the only field that links a citation (task-398, `bug-566`). */
 function frontmatterStrings(text: string): string[] {
   const block = FRONTMATTER_RE.exec(text)?.[1];
   if (block === undefined) return [];
@@ -212,10 +212,9 @@ function frontmatterStrings(text: string): string[] {
   }
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return [];
   const values: string[] = [];
-  for (const value of Object.values(parsed as Record<string, unknown>)) {
-    if (typeof value === 'string') values.push(value);
-    else if (Array.isArray(value)) for (const item of value) if (typeof item === 'string') values.push(item);
-  }
+  const value = (parsed as Record<string, unknown>).bug;
+  if (typeof value === 'string') values.push(value);
+  else if (Array.isArray(value)) for (const item of value) if (typeof item === 'string') values.push(item);
   return values;
 }
 
@@ -394,8 +393,7 @@ export class HistoryModel {
           const text = found.tree[path];
           if (text === undefined) continue;
           const basename = (path.split('/').pop() as string).replace(/\.md$/, '');
-          const docId = frontmatterField(text, 'id') ?? basename;
-          const named = ids.some((id) => [docId, basename].some((name) => name === id || name.startsWith(`${id}-`)));
+          const named = ids.some((id) => basename === id || basename.startsWith(`${id}-`));
           if (named) values.push(...frontmatterStrings(text));
         }
         return { ids, values };

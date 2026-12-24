@@ -72,7 +72,7 @@ must always hold, a **trend** is compared with the previous run in its direction
 | id | Metric | Definition | Scope | Kind | v0.1 at 5b16ab61 | v0.2 at v0.2.1 (9833e00a) | v0.3 at v0.3.0 (cc31d7a8) | v0.3.1 at v0.3.1 (870bd440) |
 |---|---|---|---|---|---|---|---|---|
 | G01 | Conventional subjects | Share of non-merge commits whose subject is in conventional form (`type(scope): text` or `wf(type): verb ids`). | window | floor (100%) | 94.99 % (379/399) | 100 % (1453/1453) | 100 % (5591/5591) | 100 % (727/727) |
-| G02 | Commit bodies | Share of non-merge commits with a non-empty body (trailer lines excluded). | window | trend (up) | 43.86 % (175/399) | 41.36 % (601/1453) | 37.81 % (2114/5591) | 58.32 % (424/727) |
+| G02 | Commit bodies | Share of non-merge commits with a non-empty body (trailer lines excluded), over the non-merge commits that are not a `wf()` commit without a body; those are counted apart (`subject_only_wf`). | window | trend (up) | 43.86 % (175/399) | 41.36 % (601/1453) | 37.81 % (2114/5591) | 58.32 % (424/727) |
 | G03 | Commit size | Lines added plus deleted per non-merge commit (`git show --numstat`, binary files excluded) — median, p90, and the share above 500. | window | trend (down) | median 25 lines, p90 295; 5.51 % over 500 (22 of 399 commits) | median 25 lines, p90 224; 2.34 % over 500 (34 of 1453 commits) | median 9 lines, p90 114; 1.68 % over 500 (94 of 5591 commits) | median 2 lines, p90 83; 1.1 % over 500 (8 of 727 commits) |
 | G04 | Subject length | Subject length in characters of non-merge commits — mean, and the share above 72. | window | trend (down) | mean 94.16 characters; 53.88 % over 72 (215/399) | mean 99.71 characters; 77.63 % over 72 (1128/1453) | mean 115.9 characters; 87.07 % over 72 (4868/5591) | mean 103.16 characters; 77.03 % over 72 (560/727) |
 | G05 | Code commits citing an id | Share of non-merge commits touching `paths.sources` or `paths.tests` whose subject or body cites a task or bug id. | window | floor (100%) | not measurable: no relevant commit in the window (total: 0) | not measurable: no relevant commit in the window (total: 0) | 99.87 % (775/776) | 97.96 % (48/49) |
@@ -117,6 +117,12 @@ must always hold, a **trend** is compared with the previous run in its direction
 | E03 | GitHub watchers | Watchers of the repository (`subscribers_count`). | snapshot | info | not measurable: offline run (--offline): the external snapshot was not read | not measurable: offline run (--offline): the external snapshot was not read | 0 | 0 |
 | E04 | 14-day traffic | Views and clones over the last 14 days, total and unique (`gh api repos/{owner}/{repo}/traffic/views` and `/traffic/clones`). | snapshot | info | not measurable: offline run (--offline): the external snapshot was not read | not measurable: offline run (--offline): the external snapshot was not read | views 20 (5 unique), clones 739 (172 unique) | views 21 (4 unique), clones 541 (143 unique) |
 | E05 | npm downloads | Downloads of the `wingfoil` package over the last week and month (`https://api.npmjs.org/downloads/point/last-week/wingfoil`, `last-month`). | snapshot | info | not measurable: offline run (--offline): the external snapshot was not read | not measurable: offline run (--offline): the external snapshot was not read | 193 last week, 775 last month | 404 last week, 1179 last month |
+
+The *Definition* column is the live catalogue's, while each figure was measured under the catalogue version its report
+records. One metric differs: **G02** was measured under catalogue version 2, which counted a `wf()` commit without a
+body among the commits lacking one; version 3 (dl-189) leaves those commits out and counts them apart as
+`subject_only_wf`, as the definition above says. The four G02 figures are version 2 figures, so they are not
+comparable with a figure measured under version 3.
 
 ## What the figures say
 

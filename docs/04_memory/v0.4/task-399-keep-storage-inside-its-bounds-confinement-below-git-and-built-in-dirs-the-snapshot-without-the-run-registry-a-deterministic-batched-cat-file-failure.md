@@ -16,6 +16,7 @@ bug: [bug-279, bug-545, bug-509]                # optional — LIST of bug ids t
 wave: "w2"               # optional — the release wave this task runs in, one of its release's `waves:` keys (dl-100 §1 (a)); set at build-backlog or when the task is admitted
 depends_on: []         # optional — ids of tasks whose Execution Notes constrain this one (dl-015); authored at planning time, may be appended during design
 tmpl_version: 261012   # Original template version
+rejection_reason: "Rejected at review (approver, 2026-12-24) at a38d95c7f, three findings. The code follows the approved design and its full suite passed; what is missing is the proof and the record.\n(1) Three cases of the design have no test: memory submit of a document already committed under a built-in directory, the only way to the new refusal in checkMemoryTransition (src/core/memory-transition.ts:840); a {scope} token value of .git; and a whole agent execute launch, with paths.runs in an off-limits location, refused with no agent spawned. Red left them to green, but green writes no tests, so they are the tester's. Each asserts the full message, the exit and that nothing is written.\n(2) test/docs/req-sec-06-confinement-text.test.ts must generate the new refusal of REQ-SEC-06 from requireStateTarget, as it does for the other refusals, for both keys. This is the tester's too.\n(3) The Execution Notes have no green and no refactor entry. The developer writes both, with the command run and its whole Tests: line, and adds one entry for each new pass.\nThe new cases may pass at their first run, since the code is there: the tester then records them as characterization and does not force a failure. If one fails, the code is green's to fix.\nGreen merges main first: once task-395 is there, src/core/index.ts conflicts in memory add; both checks stay, each with its own message."
 ---
 
 ## Description
@@ -222,6 +223,23 @@ Four suites on the task branch, written from the ACs and the design's cases, wit
 
 Not covered here, left to `green`: the `memory submit` of a document already under a `built-in/` and a whole `agent execute`
 launch (AC 1, 2), the `{scope}` token value of `.git`, and AC 3 (SARD text).
+
+### red, after the reject (tester, 2026-12-24)
+
+Three suites added on the task branch for the reject's points (1) and (2), written without reading the code they constrain. Run
+with `npm run test:no-identity -- test/core/memory-transition-off-limits.test.ts test/agent/execute-off-limits.test.ts
+test/docs/req-sec-06-confinement-text.test.ts --coverage=false`: `Tests: 41 passed, 41 total` (0 failed, 0 skipped). `npm run lint`
+printed no finding. Every new case passed at its first run, since the code is there; each is recorded as **characterization**
+(`dl-014` T1), none was forced to fail.
+
+| Reject point | File | Class | First run |
+|---|---|---|---|
+| (1) `memory submit` of a document committed under each of the three `built-in/` dirs: full message, `VALIDATION`, exit 1, file, `HEAD` and persistence unchanged (`.git/` and `.wingfoil/run/` cannot hold a committed document) | `test/core/memory-transition-off-limits.test.ts` | characterization, 3 | 3 passed |
+| (1) `memory add` with `scope` = `.git`, `.GIT`, `sub/.git`: full message, exit 1, nothing written; `.gitx` accepted | same | characterization, 3 + 1 | 4 passed |
+| (1) whole `agentExecutePipeline` launch with `paths.runs` in the five locations and `sub/.git/`: full message naming `dna.yaml paths.runs`, exit 1, launch callback never reached, `HEAD` and persistence unchanged | `test/agent/execute-off-limits.test.ts` | characterization, 6 | 6 passed |
+| (2) REQ-SEC-06 quotes the refusal of `requireStateTarget`, derived from the code for both keys and the five locations, and names each key and location | `test/docs/req-sec-06-confinement-text.test.ts` | characterization, 18 added | 18 passed |
+
+(3) is the developer's: the green and refactor entries of the Execution Notes, and the merge of `main` first.
 
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 

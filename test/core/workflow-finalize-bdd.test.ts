@@ -46,6 +46,9 @@ describe('task-242 Q4 — the feature files carry the finalize scenarios (bug-32
       'Error - frontmatter holds a state illegal for the type',
       'A step completed only by a record is complete after workflow finalize',
       'Error - finalize a step that is not on the frontier',
+      // task-396 (US-6-E2): the two scenarios after them, on the workflow version an open instance keeps.
+      'In-flight work keeps the workflow version it started with',
+      "In-flight work moves to the new workflow version only by an approver's record",
     ]);
   });
 
