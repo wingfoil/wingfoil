@@ -324,6 +324,11 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
   (`grep -nE "'log'.*'--', (file|relative)" scripts/runner/run.mjs`). Proposal: report it to the runner's maintainers.
 - A Jest run rebuilds `dist/` in its `globalSetup`, so it replaced the build a whole-history governance run was using. That
   run was stopped and not used.
+- Green blocked twice on red's own tests: a list item `7` that one test left out and another counted (amended by `71a96798f`), and shas
+  compared between two repositories built apart (`c7db9332f`), which agree only when both are built in the same second.
+- Green blamed `task-429` for two failures its own version line had caused (repaired by `980f74ca0`), and refactor wrote no entry; both are
+  set right above. Proposal: a failure called older than the task is shown with a run of the same test on `main`.
+- This task and `task-431` both took 3.6 of `git-conventions`, as `task-394` and `task-395` both took 3.8 of `memory.yaml`.
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
