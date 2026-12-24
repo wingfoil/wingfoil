@@ -58,4 +58,5 @@ Under `log.follow=true` the readers follow renames and skip merges; `workflow tr
 
 ### Retrospective
 
-- None yet.
+- fix: `task-398`: the readers of one path pass `--no-follow` to `git log` (AC 8).
+  Reviewed head `1e10f9401`, merged by `4ac983dfc`.
