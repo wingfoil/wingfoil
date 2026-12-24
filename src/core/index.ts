@@ -2805,7 +2805,7 @@ export interface WorkflowNextParams {
  */
 const workflowNextFn: CoreFn<unknown, NextResult> = async (params) => {
   const { root, positional, options } = params as WorkflowNextParams;
-  const result = loadOrError(() => workflowNextAtHead(root, positional, options?.['assigned-to']));
+  const result = loadOrError(() => workflowNextAtHead(root, positional, options?.['assigned-to'], true));
   return result.ok ? withDiagnosticWarnings(result.value) : result;
 };
 

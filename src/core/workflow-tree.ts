@@ -115,7 +115,7 @@ export interface TreeRequest {
 function findEnd(root: string, path: string, id: string, dirty: readonly string[], rev = 'HEAD'): { end: string; parent: string } | null {
   // Whether plan `id` is an open instance as the commit `at` holds it (§3.2): an end is accepted only from such a commit.
   const instanceAt = (at: string): boolean =>
-    deduceWorkflowState(readDeductionSnapshotAtCommit(root, at, at, { dirty })).instances.some((entry) => entry.instance.id === id);
+    deduceWorkflowState(readDeductionSnapshotAtCommit(root, at, at, { dirty, tolerateBadFile: true })).instances.some((entry) => entry.instance.id === id);
   const all = readPathCommits(root, path, rev);
   const rows = all.filter((row): row is { commit: string; parent: string } => row.parent !== null);
   if (rows.length === 0) return null;
@@ -223,7 +223,7 @@ export function workflowTreeAtHead(root: string, request: TreeRequest): CoreResu
   if (request.preview === true) return previewTree(root, request.ref, request.element);
   const { ref } = request;
 
-  const snapshot = readDeductionSnapshotAtHead(root);
+  const snapshot = readDeductionSnapshotAtHead(root, true);
   const deduction = deduceWorkflowState(snapshot, { tree: true });
   const plan = planDocument(snapshot, ref);
   const open = resolveInstanceRef(deduction, ref);
@@ -234,7 +234,7 @@ export function workflowTreeAtHead(root: string, request: TreeRequest): CoreResu
 
   if (instancePlanIds(snapshot.documents).includes(ref) && plan !== null) {
     const ended = findEnd(root, plan.path, ref, snapshot.dirty);
-    const before = ended === null ? null : deduceWorkflowState(readDeductionSnapshotAtCommit(root, ended.parent, ended.parent, { dirty: snapshot.dirty }), { tree: true });
+    const before = ended === null ? null : deduceWorkflowState(readDeductionSnapshotAtCommit(root, ended.parent, ended.parent, { dirty: snapshot.dirty, tolerateBadFile: true }), { tree: true });
     const entry = before?.instances.find((candidate) => candidate.instance.id === ref) ?? null;
     if (ended === null || before === null || entry === null) return coreErr({ code: 'NOT_FOUND', message: `workflow run never opened: ${ref}`, details: { ref } });
     return coreOk(
@@ -275,7 +275,7 @@ function previewTree(root: string, name: string, elementOption: string | undefin
   const initialized = requireInitializedProject(root);
   if (!initialized.ok) return initialized;
 
-  const snapshot = readDeductionSnapshotAtHead(root);
+  const snapshot = readDeductionSnapshotAtHead(root, true);
   const workflow = snapshot.workflows.find((candidate) => candidate.name === name);
   if (workflow === undefined) return coreErr({ code: 'NOT_FOUND', message: unknownWorkflowMessage(name), details: { ref: name } });
   if (!workflowFacts(workflow).startable) return coreErr({ code: 'VALIDATION', message: `cannot start a sub workflow directly: ${name}` });

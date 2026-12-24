@@ -659,11 +659,11 @@ export function instancePlanIds(documents: readonly MemoryDocumentSummary[]): st
  * @throws `DiagnosticsError` (`VALIDATION`, exit `1`) when the workflow registry has an error
  *   (`spec-017` §2); `StorageError` `E_GIT_READ_FAILED` when git cannot answer.
  */
-export function readDeductionSnapshotAtHead(root: string): DeductionSnapshot {
+export function readDeductionSnapshotAtHead(root: string, tolerateBadFile = false): DeductionSnapshot {
   const sha = atHeadOr(root, () => resolveRevision(root, 'HEAD'), null);
   if (sha === null) return emptySnapshot();
   // The sha is `HEAD`'s, so every read names its files `HEAD:<path>` (task-354, `bug-317`).
-  return readDeductionSnapshotAtCommit(root, sha, 'HEAD');
+  return readDeductionSnapshotAtCommit(root, sha, 'HEAD', { tolerateBadFile });
 }
 
 /** What {@link readDeductionSnapshotAtCommit} takes besides the commit. */
@@ -673,6 +673,11 @@ export interface SnapshotAtCommitOptions {
    * deduced at an older commit takes `HEAD`'s, since the working tree is compared with `HEAD` only.
    */
   readonly dirty?: readonly string[];
+  /**
+   * A command that only reads: a workflow file neither startable nor includable stays in the registry's diagnostics
+   * and does not fail the snapshot (`spec-017` §2, `bug-482`, task-407 D6). Off by default: every writer refuses.
+   */
+  readonly tolerateBadFile?: boolean;
 }
 
 /**
@@ -689,7 +694,7 @@ export function readDeductionSnapshotAtCommit(root: string, sha: string, label: 
   // checks and for the snapshot alike, in the order the registry reads them.
   const memoryYamlOnce = once(() => loadMemoryYamlAtCommit(root, sha, label));
   const dnaYamlOnce = once(() => loadDnaYamlAtCommit(root, sha, label));
-  const registry = loadWorkflowRegistryAtCommit(root, sha, undefined, { memoryYaml: memoryYamlOnce, dnaYaml: dnaYamlOnce }, label);
+  const registry = loadWorkflowRegistryAtCommit(root, sha, undefined, { memoryYaml: memoryYamlOnce, dnaYaml: dnaYamlOnce }, label, options.tolerateBadFile === true);
   const memoryYaml = memoryYamlOnce();
   const dnaYaml = dnaYamlOnce();
   const scanDiagnostics: Diagnostic[] = [];
