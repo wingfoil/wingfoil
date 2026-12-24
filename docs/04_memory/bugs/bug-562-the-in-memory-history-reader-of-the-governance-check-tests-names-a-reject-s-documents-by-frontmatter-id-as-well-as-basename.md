@@ -42,4 +42,5 @@ The helper also accepts the frontmatter `id`. The two readings differ only for a
 
 ### Retrospective
 
-- None yet.
+- fix: `task-398`: the test helper names a reject's document by its basename only (AC 7).
+  Reviewed head `1e10f9401`, merged by `4ac983dfc`.
