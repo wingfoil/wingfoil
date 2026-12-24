@@ -47,4 +47,5 @@ The comments state the opposite of what the server does.
 
 ### Retrospective
 
-- None yet.
+- fix: `task-404`: the three comments of `src/core/index.ts` say the Tools are served since v0.4 (AC 6).
+  Reviewed head `8d78b60e8`, merged by `d6927073e`.
