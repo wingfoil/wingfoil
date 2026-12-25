@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:review-reject-trunk-task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
+### N-116 · 2026-12-25 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+
+- **Status:** open
+- **Kind:** review
+- **Opened:** 2026-12-25T23:53:06Z
+- **Line:** trunk
+- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+- **Reason:** dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling rejected task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) Class: a second mapping of a loader's failures to a CoreError, which task-404 (bug-575) removed so the copies cannot drift; the reject of 2026-12-24 said coreErrorOf stays the one mapping. Case: readConfigFileResult in src/core/loaders.ts:258-259 maps ConfigFileUnreadableError to IO and ConfigFi
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling --reject --reason '(1) Class: a second mapping of a loader'\''s failures to a CoreError, which task-404 (bug-575) removed so the copies cannot drift; the reject of 2026-12-24 said coreErrorOf stays the one mapping. Case: r'`
+
 <!-- key:confirm-trunk-dev-loop.start@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
 ### N-108 · 2026-12-24 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
 
