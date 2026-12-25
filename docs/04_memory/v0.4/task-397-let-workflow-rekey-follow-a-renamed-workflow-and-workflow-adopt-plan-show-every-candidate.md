@@ -286,6 +286,24 @@ file under `test/` since `702b558a0`.
 mcp-registration files). Targeted run, made with `npm run test:no-identity -- <the four rekey and adopt-plan files>`:
 `Tests: 73 passed, 73 total` (0 failed, 0 skipped). The full suite is left to the script runner's check.
 
+### red, after the reject (tester, 2026-12-25)
+
+Commit `1535215509` on the task branch, black-box from the reject's seven points. Every run was made with
+`npm run test:no-identity -- <the six new files>` after `npm run build`: `Tests: 2 failed, 18 passed, 20 total`
+(0 skipped); the two failures are case 7 and nothing else.
+
+| Reject point | Test | Class | First run |
+|---|---|---|---|
+| 1 console line, one and several candidates, `adopt --plan` and `tree` | `test/cli/workflow-adopt-missing.integration.test.ts` | characterization | passed |
+| 2 `--plan --apply` writes nothing, the single form adopts | same file; `test/core/workflow-adopt-missing-bdd.test.ts` | characterization | passed |
+| 3 `missing` in `tree`'s `adoptions` | same CLI file (`--format json`) | characterization | passed |
+| 4 renamed sub-workflow (`--from` not the instance's workflow) | `test/core/workflow-rekey-subworkflow.test.ts` (+ `helpers/rekey-sub-fixture.ts`) | characterization | passed |
+| 5 `--dry-run` previews the same record | `test/cli/workflow-rekey-workflow-form.integration.test.ts` (whole message, both forms) | characterization | passed |
+| 6 in-process P4.21 scenarios | `test/core/workflow-rekey-workflow-bdd.test.ts`, `test/core/workflow-adopt-missing-bdd.test.ts` | characterization | passed |
+| 7 a phase adding two types, one candidate each | `test/workflow/adopt-plan-two-types.test.ts`; the last case of `workflow-adopt-missing-bdd.test.ts` | red-first | failed: the `adr` entry has no `missing` |
+
+Green fixes case 7 in `src/workflow/adopt.ts` and changes no test. No red was fabricated for cases 1 to 6.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
