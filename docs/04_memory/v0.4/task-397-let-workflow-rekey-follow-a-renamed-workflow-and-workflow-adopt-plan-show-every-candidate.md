@@ -303,6 +303,15 @@ Commit `1535215509` on the task branch, black-box from the reject's seven points
 
 Green fixes case 7 in `src/workflow/adopt.ts` and changes no test. No red was fabricated for cases 1 to 6.
 
+### green, after the reject (written by the orchestrator, 2026-12-25)
+
+The step left no notes; this entry is written afterwards from the commit and the run record `green/8` in `docs/06_runs`.
+Commit `4074c13f6` changes one condition of `planAdoptions` (`src/workflow/adopt.ts`): every entry of a step that stays
+blocked and has a candidate carries `missing`, no longer the first one alone. No test changed after red's `1535215509`.
+The script runner's check of the step recorded `tests.passing:pass`. `ee64d5c6f`, the reviewed head, then merges `main`.
+The header of `test/workflow/adopt-plan-two-types.test.ts` still describes the old defect with "Today": the next task that
+edits the file corrects it.
+
 ### review, after the reject (reviewer, 2026-12-25)
 
 Reviewed at `ee64d5c6f` on the task branch. Git handoff: red's `1535215509` precedes green's `4074c13f6`
@@ -357,3 +366,10 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- The first review completed with cases of AC 3 and AC 6 untested and one of AC 6 wrong in the code; the approver's reject
+  (`861d9a972`) found them. Proposal: the reviewer lists, per acceptance criterion, each case and the test that covers it.
+- Red's run after the reject (`red/5`) had finished its tests, but its check `sources-read-only` failed on files of `src/` the
+  tester had not edited: they came with its merge of `main`. A second run (`red/6`) passed. Proposal: that check leaves out
+  what a merge of the integration branch brings.
+- Green's third pass left no Execution Notes entry, and no check of the step noticed; it was written at `done`.
