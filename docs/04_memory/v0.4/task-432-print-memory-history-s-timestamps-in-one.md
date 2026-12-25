@@ -137,6 +137,43 @@ AC 2's proof on the runner's own git is AC 5's run; `done` does not wait for it.
   the line's checkout is reinstalled in the same stop, and each task's worktree once it has merged `main`.
 - `wingfoil@0.3.2` on npm keeps the old tree until the next release.
 
+### red (tester, 2026-12-24)
+
+- The approver had ruled the design in chat that day, before red, with D1 (a): `+00:00`.
+- 18:20, commit `84086bac8`, by an agent given the design and the criteria and told to read neither `src/` nor `dist/`:
+  `memory-history-utc-date.integration.test.ts`, `audit-utc-date.test.ts` and the helper `utc-form-git.ts`, a stand-in `git` that
+  runs the real one and rewrites the UTC offset of its output to the form the test asks for. No test depends on the installed git.
+  Run on the code before green: `Tests:       6 failed, 15 passed, 21 total`.
+- AC 1 and AC 3 are red-first, and the six failures are theirs and AC 2's, each a `Z` where `+00:00` is expected. The passing 15 are
+  characterizations: a date at another offset, a subject that ends in `Z`, the stored bytes with a git that writes `+00:00`.
+  AC 4 and AC 5 are infra.
+- One case first failed for a wrong reason: it expected git to hand its entries over oldest first. The same agent corrected it
+  before the commit.
+
+### green (developer, 2026-12-25)
+
+- Part A, commit `20cc16c8f`: `withNumericUtcOffset` in `src/memory/git-log.ts`, called by `getMemoryHistory` and
+  `auditAttribution`, the only two readers of `%aI` in `src/`. Red's files unchanged.
+- Part B, commit `6a46e4985`: the lockfile, as the design's table has it. The advisories were read again after `npm ci` from it:
+  `npm run check:audit` prints `found 0 vulnerabilities`, `npm run check:lockfile` exits 0.
+- `test/memory`, `test/storage` and the history and format suites of `test/cli`: `Tests:       1398 passed, 1398 total`.
+
+### refactor (developer, 2026-12-25)
+
+- `main` at `621e53d3f` merged into the branch (`32bac1ed5`); the one conflict was `CHANGELOG.md`, where both entries stay.
+- After the review, two commits: `e0666bb5d` adds the three packages of `bug-609` to the offline guard of the lockfile
+  (`production-advisories.test.ts`), beyond the design; `025047d00` corrects the changelog and a comment of `publish.yml`.
+- **AC 4**, at `025047d00`, on a tree installed with `npm ci` from the new lock:
+  `npm run test:no-identity -- --coverage --maxWorkers=2`, one run for green and refactor:
+  `Test Suites: 861 passed, 861 total`, `Tests:       15725 passed, 15725 total`. Coverage: statements 99.02 %, branches 96.84 %, functions 98.84 %, lines 99.54 %.
+- At the same head `npm run lint`, `npm run typecheck`, `npm run docs:api`, `npm run check:mcp`, `npm run check:audit` and
+  `npm run check:lockfile` exit 0; `node scripts/check-governance.cjs --base main`: `gated: 0 findings`, `history: 0 findings`.
+- **A correction to the design, the task and `bug-609`**, which say that `wingfoil@0.3.2` on npm keeps the old tree: the lockfile is
+  not published, so an installation takes the versions its own lock or the registry gives. The reviewer resolved `wingfoil@0.3.2` in
+  an empty project and got `cross-spawn` 7.1.2, `hono` 4.13.28 and `@hono/node-server` 2.2.0, with 0 vulnerabilities. A project whose
+  own lock holds the old versions keeps them until it updates them.
+- **AC 5** stays open until the push: the run id is added here then.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -144,3 +181,8 @@ AC 2's proof on the runner's own git is AC 5's run; `done` does not wait for it.
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- `bug-609`, the task and the design all said that the published package carries the old dependency tree, and nobody had resolved it afresh;
+  the review did, and it does not. Proposal: an advisory's bug states what a fresh install of the published version resolves to.
+- Naming a separate tester before red (`84086bac8`), as `task-433`'s retrospective proposed, cost one agent and gave tests that the
+  review found sound, with no case to add for the behaviour.
