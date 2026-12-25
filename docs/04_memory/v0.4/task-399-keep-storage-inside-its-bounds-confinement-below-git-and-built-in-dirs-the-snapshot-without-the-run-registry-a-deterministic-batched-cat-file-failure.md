@@ -286,6 +286,39 @@ task touched). Nothing to refactor. Command, from the worktree: `npm run test:no
 printed no finding. New passes: none beyond those recorded in the green entry (the 7 + 6 + 18 characterization cases and the four
 first-round suites, all green in this run too); the 16 added tests of the whole run come from `main`'s task-433 tests.
 
+### review, after the reject (reviewer, 2026-12-25)
+
+Reviewed at `e449ec503`, the task branch's head. The previous reject's reasons were read from the element's `rejection_reason`
+(the reject `3cbfe8f38`), and each one was checked again by a command:
+- (1) The three missing cases. `test/core/memory-transition-off-limits.test.ts` covers `memory submit` of a document committed
+  under each of the three `built-in/` directories, the only route to the refusal in `checkMemoryTransition`, and the `{scope}`
+  values `.git`, `.GIT` and `sub/.git`. `test/agent/execute-off-limits.test.ts` covers a whole `agentExecutePipeline` launch with
+  `paths.runs` in the five locations and in `sub/.git/`. Every case asserts the full message, `VALIDATION`, exit `1`, an unchanged
+  `HEAD` and unchanged persistence. In the launch cases the launch callback is never reached. Both suites passed in the full run
+  below. Resolved.
+- (2) `git diff main...HEAD -- test/docs/req-sec-06-confinement-text.test.ts` shows the refusal derived from `requireStateTarget`
+  for both keys and the five locations, and the quote checked against REQ-SEC-06. Resolved.
+- (3) The green, refactor and later refactor entries above each give the command, `npm run test:no-identity`, and its whole
+  `Tests:` line, plus one entry per new pass. Resolved. One correction: green's entry says task-395 "is not in `main` yet". It
+  was already there: red's merge `7b29159ab` (2026-12-24 11:03) brought `790470e6b`, the merge of task-395, and resolved the
+  conflict in `memoryAddFn`. `git show --cc 7b29159ab -- src/core/index.ts` shows both checks kept, each with its own message:
+  `requireStateTarget`, then `overlongName`. The approver's merge instruction holds in substance.
+
+Git handoff. `git log --first-parent main..HEAD` shows red's `d0ad4fe43` before green's `a8f7f10b0`, `94ad6b3e6` and `5a67d0365`.
+After green, red's files changed in only two commits. `681993928` (02:34:09) is red's own commit inside run `red/2`, recorded at
+02:34:16. `328c16aa9` is red's amendment. `git diff --stat 328c16aa9 HEAD -- test/ src/` lists only the `test/cli` mcp-registration
+files from `main`'s task-433, and `git diff --stat main HEAD` on those files prints nothing, so they are identical to `main`'s.
+No red test file was touched after `328c16aa9`.
+
+Runs, from the worktree. `npm run test:no-identity` (`bug-616`, the whole suite, coverage on, under the heavy-gate lock): `Tests:
+15773 passed, 15773 total` (0 failed, 0 skipped; `Test Suites: 865 passed, 865 total`). That equals the total of the last
+refactor run, on the same tree. `npm run lint` printed no finding. `npm run typecheck` (both `tsc --noEmit` projects, under the lock) exited `0` with no
+diagnostic.
+
+Code. `requireStateTarget` is called after the confinement check in its three callers: `memoryAddFn`, `checkMemoryTransition`, and
+`resolveRunLogPath` on a write only. `offLimitsLocation` judges both the textual and the resolved spelling, and compares segments
+without regard to case. These follow design items 1–3 and spec-008 §10 / spec-016 §3.7 as amended. No new finding.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
