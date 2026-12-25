@@ -7,17 +7,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:blocked-trunk-task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/6 -->
-### N-110 · 2026-12-24 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-24T11:06:29Z
-- **Line:** trunk
-- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
-- **Reason:** blocked (run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/6): amend Red amendment: test/core/workflow-rekey-workflow-form.test.ts
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-110 --how "<what solved it>"`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
 ### N-108 · 2026-12-24 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
 
@@ -164,6 +153,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/6 -->
+### N-110 · 2026-12-24 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+
+- **Status:** closed 2026-12-25T07:00:48Z — No red amendment is needed. The two commits after red's first one, ad1137fd9 and 702b558a0, are the tester's own amendments, made by the steps red/3 and red/4 that green had asked for (their run records are in docs/06_runs). tests.unchanged therefore holds when green itself has changed no file under test/ since 702b558a0: compare with that commit, not with 41dfe1ac6. The script runner's full suite at 702b558a0 failed on 7 tests alone, all of the two mcp-registration files, 15712 of 15719 passed; that is bug-601's 20 s limit under load, and task-433, now on main, makes it 60 s: merge main first. The failures of dry-run.integration, workflow-next-offers and publish-staging in green/6 came from npm test in an agent's session (bug-616): use npm run test:no-identity, never npm test. Do not run a full suite of your own: the script runner's check runs it. Correct the green notes, whose "Held back" paragraph takes ad1137fd9 for an edit of green.
+- **Kind:** blocked
+- **Opened:** 2026-12-24T11:06:29Z
+- **Line:** trunk
+- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+- **Reason:** blocked (run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/6): amend Red amendment: test/core/workflow-rekey-workflow-form.test.ts
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-110 --how "<what solved it>"`
 
 <!-- key:blocked-trunk-task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/3 -->
 ### N-109 · 2026-12-24 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
