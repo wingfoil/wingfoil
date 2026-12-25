@@ -174,6 +174,30 @@ AC 2's proof on the runner's own git is AC 5's run; `done` does not wait for it.
   own lock holds the old versions keeps them until it updates them.
 - **AC 5** stays open until the push: the run id is added here then.
 
+### review (reviewer, 2026-12-25)
+
+By a fresh agent that wrote none of the change: first at `32bac1ed5`, then the two commits that followed, up to `025047d00`.
+Verdict: approval recommended at `025047d00`, on condition that the full suite passes at that head, as refactor records, and that
+these notes are written; the agent did not review the notes. The approver decides.
+
+- **The fix:** no other reader in `src/` prints a git date in git's own form. In a scratch copy of the build with the function
+  returning its input, the console, JSON and YAML outputs all printed `Z`, so the tests of AC 1 fail if the fix breaks. The tests
+  assert that the stand-in git really handed over the dates they expect. The two new suites and the format suite: 49 tests passed.
+- **The lockfile,** both versions parsed and all 523 entries compared: three packages change `version`, `resolved` and `integrity`;
+  `@hono/node-server` widens its peer range on `hono`; 12 entries lose npm's `"peer": true` mark; nothing else. The hashes equal
+  the registry's, and every version is inside the ranges its dependents declare.
+- **The authors of red and green:** git shows that green did not change red's three files, and that red added only those. It cannot
+  show that the authors differ, since every commit carries the same identity: that red came from a separate agent is this file's
+  statement, not the reviewer's finding.
+- **Not proven here:** the output on a real git 2.56, which is AC 5's run.
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| F1: a comment of `publish.yml` named `@hono/node-server` 2.1.3, which the lockfile no longer resolves | low, blocking | fixed in `025047d00` |
+| F2: the changelog read as if the published package changed its dependencies | low | fixed in `025047d00`; the same mistake elsewhere is corrected under refactor |
+| F3: the Execution Notes were missing from this file | process | written above |
+| F4: the offline guard of the lockfile did not cover the packages of `bug-609` | low | added in `e0666bb5d`; the old lockfile is below all three new floors |
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
