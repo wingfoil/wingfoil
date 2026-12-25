@@ -76,4 +76,5 @@ line 290: printed when `steps`, `orphans` and `applied` are all empty), although
 
 ### Retrospective
 
-- None.
+- fix: `workflow adopt --plan` lists every step that lacks its creation, and an entry an adoption alone would not complete carries
+  `missing` (`e4192afe7`, `4074c13f6`). Reviewed head `ee64d5c6f`, merged by `c0c50b3b3`.
