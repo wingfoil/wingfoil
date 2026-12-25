@@ -28,8 +28,10 @@ import { dirname, join, sep } from 'node:path';
 import { coreErr, coreOk, type CoreResult } from '../core/types';
 import { reportWarning } from '../validation/warning';
 
-/** The registry's directory, relative to the project root (§7). */
-export const ACTIVE_RUNS_DIR = '.wingfoil/run';
+import { ACTIVE_RUNS_DIR } from '../storage/layout';
+
+/** The registry's directory, relative to the project root (§7); defined in `storage/layout` so `storage` need not import `agent`. */
+export { ACTIVE_RUNS_DIR };
 
 /** §7's entry: its keys in this order. */
 export interface ActiveRunEntry {

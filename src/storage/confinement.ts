@@ -169,3 +169,44 @@ export function symlinkTargetRefusal(action: string, path: string): string {
     'entirely when the link leaves it. Replace the link with a regular file, then retry.'
   );
 }
+
+/** The directories under `.wingfoil/` that hold a `built-in/` directory REQ-SEC-07 makes immutable. */
+const BUILT_IN_PARENTS = ['agents', 'directives', 'workflows'] as const;
+
+/**
+ * The in-root location a target that comes from configuration may not name (REQ-SEC-06, `task-399`,
+ * `bug-279`) that the root-relative `segments` lie in, or `null`: a `.git/` directory at any depth, a
+ * `built-in/` directory of {@link BUILT_IN_PARENTS}, or `.wingfoil/run/`, the git-ignored registry of running
+ * agents. Each is printed ending with `/`. Segments compare without regard to case.
+ */
+function locationOfSegments(segments: readonly string[]): string | null {
+  const lower = segments.map((segment) => segment.toLowerCase());
+  if (lower.includes('.git')) return '.git/';
+  if (lower[0] !== '.wingfoil' || lower.length < 3) return null;
+  if (lower[1] === 'run') return '.wingfoil/run/';
+  const parent = BUILT_IN_PARENTS.find((name) => name === lower[1]);
+  if (parent !== undefined && lower[2] === 'built-in' && lower.length > 3) return `.wingfoil/${parent}/built-in/`;
+  return null;
+}
+
+/**
+ * The off-limits location `relativePath` (under `root`) lies in, or `null`. Both spellings are judged: the
+ * textual one and the one resolved on the filesystem ({@link resolveRealPathInRoot}), so a directory that is a
+ * symbolic link to a `built-in/` directory is refused too. A spelling outside the root is not this predicate's
+ * business (the confinement check refuses it first).
+ */
+export function offLimitsLocation(root: string, relativePath: string): string | null {
+  let realRoot: string;
+  try {
+    realRoot = realpathSync(root);
+  } catch {
+    realRoot = resolve(root);
+  }
+  const resolved = resolveRealPathInRoot(root, relativePath);
+  for (const spelling of [resolved.absolute, resolved.real]) {
+    if (escapesRoot(realRoot, spelling)) continue;
+    const found = locationOfSegments(relative(realRoot, spelling).split(sep));
+    if (found !== null) return found;
+  }
+  return null;
+}

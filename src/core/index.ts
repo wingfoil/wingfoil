@@ -130,7 +130,7 @@ import { requireTeamMembership } from './team-membership';
 import { resolveOperationAgentContext } from './agent-context';
 import { requireInitializedProject } from './init';
 import { requireCustomAsset } from './builtin-asset';
-import { requireConfinedTarget, requireConfinedWriteTarget } from './confinement';
+import { requireConfinedTarget, requireConfinedWriteTarget, requireStateTarget } from './confinement';
 import { APPROVER_ROLE, requireApprovalAuthority } from './approval-authority';
 import { optionalReason, requireReason } from './require-reason';
 import { beginMemoryTransition, checkMemoryTransition, commitMemoryTransition, commitMemoryTransitionOutcome, requireWipSlot, type PreparedMemoryTransition } from './memory-transition';
@@ -1173,6 +1173,9 @@ const memoryAddFn: CoreFn<unknown, { id: string; path: string }> = async (params
     // is pure, so doing it twice is free of side effects and keeps that throwing storage primitive's
     // contract untouched. A confinement escape still throws `StorageError` from this same call.
     const targetPath = relative(root, resolveConfinedMemoryPath(root, pathPattern, pathValues)).split(sep).join('/');
+    // REQ-SEC-06 (`task-399`, `bug-279`): an in-root location that is not WingFoil's to write a document in.
+    const stateTarget = requireStateTarget(root, targetPath, `memory.yaml types.${type}.path`);
+    if (!stateTarget.ok) return stateTarget;
     const overlong = overlongName(targetPath);
     if (overlong !== undefined) {
       return coreErr({

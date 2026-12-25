@@ -48,6 +48,11 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
   lockfile no longer resolves the `cross-spawn`, `hono` and `@hono/node-server` versions with known advisories, one of them
   critical; the version ranges of the published package do not change. (task-432, bug-608, bug-609)
 
+- `memory add`, the Memory transition verbs and `agent execute` refuse a Memory type `path` or `paths.runs` that lies in
+  `.git/`, a `built-in/` directory or `.wingfoil/run/`, at exit `1`, naming the key and writing nothing. The state dump
+  covers only the files git tracks, never `.wingfoil/run/`. A failed batched `git cat-file` reports git's own text, not
+  `EPIPE`. (task-399, bug-279, bug-545, bug-509)
+
 ### Upgrading from 0.3.2
 
 - `memory add` and `workflow start` bound the `{slug}` of a new id at 40 characters, cut at a word boundary (the whole
