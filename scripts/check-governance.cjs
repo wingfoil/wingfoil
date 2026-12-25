@@ -131,9 +131,6 @@ const VERSIONED_CONFIG_FILES = ['.wingfoil/dna.yaml', '.wingfoil/memory.yaml', '
 
 /** The subject's `wf({scope}): {verb}` head. */
 const WF_HEAD_RE = /^wf\(([^)]*)\):\s*(\S+)/;
-/** The bracket closing a subject, in either arrow form (`→` or `->`), as the Memory audit reads it. */
-const TRAILING_BRACKET_RE = /\[([^[\]]*)\]\s*$/;
-const BRACKET_ARROW_RE = /\s*(?:→|->)\s*/;
 
 /**
  * The compiled `src` modules the extension checks reuse, and the code build's command line, checked when a
@@ -280,7 +277,7 @@ function readBlobTexts(root, requests) {
  * change to this script altered the count of the check's marker, or `null` when none did.
  */
 function markerIntroduction(root, marker) {
-  const shas = git(root, ['log', '--no-show-signature', '--first-parent', '--format=%H', '-S', marker, 'HEAD', '--', SCRIPT_PATH])
+  const shas = git(root, ['log', '--no-show-signature', '--no-follow', '--first-parent', '--format=%H', '-S', marker, 'HEAD', '--', SCRIPT_PATH])
     .trim()
     .split('\n')
     .filter(Boolean)
@@ -458,13 +455,10 @@ function runVerb(root, { head, base, introducedAt }) {
   return report;
 }
 
-/** The last state of a subject's closing bracket (`[a → b]`, either arrow form), or `null` when it has none. */
-function bracketTarget(subject) {
-  const match = TRAILING_BRACKET_RE.exec(subject);
-  if (!match) return null;
-  const states = match[1].split(BRACKET_ARROW_RE).map((state) => state.trim());
-  if (states.length < 2 || states.some((state) => state === '')) return null;
-  return states[states.length - 1];
+/** The state the last hop of a subject's closing bracket ends in (`[a → b]`, either arrow form), or `null` when it has none. */
+function lastHopTarget(dist, subject) {
+  const hops = dist.memory.parseBracketHops(subject);
+  return hops === null ? null : hops[hops.length - 1].to;
 }
 
 /**
@@ -487,7 +481,7 @@ function checkGovernance(root, options = {}) {
     // On the first-parent line, the commit that added the file is where it landed — on `main`, the
     // merge of the branch that wrote it — so every commit merged with it is history, not only those
     // older than the branch's own commit.
-    const adding = git(root, ['log', '--no-show-signature', '--first-parent', '--diff-filter=A', '--format=%H', 'HEAD', '--', SCRIPT_PATH])
+    const adding = git(root, ['log', '--no-show-signature', '--no-follow', '--first-parent', '--diff-filter=A', '--format=%H', 'HEAD', '--', SCRIPT_PATH])
       .trim()
       .split('\n')
       .filter(Boolean)
@@ -555,7 +549,7 @@ function checkGovernance(root, options = {}) {
       const memoryYaml = readMemoryYaml(memoryOids[index]);
       if (!memoryYaml || !memoryYaml.ok || !Object.prototype.hasOwnProperty.call(memoryYaml.value.types, 'plan')) return;
       const machine = dist.memory.resolveStateMachine(memoryYaml.value, 'plan');
-      if (machine === undefined || bracketTarget(commit.subject) !== machine.sequence[machine.sequence.length - 1]) return;
+      if (machine === undefined || lastHopTarget(dist, commit.subject) !== machine.sequence[machine.sequence.length - 1]) return;
       // A token of the subject names a document by its full id or by its short id, the slug left out.
       const named = new Set(commit.subject.split(/[\s,[\]]+/).filter((token) => token !== ''));
       const isNamed = (path) => {
@@ -613,7 +607,7 @@ function checkGovernance(root, options = {}) {
       };
       const writtenOf = (text) => /^version:[ \t]*([^\s#]+)/m.exec(text)?.[1] ?? '(none)';
       if (dist.validation.isVersionIncrease(versionOf(beforeText), versionOf(afterText))) return;
-      const last = git(root, ['log', '--no-show-signature', '-1', '--format=%H', `${base}..HEAD`, '--', path]).trim();
+      const last = git(root, ['log', '--no-show-signature', '--no-follow', '-1', '--format=%H', `${base}..HEAD`, '--', path]).trim();
       const sha = last === '' ? head : requireCommitName(last, 'git log -1');
       if (!subjects.has(sha)) subjects.set(sha, git(root, ['log', '--no-show-signature', '-1', '--format=%s', sha]).trim());
       extensionFinding(

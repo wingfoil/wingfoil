@@ -15,7 +15,7 @@ import { join, relative, sep } from 'path';
 
 import { dump } from 'js-yaml';
 
-import { type Diagnostic, DiagnosticsError, diagnosticWarning, E_INVALID_DNA_YAML_SCHEMA, E_INVALID_FORMAT, formatDiagnostic, generateId, isNewerFormatError, parseYaml, patternTokens, reportWarning, toValidationError, ValidationError } from '../validation';
+import { type Diagnostic, diagnosticWarning, E_INVALID_DNA_YAML_SCHEMA, E_INVALID_FORMAT, formatDiagnostic, generateId, isNewerFormatError, parseYaml, patternTokens, reportWarning, toValidationError, ValidationError } from '../validation';
 import { DnaYaml, Paths } from '../dna/schema';
 import { applyDnaEditInText } from '../dna/edit';
 import { applyDnaMutation, type DnaMutationRequest, type DnaMutationVerb } from '../dna/mutate';
@@ -67,7 +67,9 @@ import {
   withLineEndingsOf,
   searchMemoryDocuments,
   setFrontmatterField,
-  slugifyTitle,
+  loadMemoryDocumentsAtRev,
+  MAX_NAME_BYTES,
+  overlongName,
   unknownSetNames,
   validateSearchQuery,
   writeMemoryEntry,
@@ -75,7 +77,6 @@ import {
 } from '../memory';
 
 import {
-  ConfigFileUnreadableError,
   type DirectiveInventory,
   DIRECTIVES_DIR_PATH,
   DNA_YAML_PATH,
@@ -85,6 +86,7 @@ import {
   loadDnaYaml,
   loadMemoryYaml,
 } from './loaders';
+import { coreErrorOf } from './loader-error';
 import { compactListResult, workflowListAtHead, workflowShowAtHead, type CompactListResult, type ListResult, type ShowResult } from './workflow-list-show';
 import { renderNextConsole, workflowNextAtHead, type NextResult } from './workflow-next';
 import {
@@ -144,6 +146,7 @@ import { agentListFn, renderAgentListConsole } from './agent-list';
 import { agentShowFn, renderAgentShowConsole } from './agent-show';
 import { memoryShowFn } from './memory-show';
 import { memoryTypesFn } from './memory-types';
+import { slugForId } from './bounded-slug';
 import { UsageError } from './usage-error';
 import { buildCapabilitiesDocument, renderCapabilitiesConsole, type CapabilitiesDocument } from './capabilities';
 import {
@@ -160,7 +163,7 @@ import type { CoreFlag, CoreFn, CoreModule, CoreOption } from './registry';
 import { raiseVersionOrRefuse } from './config-version-raise';
 import { missingOperandReason } from './registry';
 import { coreErr, coreFailed, coreOk } from './types';
-import type { CoreError, CoreResult } from './types';
+import type { CoreResult } from './types';
 
 /** This module's `dna.yaml` name (`core`) — the stable identifier surfaces and tests key it by. */
 export const MODULE_NAME = 'core' as const;
@@ -469,36 +472,7 @@ function loadOrError<R>(loader: () => R): CoreResult<R> {
   }
 }
 
-/**
- * The expected failure a pillar loader throws, as the {@link CoreError} a read-only query returns for
- * it, or `null` when `error` is not one (a programmer bug, which the caller re-throws). This is
- * {@link loadOrError}'s mapping on its own, for a surface that calls a loader directly rather than
- * through a `CoreOperation` — the MCP server's Resource and Prompt handlers (task-174, `bug-184`), so a
- * refusal there carries the same details (`./error-details.ts`) the CLI prints:
- *
- * - a loader that collects spec-003 diagnostics (task-136): the first error is the reason, and the whole
- *   ordered array rides `details` under spec-003's own name for it, `diagnostics`;
- * - a `ValidationError` from the shared two-pass pipeline: `details.issues`;
- * - a missing file (`ENOENT`): `NOT_FOUND`, with the system message;
- * - a configuration file that exists but cannot be read (`ConfigFileUnreadableError`, task-309,
- *   `bug-251`): `IO`, with its repository-relative message.
- */
-export function coreErrorOf(error: unknown): CoreError | null {
-  if (error instanceof DiagnosticsError) {
-    return { code: 'VALIDATION', message: error.message, details: { diagnostics: error.diagnostics } };
-  }
-  if (error instanceof ValidationError) {
-    return { code: 'VALIDATION', message: error.message, details: { issues: error.issues } };
-  }
-  if (error instanceof ConfigFileUnreadableError) {
-    return { code: 'IO', message: error.message };
-  }
-  const errno = error as NodeJS.ErrnoException | null;
-  if (errno && errno.code === 'ENOENT') {
-    return { code: 'NOT_FOUND', message: errno.message };
-  }
-  return null;
-}
+export { coreErrorOf };
 
 /**
  * The DNA role set — `dna.yaml` `team.roles[].name`, in declaration order — read once, by `wingfoil
@@ -1035,6 +1009,45 @@ function singleOption(options: MemoryAddParams['options'], name: string): string
 }
 
 /**
+ * `spec-001` `references` (`bug-229`, `task-395`, D2–D4): each `--set` value for a field the type declares in `references`
+ * must equal `field` of a committed, not-`deprecated` document of the referenced type. Names in sorted order, known values
+ * sorted and without repeats; the documents are read only when the type declares a rule (`command-baseline`: `HEAD`).
+ */
+function unknownReferences(
+  root: string,
+  memoryYaml: MemoryYaml,
+  type: string,
+  values: Readonly<Record<string, string>>,
+): CoreResult<never> | undefined {
+  const rules = memoryYaml.types[type]?.references;
+  if (rules === undefined) return undefined;
+  const names = Object.keys(rules)
+    .filter((name) => values[name] !== undefined)
+    .sort();
+  if (names.length === 0) return undefined;
+  const documents = loadMemoryDocumentsAtRev(root, 'HEAD', memoryYaml);
+  for (const name of names) {
+    const rule = rules[name]!;
+    const known = [
+      ...new Set(
+        documents
+          .filter((document) => document.frontmatter['type'] === rule.type && document.frontmatter['status'] !== 'deprecated')
+          .map((document) => document.frontmatter[rule.field])
+          .filter((value): value is string => typeof value === 'string'),
+      ),
+    ].sort();
+    const given = values[name]!;
+    if (!known.includes(given)) {
+      return coreErr({
+        code: 'VALIDATION',
+        message: `--set ${name}: no committed ${rule.type} has ${rule.field} "${given}" (known: ${known.length === 0 ? 'none' : known.join(', ')})`,
+      });
+    }
+  }
+  return undefined;
+}
+
+/**
  * `memory add` `CoreOperation.fn` (P1.3, `mutates: true` — the first Memory-document mutation and the
  * pattern for all Memory CRUD; spec-006-core-domain-api §3 memory table). Follows `dna set`'s
  * mutating-op template (task-025) exactly, over the Memory store instead of `dna.yaml`:
@@ -1110,6 +1123,8 @@ const memoryAddFn: CoreFn<unknown, { id: string; path: string }> = async (params
   const resolved = resolveAddType(root, type);
   if (!resolved.ok) return resolved;
   const { pathPattern, idPattern, scaffold, initialState, memoryYaml: committedMemoryYaml } = resolved.value;
+  // task-395 (`bug-277`, D6): a title whose first word cannot fit the `{slug}` bound is a usage error, before any id.
+  const slug = slugForId(idPattern, title);
 
   const unknown = unknownSetNames(set.values, idPattern, pathPattern);
   if (unknown.length > 0) {
@@ -1120,6 +1135,8 @@ const memoryAddFn: CoreFn<unknown, { id: string; path: string }> = async (params
         .join('; '),
     });
   }
+  const unreferenced = unknownReferences(root, committedMemoryYaml, type, set.values);
+  if (unreferenced !== undefined) return unreferenced;
 
   try {
     // task-227: the step the element is linked to, decided at HEAD before the id is allocated, so every
@@ -1142,7 +1159,7 @@ const memoryAddFn: CoreFn<unknown, { id: string; path: string }> = async (params
     const sequence = hasNumericToken(materialized)
       ? nextSequenceNumber(root, pathPattern, materialized)
       : 0;
-    const id = generateId(materialized, { slug: slugifyTitle(title), n: sequence });
+    const id = generateId(materialized, { slug, n: sequence });
     const extra = Object.keys(extraFields ?? {})
       .sort()
       .map((name): [string, string] => [name, extraFields![name]!]);
@@ -1162,6 +1179,13 @@ const memoryAddFn: CoreFn<unknown, { id: string; path: string }> = async (params
     // is pure, so doing it twice is free of side effects and keeps that throwing storage primitive's
     // contract untouched. A confinement escape still throws `StorageError` from this same call.
     const targetPath = relative(root, resolveConfinedMemoryPath(root, pathPattern, pathValues)).split(sep).join('/');
+    const overlong = overlongName(targetPath);
+    if (overlong !== undefined) {
+      return coreErr({
+        code: 'VALIDATION',
+        message: `the document's path holds a name of ${Buffer.byteLength(overlong, 'utf8')} bytes, over the limit of ${MAX_NAME_BYTES}: "${[...overlong].slice(0, 40).join('')}…" (path '${pathPattern}', id_pattern '${idPattern}')`,
+      });
+    }
     const absent = requireAbsentTarget(root, targetPath);
     if (!absent.ok) return absent;
     // `add` is the verb that enters the initial state, so a WIP limit declared there holds here too
@@ -1425,7 +1449,7 @@ export interface MemoryHistoryEntryView {
   readonly sha: string;
   /** `Name <email>` — git's own author identity for this commit (`%an`/`%ae`). */
   readonly author: string;
-  /** ISO-8601 author date (`%aI`), sourced from git, never from the document. */
+  /** ISO-8601 author date (`%aI`, UTC always as `+00:00`), sourced from git, never from the document. */
   readonly timestamp: string;
   /** The AGENTS.md §5.1 verb this commit's subject declares, or `null` if the subject is not in that shape. */
   readonly operation: string | null;
@@ -2877,6 +2901,9 @@ export interface WorkflowRekeyParams {
   readonly root: string;
   readonly positional?: string;
   readonly options?: Readonly<Record<string, string>>;
+  /** `--move` (task-396): the CLI spreads it into the params, an in-process caller may pass it under `flags`. */
+  readonly move?: boolean;
+  readonly flags?: { readonly move?: boolean };
 }
 
 /**
@@ -2885,11 +2912,12 @@ export interface WorkflowRekeyParams {
  * is `VALIDATION`, exit 1.
  */
 const workflowRekeyFn: CoreFn<unknown, RekeyResult> = async (params) => {
-  const { root, positional, options } = params as WorkflowRekeyParams;
+  const { root, positional, options, move, flags } = params as WorkflowRekeyParams;
   const from = options?.['from'];
   const to = options?.['to'];
   const result = loadOrError(() =>
     workflowRekeyAtHead(root, {
+      move: move === true || flags?.move === true,
       ...(positional === undefined ? {} : { ref: positional }),
       ...(from === undefined ? {} : { from }),
       ...(to === undefined ? {} : { to }),
@@ -3077,9 +3105,9 @@ export const CORE_MODULES: readonly CoreModule[] = [
     description: 'launch an agent on an element, and read recorded agent runs',
     operations: {
       // task-218 (`spec-016` §3): `mutates: true` — its one write is the run record's commit (§4.4,
-      // task-228), so it takes `--dry-run`, which prints the launch plan. CLI only in v0.3: the
-      // production server does not run `registerCoreModules`, and the `agent.execute` Tool is v0.4
-      // (spec-016 §7, §8). Reads `HEAD` (spec-008 §11).
+      // task-228), so it takes `--dry-run`, which prints the launch plan. The production server serves
+      // its `agent.execute` Tool since v0.4 (`registerCoreTools`, P5.2.3; a headless work run only,
+      // spec-016 §7, §8). Reads `HEAD` (spec-008 §11).
       agentExecute: {
         name: 'agentExecute',
         // `spec-018` §1.1: its record commit names the launched agent in its `run`, so it takes no `--co-author`.
@@ -3358,6 +3386,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
       memoryApprove: {
         name: 'memoryApprove',
         mutates: true,
+        approverGated: {},
         description: 'pass a gate: move a document forward from a gated state (default machine: pending → approved)',
         positional: { name: 'id', required: true, description: 'the document id, e.g. task-001-my-first-task, or a short reference (e.g. dl-1, or a unique prefix of the id)' },
         options: [{ name: 'reason', required: true, valueName: 'text', description: "why you approve it, recorded as the commit's Reason:; needs the approver role" }],
@@ -3372,6 +3401,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
       memoryReject: {
         name: 'memoryReject',
         mutates: true,
+        approverGated: {},
         description: "send a gated document back to its gate's reject target (default machine: pending → draft)",
         positional: { name: 'id', required: true, description: 'the document id, e.g. task-001-my-first-task, or a short reference (e.g. dl-1, or a unique prefix of the id)' },
         options: [{ name: 'reason', required: true, valueName: 'text', description: "what must change before resubmitting, recorded as the commit's Reason: and as rejection_reason; needs the approver role" }],
@@ -3412,6 +3442,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
       memoryAmend: {
         name: 'memoryAmend',
         mutates: true,
+        approverGated: {},
         description: 'record an uncommitted correction to a document as an amendment, leaving its state unchanged',
         positional: { name: 'id', required: true, description: 'the document id, e.g. spec-001-storage-layout, or a short reference (e.g. dl-1, or a unique prefix of the id)' },
         options: [
@@ -3533,7 +3564,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
       // instance as a `plan` element in one commit (`wf(plan): add`), the plan left `draft` for its author's
       // `memory submit` (task-346); `end` closes it
       // with `wf(plan): finalize <id> [active → done]`. The MCP Tools `workflow.start` / `workflow.end` are
-      // v0.4 (P5.2.3); the production server serves no Tool.
+      // served by the production server since v0.4 (`registerCoreTools`, P5.2.3).
       workflowStart: {
         name: 'workflowStart',
         mutates: true,
@@ -3570,10 +3601,11 @@ export const CORE_MODULES: readonly CoreModule[] = [
       // task-226 (`spec-017` §7.9, ruling R11): records a checkpoint, an `awaits` or an approval no element
       // carries as one commit with no file change, `workflow: finalize <instance> <key>`, carrying the
       // phase-record trailers. Gates on the deduction and `dna.yaml` at `HEAD` (§11). The MCP Tool
-      // `workflow.finalize` is v0.4 (P5.2.3): the production server serves no Tool (§9).
+      // `workflow.finalize` is served by the production server since v0.4 (`registerCoreTools`, P5.2.3, §9).
       workflowFinalize: {
         name: 'workflowFinalize',
         mutates: true,
+        approverGated: { when: 'on a phase that declares approval:' },
         description: 'record that a step of an open workflow is complete, as an empty commit with the phase-record trailers',
         positional: { name: 'ref', description: 'a workflow name or an open workflow instance id (default: the active instance)' },
         options: [
@@ -3591,6 +3623,7 @@ export const CORE_MODULES: readonly CoreModule[] = [
       workflowAdopt: {
         name: 'workflowAdopt',
         mutates: true,
+        approverGated: { when: 'with plan and apply' },
         description: 'record which step of an open workflow an existing element counts as created by, as an empty commit (--plan proposes every adoption, --plan --apply writes them)',
         positional: { name: 'ref', required: true, description: 'a workflow name or an open workflow instance id' },
         options: [
@@ -3613,8 +3646,10 @@ export const CORE_MODULES: readonly CoreModule[] = [
       workflowRekey: {
         name: 'workflowRekey',
         mutates: true,
+        approverGated: {},
         description: 'remap the records of an open workflow from a renamed step key to its new one, as an empty commit (approver only)',
         positional: { name: 'ref', required: true, description: 'a workflow name or an open workflow instance id' },
+        flags: [{ name: 'move', description: "move the open workflow to the workflows at HEAD instead of remapping a key; takes no --from or --to" }],
         options: [
           { name: 'from', valueName: 'key', description: 'the renamed step key, <workflow>.<phase>, that the registry no longer declares' },
           { name: 'to', valueName: 'key', description: 'the step key it was renamed to, <workflow>.<phase>, declared by the registry' },

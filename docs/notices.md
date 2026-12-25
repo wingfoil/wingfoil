@@ -8,71 +8,76 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 <!-- runner:open -->
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure -->
-### N-101 · 2026-12-24 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
+### N-114 · 2026-12-25 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
 
 - **Status:** open
 - **Kind:** gate
-- **Opened:** 2026-12-24T02:26:37Z
+- **Opened:** 2026-12-25T14:03:03Z
 - **Line:** trunk
 - **Element:** trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
 - **Reason:** dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure waits for the approver
-- **Ready:** no: the last run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/1 ended rejected; open notices: N-100
-- **Head:** ef641dac
-- **Evidence:** run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/1 rejected
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-101 --reason 'Approved dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure at ef641dac: run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/1 rejected'`
+- **Ready:** yes
+- **Head:** 40a23ceb
+- **Evidence:** run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-114 --reason 'Approved dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure at 40a23ceb: run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
 
-<!-- key:review-reject-trunk-task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure -->
-### N-100 · 2026-12-24 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
-
-- **Status:** open
-- **Kind:** review
-- **Opened:** 2026-12-24T02:26:30Z
-- **Line:** trunk
-- **Element:** trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
-- **Reason:** dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure rejected task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) test-coverage: the new refusal in checkMemoryTransition (src/core/memory-transition.ts:840, used by memory submit, every transition verb, memory amend and workflow end) has no test, nor do three rows of the design's case table: memory submit of a document under a built-in/ directory, a {scope} v
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure --reject --reason '(1) test-coverage: the new refusal in checkMemoryTransition (src/core/memory-transition.ts:840, used by memory submit, every transition verb, memory amend and workflow end) has no test, nor do three r'`
-
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow -->
-### N-099 · 2026-12-24 · trunk:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate -->
+### N-113 · 2026-12-25 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
 
 - **Status:** open
 - **Kind:** gate
-- **Opened:** 2026-12-24T01:24:38Z
+- **Opened:** 2026-12-25T13:26:58Z
 - **Line:** trunk
-- **Element:** trunk:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow
-- **Reason:** dev-loop.review@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow waits for the approver
+- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+- **Reason:** dev-loop.review@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate waits for the approver
 - **Ready:** yes
-- **Head:** 9da8d1c1
-- **Evidence:** run task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-099 --reason 'Approved dev-loop.review@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow at 9da8d1c1: run task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+- **Head:** a209ab75
+- **Evidence:** run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-113 --reason 'Approved dev-loop.review@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate at a209ab75: run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario -->
-### N-098 · 2026-12-24 · trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+<!-- key:confirm-trunk-dev-loop.start@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
+### N-108 · 2026-12-24 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
 
 - **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-24T00:17:28Z
+- **Kind:** confirm
+- **Opened:** 2026-12-24T05:24:56Z
 - **Line:** trunk
-- **Element:** trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
-- **Reason:** dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario waits for the approver
-- **Ready:** yes
-- **Head:** d7468b8a
-- **Evidence:** run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-098 --reason 'Approved dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario at d7468b8a: run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** dev-loop.start@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-108 --reason "<what you checked>" [--reject]`
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits -->
-### N-097 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+<!-- key:confirm-trunk-dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 -->
+### N-107 · 2026-12-24 · trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
 
 - **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-23T23:28:35Z
+- **Kind:** confirm
+- **Opened:** 2026-12-24T05:24:54Z
 - **Line:** trunk
-- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
-- **Reason:** dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits waits for the approver
-- **Ready:** yes
-- **Head:** f3fc8357
-- **Evidence:** run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-097 --reason 'Approved dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits at f3fc8357: run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+- **Element:** trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
+- **Reason:** dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-107 --reason "<what you checked>" [--reject]`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 -->
+### N-105 · 2026-12-24 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+
+- **Status:** open
+- **Kind:** confirm
+- **Opened:** 2026-12-24T04:13:03Z
+- **Line:** trunk
+- **Element:** trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+- **Reason:** dev-loop.start@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-105 --reason "<what you checked>" [--reject]`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 -->
+### N-104 · 2026-12-24 · trunk:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214
+
+- **Status:** open
+- **Kind:** confirm
+- **Opened:** 2026-12-24T04:13:02Z
+- **Line:** trunk
+- **Element:** trunk:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214
+- **Reason:** dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-104 --reason "<what you checked>" [--reject]`
 
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-050 · 2026-12-19 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
@@ -176,6 +181,159 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate -->
+### N-112 · 2026-12-25 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+
+- **Status:** closed 2026-12-25T12:16:39Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-25T08:30:30Z
+- **Line:** trunk
+- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+- **Reason:** dev-loop.review@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate waits for the approver
+- **Ready:** no: the last run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/review/1 ended rejected; open notices: N-111
+- **Head:** 071c9d57
+- **Evidence:** run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-112 --reason 'Approved dev-loop.review@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate at 071c9d57: run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/review/1 rejected'`
+
+<!-- key:review-reject-trunk-task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate -->
+### N-111 · 2026-12-25 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+
+- **Status:** closed 2026-12-25T09:49:07Z — Rejected by the approver in 861d9a972; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-25T08:30:23Z
+- **Line:** trunk
+- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+- **Reason:** dev-loop.review@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate rejected task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Several acceptance-criteria cases have no test (testing directive T1; fix: a return to red, where the tester adds them; to stop the class, a parity test binding every feature Scenario to a test). (1) AC 6: the console text from `missingLine` in `src/core/workflow-adopt.ts` and `workflow-tree.ts` is 
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate --reject --reason 'Several acceptance-criteria cases have no test (testing directive T1; fix: a return to red, where the tester adds them; to stop the class, a parity test binding every feature Scenario to a test). (1) '`
+
+<!-- key:blocked-trunk-task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/6 -->
+### N-110 · 2026-12-24 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+
+- **Status:** closed 2026-12-25T07:00:48Z — No red amendment is needed. The two commits after red's first one, ad1137fd9 and 702b558a0, are the tester's own amendments, made by the steps red/3 and red/4 that green had asked for (their run records are in docs/06_runs). tests.unchanged therefore holds when green itself has changed no file under test/ since 702b558a0: compare with that commit, not with 41dfe1ac6. The script runner's full suite at 702b558a0 failed on 7 tests alone, all of the two mcp-registration files, 15712 of 15719 passed; that is bug-601's 20 s limit under load, and task-433, now on main, makes it 60 s: merge main first. The failures of dry-run.integration, workflow-next-offers and publish-staging in green/6 came from npm test in an agent's session (bug-616): use npm run test:no-identity, never npm test. Do not run a full suite of your own: the script runner's check runs it. Correct the green notes, whose "Held back" paragraph takes ad1137fd9 for an edit of green.
+- **Kind:** blocked
+- **Opened:** 2026-12-24T11:06:29Z
+- **Line:** trunk
+- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+- **Reason:** blocked (run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/6): amend Red amendment: test/core/workflow-rekey-workflow-form.test.ts
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-110 --how "<what solved it>"`
+
+<!-- key:blocked-trunk-task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/3 -->
+### N-109 · 2026-12-24 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+
+- **Status:** closed 2026-12-24T10:35:17Z — Not this task's code. At head ad1137fd9, on a clone with little load, test/cli/mcp-registration.test.ts passes with the task's own two test files, 81 of 81, and dry-run.integration.test.ts passes when it is run with npm run test:no-identity. The 20000 ms limit under load is bug-601, which task-433 fixes: do not change that limit or its test here. The git identity failure comes from running npm test in an agent's session (bug-616): always run npm run test:no-identity. Do not run a full suite of your own to look for this failure again: run the files the change touches, record the green notes in the task's file, and let the script runner's own check run the full suite.
+- **Kind:** blocked
+- **Opened:** 2026-12-24T09:58:35Z
+- **Line:** trunk
+- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+- **Reason:** blocked (run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/3): `tests.passing` fails only on the MCP registration timeouts (20000 ms with the machine's load average at about 11), and the full-suite output I read also showed `dry-run.integration` failing on this session's git identity. Rerun the suite on a quiet machine, or have red raise the 20 s limit if it still fails then.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-109 --how "<what solved it>"`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure -->
+### N-101 · 2026-12-24 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
+
+- **Status:** closed 2026-12-24T08:55:44Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-24T02:26:37Z
+- **Line:** trunk
+- **Element:** trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
+- **Reason:** dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure waits for the approver
+- **Ready:** no: the last run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/1 ended rejected; open notices: N-100
+- **Head:** ef641dac
+- **Evidence:** run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-101 --reason 'Approved dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure at ef641dac: run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/1 rejected'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
+### N-103 · 2026-12-24 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+
+- **Status:** closed 2026-12-24T08:55:44Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-24T04:13:00Z
+- **Line:** trunk
+- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+- **Reason:** dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling waits for the approver
+- **Ready:** no: the last run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/1 ended rejected; open notices: N-102
+- **Head:** 50ec9381
+- **Evidence:** run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-103 --reason 'Approved dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling at 50ec9381: run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/1 rejected'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits -->
+### N-097 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-24T08:55:44Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-23T23:28:35Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits waits for the approver
+- **Ready:** yes
+- **Head:** f3fc8357
+- **Evidence:** run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-097 --reason 'Approved dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits at f3fc8357: run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario -->
+### N-098 · 2026-12-24 · trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+
+- **Status:** closed 2026-12-24T08:55:44Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-24T00:17:28Z
+- **Line:** trunk
+- **Element:** trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+- **Reason:** dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario waits for the approver
+- **Ready:** yes
+- **Head:** d7468b8a
+- **Evidence:** run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-098 --reason 'Approved dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario at d7468b8a: run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow -->
+### N-099 · 2026-12-24 · trunk:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow
+
+- **Status:** closed 2026-12-24T08:55:44Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-24T01:24:38Z
+- **Line:** trunk
+- **Element:** trunk:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow
+- **Reason:** dev-loop.review@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow waits for the approver
+- **Ready:** yes
+- **Head:** 9da8d1c1
+- **Evidence:** run task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-099 --reason 'Approved dev-loop.review@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow at 9da8d1c1: run task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping -->
+### N-106 · 2026-12-24 · trunk:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping
+
+- **Status:** closed 2026-12-24T08:55:44Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-24T05:24:50Z
+- **Line:** trunk
+- **Element:** trunk:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping
+- **Reason:** dev-loop.review@task:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping waits for the approver
+- **Ready:** yes
+- **Head:** 776ca617
+- **Evidence:** run task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-106 --reason 'Approved dev-loop.review@task:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping at 776ca617: run task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:review-reject-trunk-task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
+### N-102 · 2026-12-24 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+
+- **Status:** closed 2026-12-24T08:55:01Z — Rejected by the approver in 807afb721; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-24T04:12:52Z
+- **Line:** trunk
+- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+- **Reason:** dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling rejected task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Documentation finding in this task's change, class "a refusal added in a shared helper but documented on only some of its callers". docs/cli-reference.md does not document the VALIDATION refusal "<file>: the version cannot be raised as it is written ('<line>'): …" or the spelling rule (1e1 becomes 1
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling --reject --reason 'Documentation finding in this task'\''s change, class "a refusal added in a shared helper but documented on only some of its callers". docs/cli-reference.md does not document the VALIDATION refusal "<fil'`
+
+<!-- key:review-reject-trunk-task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure -->
+### N-100 · 2026-12-24 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
+
+- **Status:** closed 2026-12-24T08:54:39Z — Rejected by the approver in 3cbfe8f38; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-24T02:26:30Z
+- **Line:** trunk
+- **Element:** trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
+- **Reason:** dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure rejected task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) test-coverage: the new refusal in checkMemoryTransition (src/core/memory-transition.ts:840, used by memory submit, every transition verb, memory amend and workflow end) has no test, nor do three rows of the design's case table: memory submit of a document under a built-in/ directory, a {scope} v
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure --reject --reason '(1) test-coverage: the new refusal in checkMemoryTransition (src/core/memory-transition.ts:840, used by memory submit, every transition verb, memory amend and workflow end) has no test, nor do three r'`
 
 <!-- key:blocked-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/7 -->
 ### N-096 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits

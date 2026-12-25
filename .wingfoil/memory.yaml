@@ -62,7 +62,7 @@
 # and `decision-log` content recorded by initial-design (under design/adrs/ and design/dls/).
 # The per-type `template.file:` scaffolds live alongside the config under .wingfoil/memory/templates/.
 # `version:` is a NUMBER, compared numerically (spec-001): after 1.9 comes 2.0, never 1.10, which YAML reads as 1.1.
-version: 3.8                    # [AUTHORING] content revision (WingFoil convention, dl-047): every wingfoil write raises it by one tenth in its own commit (dl-174), a hand edit once per branch (doc-versioning); its history is the file's git log, never this comment (bug-543); the file's FORMAT is the separate `format:` key [SPEC: spec-001, dl-149], absent here and so read as 1
+version: 3.9                    # [AUTHORING] content revision (WingFoil convention, dl-047): every wingfoil write raises it by one tenth in its own commit (dl-174), a hand edit once per branch (doc-versioning); its history is the file's git log, never this comment (bug-543); the file's FORMAT is the separate `format:` key [SPEC: spec-001, dl-149], absent here and so read as 1
 
 # Default machine used by any type that does not declare its own `states` block.
 # [SPEC: REQ-STATE-08] default machine: draft -> pending -> approved, reject from pending back to draft,
@@ -120,7 +120,9 @@ types:
         values:                 # [AUTHORING] bug-195, task-394 D7: the declared value set of `kind`, enforced by `memory submit` and `memory amend`
           kind: [ minor, patch ]
       file: "memory/templates/release.md"
-    fields:                     # [AUTHORING] task-230 (3.2): optional frontmatter the release workflow phases read; `memory submit` does not require them
+    references:                 # [AUTHORING] bug-229, task-395, dl-189: `memory add` checks that the value of `--set release-line` is the `version` of a committed release-line that is not deprecated
+      release-line: { type: release-line, field: version }
+    fields:                    # [AUTHORING] task-230 (3.2): optional frontmatter the release workflow phases read; `memory submit` does not require them
       backlog_committed: "the count of the release's tasks when release-planning's commit-backlog ran (dl-100 §2); fixed there, never recounted; the growth threshold's baseline"
       waves: "the release's wave keys, e.g. [w0, w1] (dl-100 §1 (a)); release-cycle's implementation runs the `wave` sub once per entry (iterate_over: element:waves), every listed wave at once, so a wave is opened by appending its key at the previous wave's re-plan; a non-empty list fixed at commit-backlog; absent, implementation is undecided (spec-017 §4.6)"
     growth_threshold:           # [AUTHORING] dl-100 §3 (a), task-230 (3.2) — the ONE statement of the threshold; read by dev-loop `start.checks.pre`

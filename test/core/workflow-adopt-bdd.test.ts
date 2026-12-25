@@ -201,6 +201,8 @@ describe('task-294 AC 1 — the P4.21 adopt scenarios bound in-process (red-firs
     const file = join(root, '.wingfoil', 'workflows', 'custom', 'life.yaml');
     writeFileSync(file, readFileSync(file, 'utf-8').replace('  - name: seed\n', '  - name: seed-line\n'));
     git(root, ['commit', '--quiet', '-am', 'rename the phase seed to seed-line']);
+    // And the workflow was moved to HEAD's version (task-396, bug-388: an open instance reads the workflows it started with)
+    ok(await as(MORGAN, () => call('workflowRekey', root, { positional: INSTANCE, flags: { move: true }, options: { reason: 'follow the rename' } })));
 
     const value = ok<AdoptPlanView>(await adopt(root, { positional: INSTANCE, flags: { plan: true } }));
 

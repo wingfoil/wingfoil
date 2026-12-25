@@ -223,6 +223,101 @@ Four suites on the task branch, written from the ACs and the design's cases, wit
 Not covered here, left to `green`: the `memory submit` of a document already under a `built-in/` and a whole `agent execute`
 launch (AC 1, 2), the `{scope}` token value of `.git`, and AC 3 (SARD text).
 
+### red, after the reject (tester, 2026-12-24)
+
+Three suites added on the task branch for the reject's points (1) and (2), written without reading the code they constrain. Run
+with `npm run test:no-identity -- test/core/memory-transition-off-limits.test.ts test/agent/execute-off-limits.test.ts
+test/docs/req-sec-06-confinement-text.test.ts --coverage=false`: `Tests: 41 passed, 41 total` (0 failed, 0 skipped). `npm run lint`
+printed no finding. Every new case passed at its first run, since the code is there; each is recorded as **characterization**
+(`dl-014` T1), none was forced to fail.
+
+| Reject point | File | Class | First run |
+|---|---|---|---|
+| (1) `memory submit` of a document committed under each of the three `built-in/` dirs: full message, `VALIDATION`, exit 1, file, `HEAD` and persistence unchanged (`.git/` and `.wingfoil/run/` cannot hold a committed document) | `test/core/memory-transition-off-limits.test.ts` | characterization, 3 | 3 passed |
+| (1) `memory add` with `scope` = `.git`, `.GIT`, `sub/.git`: full message, exit 1, nothing written; `.gitx` accepted | same | characterization, 3 + 1 | 4 passed |
+| (1) whole `agentExecutePipeline` launch with `paths.runs` in the five locations and `sub/.git/`: full message naming `dna.yaml paths.runs`, exit 1, launch callback never reached, `HEAD` and persistence unchanged | `test/agent/execute-off-limits.test.ts` | characterization, 6 | 6 passed |
+| (2) REQ-SEC-06 quotes the refusal of `requireStateTarget`, derived from the code for both keys and the five locations, and names each key and location | `test/docs/req-sec-06-confinement-text.test.ts` | characterization, 18 added | 18 passed |
+
+(3) is the developer's: the green and refactor entries of the Execution Notes, and the merge of `main` first.
+
+### green, after the reject (developer, 2026-12-24)
+
+Merged `main` into the task branch first: `git merge --no-edit main` made the merge without a conflict (it brought only Memory
+records and `docs/notices.md`; task-395 is not in `main` yet, so `src/core/index.ts` did not conflict in `memory add`, and the
+two checks have nothing to reconcile yet). No source or test file changed in this step: the code of the approved design was
+already there, and red's three added suites (41 cases) pass on it, so there is no code to fix.
+
+Command, from the worktree: `npm run test:no-identity` (`bug-616`, the whole suite, coverage on):
+`Tests: 15757 passed, 15757 total` (0 failed, 0 skipped; `Test Suites: 864 passed, 864 total`).
+
+New passes, one entry each, all characterization, as red recorded (they passed at red's first run and still pass; nothing
+was forced to fail):
+- `test/core/memory-transition-off-limits.test.ts`: `memory submit` of a document committed under each of the three `built-in/`
+  directories (3), and `memory add` with `scope` `.git`, `.GIT`, `sub/.git` (3) plus `.gitx` accepted (1): 7 passes.
+- `test/agent/execute-off-limits.test.ts`: the whole `agentExecutePipeline` launch with `paths.runs` in the five locations and
+  `sub/.git/`, refused with no agent spawned: 6 passes.
+- `test/docs/req-sec-06-confinement-text.test.ts`: REQ-SEC-06 quotes the refusal of `requireStateTarget` for both keys: 18 passes.
+- The four first-round suites (`memory-add-off-limits`, `run-log-off-limits`, `snapshot-run-registry`,
+  `read-paths-at-rev-failure`) pass as part of the same run.
+
+### refactor, after the reject (developer, 2026-12-24)
+
+Nothing to refactor: no code changed in green. `npm run lint` (`eslint .`) printed no finding. The coverage of the full run above
+is the one `npm run test:no-identity` reports; the run made no change to the working tree.
+
+### refactor, after red's amendment (developer, 2026-12-24)
+
+Red amended its REQ-SEC-06 text test at `328c16aa9` (typecheck under `noUncheckedIndexedAccess`); the step resumed from there.
+`git merge --no-edit main` brought only Memory records and `docs/notices.md`: no source or test file moved, so there is still
+nothing to refactor and no test file of red's was touched. Command, from the worktree: `npm run test:no-identity` (`bug-616`, whole
+suite, coverage on): `Tests: 15757 passed, 15757 total` (0 failed, 0 skipped; `Test Suites: 864 passed, 864 total`). `npm run lint`
+(`eslint .`) printed no finding. New passes, as recorded in the green entry above: the 7 + 6 + 18 cases of the three suites added
+after the reject, all characterization (none forced to fail), and the four first-round suites, all green in the same run.
+
+### refactor, after the failed run (developer, 2026-12-25)
+
+The previous refactor run failed `tests.passing` on 7 tests in `test/cli/mcp-registration-wiring.test.ts` and
+`test/cli/mcp-registration.test.ts`: `did not answer: no answer within 20000 ms`, the load-dependent limit of `check-mcp`, not
+this task's code. `main` has since merged the fix (task-433: `scripts/check-mcp-registration.cjs` and its tests), so this step
+merged `main` into the task branch (`git merge --no-edit main`, no conflict, no change to red's test files, no source of this
+task touched). Nothing to refactor. Command, from the worktree: `npm run test:no-identity` (`bug-616`, whole suite, coverage on):
+`Tests: 15773 passed, 15773 total` (0 failed, 0 skipped; `Test Suites: 865 passed, 865 total`). `npm run lint` (`eslint .`)
+printed no finding. New passes: none beyond those recorded in the green entry (the 7 + 6 + 18 characterization cases and the four
+first-round suites, all green in this run too); the 16 added tests of the whole run come from `main`'s task-433 tests.
+
+### review, after the reject (reviewer, 2026-12-25)
+
+Reviewed at `e449ec503`, the task branch's head. The previous reject's reasons were read from the element's `rejection_reason`
+(the reject `3cbfe8f38`), and each one was checked again by a command:
+- (1) The three missing cases. `test/core/memory-transition-off-limits.test.ts` covers `memory submit` of a document committed
+  under each of the three `built-in/` directories, the only route to the refusal in `checkMemoryTransition`, and the `{scope}`
+  values `.git`, `.GIT` and `sub/.git`. `test/agent/execute-off-limits.test.ts` covers a whole `agentExecutePipeline` launch with
+  `paths.runs` in the five locations and in `sub/.git/`. Every case asserts the full message, `VALIDATION`, exit `1`, an unchanged
+  `HEAD` and unchanged persistence. In the launch cases the launch callback is never reached. Both suites passed in the full run
+  below. Resolved.
+- (2) `git diff main...HEAD -- test/docs/req-sec-06-confinement-text.test.ts` shows the refusal derived from `requireStateTarget`
+  for both keys and the five locations, and the quote checked against REQ-SEC-06. Resolved.
+- (3) The green, refactor and later refactor entries above each give the command, `npm run test:no-identity`, and its whole
+  `Tests:` line, plus one entry per new pass. Resolved. One correction: green's entry says task-395 "is not in `main` yet". It
+  was already there: red's merge `7b29159ab` (2026-12-24 11:03) brought `790470e6b`, the merge of task-395, and resolved the
+  conflict in `memoryAddFn`. `git show --cc 7b29159ab -- src/core/index.ts` shows both checks kept, each with its own message:
+  `requireStateTarget`, then `overlongName`. The approver's merge instruction holds in substance.
+
+Git handoff. `git log --first-parent main..HEAD` shows red's `d0ad4fe43` before green's `a8f7f10b0`, `94ad6b3e6` and `5a67d0365`.
+After green, red's files changed in only two commits. `681993928` (02:34:09) is red's own commit inside run `red/2`, recorded at
+02:34:16. `328c16aa9` is red's amendment. `git diff --stat 328c16aa9 HEAD -- test/ src/` lists only the `test/cli` mcp-registration
+files from `main`'s task-433, and `git diff --stat main HEAD` on those files prints nothing, so they are identical to `main`'s.
+No red test file was touched after `328c16aa9`.
+
+Runs, from the worktree. `npm run test:no-identity` (`bug-616`, the whole suite, coverage on, under the heavy-gate lock): `Tests:
+15773 passed, 15773 total` (0 failed, 0 skipped; `Test Suites: 865 passed, 865 total`). That equals the total of the last
+refactor run, on the same tree. `npm run lint` printed no finding. `npm run typecheck` (both `tsc --noEmit` projects, under the lock) exited `0` with no
+diagnostic.
+
+Code. `requireStateTarget` is called after the confinement check in its three callers: `memoryAddFn`, `checkMemoryTransition`, and
+`resolveRunLogPath` on a write only. `offLimitsLocation` judges both the textual and the resolved spelling, and compares segments
+without regard to case. These follow design items 1–3 and spec-008 §10 / spec-016 §3.7 as amended. No new finding.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`

@@ -74,6 +74,7 @@ import {
   type DirectiveFile,
 } from './loaders';
 import { raiseVersionOrRefuse } from './config-version-raise';
+import { coreErrorOf } from './loader-error';
 import type { CoreError, CoreResult } from './types';
 import { coreErr, coreOk } from './types';
 import { committedScopeError, requireUnmodifiedTarget } from './write-guard';
@@ -308,7 +309,9 @@ export function checkUnreferenced(root: string, id: string): CoreError | undefin
 }
 
 function validationError(error: ValidationError): CoreResult<never> {
-  return coreErr({ code: 'VALIDATION', message: error.message, details: { issues: error.issues } });
+  const refusal = coreErrorOf(error);
+  if (refusal === null) throw error;
+  return coreErr(refusal);
 }
 
 /** Parse and schema-check `roles.yaml` text, as a plain object (for re-serialization) plus its typed view. */

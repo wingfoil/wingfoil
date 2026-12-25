@@ -224,6 +224,12 @@ export interface CoreOperation<P = unknown, R = unknown> {
    * name in a registrar (`spec-006` §4.2).
    */
   readonly readsProject?: false;
+  /**
+   * Its calls (or, with `when`, those the text describes) need the approver (`spec-018` §3.1). It only describes: the
+   * refusal stays in the shared check, and the MCP registrar words the Tool's description from it (`spec-004` §4.3,
+   * task-404, `bug-558`). Absent: the operation is not gated.
+   */
+  readonly approverGated?: { readonly when?: string };
 }
 
 /** A success report written on stderr instead of a stdout payload ({@link CoreOperation.renderToStderr}). */

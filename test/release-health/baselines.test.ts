@@ -85,7 +85,9 @@ describe('AC 3 — the v0.1 and v0.2 baselines under paths.health', () => {
   });
 
   it('compareReports on the two: one row per catalogue metric, no re-measurement (same catalogue)', async () => {
-    const catalogue = liveCatalogue();
+    // task-395: the committed reports are at catalogue version 2; the live catalogue is at 3, so compare at version 2.
+    const live = liveCatalogue();
+    const catalogue = { ...live, version: 2, changes: live.changes.filter((change) => change.version <= 2) };
     const remeasure = jest.fn();
     const v01 = baseline('v0.1');
     const v02 = baseline('v0.2');

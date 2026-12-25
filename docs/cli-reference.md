@@ -237,6 +237,19 @@ belong to a `team.members` entry holding the `approver` role in the committed `d
 use that one author identity for the approver check, the `Approver:` line and the commit's author,
 so the three never disagree.
 
+### The configuration `version:` raise
+
+Seven commands change a configuration file and raise its `version:` by 0.1 in the same commit: `dna set`, `dna add`,
+`dna update` and `dna remove` (`dna.yaml`), `directive assign` (`roles.yaml`), `workflow create` and `workflow remove`
+(`workflows.yaml`). The raise reads the number YAML reads, whatever its spelling, and writes the result in place:
+`1.9` becomes `2.0`, and `1e1` becomes `10.1`.
+
+A `version:` the raise cannot make in place (a tag, an anchor used elsewhere, a flow mapping, an indented root, a merge
+key) refuses the command with exit `1`, and nothing is written:
+`<file>: the version cannot be raised as it is written ('<line>'): write 'version:' at the start of a line with a plain number, commit it, then retry. Nothing has been written.`
+The file is named from the project root (for example `.wingfoil/dna.yaml`). Write `version:` as the message says,
+commit it, and run the command again.
+
 ---
 
 ## Setup
@@ -429,7 +442,7 @@ $ wingfoil dna set project.name --value "My Project"
 }
 ```
 
-- **Commit:** `wf(dna): set <path>`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit.
+- **Commit:** `wf(dna): set <path>`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit. A `version:` that cannot be raised in place refuses the command, exit `1`, nothing written ([the `version:` raise](#the-configuration-version-raise)).
 - **Errors:** `<path>` names a collection or list → exit `1`, pointing you to `dna add|remove|update`;
   a change that cannot be made in place → exit `1` unless `--force` (see above).
 - **`--force`** — allow the whole-file rewrite of `dna.yaml` when the in-place edit cannot apply; the
@@ -471,7 +484,7 @@ $ wingfoil dna add paths.sources --value src
 }
 ```
 
-- **Commit:** `wf(dna): add <path> <value>`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit.
+- **Commit:** `wf(dna): add <path> <value>`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit. A `version:` that cannot be raised in place refuses the command, exit `1`, nothing written ([the `version:` raise](#the-configuration-version-raise)).
 - **Errors:** a field the collection does not declare → exit `1`
   (`error: '--entry-executes_as' is not a field of 'team.members' entries; they carry --entry-email, --entry-roles`);
   a required field missing → exit `1` (`error: an entry of 'stacks.technologies' requires --entry-category`);
@@ -503,7 +516,7 @@ $ wingfoil dna update modules.api --entry-description "Public HTTP API"
 }
 ```
 
-- **Commit:** `wf(dna): update <path>`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit.
+- **Commit:** `wf(dna): update <path>`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit. A `version:` that cannot be raised in place refuses the command, exit `1`, nothing written ([the `version:` raise](#the-configuration-version-raise)).
 - **Errors:** no entry with that name → exit `1` (`error: no entry named 'x' in 'modules'`).
 - **`--force`** — allow the whole-file rewrite of `dna.yaml` when the in-place edit cannot apply (see above).
 
@@ -528,7 +541,7 @@ $ wingfoil dna remove paths.docs --value README.md
 }
 ```
 
-- **Commit:** `wf(dna): remove <path>[ <value>]`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit.
+- **Commit:** `wf(dna): remove <path>[ <value>]`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit. A `version:` that cannot be raised in place refuses the command, exit `1`, nothing written ([the `version:` raise](#the-configuration-version-raise)).
 - **Errors:** no such entry → exit `1`.
 - **`--force`** — allow the whole-file rewrite of `dna.yaml` when the in-place edit cannot apply (see above).
 
@@ -618,6 +631,17 @@ $ wingfoil memory add --type task --title "My first task" --tags demo,quickstart
 The id comes from the type's `id_pattern`. For `task-{n}-{slug}` that is a per-type counter plus a
 slug of the title. The slug keeps a `.` between two letters or digits (`v0.2` stays `v0.2`); every
 other run of non-alphanumeric characters becomes one `-`.
+
+New in 0.4: the slug holds at most 40 characters. A longer one keeps its leading whole words that fit, and the
+whole title stays in `title`; an id already written never changes. A title whose first word is longer than 40
+characters is refused with exit `2` (`invalid flag value: --title starts with a word of <N> characters once
+slugged; the {slug} token holds at most 40`), only for a type whose `id_pattern` holds `{slug}`; `workflow start
+--title` is refused the same way. A file or folder name over 255 bytes for another reason, such as a long
+`--set` value, is refused before anything is written, at exit `1`. The `{n}` counter holds at most 9999999 and
+ignores a larger number in the folder, such as the 8-digit date an earlier `{date}` pattern wrote. A type that
+declares `references` in `memory.yaml` (`release` declares `release-line`) accepts a `--set` value for that field
+only when it names a committed, not-deprecated element of the referenced type; otherwise the add exits `1`
+(`--set release-line: no committed release-line has version "v9" (known: v1)`) before it writes.
 
 Any other token in the pattern names a frontmatter field, and you give its value with `--set`. A
 `release` type with `id_pattern: "{kind}-{version}"` and `path: "docs/04_memory/planning/rl-{release-line}/{id}.md"`
@@ -1483,11 +1507,8 @@ $ wingfoil directive assign --directive api-style --role developer
 - **Commit:** `wf(directive): assign <name> to <role>`. It raises `roles.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1), in place or under `--force`; a `roles.yaml` written for the first time starts at `version: 1.0`.
 - **Errors:** missing option → exit `2`; role not in the committed `dna.yaml` → exit `1`. A `roles.yaml` that exists and
   cannot be read → exit `1`, `.wingfoil/roles.yaml cannot be read: permission denied` (or `is a directory, not a file`,
-  or `cannot be read (<code>)`), the file named from the project root, nothing written. A `version:` the raise cannot
-  make in place (a tag, an anchor used elsewhere, a flow mapping, an indented root, a merge key) → exit `1`,
-  `.wingfoil/roles.yaml: the version cannot be raised as it is written ('<line>'): write 'version:' at the start of a
-  line with a plain number, commit it, then retry. Nothing has been written.` The raise reads the number YAML reads,
-  whatever its spelling (`1e1` becomes `10.1`).
+  or `cannot be read (<code>)`), the file named from the project root, nothing written.
+  A `version:` that cannot be raised in place → exit `1`, nothing written ([the `version:` raise](#the-configuration-version-raise)).
 - **`--force`** — New in 0.3. `directive assign` edits `roles.yaml` in place, keeping its
   comments and layout. When it cannot — for example, the role's list is written inline as
   `developer: [code-quality]` — it refuses with exit `1`, writes nothing, and says
@@ -2089,7 +2110,7 @@ created workflow arch-review (.wingfoil/workflows/custom/arch-review.yaml) in 4f
   `include:` written inline as `[ … ]`: write it as one `- <file>` per line); an uncommitted change to
   `workflows.yaml`; a `workflows.yaml` that exists and cannot be read (`.wingfoil/workflows.yaml cannot be read:
   permission denied`, the file named from the project root, nothing written); a `version:` that cannot be raised in place
-  (`.wingfoil/workflows.yaml: the version cannot be raised as it is written ('<line>'): …`, nothing written).
+  (nothing written; [the `version:` raise](#the-configuration-version-raise)).
 - **Errors (exit `2`):** no `<name>`, or more than one positional; a name outside `[a-z][a-z0-9-]*`
   (`invalid workflow name '<name>' (allowed: [a-z][a-z0-9-]*)`); `--kind` other than `main` or `sub`;
   `--kind` together with `--startable` or `--includable`; none of the three.
@@ -2120,7 +2141,7 @@ Otherwise it deletes the file and its `include:` entry, keeping the rest of `wor
 - **Errors (exit `1`):** the four refusals above; `unknown workflow: <name>`; `workflows.yaml cannot be
   edited in place: …` (an `include:` written inline as `[ … ]`: write it as one `- <file>` per line); an
   uncommitted change to the workflow file or to `workflows.yaml`; a `workflows.yaml` that cannot be read or whose
-  `version:` cannot be raised in place, with the messages of `workflow create`.
+  `version:` cannot be raised in place ([the `version:` raise](#the-configuration-version-raise)), with the messages of `workflow create`.
 - **Errors (exit `2`):** no `<ref>`, or more than one positional.
 - **Commit:** `wf(workflow): remove <name>`, holding the deletion and `workflows.yaml`, whose `version:` it raises by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1).
 
@@ -2288,6 +2309,29 @@ adoption).
   a key that is not `<workflow>.<phase>` → `invalid flag value: --from must be <workflow>.<phase>` (or `--to`);
   a missing or blank `--reason`.
 - **Commit:** `workflow: rekey <instance> <from> <to>`, no file changed.
+
+#### `--move`
+
+New in 0.4. A workflow started with `workflow start` keeps reading the workflows it started with, `workflows.yaml`,
+the files it includes and `bindings.yaml` at the commit of its newest `rekey` record, or else its start: a commit that
+renames a workflow, inserts a phase or adds evidence changes the progress of no workflow already open, and
+`workflow status` prints, under such an instance, `workflows: as of <commit>, not HEAD's`. `--move` moves it to the
+workflows at `HEAD`:
+
+```
+wingfoil workflow rekey <ref> --move --reason <text>
+```
+
+`--move` takes no `--from` or `--to`. The record is an empty commit, `workflow: rekey <instance>`, with the `Approver:`
+and `Reason:` lines and the trailers `WingFoil-Instance: <instance>` and `WingFoil-Move: <workflow>`. From it on the
+instance reads the workflows `HEAD` holds, until a later change to them; one that already reads `HEAD`'s writes nothing
+and exits `0` (`commit: null`). `--format json|yaml` prints the result as above, with `"move": true` and an empty
+`from` and `to`. To adapt in-flight work to a restructured workflow while the old one stays in use, make the
+restructuring and these records on a branch and merge it.
+
+- **Errors, exit `1`:** `HEAD` does not load the instance's workflow as startable →
+  `cannot move <instance>: HEAD does not load workflow '<workflow>' as startable`; the other refusals above.
+- **Errors, exit `2`:** `--move` with `--from` or `--to` → `invalid flag value: --move takes no --from or --to`.
 
 ## Governance — checking committed history
 

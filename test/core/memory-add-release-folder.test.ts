@@ -81,7 +81,9 @@ describe('a new release is filed under the folder its siblings use (task-164, bu
       writeFixtureFile(repo, '.wingfoil/memory.yaml', committed('.wingfoil/memory.yaml'));
       writeFixtureFile(repo, '.wingfoil/memory/templates/release.md', committed('.wingfoil/memory/templates/release.md'));
       writeFixtureFile(repo, SIBLING_PATH, SIBLING);
-      commitAll(repo, 'seed: this repository\'s memory.yaml, the release scaffold, one sibling release');
+      // task-395 (bug-229): `release-line` is a declared reference, so the release-line v1 must be committed.
+      writeFixtureFile(repo, 'docs/04_memory/planning/rl-v1.md', '---\nid: "rl-v1"\ntype: release-line\ntitle: "v1"\nstatus: active\nversion: "v1"\n---\n');
+      commitAll(repo, 'seed: this repository\'s memory.yaml, the release scaffold, one sibling release, its release-line');
     });
 
     afterEach(() => removeTempDir(repo));

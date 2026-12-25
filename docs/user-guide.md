@@ -252,7 +252,7 @@ The fields each collection accepts are listed in the
 | Key | Meaning |
 |---|---|
 | `path` | Where its documents live, e.g. `docs/memory/task/{id}.md` |
-| `id_pattern` | How ids are built: `{n}` is a per-type counter (`001`, `002`, …), `{slug}` comes from the title, and any other `{name}` is a frontmatter field you give with `memory add --set name=value` |
+| `id_pattern` | How ids are built: `{n}` is a per-type counter (`001`, `002`, …), `{slug}` comes from the title and holds at most 40 characters, and any other `{name}` is a frontmatter field you give with `memory add --set name=value` |
 | `template.file` | The scaffold `memory add` copies, under `.wingfoil/` |
 | `template.frontmatter.required` | Fields that must be filled |
 | `states` | Optional: the type's own state machine. Without it, the type uses `defaults.states` |
@@ -502,6 +502,11 @@ rekeyed: bug-ingest.capture -> bug-ingest.report, 1 record(s) remapped (0990711e
 next step: bug-ingest.report@bug:bug-001-login-fails
 …
 ```
+
+**Editing a workflow in use** (new in 0.4). A workflow started with `workflow start` keeps reading the workflows it
+started with: renaming a workflow, inserting a phase or adding evidence changes the progress of no run already open, and
+`workflow status` says `workflows: as of <commit>, not HEAD's` under such a run. An approver moves a run to the
+workflows at `HEAD` with `wingfoil workflow rekey <ref> --move --reason "<why>"`; a run started after the edit follows it.
 
 **Checks a person confirms** (new in 0.3.1). A phase's `checks:` are prose or tokens. `workflow list` warns
 (`W_WORKFLOW_UNBOUND_TOKEN`) about each check that is neither a built-in token nor bound in `.wingfoil/workflows/bindings.yaml`. A check that

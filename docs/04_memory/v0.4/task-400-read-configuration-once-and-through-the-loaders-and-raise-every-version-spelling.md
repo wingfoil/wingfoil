@@ -16,6 +16,7 @@ bug: [bug-454, bug-425, bug-297, bug-605]       # optional — LIST of bug ids t
 wave: "w2"               # optional — the release wave this task runs in, one of its release's `waves:` keys (dl-100 §1 (a)); set at build-backlog or when the task is admitted
 depends_on: []         # optional — ids of tasks whose Execution Notes constrain this one (dl-015); authored at planning time, may be appended during design
 tmpl_version: 261012   # Original template version
+rejection_reason: "Rejected at review (approver, 2026-12-24) at afef5fa7c, one finding, in a document. The code follows the approved design and the full suite passed, 15590 of 15590.\ndocs/cli-reference.md documents the refusal of a version that cannot be raised, and the spelling rule (1e1 becomes 10.1), for directive assign, workflow create and workflow remove, but not for dna set, dna add, dna update and dna remove, which return the same refusal (src/core/index.ts:773, spec-008 §6). Write the rule and its refusal once and point to it from all seven commands. The tester adds the case first: each command whose function calls raiseVersionOrRefuse names the refusal or the shared paragraph in its entry; the document is green's.\nGreen also merges main first. Once task-396 is there, src/core/workflow-deduction.ts and src/core/workflow-registry.ts conflict: keep both behaviours, one read of the tree and of the configuration at the commit deduced (AC 4), and each open instance's own configuration read at its start commit. If the merge changes a count that test/core/workflow-next-spawn-count.test.ts pins, green asks for a red amendment that says why, and does not weaken the case.\nOnce task-404 is there, src/core/directive-assign.ts and src/core/index.ts conflict too: keep raiseVersionOrRefuse and readConfigFileResult beside coreErrorOf, which stays the one mapping of a loader's failures (test/core/loader-error.test.ts)."
 ---
 
 ## Description
@@ -267,6 +268,21 @@ AC 4, and the documents (`docs/cli-reference.md`, `CHANGELOG.md`, the comment in
 After red's amendments (`facf7eeb0`, `702e4123c`) no code changed: the first run's code already satisfies them. Full suite on
 `<worktree>` at `702e4123c`, `npm run test:no-identity`: `Test Suites: 850 passed, 850 total`; `Tests: 15590 passed, 15590
 total` (failed 0, skipped 0). No test file was edited by green.
+
+### red, second run (tester, 2026-12-25)
+
+After the reject of 2026-12-24 (one finding, in `docs/cli-reference.md`). One commit on the task branch (`<worktree>`),
+`test/docs/version-raise-refusal-docs.test.ts`, run with `npm run test:no-identity`:
+
+| Reject point | Class | Case | First run |
+|---|---|---|---|
+| the refusal and the spelling rule written once and pointed to from the seven commands | red-first | the message ("the version cannot be raised as it is written") and "`1e1` becomes `10.1`" each appear once in the document; they sit under a heading of their own; the entries of `dna set`, `dna add`, `dna update`, `dna remove`, `directive assign`, `workflow create`, `workflow remove` each say "cannot be raised" and link to that heading's anchor | fails, 9 of 10: today the full message is written in two entries (`directive assign`, `workflow create`) and the four `dna` entries do not name it |
+| | characterization | `test/lint/lint-clean.test.ts` on the new file | passes |
+
+The merge of `main` was tried and stopped: it conflicts in `src/core/directive-assign.ts`, `src/core/index.ts`,
+`src/core/workflow-deduction.ts` and `src/core/workflow-registry.ts` (task-396, task-404). The reject gives that merge to
+`green`, and red does not read or edit `src/`; the merge was aborted and nothing was committed from it. For `green`: the shared
+heading's name is yours; the test reads it from wherever the message is written.
 
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
