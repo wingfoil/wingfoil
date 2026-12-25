@@ -74,4 +74,5 @@ plan.
 
 ### Retrospective
 
-- None.
+- fix: `workflow rekey` accepts a workflow name on both sides, and an instance started under the old name is read under the new
+  one, its earlier records included (`1f0fecafd`). Reviewed head `ee64d5c6f`, merged by `c0c50b3b3`.
