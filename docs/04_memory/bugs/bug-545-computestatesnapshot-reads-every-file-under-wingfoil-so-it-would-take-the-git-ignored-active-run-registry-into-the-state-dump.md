@@ -68,4 +68,4 @@ registry entry.
 
 ### Retrospective
 
-None yet.
+- fix: the state dump covers only the files git tracks, never `.wingfoil/run/` (`94ad6b3e6`). Reviewed head `e449ec503`, merged by `40d9b2874`.
