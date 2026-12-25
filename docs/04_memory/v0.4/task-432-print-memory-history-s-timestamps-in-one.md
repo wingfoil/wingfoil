@@ -70,6 +70,73 @@ This task fixes both; the two changes share no file.
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-24)
+
+Design of the fixes of `bug-608` and `bug-609`, for this task's five acceptance criteria (P1.10, P1.2, `REQ-SEC-02`). Drafted on
+2026-12-24 beside the running line, on `main` at `22499d409`, and written here when the line stopped. The two parts share no file.
+No spec changes: `spec-010` says only that git supplies the timestamp, and the BDD scenario of P1.10 asks for an ISO-8601 one, which
+both forms are.
+
+#### Part A: one form of a UTC author date (`bug-608`)
+
+git writes the author date's UTC offset as `+00:00` up to 2.43 and as `Z` in 2.56, the CI runner's version. The tool passes it on.
+
+- One function, in `src/memory/git-log.ts` beside the walk both readers use: a date that ends in `Z` gets the ruled form of UTC; any
+  other date is returned unchanged. It changes the text only: no date is parsed and no clock is read.
+- Its two callers are the only readers of `%aI` in `src/` (`grep -rn '%aI' src`):
+
+| Reader | What it feeds |
+|---|---|
+| `getMemoryHistory` (`src/memory/history.ts`) | `timestamp` of `memory history`, in every format |
+| `auditAttribution` (`src/memory/audit.ts`) | no command prints it; exported for the audit trail's tests. Changed too, so both agree |
+
+- Outside `src/`, `scripts/release-health/measure.cjs` keeps the first ten characters of the date, and
+  `scripts/check-phase-report.cjs` parses `%cI`: neither depends on the form, and neither changes.
+
+#### Part B: the production tree without the critical advisory (`bug-609`)
+
+`package-lock.json` only, no change to `package.json` and no override: every version is inside the range
+`@modelcontextprotocol/sdk` 1.32.0 declares.
+
+| Package | From | To | Declared range |
+|---|---|---|---|
+| `cross-spawn` | 7.0.6 | 7.1.2 | `^7.0.5` |
+| `hono` | 4.13.13 | 4.13.28 | `^4.11.4` |
+| `@hono/node-server` | 2.1.3 | 2.1.13 | `^1.19.9 \|\| ^2.0.5` |
+
+Command, with the npm 10.9.0 that Node 22.12.0 bundles, the version the pipeline pins:
+`npm update cross-spawn hono @hono/node-server --package-lock-only`. Tried on a copy on 2026-12-24: it moved these three packages
+and no other version; `npm audit --omit=dev` then printed `found 0 vulnerabilities`, `scripts/check-lockfile-pins.cjs` exited 0
+and `npm ci --dry-run` accepted the lock. The update also drops the `"peer": true` mark from 12 entries, whichever npm runs it
+(10.9.0, 10.9.4, 10.9.9 and 11.19.1 write the same lock): it is npm's own bookkeeping, and no version or install path changes.
+`cross-spawn` alone would pass the check, whose threshold is `high`; the other two carry moderate advisories fixed in the same way.
+
+#### Decision for the approver
+
+- **D1 — the form of a UTC date.** (a) `+00:00`: what `memory history` prints today on git 2.43, and what the stored bytes of
+  `test/cli/format-bytes.characterization.test.ts` hold; on git 2.56 the output changes from `Z`. (b) `Z`: shorter, and the newer
+  git's own form, but the stored bytes and the output on every older git change. Recommendation: (a).
+
+#### Acceptance criteria, classified, and the tests for `red`
+
+| AC | Class | Test |
+|---|---|---|
+| 1 | red-first | the compiled command with a stand-in `git` first on `PATH`, which runs the real one and rewrites the UTC offset of its output to `Z`, then to `+00:00`: `memory history` prints the same bytes for both, in the console, JSON and YAML |
+| 1 | characterization | the same with an author date at `+02:00`: printed unchanged |
+| 2 | characterization | the stored bytes, unchanged, on this machine's git; and the same suite with the stand-in that writes `Z`, red today, in place of a second git installed here |
+| 3 | red-first | `auditAttribution` returns the ruled form for both |
+| 4 | infra | `npm run check:audit` and `npm run check:lockfile` exit 0, and the full suite passes on a tree installed with `npm ci` from the new lock |
+| 5 | infra | after the push: the run id of the first `ci.yml` run on `main` that passes `packaging-gate` |
+
+AC 2's proof on the runner's own git is AC 5's run; `done` does not wait for it.
+
+#### Documents and effects
+
+- `CHANGELOG.md`: one line for each part.
+- After the merge, a checkout whose `node_modules/` was installed from the old lock holds the old three packages until `npm ci`:
+  the line's checkout is reinstalled in the same stop, and each task's worktree once it has merged `main`.
+- `wingfoil@0.3.2` on npm keeps the old tree until the next release.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
