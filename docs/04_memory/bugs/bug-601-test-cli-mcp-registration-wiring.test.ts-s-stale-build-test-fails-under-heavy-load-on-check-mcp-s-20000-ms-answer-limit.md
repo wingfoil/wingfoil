@@ -78,3 +78,6 @@ afterwards (5/5 at a load of 7.40), and the coverage run of a clean clone at the
      An item met while fixing goes in the fix task's own subsection; this one holds what belongs to
      the bug itself (its finding, its triage, why it took more than one task). The retrospective's
      `explore` reads this subsection first. -->
+
+- fix: each server session of `check:mcp` has 60 s instead of 20 s, and the two test files take their timeout from that limit
+  (`c3a376b28`). Before the fix it had failed gates of three more tasks (`task-396`, `task-397`, `task-399`). Reviewed head `d2c1c4d8e`, merged by `b7451ad22`.
