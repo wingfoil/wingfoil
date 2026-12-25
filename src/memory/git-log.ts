@@ -55,6 +55,15 @@ const NUL_PLACEHOLDER = '%x00';
 const NUL = String.fromCharCode(0);
 
 /**
+ * An author date as git's `%aI` printed it, with a UTC offset always written `+00:00` (`task-432`, `bug-608`): git writes
+ * it `+00:00` up to 2.43 and `Z` in 2.56, so the same history printed differently on two machines. A date with another
+ * offset is returned as it is. Only the text changes: nothing is parsed, and no clock is read.
+ */
+export function withNumericUtcOffset(date: string): string {
+  return date.endsWith('Z') ? `${date.slice(0, -1)}+00:00` : date;
+}
+
+/**
  * Run `git log <extraArgs> --format=<each field followed by %x00> -- <pathspecs>` and return each
  * matching commit's raw field list (in `fields` order, not yet destructured into a named shape —
  * that's each caller's concern), oldest first.
