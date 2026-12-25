@@ -269,6 +269,21 @@ After red's amendments (`facf7eeb0`, `702e4123c`) no code changed: the first run
 `<worktree>` at `702e4123c`, `npm run test:no-identity`: `Test Suites: 850 passed, 850 total`; `Tests: 15590 passed, 15590
 total` (failed 0, skipped 0). No test file was edited by green.
 
+### red, second run (tester, 2026-12-25)
+
+After the reject of 2026-12-24 (one finding, in `docs/cli-reference.md`). One commit on the task branch (`<worktree>`),
+`test/docs/version-raise-refusal-docs.test.ts`, run with `npm run test:no-identity`:
+
+| Reject point | Class | Case | First run |
+|---|---|---|---|
+| the refusal and the spelling rule written once and pointed to from the seven commands | red-first | the message ("the version cannot be raised as it is written") and "`1e1` becomes `10.1`" each appear once in the document; they sit under a heading of their own; the entries of `dna set`, `dna add`, `dna update`, `dna remove`, `directive assign`, `workflow create`, `workflow remove` each say "cannot be raised" and link to that heading's anchor | fails, 9 of 10: today the full message is written in two entries (`directive assign`, `workflow create`) and the four `dna` entries do not name it |
+| | characterization | `test/lint/lint-clean.test.ts` on the new file | passes |
+
+The merge of `main` was tried and stopped: it conflicts in `src/core/directive-assign.ts`, `src/core/index.ts`,
+`src/core/workflow-deduction.ts` and `src/core/workflow-registry.ts` (task-396, task-404). The reject gives that merge to
+`green`, and red does not read or edit `src/`; the merge was aborted and nothing was committed from it. For `green`: the shared
+heading's name is yours; the test reads it from wherever the message is written.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
