@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:budget-trunk-2026-W52 -->
+### N-115 · 2026-12-25 · trunk:runner
+
+- **Status:** open
+- **Kind:** budget
+- **Opened:** 2026-12-25T14:53:19Z
+- **Line:** trunk
+- **Element:** trunk:runner
+- **Reason:** the weekly token budget is spent (50669241 of 50000000 weighted tokens, 2026-W52)
+- **Unblock:** `wait for the next week, or raise lines.trunk.weekly_token_budget in config/runner.yaml (governance-evolution, on the trunk)`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure -->
 ### N-114 · 2026-12-25 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
 
