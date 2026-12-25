@@ -1443,7 +1443,7 @@ export interface MemoryHistoryEntryView {
   readonly sha: string;
   /** `Name <email>` — git's own author identity for this commit (`%an`/`%ae`). */
   readonly author: string;
-  /** ISO-8601 author date (`%aI`), sourced from git, never from the document. */
+  /** ISO-8601 author date (`%aI`, UTC always as `+00:00`), sourced from git, never from the document. */
   readonly timestamp: string;
   /** The AGENTS.md §5.1 verb this commit's subject declares, or `null` if the subject is not in that shape. */
   readonly operation: string | null;

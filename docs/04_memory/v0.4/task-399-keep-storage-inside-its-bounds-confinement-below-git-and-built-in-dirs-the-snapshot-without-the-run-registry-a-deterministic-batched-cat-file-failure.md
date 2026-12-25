@@ -275,6 +275,17 @@ suite, coverage on): `Tests: 15757 passed, 15757 total` (0 failed, 0 skipped; `T
 (`eslint .`) printed no finding. New passes, as recorded in the green entry above: the 7 + 6 + 18 cases of the three suites added
 after the reject, all characterization (none forced to fail), and the four first-round suites, all green in the same run.
 
+### refactor, after the failed run (developer, 2026-12-25)
+
+The previous refactor run failed `tests.passing` on 7 tests in `test/cli/mcp-registration-wiring.test.ts` and
+`test/cli/mcp-registration.test.ts`: `did not answer: no answer within 20000 ms`, the load-dependent limit of `check-mcp`, not
+this task's code. `main` has since merged the fix (task-433: `scripts/check-mcp-registration.cjs` and its tests), so this step
+merged `main` into the task branch (`git merge --no-edit main`, no conflict, no change to red's test files, no source of this
+task touched). Nothing to refactor. Command, from the worktree: `npm run test:no-identity` (`bug-616`, whole suite, coverage on):
+`Tests: 15773 passed, 15773 total` (0 failed, 0 skipped; `Test Suites: 865 passed, 865 total`). `npm run lint` (`eslint .`)
+printed no finding. New passes: none beyond those recorded in the green entry (the 7 + 6 + 18 characterization cases and the four
+first-round suites, all green in this run too); the 16 added tests of the whole run come from `main`'s task-433 tests.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
