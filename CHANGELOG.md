@@ -14,6 +14,10 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 ## [Unreleased]
 
+- `workflow rekey --from <workflow> --to <workflow>` follows a renamed workflow: the instance is deduced against the new
+  name and its earlier records read under it. `workflow adopt --plan` lists every step that lacks its creation, whatever
+  its `produces` shape, and a candidate an adoption alone would not complete is listed with `missing` and the
+  single-form command. (task-397, bug-424, bug-426)
 - A Memory transition refuses an id that two or more files committed at `HEAD` declare, naming every file; refuses an edit
   `git status` does not show (`assume-unchanged`, `skip-worktree`, `core.ignoreStat`); undoes its own commit when a hook
   makes it carry more than its declared change; reports an unreadable document once per (blob, path) whatever the read

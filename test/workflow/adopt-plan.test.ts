@@ -47,14 +47,14 @@ describe('task-294 — planAdoptions: the walk (spec-017 §7.11 --plan)', () => 
     expect(stepsOf(snap)).toEqual([{ step: 'life.seed', type: 'release-line', candidates: [RL_1], recorded: false }]);
   });
 
-  it('a step whose phase declares other evidence than created is not blocked on a creation, and is not listed (design D1)', () => {
+  it('a step whose phase declares other evidence than created is listed with what an adoption would leave missing (task-397, bug-426)', () => {
     const produced = life(`  - name: seed
     actions:
       - 'memory.add(type: release-line, version: "v1")'
     produces: [ "docs/notes/readme.md" ]
 `);
     const snap = snapshot([produced], [el('release-line', 'rl-1', 'planning', { version: 'v1' }), plan('life-1-plan', 'life')]);
-    expect(stepsOf(snap)).toEqual([]);
+    expect(stepsOf(snap)).toEqual([{ step: 'life.seed', type: 'release-line', candidates: [RL_1], recorded: false, missing: ['produces'] }]);
   });
 
   it("lists the instance's recorded adoptions first, recorded: true, then what is still proposed (design D3)", () => {

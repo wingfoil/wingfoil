@@ -57,6 +57,7 @@ import { workflowFacts } from '../workflow/schema';
 
 import { parseElementRef } from './element-ref';
 import { requireInitializedProject } from './init';
+import { missingLine } from './workflow-adopt';
 import { coreErr, coreOk, type CoreResult } from './types';
 import { UsageError } from './usage-error';
 import { DEFAULT_PHASE, NO_ELEMENT, NO_PLAN_TYPE_MESSAGE, planTokens, resolveStartElement, type GivenElement } from './workflow-start-end';
@@ -77,6 +78,8 @@ export interface TreeAdoption {
   readonly step: string;
   readonly type: string;
   readonly candidates: readonly ElementRef[];
+  /** Evidence an adoption of the first candidate would leave unmet (task-397); absent when none. */
+  readonly missing?: readonly string[];
 }
 
 /** The run `tree` read (`spec-017` §8 `TreeResult.run`). */
@@ -198,7 +201,7 @@ function treeResult(
   const adoptions: TreeAdoption[] = run.open
     ? planAdoptions(snapshot, entry.instance.id)
         .steps.filter((step) => !step.recorded)
-        .map(({ step, type, candidates }) => ({ step, type, candidates }))
+        .map(({ step, type, candidates, missing }) => ({ step, type, candidates, ...(missing === undefined ? {} : { missing }) }))
     : [];
   return {
     baseline,
@@ -351,6 +354,7 @@ function treeLines(tree: RunTree, depth: number): string[] {
 function adoptionLine(adoption: TreeAdoption): string {
   const refs = adoption.candidates.map((ref) => `${ref.type}:${ref.id}`);
   if (refs.length === 0) return `step ${adoption.step}: no candidate of type ${adoption.type}`;
+  if (adoption.missing !== undefined) return missingLine(adoption.step, adoption.candidates, adoption.missing);
   if (refs.length === 1) return `step ${adoption.step}: 1 candidate ${refs[0]!}`;
   return `step ${adoption.step}: ${refs.length} candidates ${refs.join(', ')}`;
 }

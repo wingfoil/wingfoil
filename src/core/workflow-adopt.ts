@@ -30,7 +30,7 @@
 import { ambiguousReferenceError, resolveElementReference } from '../memory';
 import type { MemoryDocumentSummary } from '../memory/query';
 import { planAdoptions } from '../workflow/adopt';
-import { deduceWorkflowState, resolveInstanceRef, W_UNCOMMITTED_INPUTS, type Baseline, type DeducedStep, type Deduction, type DeductionSnapshot, type ElementRef, type Instance } from '../workflow/deduce';
+import { deduceWorkflowState, resolveInstanceRef, W_UNCOMMITTED_INPUTS, type Baseline, type DeducedStep, type Deduction, type DeductionSnapshot, type ElementRef, type EvidenceKind, type Instance } from '../workflow/deduce';
 import { resolveProvenance } from '../workflow/provenance';
 import type { CommitAttribution } from '../storage';
 
@@ -79,7 +79,7 @@ export interface AdoptPlanResult {
   readonly baseline: Baseline;
   readonly instance: Instance;
   /** The recorded adoptions first (`recorded: true`, D3), then the proposals, in walk order. */
-  readonly steps: readonly { readonly step: string; readonly type: string; readonly candidates: readonly ElementRef[]; readonly recorded: boolean }[];
+  readonly steps: readonly { readonly step: string; readonly type: string; readonly candidates: readonly ElementRef[]; readonly recorded: boolean; readonly missing?: readonly EvidenceKind[] }[];
   /** The records of the instance naming a step the registry does not declare (§4.8). */
   readonly orphans: readonly { readonly commit: string; readonly key: string; readonly element: ElementRef | null }[];
   /** The adoptions `--apply` wrote; empty without `--apply`. */
@@ -279,7 +279,7 @@ export function workflowAdoptAtHead(root: string, request: AdoptRequest): CoreRe
 
   const applied: Adoption[] = [];
   for (const entry of value.steps) {
-    if (entry.recorded || entry.candidates.length !== 1) continue;
+    if (entry.recorded || entry.candidates.length !== 1 || entry.missing !== undefined) continue;
     const one = adoptOne(root, identity, selected.instance.id, entry.step, entry.candidates[0]!, reason!, identity, null);
     if (!one.ok) return coreErr({ ...one.error, details: { ...(one.error.details as Record<string, unknown> | undefined), applied } });
     applied.push(...one.value.adopted);
@@ -289,6 +289,17 @@ export function workflowAdoptAtHead(root: string, request: AdoptRequest): CoreRe
 
 /** `<type>:<id>`. */
 const refText = (ref: { readonly type: string; readonly id: string }): string => `${ref.type}:${ref.id}`;
+
+/**
+ * The sentence of a step whose candidate an adoption alone would not complete (task-397, `spec-017` §7.11, design D3
+ * (a)): the candidates, what would still be missing, and the single-form command. Shared with `workflow tree`.
+ */
+export function missingLine(step: string, candidates: readonly { readonly type: string; readonly id: string }[], missing: readonly string[]): string {
+  const kinds = missing.join(', ');
+  const [first] = candidates;
+  if (candidates.length === 1) return `step ${step}: 1 candidate ${refText(first!)}, not applied: ${kinds} would still be missing; adopt it with --step ${step} --element ${refText(first!)}`;
+  return `step ${step}: ${candidates.length} candidates ${candidates.map(refText).join(', ')}, not applied: ${kinds} would still be missing after the first; adopt one with --step ${step} --element <type>:<id>`;
+}
 
 /** Whether a renderer was handed a `--dry-run` plan (`{ dryRun: true, … }`) rather than its result. */
 function isDryRunPlan(value: unknown): boolean {
@@ -312,6 +323,7 @@ export function renderAdoptConsole(value: unknown): string {
     const [first] = entry.candidates;
     if (entry.recorded) lines.push(`step ${entry.step}: adopted ${refText(first!)} (recorded)`);
     else if (entry.candidates.length === 0) lines.push(`step ${entry.step}: no candidate of type ${entry.type}`);
+    else if (entry.missing !== undefined) lines.push(missingLine(entry.step, entry.candidates, entry.missing));
     else if (entry.candidates.length === 1) lines.push(`step ${entry.step}: 1 candidate ${refText(first!)}`);
     else lines.push(`step ${entry.step}: ${entry.candidates.length} candidates ${entry.candidates.map(refText).join(', ')}`);
   }

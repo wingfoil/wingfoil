@@ -27,6 +27,7 @@
 // The module, not the `../core` barrel: `src/core` imports this one.
 import { parseElementRef } from '../core/element-ref';
 
+import { isWorkflowRekey } from './provenance-rename';
 import type { InstanceHistory, PhaseRecord, StepLink, WalkPosition } from './deduce';
 import type { Workflow } from './schema';
 
@@ -239,7 +240,10 @@ export function resolveProvenance(
   const remap = (instance: string, commit: string, base: string): string => {
     let key = base;
     for (const entry of rekeys) {
-      if (entry.instance === instance && entry.from === key && ancestry.descends(entry.commit, commit)) key = entry.to;
+      if (entry.instance !== instance || !ancestry.descends(entry.commit, commit)) continue;
+      if (entry.from === key) key = entry.to;
+      // The workflow form (task-397, bug-424): a bare name maps every `<from>.<phase>` to `<to>.<phase>`.
+      else if (isWorkflowRekey(entry) && key.startsWith(`${entry.from}.`)) key = `${entry.to}${key.slice(entry.from.length)}`;
     }
     return key;
   };

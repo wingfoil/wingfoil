@@ -19,7 +19,7 @@
  * Steps are listed once each, in the order the walk meets them (frontier order within one deduction). The orphans
  * and the `ElementRef`s of the core's payload are the core's (`src/core/workflow-adopt.ts`).
  */
-import { deduceWorkflowState, resolveInstanceRef, type DeducedStep, type DeductionSnapshot, type ElementRef, type InstanceHistory, type StepAddition } from './deduce';
+import { deduceWorkflowState, resolveInstanceRef, type DeducedStep, type DeductionSnapshot, type ElementRef, type EvidenceKind, type InstanceHistory, type StepAddition } from './deduce';
 import { resolveProvenance, type AdoptionRecord } from './provenance';
 
 /** One entry of the plan (`spec-017` §8 `AdoptPlanResult.steps`). */
@@ -29,6 +29,8 @@ export interface PlannedStep {
   readonly candidates: readonly ElementRef[];
   /** `true`: an adoption of the instance already records this pair (D3); `false`: proposed. */
   readonly recorded: boolean;
+  /** Evidence kinds adopting the first candidate would leave unmet (task-397, bug-426); absent when none. */
+  readonly missing?: readonly EvidenceKind[];
 }
 
 /** What {@link planAdoptions} yields. */
@@ -39,12 +41,6 @@ export interface AdoptionPlan {
 
 /** The prefix of the synthetic commits of simulated adoptions: no git object name starts with it. */
 const SIMULATED = 'simulated-adoption-';
-
-/** Design D1 as first ruled, for a step with no candidate to simulate: `created` is its only declared evidence besides `record`. */
-function onlyCreatedEvidence(step: DeducedStep): boolean {
-  const kinds = step.evidence.kinds.filter((kind) => kind !== 'record');
-  return kinds.length === 1 && kinds[0] === 'created' && step.evidence.missing.length === 1 && step.evidence.missing[0] === 'record';
-}
 
 /** Whether `candidate`, a frontier step of a later deduction, is `step` again: its workflow and phase, and its key when scoped. */
 function sameStep(candidate: DeducedStep, step: DeducedStep): boolean {
@@ -97,11 +93,10 @@ export function planAdoptions(snapshot: DeductionSnapshot, instanceId: string): 
    * (its first, in id order) empties its missing evidence other than `record` — the step leaves the frontier, or
    * stays with nothing but a `record` missing. With no candidate to simulate, D1 as first ruled decides.
    */
-  const blocked = (step: DeducedStep, lacking: readonly StepAddition[]): boolean => {
-    const probe = lacking.find((addition) => addition.candidates.length > 0);
-    if (probe === undefined) return onlyCreatedEvidence(step);
+  const missingAfter = (step: DeducedStep, probe: StepAddition | undefined): readonly EvidenceKind[] => {
+    if (probe === undefined) return [];
     const after = frontierOf(adopting(current, step, probe.candidates[0]!, steps.length + 1, tip)).find((candidate) => sameStep(candidate, step));
-    return after === undefined || after.evidence.missing.every((kind) => kind === 'record');
+    return after === undefined ? [] : after.evidence.missing.filter((kind) => kind !== 'record');
   };
   // One simulated adoption per deduction (review finding 2): after each, the instance is deduced again, so two
   // frontier steps sharing one candidate never both get it.
@@ -110,11 +105,15 @@ export function planAdoptions(snapshot: DeductionSnapshot, instanceId: string): 
       if (listed.has(step.key)) continue;
       listed.add(step.key);
       const lacking = step.additions.filter((addition) => addition.created.length === 0);
-      if (lacking.length === 0 || !blocked(step, lacking)) continue;
+      if (lacking.length === 0) continue;
+      const probe = lacking.find((addition) => addition.candidates.length > 0);
+      const missing = missingAfter(step, probe);
       let adopted = false;
       for (const addition of lacking) {
-        steps.push({ step: step.key, type: addition.type, candidates: addition.candidates, recorded: false });
-        if (adopted || addition.candidates.length !== 1) continue;
+        // Every entry of a step that stays blocked and has a candidate carries `missing` (spec-017 §7.11: `--apply` skips the step).
+        const flagged = missing.length > 0 && addition.candidates.length > 0;
+        steps.push({ step: step.key, type: addition.type, candidates: addition.candidates, recorded: false, ...(flagged ? { missing } : {}) });
+        if (adopted || missing.length > 0 || addition.candidates.length !== 1) continue;
         current = adopting(current, step, addition.candidates[0]!, steps.length, tip);
         tip = `${SIMULATED}${steps.length}`;
         adopted = true;
