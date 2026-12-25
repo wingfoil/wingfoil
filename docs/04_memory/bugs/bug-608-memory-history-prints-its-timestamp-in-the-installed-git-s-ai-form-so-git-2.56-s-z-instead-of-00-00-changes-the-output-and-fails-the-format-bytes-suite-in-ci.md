@@ -59,4 +59,5 @@ characterization suite fails in CI.
 
 ### Retrospective
 
-- None yet.
+- fix: `memory history` and the attribution audit write a UTC author date as `+00:00` on every git (`20cc16c8f`); the tests use a
+  stand-in git that writes either form, so they do not depend on the installed one. Reviewed head `025047d00`, merged by `2c986c5ed`.
