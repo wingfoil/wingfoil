@@ -110,7 +110,8 @@ export function planAdoptions(snapshot: DeductionSnapshot, instanceId: string): 
       const missing = missingAfter(step, probe);
       let adopted = false;
       for (const addition of lacking) {
-        const flagged = missing.length > 0 && addition === probe;
+        // Every entry of a step that stays blocked and has a candidate carries `missing` (spec-017 §7.11: `--apply` skips the step).
+        const flagged = missing.length > 0 && addition.candidates.length > 0;
         steps.push({ step: step.key, type: addition.type, candidates: addition.candidates, recorded: false, ...(flagged ? { missing } : {}) });
         if (adopted || missing.length > 0 || addition.candidates.length !== 1) continue;
         current = adopting(current, step, addition.candidates[0]!, steps.length, tip);
