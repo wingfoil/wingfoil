@@ -55,4 +55,5 @@ The step fails on every run since 2026-12-02, and no element recorded it.
 
 ### Retrospective
 
-- None yet.
+- fix: the lockfile alone moves `cross-spawn` to 7.1.2, `hono` to 4.13.28 and `@hono/node-server` to 2.1.13, inside the declared
+  ranges (`6a46e4985`). Reviewed head `025047d00`, merged by `2c986c5ed`.
