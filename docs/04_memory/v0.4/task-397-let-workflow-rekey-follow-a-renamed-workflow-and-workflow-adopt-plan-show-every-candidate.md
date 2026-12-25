@@ -304,6 +304,39 @@ Commit `1535215509` on the task branch, black-box from the reject's seven points
 
 Green fixes case 7 in `src/workflow/adopt.ts` and changes no test. No red was fabricated for cases 1 to 6.
 
+### review, after the reject (reviewer, 2026-12-25)
+
+Reviewed at `ee64d5c6f` on the task branch. Git handoff: red's `1535215509` precedes green's `4074c13f6`
+(`git log --oneline --first-parent`), and `git diff --stat 1535215509 HEAD -- test/` prints nothing, so red's tests are
+unchanged since. Green's change is the one line of `planAdoptions` in `src/workflow/adopt.ts`: an entry is flagged when the
+step stays blocked and the entry has a candidate, no longer only when it is the probe. That covers the class (every lacking
+type of a blocked step, whatever its position or candidate count), and `--plan --apply` (`src/core/workflow-adopt.ts`, the
+loop that skips an entry with `missing`) then writes nothing for the step, as `spec-017` §7.11 states.
+
+Runs, after `npm run build`, all with `npm run test:no-identity`:
+- the 14 adopt and rekey files (the reject's new six plus the earlier suites): `Tests: 137 passed, 137 total` (0 failed,
+  0 skipped), 13 suites;
+- the full suite: `Test Suites: 869 passed, 869 total`, `Tests: 15807 passed, 15807 total` (0 failed, 0 skipped).
+
+The previous reject (`861d9a972`), point by point:
+1. Console line, one and several candidates, `adopt --plan` and `tree`: `test/cli/workflow-adopt-missing.integration.test.ts`
+   (`workflow adopt --plan` and `workflow tree` `--format console` cases), passing.
+2. `--plan --apply` writes no commit, the single form adopts: same file, "workflow adopt --plan --apply, then the single
+   form", passing (HEAD unchanged, then the adopt subject).
+3. `missing` in `tree`'s `adoptions`: same file, `workflow tree --format json`, passing.
+4. Renamed sub-workflow: `test/core/workflow-rekey-subworkflow.test.ts` (`--from sub --to subb`, `remapped: 1`, the earlier
+   record counts as `subb.moved`, the repeat writes nothing), passing.
+5. `--dry-run` previews the same record: `test/cli/workflow-rekey-workflow-form.integration.test.ts` compares the whole
+   message, both forms, passing.
+6. In-process P4.21 scenarios: `test/core/workflow-rekey-workflow-bdd.test.ts` and `workflow-adopt-missing-bdd.test.ts`, the
+   two scenarios at lines 93 and 102 of `P4.21-element-provenance.feature`, passing.
+7. Two types, one candidate each: `test/workflow/adopt-plan-two-types.test.ts` and the last case of
+   `workflow-adopt-missing-bdd.test.ts`, red at `1535215509` (red's notes), passing after `4074c13f6`.
+
+`docs/cli-reference.md` (the `adopt` entry: "`--apply` skips it") and `spec-017` §7.11 ("such a step stops its branch and
+`--apply` skips it") already describe the step-level skip, so no document changes. Nothing else changed on this pass.
+Green's third pass left no Execution Notes entry; its run record `green/8` is in `docs/06_runs`.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
