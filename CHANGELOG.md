@@ -40,6 +40,9 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
   refusal. (task-404, bug-558, bug-561, bug-575)
 - `scripts/check-mcp-registration.cjs` (`npm run check:mcp`) gives each of the two servers 60 s to answer, not 20 s, so a
   loaded machine fails it less easily; a server that hangs is still refused, with the limit named. (task-433, bug-601)
+- `memory history` prints a UTC timestamp as `+00:00` whatever git is installed; with git 2.56 it printed `Z`. This repository's
+  lockfile no longer resolves the `cross-spawn`, `hono` and `@hono/node-server` versions with known advisories, one of them
+  critical; the version ranges of the published package do not change. (task-432, bug-608, bug-609)
 
 ### Upgrading from 0.3.2
 
