@@ -67,3 +67,8 @@ Both targets pass confinement: the run-log path resolves into `.git/`, and `memo
 Captured on 2026-10-07 by `bug-ingest-rel-v0.3-w3b1-review-findings-plan`, from `task-206`'s review F8 (the run log)
 and `task-196`'s fix pass (the built-in directory) (W3 B1, `dev-loop-rel-v0.3-plan`), reproduced against `main` at
 `0962f85f`.
+
+### Retrospective
+
+- fix: a Memory document or a run log whose configured path lies in `.git/`, a `built-in/` directory or `.wingfoil/run/` is refused
+  before anything is written, naming the key (`5a67d0365`). Reviewed head `e449ec503`, merged by `40d9b2874`.
