@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:review-reject-trunk-task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate -->
+### N-111 · 2026-12-25 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+
+- **Status:** open
+- **Kind:** review
+- **Opened:** 2026-12-25T08:30:23Z
+- **Line:** trunk
+- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+- **Reason:** dev-loop.review@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate rejected task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Several acceptance-criteria cases have no test (testing directive T1; fix: a return to red, where the tester adds them; to stop the class, a parity test binding every feature Scenario to a test). (1) AC 6: the console text from `missingLine` in `src/core/workflow-adopt.ts` and `workflow-tree.ts` is 
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate --reject --reason 'Several acceptance-criteria cases have no test (testing directive T1; fix: a return to red, where the tester adds them; to stop the class, a parity test binding every feature Scenario to a test). (1) '`
+
 <!-- key:confirm-trunk-dev-loop.start@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
 ### N-108 · 2026-12-24 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
 
