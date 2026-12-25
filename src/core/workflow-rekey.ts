@@ -36,7 +36,7 @@
  * **Baseline: `HEAD`, gating** (§11): the registry, the deduction and `dna.yaml` (authority) are read at `HEAD`;
  * nothing is read from the working tree but the index.
  */
-import { deduceWorkflowState, resolveInstanceRef, type Baseline, type Deduction, type DeductionSnapshot, type Instance } from '../workflow/deduce';
+import { deduceWorkflowState, resolveInstanceRef, W_INSTANCE_WORKFLOW_UNKNOWN, type Baseline, type Deduction, type DeductionSnapshot, type Instance } from '../workflow/deduce';
 import { resolveProvenance } from '../workflow/provenance';
 import { rekeyedWorkflow } from '../workflow/provenance-rename';
 import { unknownWorkflowMessage } from './workflow-list-show';
@@ -54,7 +54,6 @@ import { renderIndentedJson } from './console-text';
 import { coreErr, coreOk, type CoreResult } from './types';
 import { UsageError } from './usage-error';
 import { instancePlanIds, readDeductionSnapshotAtHead, W_INSTANCE_CONFIGURATION_UNREADABLE } from './workflow-deduction';
-import { W_INSTANCE_WORKFLOW_UNKNOWN } from '../workflow/deduce';
 import { buildStep, readNextInputs, stepLines, unresolvedRef, type Step } from './workflow-next';
 
 /** `spec-017` §10: `workflow rekey` without approver authority. */
@@ -116,13 +115,11 @@ function rekeyWorkflowName(root: string, ref: string, from: string, to: string, 
 
   // `<ref>`: an open instance, or an open plan that is none only because its workflow is not loaded.
   let id: string;
-  let path: string;
   let start: string | undefined;
   let named: string;
   const selected = resolveInstanceRef(deduction, ref);
   if (selected !== null) {
     id = selected.instance.id;
-    path = snapshot.documents.find(({ frontmatter }) => frontmatter['id'] === id)?.path ?? '';
     start = selected.instance.startCommit;
     named = selected.instance.workflow;
   } else {
@@ -130,7 +127,6 @@ function rekeyWorkflowName(root: string, ref: string, from: string, to: string, 
     const unknown = plan !== undefined && deduction.diagnostics.some((diagnostic) => diagnostic.code === W_INSTANCE_WORKFLOW_UNKNOWN && diagnostic.file === plan.path);
     if (plan === undefined || !unknown) return unresolvedRef(known, ref);
     id = ref;
-    path = plan.path;
     start = snapshot.starts.get(plan.path)?.commit;
     named = rekeyedWorkflow(start === undefined ? [] : (snapshot.history.get(start)?.rekeys ?? []), id, typeof plan.frontmatter['workflow'] === 'string' ? plan.frontmatter['workflow'] : '');
   }
@@ -167,7 +163,6 @@ function rekeyWorkflowName(root: string, ref: string, from: string, to: string, 
     attribution: null,
   });
   if (!written.ok) return written;
-  void path;
   return result(readDeductionSnapshotAtHead(root), written.value, remapped);
 }
 
