@@ -20,15 +20,13 @@ import { join } from 'node:path';
 
 import { checkMcpRegistration, readBuildStampFile } from '../../scripts/check-mcp-registration.cjs';
 import { removeTempDir } from '../storage/helpers/git-fixture';
+import { MCP_CHECK_TIMEOUT_MS } from './helpers/mcp-check-timeout';
 
 const REPO_ROOT = join(__dirname, '..', '..');
 const PINNED = 'wingfoil-released';
 const DEV_STAMP = join('dist', 'build-info.json');
 const PINNED_STAMP = join('node_modules', PINNED, 'dist', 'build-info.json');
 const LABEL = 'the build under development (dist/cli.js)';
-
-/** Each case starts two real server processes; under a full parallel suite that can exceed jest's 5 s. */
-const SERVER_TIMEOUT_MS = 60_000;
 
 function git(dir: string, ...args: string[]): string {
   const run = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf-8' });
@@ -82,14 +80,14 @@ describe('checkMcpRegistration — the build stamps in its verdict (task-368, bu
     const result = await checkMcpRegistration(dir);
     expect(result.ok).toBe(true);
     expect(result.message).not.toContain('dist/ was built from');
-  }, SERVER_TIMEOUT_MS);
+  }, MCP_CHECK_TIMEOUT_MS);
 
   it('passes with the note as the last line when dist/ was built from HEAD with uncommitted build inputs', async () => {
     writeStamp(dir, DEV_STAMP, pinVersion, `${head}-dirty`);
     const result = await checkMcpRegistration(dir);
     expect(result.ok).toBe(true);
     expect(result.message.split('\n').at(-1)).toBe(`  - dist/ was built from HEAD ${head} with uncommitted changes to its build inputs`);
-  }, SERVER_TIMEOUT_MS);
+  }, MCP_CHECK_TIMEOUT_MS);
 
   it('fails when dist/ was built from another commit with a build input changed since, under a stamp-only header', async () => {
     writeStamp(dir, DEV_STAMP, pinVersion, base);
@@ -103,7 +101,7 @@ describe('checkMcpRegistration — the build stamps in its verdict (task-368, bu
       ].join('\n'),
     });
     expect(result.message).not.toContain('does not serve what it lists');
-  }, SERVER_TIMEOUT_MS);
+  }, MCP_CHECK_TIMEOUT_MS);
 
   it('fails an otherwise passing registration when the pinned stamp is -dirty', async () => {
     writeStamp(dir, DEV_STAMP, pinVersion, head);
@@ -117,7 +115,7 @@ describe('checkMcpRegistration — the build stamps in its verdict (task-368, bu
         `  - the pinned build's stamp names no clean commit (commit: ${pinCommit}-dirty), so it is no published build`,
       ].join('\n'),
     });
-  }, SERVER_TIMEOUT_MS);
+  }, MCP_CHECK_TIMEOUT_MS);
 });
 
 describe('readBuildStampFile — parsed JSON that is not an object (review should-fix 2)', () => {

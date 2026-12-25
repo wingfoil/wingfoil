@@ -154,6 +154,28 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:closed -->
 
+<!-- key:blocked-trunk-task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/6 -->
+### N-110 · 2026-12-24 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+
+- **Status:** closed 2026-12-25T07:00:48Z — No red amendment is needed. The two commits after red's first one, ad1137fd9 and 702b558a0, are the tester's own amendments, made by the steps red/3 and red/4 that green had asked for (their run records are in docs/06_runs). tests.unchanged therefore holds when green itself has changed no file under test/ since 702b558a0: compare with that commit, not with 41dfe1ac6. The script runner's full suite at 702b558a0 failed on 7 tests alone, all of the two mcp-registration files, 15712 of 15719 passed; that is bug-601's 20 s limit under load, and task-433, now on main, makes it 60 s: merge main first. The failures of dry-run.integration, workflow-next-offers and publish-staging in green/6 came from npm test in an agent's session (bug-616): use npm run test:no-identity, never npm test. Do not run a full suite of your own: the script runner's check runs it. Correct the green notes, whose "Held back" paragraph takes ad1137fd9 for an edit of green.
+- **Kind:** blocked
+- **Opened:** 2026-12-24T11:06:29Z
+- **Line:** trunk
+- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+- **Reason:** blocked (run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/6): amend Red amendment: test/core/workflow-rekey-workflow-form.test.ts
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-110 --how "<what solved it>"`
+
+<!-- key:blocked-trunk-task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/3 -->
+### N-109 · 2026-12-24 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+
+- **Status:** closed 2026-12-24T10:35:17Z — Not this task's code. At head ad1137fd9, on a clone with little load, test/cli/mcp-registration.test.ts passes with the task's own two test files, 81 of 81, and dry-run.integration.test.ts passes when it is run with npm run test:no-identity. The 20000 ms limit under load is bug-601, which task-433 fixes: do not change that limit or its test here. The git identity failure comes from running npm test in an agent's session (bug-616): always run npm run test:no-identity. Do not run a full suite of your own to look for this failure again: run the files the change touches, record the green notes in the task's file, and let the script runner's own check run the full suite.
+- **Kind:** blocked
+- **Opened:** 2026-12-24T09:58:35Z
+- **Line:** trunk
+- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+- **Reason:** blocked (run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/3): `tests.passing` fails only on the MCP registration timeouts (20000 ms with the machine's load average at about 11), and the full-suite output I read also showed `dry-run.integration` failing on this session's git identity. Rerun the suite on a quiet machine, or have red raise the 20 s limit if it still fails then.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-109 --how "<what solved it>"`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure -->
 ### N-101 · 2026-12-24 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
 
