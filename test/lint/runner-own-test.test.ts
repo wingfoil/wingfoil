@@ -332,8 +332,8 @@ describe('task-422 AC 4 — the extra tools (bug-602, D3)', () => {
 });
 
 describe('task-422 AC 5 — the trunk line\'s weekly token budget (bug-602)', () => {
-  it("config/runner.yaml sets the trunk line's weekly token budget to 50000000", () => {
-    expect(config().lines?.trunk?.weekly_token_budget).toBe(50000000);
+  it("config/runner.yaml sets the trunk line's weekly token budget to 80000000", () => {
+    expect(config().lines?.trunk?.weekly_token_budget).toBe(80000000);
   });
 });
 
