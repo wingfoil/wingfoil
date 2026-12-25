@@ -275,10 +275,15 @@ Implementation at `ad1137fd9` on the task branch (`src/core/workflow-rekey.ts`, 
 `npm run test:no-identity -- <the five rekey and adopt-plan files>`: `Tests: 82 passed, 82 total` (0 failed, 0 skipped).
 Not run: the full suite (the script runner's check does it, as the approver ruled on N-109).
 
-**Held back.** Commit `ad1137fd9` edited a file red's commit wrote, `test/core/workflow-rekey-workflow-form.test.ts`: the
-`--dry-run` case called `rekey(..., { dryRun: true })` where the repository's mechanism is `runAsDryRun`, and the
-not-startable fixture `helper` lacked `includable: true`. Both are faults of the test, not of a decision, but the green
-phase may not edit red's files, so the red amendment is requested for that file.
+**Held back (corrected, 2026-12-25).** Commit `ad1137fd9` is not an edit of green's: it is the tester's own amendment of
+`test/core/workflow-rekey-workflow-form.test.ts` (the `--dry-run` case now runs through `runAsDryRun`, and the
+not-startable fixture `helper` is `includable: true`), made by the step red/3 that green had asked for; `702b558a0`
+(red/4) is the second. Their run records are in `docs/06_runs`. No red amendment is needed, and green has changed no
+file under `test/` since `702b558a0`.
+
+**Green, second pass (2026-12-25).** Merged `main` into the task branch first (task-433's 60 s limit for the
+mcp-registration files). Targeted run, made with `npm run test:no-identity -- <the four rekey and adopt-plan files>`:
+`Tests: 73 passed, 73 total` (0 failed, 0 skipped). The full suite is left to the script runner's check.
 
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
