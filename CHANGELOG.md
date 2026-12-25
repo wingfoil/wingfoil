@@ -38,6 +38,8 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
   that need the approver. `scripts/check-mcp-registration.cjs` says a build "cannot be shown to be built from this
   checkout" when its stamp is refused, and one function (`src/core/loader-error.ts`) maps the loader's failures to a
   refusal. (task-404, bug-558, bug-561, bug-575)
+- `scripts/check-mcp-registration.cjs` (`npm run check:mcp`) gives each of the two servers 60 s to answer, not 20 s, so a
+  loaded machine fails it less easily; a server that hangs is still refused, with the limit named. (task-433, bug-601)
 
 ### Upgrading from 0.3.2
 
