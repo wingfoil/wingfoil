@@ -336,6 +336,10 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
 
 - `bug-509` names the coverage, but the same race also changes the error message a user reads. Evidence: the measurement of
   the design notes (7 runs of 60 under load). Proposal: a bug on run-dependent coverage says what the two branches print.
+- The red commit `d0ad4fe43` left three cases of the design untested, and the first review's reject (`3cbfe8f38`) sent them back
+  to red. Proposal: red lists every case the design names, with the test that covers it or the reason it has none.
+- Green's entry said task-395 was not in `main` yet, while its merge was already in the branch (`7b29159ab`); the second review
+  corrected it. Proposal: a sentence about what `main` holds quotes the command that shows it (`git merge-base --is-ancestor`).
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
