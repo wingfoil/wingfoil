@@ -284,6 +284,34 @@ The merge of `main` was tried and stopped: it conflicts in `src/core/directive-a
 `green`, and red does not read or edit `src/`; the merge was aborted and nothing was committed from it. For `green`: the shared
 heading's name is yours; the test reads it from wherever the message is written.
 
+### review, second pass (reviewer, 2026-12-26)
+
+At `c9f8c0840` in `<worktree>`. Each item of the reject of 2026-12-24 (`memory history`, `807afb721`), checked by command:
+
+- The refusal and the spelling rule are written once and linked from the seven commands: resolved.
+  `git show --cc 7e09b01ad -- docs/cli-reference.md` shows the heading "The configuration `version:` raise", and links to
+  `#the-configuration-version-raise` in `dna set`, `add`, `update`, `remove`, `directive assign`, `workflow create`,
+  `workflow remove`. `test/docs/version-raise-refusal-docs.test.ts` passes in the full suite below.
+- Merge of `main` with task-396 in it: resolved. `git show --cc 7e09b01ad -- src/` shows `workflow-deduction.ts:783` passing one
+  `openCommitReader` to the snapshot's registry, and `:631` loading each open instance's registry at its start commit with no
+  reader. `workflow-registry.ts:210` reads through the reader only when there is no `templatesCommit`.
+  `git diff --stat aa4f4130b HEAD -- test/core/workflow-next-spawn-count.test.ts` prints nothing, and the file passes.
+- Merge with task-404 in it: **not resolved**. `raiseVersionOrRefuse` and `readConfigFileResult` sit beside `coreErrorOf`, but
+  `src/core/loaders.ts:258-259` maps `ConfigFileUnreadableError` to `IO` and `ConfigFileMissingError` to `NOT_FOUND` itself, a
+  copy of two branches of `coreErrorOf` (`src/core/loader-error.ts:28-33`). The positive case is
+  `grep -rn "instanceof ConfigFile(Unreadable|Missing)Error" src`, which prints `loader-error.ts:28` and `loaders.ts:258`, `:259`.
+  The other two hits (`directives-list.ts:270`, `workflow-registry.ts:129`) read an absent file as no data, which is not a mapping
+  to a `CoreError`. `test/core/loader-error.test.ts` pins only the issues and diagnostics forms, so it passes.
+- Red's files are unchanged since `aa4f4130b`: `git diff --stat aa4f4130b HEAD --` over the 18 test files of red's six commits
+  prints nothing. Red's commit `aa4f4130b` comes before green's `7e09b01ad` on the first-parent history.
+- Green (`green/4`) and refactor (`refactor/2`, `refactor/3`) wrote no Execution Notes after the reject. There are no per-item
+  lines (`dl-098` §2 (b)) and no `Tests:` line (the `bug-616` note). The run log records `tests.passing:pass` for `green/4`
+  and `refactor/3`, and records `refactor/2`'s failure in `test/cli/mcp-registration.test.ts` (the `allowedSignersFile` error).
+  None of them explains that failure.
+- Full suite, `npm run test:no-identity`: `Test Suites: 879 passed, 879 total`, `Tests: 15963 passed, 15963 total` (failed 0,
+  skipped 0). The total exceeds the 15590 of the first review by the suites that the merges of `main` brought in
+  (task-396, task-399, task-404 and the others in `7e09b01ad`, `9804b740e` and `c9f8c0840`).
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
