@@ -58,3 +58,6 @@ The `run.stderr` arm is covered in some runs only (`BRDA` block 61, branch 1, in
      An item met while fixing goes in the fix task's own subsection; this one holds what belongs to
      the bug itself (its finding, its triage, why it took more than one task). The retrospective's
      `explore` reads this subsection first. -->
+
+- fix: a failed batched `git cat-file` reports git's own text, not `EPIPE`, so two identical runs cover the same branches
+  (`a8f7f10b0`). Reviewed head `e449ec503`, merged by `40d9b2874`.
