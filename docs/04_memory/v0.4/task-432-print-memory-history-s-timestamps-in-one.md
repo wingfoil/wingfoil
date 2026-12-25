@@ -198,6 +198,15 @@ these notes are written; the agent did not review the notes. The approver decide
 | F3: the Execution Notes were missing from this file | process | written above |
 | F4: the offline guard of the lockfile did not cover the packages of `bug-609` | low | added in `e0666bb5d`; the old lockfile is below all three new floors |
 
+### done (orchestrator, 2026-12-25)
+
+- **Merge:** `2c986c5ed`, second parent the reviewed head `025047d00`; pushed with `main` at `5c6e30485`.
+- **AC 5 is met.** The first `ci.yml` run on `main` after that push is `51783566015`, on `5c6e30485`, conclusion `success`
+  (`gh run view 51783566015`). Its job `packaging-gate` (`160088379322`) ended with `success` on git 2.56.1, the version that writes `Z`,
+  and printed `Tests: 15725 passed, 15725 total`; `format-bytes.characterization.test.ts` and the task's three suites are among them.
+  Its step "Production advisories" printed `found 0 vulnerabilities`.
+- **AC 2** is proved by the same run: the stored bytes hold on the CI machine's git, which the review could not check.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not

@@ -23,7 +23,7 @@ import { dirname, isAbsolute, join, relative, sep } from 'path';
 import { formatVersionTrailer, readBuildStamp } from './build-stamp';
 import { isDryRunActive, planDiff, refuseDuringDryRun, stopWithPlan } from './dry-run';
 import { E_COMMIT_FAILED, E_GIT_READ_FAILED, E_INVALID_REVISION, StorageError } from './errors';
-import { runGitRead, runGitReadBytes } from './git-read';
+import { gitFailureDetail, runGitRead, runGitReadBytes } from './git-read';
 import type { GitReadOptions } from './git-read';
 
 /** Options for {@link commitPaths} — carries the git-author/env override used by callers (e.g. task-029's wizard). */
@@ -958,7 +958,7 @@ export function readPathsAtRev(
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     if (run.error !== undefined || run.status !== 0) {
-      const detail = run.error !== undefined ? run.error.message : run.stderr.toString('utf-8').trim();
+      const detail = gitFailureDetail(run, run.stderr == null ? '' : run.stderr.toString('utf-8'));
       throw new StorageError(E_GIT_READ_FAILED, `git cat-file --batch at ${rev} failed in ${root}: ${detail}`);
     }
     const out = run.stdout;

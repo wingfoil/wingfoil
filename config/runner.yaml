@@ -232,7 +232,8 @@ notices:
 
 # dl-248 D3 "The line": one line, trunk, on main for rl-v1, run in series. Its checkout and worktrees
 # are in config/runner.local.yaml. weekly_token_budget is the provisional positive value of dl-248's open point
-# (bug-602, dl-248's revision of 2026-12-08, approver ruling D5); the measured one replaces it after the pilot.
+# (bug-602, dl-248's revision of 2026-12-08, approver ruling D5); the measured one replaces it after the pilot. The approver
+# raised it from 50000000 to 80000000 on 2026-12-25: week 2026-W52 had spent 50669241 by its Friday (docs/notices.md, N-115).
 lines:
   trunk:
     release_line: rl-v1
@@ -240,7 +241,7 @@ lines:
     # task-429, the design gate of 2026-12-21 (D3, D4): the dna.yaml team.agents entry on the machine account
     # (svc-024), whose name and email every launched step signs with (git-conventions §7).
     agent: Claude Code
-    weekly_token_budget: 50000000
+    weekly_token_budget: 80000000
     tiers:
       high: claude-opus
       intermediate: claude-sonnet

@@ -36,8 +36,10 @@
  * **Baseline: `HEAD`, gating** (§11): the registry, the deduction and `dna.yaml` (authority) are read at `HEAD`;
  * nothing is read from the working tree but the index.
  */
-import { deduceWorkflowState, resolveInstanceRef, type Baseline, type Deduction, type DeductionSnapshot, type Instance } from '../workflow/deduce';
+import { deduceWorkflowState, resolveInstanceRef, W_INSTANCE_WORKFLOW_UNKNOWN, type Baseline, type Deduction, type DeductionSnapshot, type Instance } from '../workflow/deduce';
 import { resolveProvenance } from '../workflow/provenance';
+import { rekeyedWorkflow } from '../workflow/provenance-rename';
+import { unknownWorkflowMessage } from './workflow-list-show';
 import { workflowFacts } from '../workflow/schema';
 
 import { requireApproverAuthority } from './approval-authority';
@@ -87,11 +89,81 @@ export interface RekeyRequest {
   readonly move?: boolean;
 }
 
+/** `spec-008` §12 (task-397): a bare workflow name, one `spec-003` name with no `.`. */
+const WORKFLOW_NAME_RE = /^[a-z][a-z0-9-]*$/;
+
 /** The value of `--<name>`, present and well formed, or a `UsageError` (`spec-008` §12). */
 function stepKeyOption(name: 'from' | 'to', value: string | undefined): string {
   if (value === undefined) throw new UsageError(`missing required argument: --${name}`);
   if (!STEP_KEY_RE.test(value)) throw new UsageError(`invalid flag value: --${name} must be <workflow>.<phase>`);
   return value;
+}
+
+/** Whether `--from` and `--to` both name a workflow (the workflow form, task-397, `bug-424`). */
+function isWorkflowForm(from: string | undefined, to: string | undefined): boolean {
+  return from !== undefined && to !== undefined && WORKFLOW_NAME_RE.test(from) && WORKFLOW_NAME_RE.test(to);
+}
+
+/**
+ * The workflow form (`spec-017` §7.12, task-397): `--from` and `--to` are workflow names. The refusals run in the
+ * order of §7.12; the record is the one of the step form, mapping every `<from>.<phase>` to `<to>.<phase>`.
+ */
+function rekeyWorkflowName(root: string, ref: string, from: string, to: string, reason: string, author: GitIdentity): CoreResult<RekeyResult> {
+  const snapshot = readDeductionSnapshotAtHead(root);
+  const deduction = deduceWorkflowState(snapshot);
+  const known = { workflows: [], plans: instancePlanIds(snapshot.documents) };
+
+  // `<ref>`: an open instance, or an open plan that is none only because its workflow is not loaded.
+  let id: string;
+  let start: string | undefined;
+  let named: string;
+  const selected = resolveInstanceRef(deduction, ref);
+  if (selected !== null) {
+    id = selected.instance.id;
+    start = selected.instance.startCommit;
+    named = selected.instance.workflow;
+  } else {
+    const plan = snapshot.documents.find(({ frontmatter }) => frontmatter['id'] === ref);
+    const unknown = plan !== undefined && deduction.diagnostics.some((diagnostic) => diagnostic.code === W_INSTANCE_WORKFLOW_UNKNOWN && diagnostic.file === plan.path);
+    if (plan === undefined || !unknown) return unresolvedRef(known, ref);
+    id = ref;
+    start = snapshot.starts.get(plan.path)?.commit;
+    named = rekeyedWorkflow(start === undefined ? [] : (snapshot.history.get(start)?.rekeys ?? []), id, typeof plan.frontmatter['workflow'] === 'string' ? plan.frontmatter['workflow'] : '');
+  }
+  const startCommit = start ?? '';
+
+  const loaded = (name: string) => snapshot.workflows.find((workflow) => workflow.name === name);
+  if (loaded(from) !== undefined) return coreErr({ code: 'CONFLICT', message: `cannot rekey ${from}: it is still declared` });
+  const target = loaded(to);
+  if (target === undefined) return coreErr({ code: 'NOT_FOUND', message: unknownWorkflowMessage(to) });
+  if (from === named) {
+    if (!workflowFacts(target).startable) return coreErr({ code: 'CONFLICT', message: `cannot rekey ${from}: ${to} is not startable` });
+  } else {
+    if (loaded(named) === undefined) return coreErr({ code: 'NOT_FOUND', message: `workflow is not open: ${ref}`, details: { ref } });
+    if (!reachableWorkflows(snapshot.workflows, named).has(to)) return coreErr({ code: 'CONFLICT', message: `${to} is not ${named} or a workflow it includes` });
+  }
+
+  const remapped = resolveProvenance(snapshot, [{ id, startCommit }]).orphans.filter((orphan) => orphan.instance === id && orphan.key.split('@')[0]!.startsWith(`${from}.`)).length;
+  const rekeys = snapshot.history.get(startCommit)?.rekeys ?? [];
+  const recorded = rekeys.some((entry) => entry.instance === id && entry.from === from && entry.to === to);
+  const result = (after: DeductionSnapshot, commit: string | null, count: number): CoreResult<RekeyResult> => {
+    const deduced = deduceWorkflowState(after);
+    const instance = resolveInstanceRef(deduced, id);
+    if (instance === null) return unresolvedRef(known, ref);
+    return coreOk({ baseline: deduction.baseline, instance: instance.instance, from, to, remapped: count, commit, next: nextOf(root, after, deduced, id) });
+  };
+  if (recorded && remapped === 0) return result(snapshot, null, 0);
+  if (from !== named && remapped === 0) return coreErr({ code: 'CONFLICT', message: `no record of ${id} names ${from}` });
+
+  const written = writeProvenanceRecord(root, author, {
+    subject: rekeySubject(id, from, to),
+    reason,
+    approver: author,
+    trailers: rekeyTrailers(id, from, to),
+    attribution: null,
+  });
+  if (!written.ok) return written;
+  return result(readDeductionSnapshotAtHead(root), written.value, remapped);
 }
 
 /** The workflows reachable from `name` through phase `include:`s, `name` included (review ruling C (a)). */
@@ -154,8 +226,9 @@ function moveInstance(root: string, snapshot: DeductionSnapshot, deduction: Dedu
  */
 export function workflowRekeyAtHead(root: string, request: RekeyRequest): CoreResult<RekeyResult> {
   if (request.move === true && (request.from !== undefined || request.to !== undefined)) throw new UsageError('invalid flag value: --move takes no --from or --to');
-  const from = request.move === true ? '' : stepKeyOption('from', request.from);
-  const to = request.move === true ? '' : stepKeyOption('to', request.to);
+  const workflowForm = request.move !== true && isWorkflowForm(request.from, request.to);
+  const from = request.move === true ? '' : workflowForm ? request.from! : stepKeyOption('from', request.from);
+  const to = request.move === true ? '' : workflowForm ? request.to! : stepKeyOption('to', request.to);
   const reason = requireReason(request.options, { approval: true });
   // A required positional: the CLI registrar refuses its absence first; an in-process caller gets the same refusal.
   const ref = request.ref;
@@ -168,6 +241,8 @@ export function workflowRekeyAtHead(root: string, request: RekeyRequest): CoreRe
   const agent = resolveGatedAgentContext();
   const authorized = requireApproverAuthority(root, identity.value, REKEY_UNAUTHORIZED, agent, 'workflow rekey');
   if (!authorized.ok) return authorized;
+
+  if (workflowForm) return rekeyWorkflowName(root, ref, from, to, reason, identity.value);
 
   const snapshot = readDeductionSnapshotAtHead(root);
   const deduction = deduceWorkflowState(snapshot);

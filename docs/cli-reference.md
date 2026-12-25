@@ -561,7 +561,10 @@ change the output.
 
 `runs` is the directory of the agent run log, and it holds exactly one entry: a `dna.yaml` that
 declares none or two is refused, naming `paths.runs`. `wingfoil init` scaffolds it as `docs/runs/`;
-change it with `wingfoil dna update paths.runs --value <dir>`.
+change it with `wingfoil dna update paths.runs --value <dir>`. A directory in `.git/`, a `built-in/` directory or
+`.wingfoil/run/` is refused when a run log is written (`agent execute`), at exit `1`, naming `dna.yaml paths.runs`
+and writing nothing; `memory add` and the transition verbs refuse a Memory type `path` there the same way, naming
+`memory.yaml types.<type>.path`.
 
 `health` is the directory of the release-health metric catalogue and reports, and it also holds exactly
 one entry; `wingfoil init` does not scaffold it, since only a project that runs a release-health workflow
@@ -2179,10 +2182,14 @@ the step's declared rules — the values the phase's `memory.add(type: T, …)` 
 the path of a `{ type, path }` entry. Never by title or similarity. Candidates are listed by id.
 
 **`--plan`** lists, first, the adoptions the instance already records (`recorded: true`), then every frontier
-step blocked on a creation — a step whose only evidence is the element it creates — with its candidates. A step
-with exactly one candidate counts as adopted, and the walk continues to the steps after it; a step with zero or
-several candidates is listed and stops there, and so does a gate: an adoption proves creation only, never an
-approval. It also lists the **orphans**: records naming a step key the workflows no longer declare (after a phase
+step whose phase adds a type it created none of, with its candidates, whatever other evidence the phase declares
+(new in 0.4). A step with exactly one candidate that an adoption alone completes counts as adopted, and the walk
+continues to the steps after it; a step with zero or several candidates is listed and stops there, and so does a
+gate: an adoption proves creation only, never an approval. When adopting the first candidate would leave other
+evidence missing (a bug still owing its `memory submit`, a `produces` file), the entry carries those kinds in
+`missing`, in `workflow tree`'s `adoptions` too, and the console prints `step <key>: 1 candidate <type>:<id>, not
+applied: <kinds> would still be missing; adopt it with --step <key> --element <type>:<id>`; `--apply` skips it, and
+the single form adopts it. It also lists the **orphans**: records naming a step key the workflows no longer declare (after a phase
 was renamed), whose elements can be adopted again. The output is the same, byte for byte, on two runs on one
 commit. An uncommitted change to what it reads is a warning; the answer is computed from `HEAD`.
 
@@ -2263,6 +2270,13 @@ selects the open instance, as for `workflow next`.
 | `--from <key>` | The old step key, `<workflow>.<phase>` with no `@<scope>`. The workflows must no longer declare it, and a record of the instance must still name it (after the rekeys already recorded). |
 | `--to <key>` | The new step key, `<workflow>.<phase>`: a step the workflows declare, in the instance's workflow or in a workflow it includes, directly or through another one. |
 | `--reason <text>` | Why. Required; recorded with an `Approver:` line. Same shape rules as every `--reason`. |
+
+**A renamed workflow** (new in 0.4). When `--from` and `--to` are both a bare workflow name
+(`--from sw-life-cycle --to product-life-cycle`), the record maps every `<from>.<phase>` of the instance to
+`<to>.<phase>` and the instance is deduced against `<to>` from then on: no `W_INSTANCE_WORKFLOW_UNKNOWN`, and `workflow
+next` prints its next step. `<ref>` may also be the id of an open plan whose workflow is not loaded. The workflows must
+no longer declare `<from>` and must declare `<to>`; a phase renamed as well is rekeyed afterwards with the step form.
+`remapped` may be `0` with a commit.
 
 Only a member with the `approver` role may run it; the check comes first, before the workflow is read. Run again
 with the same `--from` and `--to`, it writes nothing and exits `0` (`commit: null`) — unless a record naming `--from`
