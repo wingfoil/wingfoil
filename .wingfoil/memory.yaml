@@ -213,6 +213,23 @@ types:
                                           # in-develop/done removed per dl-017 (the task->DL back-reference they
                                           # presupposed was never implemented). deprecated stays a memory.deprecate target.
 
+  retrospective:
+    path: "docs/04_memory/design/dls/{id}.md"
+    id_pattern: "retro-{version}"
+    name: Retrospective
+    description: scratch
+    tags: [ retrospective ]
+    template:
+      frontmatter:
+        required: [ title, version ]
+      file: "memory/templates/retrospective.md"
+    amendable: true
+    states:
+      sequence: [ draft, in-discussion, ready ]
+      gates:
+        in-discussion: { reject: draft }
+      waiting: [ ]
+
   tech-spec:
     path: "docs/04_memory/design/specs/{id}.md"
     id_pattern: "spec-{n}-{slug}"         # [AUTHORING] e.g. spec-003-workflows-yaml-schema; exact numbering format (padding) is an ID-generation-engine detail, not fixed here
