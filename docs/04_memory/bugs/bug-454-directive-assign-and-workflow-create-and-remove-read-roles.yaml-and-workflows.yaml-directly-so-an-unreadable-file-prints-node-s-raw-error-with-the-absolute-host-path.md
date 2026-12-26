@@ -48,4 +48,5 @@ The two functions call the document reader without the configuration-file error 
 
 ### Retrospective
 
-- None.
+- fix: `directive assign`, `workflow create` and `workflow remove` refuse an unreadable `roles.yaml` or `workflows.yaml`
+  as the read commands do, naming the file from the project root (`627cb36db`, `75e5658ca`). Reviewed head `75e5658ca`, merged by `c0f3c230e`.
