@@ -61,3 +61,8 @@ on an ordinary machine.
 Captured on 2026-10-07 by `bug-ingest-rel-v0.3-w3b2-review-findings-plan`, from `task-198`'s review (W3 B2,
 `dev-loop-rel-v0.3-plan`; the handover is on `task-216`), re-measured on `main` at `c485e433` (52 spawns now, 47 at
 the review).
+
+### Retrospective
+
+- fix: one deduction snapshot lists the tree once and reads its configuration in one batch; a test pins the git counts
+  (`92249e2d5`). Reviewed head `75e5658ca`, merged by `c0f3c230e`.
