@@ -29,7 +29,7 @@ import { RELEASE_ID, seedStep, startInstance } from '../agent/helpers/agent-exec
 import { removeTempDir, writeFixtureFile } from '../storage/helpers/git-fixture';
 import { CLI_ENTRY, spawnCapture, type SpawnedRun } from './helpers/spawn-cli';
 
-const WARNING = 'HEAD:.wingfoil/dna.yaml: unknown field(s) ignored: mystery';
+const WARNING = 'HEAD:.wingfoil/dna.yaml: unknown field(s) kept but not used: mystery';
 const SHA_LABEL = /[0-9a-f]{40}:/;
 const RUN_ID = `${TASK_ID}/implement/1`;
 

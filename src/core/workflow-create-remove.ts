@@ -20,8 +20,8 @@
  */
 import { join } from 'path';
 
-import { documentExists, readDocument, writeAndCommit, type CommitAttribution } from '../storage';
-import { DiagnosticsError, raiseConfigVersion } from '../validation';
+import { documentExists, writeAndCommit, type CommitAttribution } from '../storage';
+import { DiagnosticsError } from '../validation';
 import { withWarningSink } from '../validation/warning';
 import { renderCustomWorkflow, type NewWorkflow } from '../workflow/create';
 import { deduceWorkflowState, type Baseline } from '../workflow/deduce';
@@ -31,7 +31,9 @@ import { invalidKindMessage, WORKFLOW_NAME_RE, type Workflow } from '../workflow
 import { resolveOperationAgentContext } from './agent-context';
 import { requireCustomAsset } from './builtin-asset';
 import { requireConfinedTarget, requireConfinedWriteTarget } from './confinement';
+import { raiseVersionOrRefuse } from './config-version-raise';
 import { requireGitIdentity } from './git-identity';
+import { readConfigFileResult } from './loader-error';
 import { requireTeamMembership } from './team-membership';
 import { requireInitializedProject } from './init';
 import { missingOperandReason } from './registry';
@@ -196,18 +198,23 @@ export async function workflowCreate(params: WorkflowCreateParams): Promise<Core
   }
   // `dl-086`: whether the write would land on an existing file is a question about the filesystem, not `HEAD`.
   if (documentExists(join(root, file))) return coreErr({ code: 'CONFLICT', message: workflowExistsMessage(name), details: { name, file } });
+  // task-400 (`bug-454`): a `workflows.yaml` that exists and cannot be read is refused as the read commands refuse it.
+  const manifestExists = documentExists(join(root, WORKFLOWS_MANIFEST_PATH));
+  const manifestRead = manifestExists ? readConfigFileResult(root, WORKFLOWS_MANIFEST_PATH) : coreOk(null);
+  if (!manifestRead.ok) return manifestRead;
   for (const path of [file, WORKFLOWS_MANIFEST_PATH]) {
-    const unmodified = requireUnmodifiedTarget(root, path);
+    const known = path === WORKFLOWS_MANIFEST_PATH && manifestRead.value !== null ? manifestRead.value : undefined;
+    const unmodified = requireUnmodifiedTarget(root, path, undefined, known);
     if (!unmodified.ok) return unmodified;
   }
 
-  const manifestPath = join(root, WORKFLOWS_MANIFEST_PATH);
-  const manifestExists = documentExists(manifestPath);
-  const added = withIncludeAdded(manifestExists ? readDocument(manifestPath) : null, entry);
+  const added = withIncludeAdded(manifestRead.value, entry);
   if (!added.ok) return notEditable(added);
   // dl-174 (a), spec-006 §6 item 7 (task-299): an existing manifest's `version:` is raised in this commit; a
   // manifest written whole for the first time already carries `version: 1.0` (`withIncludeAdded`).
-  const edit = { ok: true as const, text: manifestExists ? raiseConfigVersion(added.text) : added.text };
+  const raisedManifest = manifestExists ? raiseVersionOrRefuse(added.text, WORKFLOWS_MANIFEST_PATH) : coreOk(added.text);
+  if (!raisedManifest.ok) return raisedManifest;
+  const edit = { ok: true as const, text: raisedManifest.value };
   const content = renderCustomWorkflow(workflow);
   const overlay = new Map<string, string | null>([
     [file, content],
@@ -287,15 +294,19 @@ export async function workflowRemove(params: WorkflowRemoveParams): Promise<Core
   if (!confined.ok) return confined;
   const manifestConfined = requireConfinedWriteTarget(root, WORKFLOWS_MANIFEST_PATH, 'write');
   if (!manifestConfined.ok) return manifestConfined;
+  const manifestRead = readConfigFileResult(root, WORKFLOWS_MANIFEST_PATH);
+  if (!manifestRead.ok) return manifestRead;
   for (const path of [file, WORKFLOWS_MANIFEST_PATH]) {
-    const unmodified = requireUnmodifiedTarget(root, path);
+    const unmodified = requireUnmodifiedTarget(root, path, undefined, path === WORKFLOWS_MANIFEST_PATH ? manifestRead.value : undefined);
     if (!unmodified.ok) return unmodified;
   }
 
-  const removed = withIncludeRemoved(readDocument(join(root, WORKFLOWS_MANIFEST_PATH)), entry);
+  const removed = withIncludeRemoved(manifestRead.value, entry);
   if (!removed.ok) return notEditable(removed);
   // dl-174 (a): the manifest's `version:` is raised in this commit (spec-017 §7.8).
-  const edit = { ok: true as const, text: raiseConfigVersion(removed.text) };
+  const raisedManifest = raiseVersionOrRefuse(removed.text, WORKFLOWS_MANIFEST_PATH);
+  if (!raisedManifest.ok) return raisedManifest;
+  const edit = { ok: true as const, text: raisedManifest.value };
   const overlay = new Map<string, string | null>([
     [file, null],
     [WORKFLOWS_MANIFEST_PATH, edit.text],

@@ -34,6 +34,6 @@ describe('task-312 AC 3 — passthrough schemas still warn beside a typed catcha
     const block = z.object({ known: z.array(z.string()).optional() }).catchall(z.array(z.string()));
     const schema = z.object({ block }).passthrough();
     const warnings = warningsOf({ block: { known: ['a'] }, mystery: 1 }, schema);
-    expect(warnings).toEqual(['cfg.yaml: unknown field(s) ignored: mystery']);
+    expect(warnings).toEqual(['cfg.yaml: unknown field(s) kept but not used: mystery']);
   });
 });

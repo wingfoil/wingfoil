@@ -237,6 +237,19 @@ belong to a `team.members` entry holding the `approver` role in the committed `d
 use that one author identity for the approver check, the `Approver:` line and the commit's author,
 so the three never disagree.
 
+### The configuration `version:` raise
+
+Seven commands change a configuration file and raise its `version:` by 0.1 in the same commit: `dna set`, `dna add`,
+`dna update` and `dna remove` (`dna.yaml`), `directive assign` (`roles.yaml`), `workflow create` and `workflow remove`
+(`workflows.yaml`). The raise reads the number YAML reads, whatever its spelling, and writes the result in place:
+`1.9` becomes `2.0`, and `1e1` becomes `10.1`.
+
+A `version:` the raise cannot make in place (a tag, an anchor used elsewhere, a flow mapping, an indented root, a merge
+key) refuses the command with exit `1`, and nothing is written:
+`<file>: the version cannot be raised as it is written ('<line>'): write 'version:' at the start of a line with a plain number, commit it, then retry. Nothing has been written.`
+The file is named from the project root (for example `.wingfoil/dna.yaml`). Write `version:` as the message says,
+commit it, and run the command again.
+
 ---
 
 ## Setup
@@ -384,7 +397,7 @@ same one commit, and a warning on stderr names what was not kept:
 
 ### `wingfoil dna show`
 
-Print dna.yaml, or the value at one dotted path in it.
+Print dna.yaml, or the value at one dotted path in it; a key the schema does not declare reads back as written.
 
 ```
 wingfoil dna show [<path>]
@@ -395,7 +408,9 @@ wingfoil dna show [<path>]
 (`stacks.technologies`), an entry or one of its fields (`'stacks.technologies."Node.js".version'`). Double-quote
 a segment that holds a dot or is made of digits alone; a bare segment of digits alone is an index and is refused.
 The value is printed whatever its kind: a section or an entry as a mapping, a collection or a list as a list, a
-single value as itself. A key `dna.yaml` carries but the schema does not declare is readable too. The first segment
+single value as itself. A key `dna.yaml` carries but the schema does not declare is readable too, as the document
+holds it; the load's warning says so: `<file>: unknown field(s) kept but not used: <paths>` (a script that searched
+stderr for `unknown field(s) ignored` looks for the new text). A write of such a key is refused. The first segment
 `tech_stack` reads `stacks`. Omit `<path>` for the whole file.
 
 ```console
@@ -427,7 +442,7 @@ $ wingfoil dna set project.name --value "My Project"
 }
 ```
 
-- **Commit:** `wf(dna): set <path>`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit.
+- **Commit:** `wf(dna): set <path>`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit. A `version:` that cannot be raised in place refuses the command, exit `1`, nothing written ([the `version:` raise](#the-configuration-version-raise)).
 - **Errors:** `<path>` names a collection or list → exit `1`, pointing you to `dna add|remove|update`;
   a change that cannot be made in place → exit `1` unless `--force` (see above).
 - **`--force`** — allow the whole-file rewrite of `dna.yaml` when the in-place edit cannot apply; the
@@ -469,7 +484,7 @@ $ wingfoil dna add paths.sources --value src
 }
 ```
 
-- **Commit:** `wf(dna): add <path> <value>`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit.
+- **Commit:** `wf(dna): add <path> <value>`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit. A `version:` that cannot be raised in place refuses the command, exit `1`, nothing written ([the `version:` raise](#the-configuration-version-raise)).
 - **Errors:** a field the collection does not declare → exit `1`
   (`error: '--entry-executes_as' is not a field of 'team.members' entries; they carry --entry-email, --entry-roles`);
   a required field missing → exit `1` (`error: an entry of 'stacks.technologies' requires --entry-category`);
@@ -501,7 +516,7 @@ $ wingfoil dna update modules.api --entry-description "Public HTTP API"
 }
 ```
 
-- **Commit:** `wf(dna): update <path>`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit.
+- **Commit:** `wf(dna): update <path>`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit. A `version:` that cannot be raised in place refuses the command, exit `1`, nothing written ([the `version:` raise](#the-configuration-version-raise)).
 - **Errors:** no entry with that name → exit `1` (`error: no entry named 'x' in 'modules'`).
 - **`--force`** — allow the whole-file rewrite of `dna.yaml` when the in-place edit cannot apply (see above).
 
@@ -526,7 +541,7 @@ $ wingfoil dna remove paths.docs --value README.md
 }
 ```
 
-- **Commit:** `wf(dna): remove <path>[ <value>]`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit.
+- **Commit:** `wf(dna): remove <path>[ <value>]`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit. A `version:` that cannot be raised in place refuses the command, exit `1`, nothing written ([the `version:` raise](#the-configuration-version-raise)).
 - **Errors:** no such entry → exit `1`.
 - **`--force`** — allow the whole-file rewrite of `dna.yaml` when the in-place edit cannot apply (see above).
 
@@ -1493,7 +1508,10 @@ $ wingfoil directive assign --directive api-style --role developer
 ```
 
 - **Commit:** `wf(directive): assign <name> to <role>`. It raises `roles.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1), in place or under `--force`; a `roles.yaml` written for the first time starts at `version: 1.0`.
-- **Errors:** missing option → exit `2`; role not in the committed `dna.yaml` → exit `1`.
+- **Errors:** missing option → exit `2`; role not in the committed `dna.yaml` → exit `1`. A `roles.yaml` that exists and
+  cannot be read → exit `1`, `.wingfoil/roles.yaml cannot be read: permission denied` (or `is a directory, not a file`,
+  or `cannot be read (<code>)`), the file named from the project root, nothing written.
+  A `version:` that cannot be raised in place → exit `1`, nothing written ([the `version:` raise](#the-configuration-version-raise)).
 - **`--force`** — New in 0.3. `directive assign` edits `roles.yaml` in place, keeping its
   comments and layout. When it cannot — for example, the role's list is written inline as
   `developer: [code-quality]` — it refuses with exit `1`, writes nothing, and says
@@ -2093,7 +2111,9 @@ created workflow arch-review (.wingfoil/workflows/custom/arch-review.yaml) in 4f
   workflow files, or a file already at the path; `workflow '<name>' would not load: …` (for example an
   `--element` type `memory.yaml` does not declare); `workflows.yaml cannot be edited in place: …` (an
   `include:` written inline as `[ … ]`: write it as one `- <file>` per line); an uncommitted change to
-  `workflows.yaml`.
+  `workflows.yaml`; a `workflows.yaml` that exists and cannot be read (`.wingfoil/workflows.yaml cannot be read:
+  permission denied`, the file named from the project root, nothing written); a `version:` that cannot be raised in place
+  (nothing written; [the `version:` raise](#the-configuration-version-raise)).
 - **Errors (exit `2`):** no `<name>`, or more than one positional; a name outside `[a-z][a-z0-9-]*`
   (`invalid workflow name '<name>' (allowed: [a-z][a-z0-9-]*)`); `--kind` other than `main` or `sub`;
   `--kind` together with `--startable` or `--includable`; none of the three.
@@ -2123,7 +2143,8 @@ Otherwise it deletes the file and its `include:` entry, keeping the rest of `wor
 
 - **Errors (exit `1`):** the four refusals above; `unknown workflow: <name>`; `workflows.yaml cannot be
   edited in place: …` (an `include:` written inline as `[ … ]`: write it as one `- <file>` per line); an
-  uncommitted change to the workflow file or to `workflows.yaml`.
+  uncommitted change to the workflow file or to `workflows.yaml`; a `workflows.yaml` that cannot be read or whose
+  `version:` cannot be raised in place ([the `version:` raise](#the-configuration-version-raise)), with the messages of `workflow create`.
 - **Errors (exit `2`):** no `<ref>`, or more than one positional.
 - **Commit:** `wf(workflow): remove <name>`, holding the deletion and `workflows.yaml`, whose `version:` it raises by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1).
 

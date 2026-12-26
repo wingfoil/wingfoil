@@ -369,6 +369,6 @@ describe('task-228 — the B3 handover: a dna.yaml unknown-field warning is prin
     const repo = fixture((root) => writeFixtureFile(root, '.wingfoil/dna.yaml', `${DNA_YAML}mystery: 1\n`));
     const run = execute(repo, [...FULL, '--dry-run']);
     expect(run.status).toBe(0);
-    expect(run.stderr).toBe('warning: HEAD:.wingfoil/dna.yaml: unknown field(s) ignored: mystery\n');
+    expect(run.stderr).toBe('warning: HEAD:.wingfoil/dna.yaml: unknown field(s) kept but not used: mystery\n');
   }, 120000);
 });
