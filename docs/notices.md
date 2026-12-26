@@ -145,17 +145,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Evidence:** run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-124 --reason 'Approved dev-loop.design@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 at 36ea63da: run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
 
-<!-- key:review-reject-trunk-task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
-### N-122 · 2026-12-26 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
-
-- **Status:** open
-- **Kind:** review
-- **Opened:** 2026-12-26T18:27:25Z
-- **Line:** trunk
-- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
-- **Reason:** dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file rejected task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) documentation: green left out design item 6, with no CHANGELOG.md entry for the five new refusals, W_BINDING_KEY_UNUSED and D6, no workflow list diagnostics in docs/cli-reference.md, and no bindings.yaml comment and version change (git diff 133c34181 HEAD --stat -- CHANGELOG.md docs/ .wingfoil/ 
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file --reject --reason '(1) documentation: green left out design item 6, with no CHANGELOG.md entry for the five new refusals, W_BINDING_KEY_UNUSED and D6, no workflow list diagnostics in docs/cli-reference.md, and no bindin'`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 -->
 ### N-120 · 2026-12-26 · trunk:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184
 
@@ -291,6 +280,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:review-reject-trunk-task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
+### N-122 · 2026-12-26 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+
+- **Status:** closed 2026-12-26T22:03:21Z — Rejected by the approver in f54a51d84; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-26T18:27:25Z
+- **Line:** trunk
+- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+- **Reason:** dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file rejected task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) documentation: green left out design item 6, with no CHANGELOG.md entry for the five new refusals, W_BINDING_KEY_UNUSED and D6, no workflow list diagnostics in docs/cli-reference.md, and no bindings.yaml comment and version change (git diff 133c34181 HEAD --stat -- CHANGELOG.md docs/ .wingfoil/ 
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file --reject --reason '(1) documentation: green left out design item 6, with no CHANGELOG.md entry for the five new refusals, W_BINDING_KEY_UNUSED and D6, no workflow list diagnostics in docs/cli-reference.md, and no bindin'`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
 ### N-123 · 2026-12-26 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
