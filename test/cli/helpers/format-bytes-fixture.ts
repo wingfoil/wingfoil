@@ -12,9 +12,10 @@
  * `capabilities` is left out (its document holds the build's commit); `agent show` and `workflow tree` need a run or an
  * instance this repository lacks. Not a `.test.ts` file.
  */
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { removeTempDir } from '../../storage/helpers/git-fixture';
 import { MarkFixture, t9 } from '../../core/helpers/history-mark-fixture';
 import { CLI_FIXTURE_ROOT } from './spawn-cli';
 
@@ -70,6 +71,40 @@ export const MACHINE_FORMATS = ['json', 'yaml'] as const;
 
 /** Where the stored bytes live: `<name>.<format>.stdout`, `<name>.<format>.stderr`, and `status.json`. */
 export const FORMAT_BYTES_DIR = join(__dirname, '..', 'fixtures', 'format-bytes');
+
+/** The `wf(task): add t-1` sha the stored bytes were captured on: T-9's, the same on every machine. */
+export const PINNED_ADD_SHA = '86c3df6bdad6641596eddf12518dd27ca8ca6f27';
+
+/**
+ * Capture the stored bytes (`task-419`, `bug-595`): build the fixture, run every run of {@link formatBytesRuns} in both
+ * {@link MACHINE_FORMATS}, and only then write `<name>.<format>.stdout`, `<name>.<format>.stderr` and `status.json`
+ * (two-space JSON, a final newline) into `dir`. Any other file in `dir` is deleted and the fixture is removed. Throws,
+ * writing nothing, when the fixture's add sha is not {@link PINNED_ADD_SHA}. Returns the written names, sorted.
+ */
+export function captureFormatBytes(dir: string): string[] {
+  const { f, add } = formatBytesFixture();
+  try {
+    if (add !== PINNED_ADD_SHA) throw new Error(`format-bytes capture: the fixture's add sha is ${add}, not the pinned ${PINNED_ADD_SHA}; nothing written`);
+    const files = new Map<string, string>();
+    const status: Record<string, Record<string, number>> = {};
+    for (const run of formatBytesRuns(add)) {
+      status[run.name] = {};
+      for (const format of MACHINE_FORMATS) {
+        const result = f.wingfoil([...run.args, '--format', format]);
+        files.set(`${run.name}.${format}.stdout`, result.stdout);
+        files.set(`${run.name}.${format}.stderr`, result.stderr);
+        (status[run.name] as Record<string, number>)[format] = result.status as number;
+      }
+    }
+    files.set('status.json', `${JSON.stringify(status, null, 2)}\n`);
+    mkdirSync(dir, { recursive: true });
+    for (const name of readdirSync(dir)) if (!files.has(name)) rmSync(join(dir, name), { recursive: true, force: true });
+    for (const [name, bytes] of files) writeFileSync(join(dir, name), bytes);
+    return [...files.keys()].sort();
+  } finally {
+    removeTempDir(f.root);
+  }
+}
 
 /** The stored file of one stream of one run. */
 export function storedPath(name: string, format: string, stream: 'stdout' | 'stderr'): string {
