@@ -40,17 +40,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.start@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 of line trunk, each launches once)
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-132 --reason "<what you checked>" [--reject]`
 
-<!-- key:decision-trunk-task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list/green/1 -->
-### N-131 · 2026-12-26 · trunk:task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list
-
-- **Status:** open
-- **Kind:** decision
-- **Opened:** 2026-12-26T19:18:59Z
-- **Line:** trunk
-- **Element:** trunk:task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list
-- **Reason:** decision (run task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list/green/1): Does the `tests.unchanged` check allow the edits to `workflow-list-show.integration`, `workflow-agent-role-check`, `console-read-commands.integration` and the four `format-bytes` stderr fixtures that the new `workflow list`/`workflow show` stderr rule (AC 7) requires? Approve to accept them as part of green, or reject to hand them back to red.
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-131 --reason "<ruling>" [--reject]`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 -->
 ### N-130 · 2026-12-26 · trunk:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160
 
@@ -258,6 +247,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:decision-trunk-task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list/green/1 -->
+### N-131 · 2026-12-26 · trunk:task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list
+
+- **Status:** closed 2026-12-26T22:09:53Z — approved by the approver: Accepted as part of green: testing T4 freezes only the files red's commit touched, and none of them changed; the others are older tests and fixtures that the approved AC 7 makes out of date, and they are listed in the Execution Notes. Commit nothing for this ruling beyond two corrections to them. In test/cli/workflow-list-show.integration.test.ts the two assertions hold with an empty stderr too: compare the number of warning lines with the number of diagnostics in the payload, and let no other line pass. In test/core/workflow-agent-role-check.test.ts the title of the console case still says empty stderr: say what it asserts. The one failure of the full run, name-resolvability on spec-021, is on main and is corrected there, not by this task. The WORKFLOW.md node stays for refactor. Run the tests with npm run test:no-identity only.
+- **Kind:** decision
+- **Opened:** 2026-12-26T19:18:59Z
+- **Line:** trunk
+- **Element:** trunk:task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list
+- **Reason:** decision (run task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list/green/1): Does the `tests.unchanged` check allow the edits to `workflow-list-show.integration`, `workflow-agent-role-check`, `console-read-commands.integration` and the four `format-bytes` stderr fixtures that the new `workflow list`/`workflow show` stderr rule (AC 7) requires? Approve to accept them as part of green, or reject to hand them back to red.
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-131 --reason "<ruling>" [--reject]`
 
 <!-- key:blocked-trunk-task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/green/3 -->
 ### N-134 · 2026-12-26 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
