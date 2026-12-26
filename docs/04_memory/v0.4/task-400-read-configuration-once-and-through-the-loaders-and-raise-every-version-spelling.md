@@ -334,6 +334,28 @@ At `75e5658ca` in `<worktree>`; red's `cb5e22d3b` untouched, no test changed. Ru
   loaded machine; the same file passed alone and in `refactor/3`. It is not a defect of this task's code.
 - The full suite is left to the script runner's check, as the reject asks.
 
+### refactor, after the reject of 2026-12-26 (developer, 2026-12-26)
+
+At `75e5658ca` in `<worktree>`; the integration branch has not moved (`git merge-base --is-ancestor main HEAD` printed
+`up-to-date`), so there is nothing to merge. Red's `cb5e22d3b` and every test file are unchanged by this pass. Runs made with
+`npm run test:no-identity`, never `npm test`.
+
+- Reject 2026-12-26 (1), one mapping of a loader's failures: holds, no further change needed. `grep -rn "instanceof
+  ConfigFile(Unreadable|Missing)Error" src` finds the mapping only in `src/core/loader-error.ts:28`; the other two hits
+  (`directives-list.ts:270`, `workflow-registry.ts:129`) read an absent file as no data. `readConfigFileResult`
+  (`loader-error.ts:43`) returns what `coreErrorOf` gives and rethrows what it does not map; its callers are
+  `directive-assign.ts:387` and `workflow-create-remove.ts:203`, `:297`.
+- Targeted run: `npm run test:no-identity -- test/core/loader-error.test.ts test/core/directive-assign.test.ts
+  test/core/workflow-create-remove.test.ts test/core/loaders.test.ts` printed `Tests:       108 passed, 108 total`.
+- Wider run: `npm run test:no-identity -- test/core test/directives test/workflow` printed `Test Suites: 358 passed, 358 total`
+  and `Tests:       8135 passed, 8135 total`.
+- `npm run typecheck` ended without error; `npm run lint` printed no finding.
+- Reject 807afb721, cli-reference section and merge with task-396: unchanged by this pass, no file of either touched.
+- Why `refactor/2` failed: `test/cli/mcp-registration.test.ts` had no answer from the built server within 60000 ms on a
+  loaded machine; the same file passed alone and in `refactor/3`. It is not a defect of this task's code.
+- Tests: `npm run test:no-identity -- test/core test/directives test/workflow`: 358 suites passed, 8135 tests passed, failed 0,
+  skipped 0. The full suite is left to the script runner's check.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
