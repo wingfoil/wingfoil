@@ -127,10 +127,10 @@ phases:
       ingests the ruling names (dl-163 S3d).
     role: facilitator
     actions:
-      - 'memory.add(type: retrospective, version: "{release.version}", title: "Retrospective {release.version}")'
+      - 'memory.add(type: decision-log, title: "Retrospective {release.version}")'
       - memory.submit
     produces:
-      - { type: retrospective, path: "docs/04_memory/design/dls/{retrospective.id}.md" }
+      - "docs/04_memory/design/dls/retro-{release.version}.md"
     checks:
       post: ["frontmatter.required: [title]"]   # title always set by action above
 
@@ -141,5 +141,5 @@ phases:
       # dl-104 Context §1: the approval IS a Memory transition, `wf(decision-log): approve retro-{version}`.
       # The typed set_state acts on the decision-log `capture` created (spec-017 §4.2) and, under
       # `approval:`, emits `approve` (spec-003's verb rule).
-      - retrospective.set_state(ready)          # retro-{version}: in-discussion -> ready
+      - decision-log.set_state(ready)          # retro-{version}: in-discussion -> ready
     approval: { by_role: approver }
