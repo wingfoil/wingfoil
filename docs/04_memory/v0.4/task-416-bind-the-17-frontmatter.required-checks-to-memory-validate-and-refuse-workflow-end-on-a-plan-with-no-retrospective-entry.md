@@ -270,6 +270,28 @@ touched: `Tests: 14 failed, 106 passed, 120 total`. Classification as the design
   fail (exit `0`, the workflow ends). Characterization, passing: a prose line, `None`, and a template with no heading.
 - The AC 4 and AC 6 documents are `green`'s (`docs/cli-reference.md`, `CHANGELOG.md`, `P4.3-workflow-end.feature`, `spec-017`).
 
+### green (developer, 2026-12-26)
+
+Green commits `b12b7c884` and the one after it on the task branch; tests run with `npm run test:no-identity` (`bug-616`). Last
+targeted run of `test/lint`, both red integration suites and `test/docs`: `Tests: 4 failed, 993 passed, 997 total`. Done: the
+step form of `memory validate` (`src/core/memory-validate-step.ts`), `requireRequiredFields` takes the extra fields and a
+`null` verb, the 19 workflow lines read `frontmatter.required(fields: [...])`, `workflow end` refuses a plan with no
+Retrospective entry (`src/memory/retrospective.ts`, the rule of `scripts/check-retrospective.cjs`), the documents of AC 4 and 6
+except the `spec-017` amendment (the approver's `memory amend`).
+
+Red files that cannot pass as written, so the step is blocked for a red amendment:
+
+- `memory-validate-step.integration.test.ts`: `addBug(…, 'Blank', '""')` rewrites `severity: ""` over `severity: ""`, so
+  `commitAll` has nothing to commit and throws (`Command failed: git commit --quiet -m fill bug-002-blank`).
+- `workflow-end-retrospective.integration.test.ts`: `startAndSubmit` appends the plan's body after the template, i.e. under
+  `### Retrospective`, so the comment is not alone and the rule rightly sees an entry.
+- `memory-validate.test.ts`, `memory-validate.integration.test.ts`, `help-positional-required.integration.test.ts`,
+  `parity.test.ts` assert `<document>` as the one required positional with no option (`task-372`); D1 (a) makes it optional
+  and adds `--workflow`, `--step`, `--require` (the Resource becomes the static `wingfoil://memory/validate`).
+- `workflow-patch-line-texts.test.ts` compares `define-scope`'s checks with the text of the design's read, `except` clause included.
+
+`name-resolvability` fails on three `spec-021` findings that no file of this task touches.
+
 ### Retrospective
 
 - design: AC 3 asked for a `run` binding that the script runner could not have executed: it passes placeholders unfilled and
