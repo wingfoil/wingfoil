@@ -14,6 +14,10 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 ## [Unreleased]
 
+- `workflow list` and `workflow show` write each diagnostic of their payload as a warning on stderr, under every format,
+  as `workflow next` does; stdout, the payload and the exit codes are unchanged. A script that treats any stderr from
+  them as a failure sees these lines when the configuration has a diagnostic. (task-413, bug-589)
+
 - `workflow rekey --from <workflow> --to <workflow>` follows a renamed workflow: the instance is deduced against the new
   name and its earlier records read under it. `workflow adopt --plan` lists every step that lacks its creation, whatever
   its `produces` shape, and a candidate an adoption alone would not complete is listed with `missing` and the

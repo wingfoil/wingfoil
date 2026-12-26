@@ -1603,7 +1603,8 @@ open workflow has reached a phase that includes it — `dev-loop` while a `relea
 development phase. An open workflow is a `plan` document in `draft` or `active` that names it (see
 `workflow show`). With `--all` it lists every workflow the configuration loads, sorted by name. New in 0.4: each
 entry is a compact record, `name`, `startable` and `executableNow`, the same in `--format json` and `yaml`; `--full`
-prints each entry whole, as 0.3 printed it, with `includable` and `description` too:
+prints each entry whole, as 0.3 printed it, with `includable` and `description` too. Each diagnostic of the payload is
+also a warning on stderr, under every format (new in 0.4; `workflow show` does the same):
 
 ```console
 $ wingfoil workflow list --format json
