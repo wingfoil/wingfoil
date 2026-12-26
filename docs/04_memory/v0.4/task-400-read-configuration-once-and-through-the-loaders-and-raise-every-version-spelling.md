@@ -312,6 +312,28 @@ At `c9f8c0840` in `<worktree>`. Each item of the reject of 2026-12-24 (`memory h
   skipped 0). The total exceeds the 15590 of the first review by the suites that the merges of `main` brought in
   (task-396, task-399, task-404 and the others in `7e09b01ad`, `9804b740e` and `c9f8c0840`).
 
+### green, after the reject of 2026-12-26 (developer, 2026-12-26)
+
+At `75e5658ca` in `<worktree>`; red's `cb5e22d3b` untouched, no test changed. Runs made with `npm run test:no-identity`.
+
+- Reject 2026-12-26 (1), `readConfigFileResult` copying `coreErrorOf`: resolved. `readConfigFileResult` moved from
+  `src/core/loaders.ts` to `src/core/loader-error.ts`; it returns `coreErr(coreErrorOf(error))` and rethrows when
+  `coreErrorOf` gives `null`. `readConfigFile` is now exported from `loaders.ts` (loader-error already imported loaders, so no cycle).
+  `directive-assign.ts` and `workflow-create-remove.ts` import it from `./loader-error`. Codes, messages and exits unchanged.
+  `grep -rn "instanceof ConfigFile(Unreadable|Missing)Error" src` now prints `loader-error.ts:28`, and the two
+  absent-as-no-data reads (`directives-list.ts:270`, `workflow-registry.ts:129`), which stay out of the case.
+- Red's three new cases: `npm run test:no-identity -- test/core/loader-error.test.ts test/core/loaders.test.ts
+  test/core/directive-assign.test.ts test/core/workflow-create-remove.test.ts` printed
+  `Tests:       108 passed, 108 total` (4 suites passed; failed 0, skipped 0).
+- Wider run: `npm run test:no-identity -- test/core test/cli/directive test/cli/workflow` printed
+  `Test Suites: 344 passed, 344 total` and `Tests:       7884 passed, 7884 total` (failed 0, skipped 0). `npm run lint` printed no finding.
+- Reject 807afb721, cli-reference section linked from the seven commands: unchanged and still holds.
+  `grep -c "#the-configuration-version-raise" docs/cli-reference.md` printed `7`.
+- Reject 807afb721, merge with task-396: unchanged by this pass (no file of it touched); the second review verified it.
+- Why `refactor/2` failed: `test/cli/mcp-registration.test.ts` had no answer from the built server within 60000 ms on a
+  loaded machine; the same file passed alone and in `refactor/3`. It is not a defect of this task's code.
+- The full suite is left to the script runner's check, as the reject asks.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
