@@ -608,7 +608,8 @@ interface ConfigurationsRead {
  * `--topo-order`), else its start commit. Everything else is read at `sha`: the registry's core checks run with `sha`'s
  * `memory.yaml`, `dna.yaml` and templates. Each distinct commit is loaded once; an entry whose files equal `HEAD`'s is
  * left out, and one that does not load is left out with `W_INSTANCE_CONFIGURATION_UNREADABLE` (the instance is then
- * deduced against `HEAD`'s). A pre-marker instance has no entry.
+ * deduced against `HEAD`'s). A pre-marker instance has no entry. `tolerateBadFile` is the reads' option (task-407 D6): a
+ * file neither startable nor includable at that commit does not make its workflows unreadable; the writes stay strict.
  */
 function readConfigurations(
   root: string,
@@ -618,6 +619,7 @@ function readConfigurations(
   dnaYaml: DnaYaml | null,
   instances: readonly { readonly id: string; readonly path: string; readonly start: ReadStart }[],
   history: ReadonlyMap<string, InstanceHistory>,
+  tolerateBadFile = false,
 ): ConfigurationsRead {
   const configurations = new Map<string, InstanceConfiguration>();
   const diagnostics: Diagnostic[] = [];
@@ -628,7 +630,7 @@ function readConfigurations(
     if (loaded.has(commit)) return loaded.get(commit)!;
     let result: InstanceConfiguration | { readonly error: string } | null;
     try {
-      const registry = loadWorkflowRegistryAtCommit(root, commit, undefined, { ...pillars, templatesCommit: sha }, commit);
+      const registry = loadWorkflowRegistryAtCommit(root, commit, undefined, { ...pillars, templatesCommit: sha }, commit, undefined, tolerateBadFile);
       const workflowFiles = workflowFilesOf(registry);
       result = same(registry.workflows, workflowFiles, registry.bindings)
         ? null
@@ -820,6 +822,7 @@ export function readDeductionSnapshotAtCommit(root: string, sha: string, label: 
       return id === null || id === undefined ? [] : [{ id, path, start }];
     }),
     history,
+    options.tolerateBadFile === true,
   );
 
   return {
@@ -851,8 +854,11 @@ export function readDeductionSnapshotAtCommit(root: string, sha: string, label: 
  * pure `deduceWorkflowState`. The one function `workflow next|status|list`, the MCP Resources and
  * `agent execute --next` answer from.
  *
+ * It is the read entry point, so a workflow file neither startable nor includable stays a diagnostic (task-407 D6, Risk 3);
+ * a command that writes reads the snapshot itself, strictly.
+ *
  * @throws as {@link readDeductionSnapshotAtHead}.
  */
 export function deduceWorkflowStateAtHead(root: string): Deduction {
-  return deduceWorkflowState(readDeductionSnapshotAtHead(root));
+  return deduceWorkflowState(readDeductionSnapshotAtHead(root, true));
 }

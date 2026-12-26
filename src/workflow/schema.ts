@@ -185,12 +185,7 @@ export type Cadence = z.infer<typeof Cadence>;
 
 // --- task-175: phase evidence (dl-104 D3, D4; spec-003 § "Evidence") ---
 
-/**
- * One `produces` entry (`dl-104` D3): a path pattern owned by the workflow's `element` (a string), or
- * `{ type: T, path }`, owned by the elements of type `T` the phase creates. Whether each path is a
- * path pattern, and whether the phase creates `T`, are loader checks (`E_PHASE_PRODUCES_NOT_A_PATH`,
- * `E_PHASE_PRODUCES_OWNER_NOT_CREATED`), so the rest of the file is still checked.
- */
+/** The message of a `produces` entry that matches neither shape (task-407, `bug-441`). */
 export const PRODUCES_SHAPE_MESSAGE = 'a produces entry must be a path or { type, path } with no other key';
 /** The message of an `approval` that matches neither shape (task-407, bug-441). */
 export const APPROVAL_SHAPE_MESSAGE = 'approval must be either { by_role } or { by_person } with no other key';
@@ -216,7 +211,13 @@ function refuseUnknownKey(allowed: readonly string[], message: string, suffix = 
   });
 }
 
-/** Schema of one `produces` entry: a path string, or `{ type, path }`; any other key is refused with a diagnostic. */
+/**
+ * One `produces` entry (`dl-104` D3): a path pattern owned by the workflow's `element` (a string), or
+ * `{ type: T, path }`, owned by the elements of type `T` the phase creates. Whether each path is a
+ * path pattern, and whether the phase creates `T`, are loader checks (`E_PHASE_PRODUCES_NOT_A_PATH`,
+ * `E_PHASE_PRODUCES_OWNER_NOT_CREATED`), so the rest of the file is still checked. Any other key is refused with
+ * WingFoil's own message (task-407, `bug-441`).
+ */
 export const Produces = refuseUnknownKey(['type', 'path'], PRODUCES_SHAPE_MESSAGE).pipe(
   z.union([z.string(), z.object({ type: z.string(), path: z.string() }).strict()], { error: () => PRODUCES_SHAPE_MESSAGE }),
 );
