@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:review-reject-trunk-task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
+### N-116 · 2026-12-25 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+
+- **Status:** open
+- **Kind:** review
+- **Opened:** 2026-12-25T23:53:06Z
+- **Line:** trunk
+- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+- **Reason:** dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling rejected task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) Class: a second mapping of a loader's failures to a CoreError, which task-404 (bug-575) removed so the copies cannot drift; the reject of 2026-12-24 said coreErrorOf stays the one mapping. Case: readConfigFileResult in src/core/loaders.ts:258-259 maps ConfigFileUnreadableError to IO and ConfigFi
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling --reject --reason '(1) Class: a second mapping of a loader'\''s failures to a CoreError, which task-404 (bug-575) removed so the copies cannot drift; the reject of 2026-12-24 said coreErrorOf stays the one mapping. Case: r'`
+
 <!-- key:confirm-trunk-dev-loop.start@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
 ### N-108 · 2026-12-24 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
 
@@ -153,6 +164,31 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
+### N-118 · 2026-12-25 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+
+- **Status:** closed 2026-12-26T06:39:47Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-25T23:53:15Z
+- **Line:** trunk
+- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+- **Reason:** dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling waits for the approver
+- **Ready:** no: the last run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/2 ended rejected; open notices: N-117, N-116
+- **Head:** dccabf17
+- **Evidence:** run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/2 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-118 --reason 'Approved dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling at dccabf17: run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/2 rejected'`
+
+<!-- key:halt-trunk-rejected-task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
+### N-117 · 2026-12-25 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+
+- **Status:** closed 2026-12-26T06:39:27Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-25T23:53:07Z
+- **Line:** trunk
+- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+- **Reason:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling rejected 2 times in review: rule it first (npx wingfoil memory history task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate -->
 ### N-113 · 2026-12-25 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate

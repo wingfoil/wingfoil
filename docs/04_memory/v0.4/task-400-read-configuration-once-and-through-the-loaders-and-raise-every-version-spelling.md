@@ -16,7 +16,7 @@ bug: [bug-454, bug-425, bug-297, bug-605]       # optional — LIST of bug ids t
 wave: "w2"               # optional — the release wave this task runs in, one of its release's `waves:` keys (dl-100 §1 (a)); set at build-backlog or when the task is admitted
 depends_on: []         # optional — ids of tasks whose Execution Notes constrain this one (dl-015); authored at planning time, may be appended during design
 tmpl_version: 261012   # Original template version
-rejection_reason: "Rejected at review (approver, 2026-12-24) at afef5fa7c, one finding, in a document. The code follows the approved design and the full suite passed, 15590 of 15590.\ndocs/cli-reference.md documents the refusal of a version that cannot be raised, and the spelling rule (1e1 becomes 10.1), for directive assign, workflow create and workflow remove, but not for dna set, dna add, dna update and dna remove, which return the same refusal (src/core/index.ts:773, spec-008 §6). Write the rule and its refusal once and point to it from all seven commands. The tester adds the case first: each command whose function calls raiseVersionOrRefuse names the refusal or the shared paragraph in its entry; the document is green's.\nGreen also merges main first. Once task-396 is there, src/core/workflow-deduction.ts and src/core/workflow-registry.ts conflict: keep both behaviours, one read of the tree and of the configuration at the commit deduced (AC 4), and each open instance's own configuration read at its start commit. If the merge changes a count that test/core/workflow-next-spawn-count.test.ts pins, green asks for a red amendment that says why, and does not weaken the case.\nOnce task-404 is there, src/core/directive-assign.ts and src/core/index.ts conflict too: keep raiseVersionOrRefuse and readConfigFileResult beside coreErrorOf, which stays the one mapping of a loader's failures (test/core/loader-error.test.ts)."
+rejection_reason: "Back to red, then green, for one finding in the code and one in the notes, at the reviewed head c9f8c0840. The design stands, the version section of docs/cli-reference.md and the merge with task-396 are closed, and the full suite passed, 15963 of 15963. (1) The reject 807afb721 asked that coreErrorOf stay the one mapping of a loader's failures. readConfigFileResult in src/core/loaders.ts:258-259 maps ConfigFileUnreadableError to IO and ConfigFileMissingError to NOT_FOUND itself, a copy of src/core/loader-error.ts:28-33. Red, by the tester, extends test/core/loader-error.test.ts first, as a genuine red: no file of src but core/loader-error.ts maps either of the two errors to a CoreError. The two places that read an absent file as no data, src/core/directives-list.ts and src/core/workflow-registry.ts, are not mappings and stay out of the case; so does the IO of src/core/agent-show.ts:111, which is not one of the two errors. Green then makes readConfigFileResult return what coreErrorOf gives and rethrow what it does not map, placed so that no import cycle appears, for example in src/core/loader-error.ts; its callers in directive-assign.ts and workflow-create-remove.ts follow. Codes, messages and exits stay as they are, and green changes no test. (2) Green and refactor each write their Execution Notes in this pass: one line per point of this reject and of 807afb721, with the command and what it printed, and the whole Tests: line of their own run. The notes also say why refactor/2 failed: test/cli/mcp-registration.test.ts had no answer from the built server within 60000 ms on a loaded machine, and the same file passed alone and in refactor/3. Make every run with npm run test:no-identity, never npm test, and leave the full suite to the script runner's check."
 ---
 
 ## Description
@@ -283,6 +283,34 @@ The merge of `main` was tried and stopped: it conflicts in `src/core/directive-a
 `src/core/workflow-deduction.ts` and `src/core/workflow-registry.ts` (task-396, task-404). The reject gives that merge to
 `green`, and red does not read or edit `src/`; the merge was aborted and nothing was committed from it. For `green`: the shared
 heading's name is yours; the test reads it from wherever the message is written.
+
+### review, second pass (reviewer, 2026-12-26)
+
+At `c9f8c0840` in `<worktree>`. Each item of the reject of 2026-12-24 (`memory history`, `807afb721`), checked by command:
+
+- The refusal and the spelling rule are written once and linked from the seven commands: resolved.
+  `git show --cc 7e09b01ad -- docs/cli-reference.md` shows the heading "The configuration `version:` raise", and links to
+  `#the-configuration-version-raise` in `dna set`, `add`, `update`, `remove`, `directive assign`, `workflow create`,
+  `workflow remove`. `test/docs/version-raise-refusal-docs.test.ts` passes in the full suite below.
+- Merge of `main` with task-396 in it: resolved. `git show --cc 7e09b01ad -- src/` shows `workflow-deduction.ts:783` passing one
+  `openCommitReader` to the snapshot's registry, and `:631` loading each open instance's registry at its start commit with no
+  reader. `workflow-registry.ts:210` reads through the reader only when there is no `templatesCommit`.
+  `git diff --stat aa4f4130b HEAD -- test/core/workflow-next-spawn-count.test.ts` prints nothing, and the file passes.
+- Merge with task-404 in it: **not resolved**. `raiseVersionOrRefuse` and `readConfigFileResult` sit beside `coreErrorOf`, but
+  `src/core/loaders.ts:258-259` maps `ConfigFileUnreadableError` to `IO` and `ConfigFileMissingError` to `NOT_FOUND` itself, a
+  copy of two branches of `coreErrorOf` (`src/core/loader-error.ts:28-33`). The positive case is
+  `grep -rn "instanceof ConfigFile(Unreadable|Missing)Error" src`, which prints `loader-error.ts:28` and `loaders.ts:258`, `:259`.
+  The other two hits (`directives-list.ts:270`, `workflow-registry.ts:129`) read an absent file as no data, which is not a mapping
+  to a `CoreError`. `test/core/loader-error.test.ts` pins only the issues and diagnostics forms, so it passes.
+- Red's files are unchanged since `aa4f4130b`: `git diff --stat aa4f4130b HEAD --` over the 18 test files of red's six commits
+  prints nothing. Red's commit `aa4f4130b` comes before green's `7e09b01ad` on the first-parent history.
+- Green (`green/4`) and refactor (`refactor/2`, `refactor/3`) wrote no Execution Notes after the reject. There are no per-item
+  lines (`dl-098` §2 (b)) and no `Tests:` line (the `bug-616` note). The run log records `tests.passing:pass` for `green/4`
+  and `refactor/3`, and records `refactor/2`'s failure in `test/cli/mcp-registration.test.ts` (the `allowedSignersFile` error).
+  None of them explains that failure.
+- Full suite, `npm run test:no-identity`: `Test Suites: 879 passed, 879 total`, `Tests: 15963 passed, 15963 total` (failed 0,
+  skipped 0). The total exceeds the 15590 of the first review by the suites that the merges of `main` brought in
+  (task-396, task-399, task-404 and the others in `7e09b01ad`, `9804b740e` and `c9f8c0840`).
 
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
