@@ -114,7 +114,11 @@ function check(root: string, ref: string, key: string, require: readonly string[
   if (matched.length === 0) throw new UsageError(`step '${key}' is not a step of ${instance}`);
   const created: readonly ElementRef[] = matched.flatMap((node) => node.evidence?.created ?? []);
 
-  const [workflowName, phaseName] = key.replace(/@.*$/, '').split('.');
+  // The key is `<workflow>.<phase>[@<scope>]`: a workflow name holds no dot (spec-003), so the first one divides them.
+  const unscoped = key.includes('@') ? key.slice(0, key.indexOf('@')) : key;
+  const dot = unscoped.indexOf('.');
+  const workflowName = unscoped.slice(0, dot);
+  const phaseName = unscoped.slice(dot + 1);
   const phase = snapshot.workflows.find((candidate) => candidate.name === workflowName)?.phases.find((candidate) => candidate.name === phaseName);
   const adds = (phase?.actions ?? []).some((action) => tokenName(action) === 'memory.add' && memoryAddType(action) !== null);
   const scopes = matched.flatMap((node) => {
