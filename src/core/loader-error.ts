@@ -1,7 +1,7 @@
 import { DiagnosticsError, ValidationError } from '../validation';
 
-import { ConfigFileUnreadableError } from './loaders';
-import type { CoreError } from './types';
+import { ConfigFileUnreadableError, readConfigFile } from './loaders';
+import { coreErr, coreOk, type CoreError, type CoreResult } from './types';
 
 /**
  * The expected failure a pillar loader throws, as the {@link CoreError} a read-only query returns for
@@ -33,4 +33,19 @@ export function coreErrorOf(error: unknown): CoreError | null {
     return { code: 'NOT_FOUND', message: errno.message };
   }
   return null;
+}
+
+/**
+ * {@link readConfigFile} as a `CoreResult`, for a write command that reads the file it is about to edit
+ * (`task-400`, `bug-454`): the text, or the refusal {@link coreErrorOf} gives for a failure it maps (`IO` for a
+ * file that exists and cannot be read, `NOT_FOUND` for a missing one). A failure it does not map propagates.
+ */
+export function readConfigFileResult(root: string, relativePath: string): CoreResult<string> {
+  try {
+    return coreOk(readConfigFile(root, relativePath));
+  } catch (error) {
+    const mapped = coreErrorOf(error);
+    if (mapped === null) throw error;
+    return coreErr(mapped);
+  }
 }

@@ -33,7 +33,7 @@ import { requireCustomAsset } from './builtin-asset';
 import { requireConfinedTarget, requireConfinedWriteTarget } from './confinement';
 import { raiseVersionOrRefuse } from './config-version-raise';
 import { requireGitIdentity } from './git-identity';
-import { readConfigFileResult } from './loaders';
+import { readConfigFileResult } from './loader-error';
 import { requireTeamMembership } from './team-membership';
 import { requireInitializedProject } from './init';
 import { missingOperandReason } from './registry';

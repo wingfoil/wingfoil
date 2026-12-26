@@ -62,6 +62,7 @@ import { INITIAL_CONFIG_VERSION, parseYaml, toValidationError, ValidationError }
 import { newerFormatIssue, ROLES_YAML_FORMAT } from '../validation/format';
 
 import { requireConfinedWriteTarget } from './confinement';
+import { readConfigFileResult } from './loader-error';
 import {
   DIRECTIVES_DIR_PATH,
   DNA_YAML_PATH,
@@ -69,7 +70,6 @@ import {
   loadDnaYaml,
   loadDnaYamlAtHead,
   loadRolesYamlAtHead,
-  readConfigFileResult,
   ROLES_YAML_PATH,
   type DirectiveFile,
 } from './loaders';

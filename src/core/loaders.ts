@@ -45,7 +45,6 @@ import {
 import { Workflow, WorkflowsYaml } from '../workflow/schema';
 
 import { atHeadOr, listBlobEntriesAtCommit, resolveRevision } from './revision';
-import { coreErr, coreOk, type CoreResult } from './types';
 import { BINDINGS_FILE, BindingsYaml } from '../workflow/bindings';
 import {
   BindingsContext,
@@ -237,27 +236,11 @@ function configReadError(error: unknown, relativePath: string): unknown {
  * path is also the label every parse and validation issue carries (task-179, `bug-245`), as the
  * `HEAD:`-labelled readers already do.
  */
-function readConfigFile(root: string, relativePath: string): string {
+export function readConfigFile(root: string, relativePath: string): string {
   try {
     return readDocument(join(root, relativePath));
   } catch (error) {
     throw configReadError(error, relativePath);
-  }
-}
-
-/**
- * {@link readConfigFile} as a `CoreResult`, for a write command that reads the file it is about to edit
- * (`task-400`, `bug-454`): the text, `IO` with {@link ConfigFileUnreadableError}'s message when the file exists
- * and cannot be read, `NOT_FOUND` with {@link ConfigFileMissingError}'s when it is not there. A failure that is
- * not a file-system one propagates.
- */
-export function readConfigFileResult(root: string, relativePath: string): CoreResult<string> {
-  try {
-    return coreOk(readConfigFile(root, relativePath));
-  } catch (error) {
-    if (error instanceof ConfigFileUnreadableError) return coreErr({ code: 'IO', message: error.message });
-    if (error instanceof ConfigFileMissingError) return coreErr({ code: 'NOT_FOUND', message: error.message });
-    throw error;
   }
 }
 
