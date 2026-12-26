@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
+### N-125 · 2026-12-26 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-26T18:42:56Z
+- **Line:** trunk
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** dev-loop.design@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 waits for the approver
+- **Ready:** no: open notices: N-025
+- **Head:** 14468d1b
+- **Evidence:** run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-125 --reason 'Approved dev-loop.design@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 at 14468d1b: run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 -->
 ### N-124 · 2026-12-26 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
 
