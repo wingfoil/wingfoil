@@ -84,17 +84,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.start@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 of line trunk, each launches once)
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-129 --reason "<what you checked>" [--reject]`
 
-<!-- key:blocked-trunk-task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/green/2 -->
-### N-128 · 2026-12-26 · trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-26T18:49:22Z
-- **Line:** trunk
-- **Element:** trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
-- **Reason:** blocked (run task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/green/2): the 41 failing tests in the five suites I ran stop at E_NOT_A_MEMBER (the runner's git identity "Claude Code" is not a dna.yaml team member), so I could not confirm tests.passing or gate.slot-free; the green code is already committed at b7e422d24 and the worktree is clean
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-128 --how "<what solved it>"`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-127 · 2026-12-26 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
 
@@ -280,6 +269,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/green/2 -->
+### N-128 · 2026-12-26 · trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
+
+- **Status:** closed 2026-12-26T22:07:35Z — The code is right: on 3cbb9e3bc the suites of this task passed 236 of 236 (16 suites) with npm run test:no-identity. The 41 failures are bug-616, the git identity of the script runner inherited by jest, not this task. Make every test run with npm run test:no-identity -- --maxWorkers=2 <suites>, never npm test nor npm run test, as the note in the task file asks (Note for every step until task-430 is merged). Change no code and no test for those failures. Complete green with the whole Tests: line of that run in the Execution Notes.
+- **Kind:** blocked
+- **Opened:** 2026-12-26T18:49:22Z
+- **Line:** trunk
+- **Element:** trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
+- **Reason:** blocked (run task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/green/2): the 41 failing tests in the five suites I ran stop at E_NOT_A_MEMBER (the runner's git identity "Claude Code" is not a dna.yaml team member), so I could not confirm tests.passing or gate.slot-free; the green code is already committed at b7e422d24 and the worktree is clean
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-128 --how "<what solved it>"`
 
 <!-- key:review-reject-trunk-task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
 ### N-122 · 2026-12-26 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
