@@ -1310,10 +1310,11 @@ error: invalid argument: <type> 'story' is not a type memory.yaml declares (decl
 Run the checks `memory submit` runs on a document, and report what it would refuse, writing nothing.
 
 ```
-wingfoil memory validate <document>
+wingfoil memory validate [<document>] [--workflow <ref> --step <key> [--require <fields>]]
 ```
 
-New in 0.4. `<document>` is a document id (or a short reference), or the path of a Memory document — a value holding a
+New in 0.4. With `--workflow` and `--step` it checks the elements a workflow step created, instead of one document: see
+[the step form](#the-step-form-of-memory-validate) below. `<document>` is a document id (or a short reference), or the path of a Memory document — a value holding a
 `/` or ending in `.md`. It runs the checks [`memory submit`](#wingfoil-memory-submit) runs on the document, through the
 same function, so a change to those checks reaches both commands: the committed `memory.yaml`, the document and its
 status at `HEAD`, the legal `submit` transition and its WIP limit, the required fields and the rendering, on the
@@ -1372,9 +1373,32 @@ $ wingfoil memory validate README.md
 error: not a Memory document path: README.md (no type memory.yaml declares has a path pattern that produces it)
 ```
 
+#### The step form of `memory validate`
+
+```
+wingfoil memory validate --workflow <ref> --step <key> [--require <fields>]
+```
+
+New in 0.4 (`bug-296`). It checks that every element the step created (or adopted) carries the `template.frontmatter.required`
+fields of its type — `title` always included — plus each field of `--require`, a comma-separated list, with or without
+`[ ]`. `<ref>` is an open instance (an instance id, or a workflow name) and `<key>` the step's full key as `workflow next`
+prints it; a key without its scope names every step of the phase, and their elements are checked together. A phase that
+declares no `memory.add` has its scope element checked; a step that created nothing passes. It is read-only and reads
+everything at `HEAD`, so a field blanked in the working tree only is not a finding; the check is `memory submit`'s
+`requireRequiredFields`, with the exemptions of `memory.yaml`'s `template.frontmatter.exempt`.
+
+It prints `{instance, step, require, elements: [{type, id, path, findings: [{code, message}]}]}`, each message worded as
+`memory submit` words it without "on submit" (`missing required field: severity`). With a finding it then writes
+`error: required fields not filled in <n> of <m> elements of <key>` and exits `1`.
+
+- **Exit `0`:** no finding, or no element to check. **Exit `1`:** a finding; also a project or configuration that cannot
+  be read. **Exit `2`, with no report:** a `<document>` together with `--workflow`, `--step` or `--require`; `--workflow`
+  or `--step` alone; `--require` without them; a blank or malformed field list; an instance or a step that does not
+  resolve; a phase with neither a `memory.add` nor a scope element.
+
 - **Commit:** none.
-- **Errors:** a finding → exit `1`, after the report (above); a refused path → exit `1`; no `<document>` → exit `2`,
-  `missing required argument: <document>`.
+- **Errors:** a finding → exit `1`, after the report (above); a refused path → exit `1`; no `<document>` and no step
+  form → exit `2`, `missing required argument: <document>`.
 
 ---
 
@@ -1565,7 +1589,12 @@ the workflow files and the deduction of the instance's steps.
 
 It refuses an instance that is not finished: one whose plan is still `draft` (run
 `wingfoil memory submit <id>` once its body is written), and one whose steps are not all complete — the error names the current step, and a
-`hint:` line says that `wingfoil memory deprecate <id>` abandons the instance instead. Otherwise it moves
+`hint:` line says that `wingfoil memory deprecate <id>` abandons the instance instead. It also refuses, before anything is
+written and under `--dry-run` too, a plan whose `### Retrospective` holds no line outside HTML comments (`None` counts):
+`plan <id> has no ### Retrospective entry`, with a `hint:` to write a line under it, commit the plan and run `workflow
+end` again. This is the rule of the governance check's `plan-retrospective`; it applies when the plan, or the plan
+type's template at `HEAD`, has that heading, so a project whose plans have no such section ends them as before
+(`bug-532`). Otherwise it moves
 the plan `active → done` and prints the ended instance and the one now active (`active: none` when none is
 left open); `--format json|yaml` prints `{"baseline": {…}, "ended": {…}, "active": {…} | null, "commit": "<sha>"}`.
 
@@ -1579,8 +1608,8 @@ active: release-cycle (release-cycle-minor-v1-plan)
   plan with no open instance → `workflow is not open: <ref>`; a `<ref>` that names neither (a phase plan's
   id included) →
   `unknown workflow: <ref>`; a `draft` plan → `workflow '<name>' was not submitted: run wingfoil memory
-  submit <id>`; an incomplete instance → `workflow '<name>' is not complete: current step <key>`; all exit
-  `1`. More than one `<ref>` → exit `2`.
+  submit <id>`; an incomplete instance → `workflow '<name>' is not complete: current step <key>`; a plan with no
+  Retrospective entry → `plan <id> has no ### Retrospective entry`; all exit `1`. More than one `<ref>` → exit `2`.
 - **Commit:** `wf(plan): finalize <id> [active → done]`, the plan file only.
 
 ### `wingfoil workflow list`

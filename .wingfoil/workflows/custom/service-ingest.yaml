@@ -25,7 +25,7 @@ phases:
       - "docs/04_memory/services/{id}.md"
     checks:
       post:
-        - "frontmatter.required: [title, provider, kind, owner_role, verify]"
+        - "frontmatter.required(fields: [title, provider, kind, owner_role, verify])"
         - "secret-scan.clean: spec-007 scanText reports no blocking finding in the element (REQ-SEC-08)"
 
   - name: approve

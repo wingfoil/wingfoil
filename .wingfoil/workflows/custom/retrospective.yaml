@@ -132,7 +132,7 @@ phases:
     produces:
       - "docs/04_memory/design/dls/retro-{release.version}.md"
     checks:
-      post: ["frontmatter.required: [title]"]   # title always set by action above
+      post: ["frontmatter.required(fields: [title])"]   # title always set by action above
 
   - name: approve
     description: "Approve the retrospective so its actions are committed."

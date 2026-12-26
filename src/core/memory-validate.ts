@@ -28,6 +28,7 @@ import { pathPatternRegExp } from '../storage/memory-path';
 import { requireConfinedTarget } from './confinement';
 import { loadMemoryYamlAtRev } from './loaders';
 import { checkMemorySubmit } from './memory-submit-check';
+import { memoryValidateStep, type MemoryValidateStepReport } from './memory-validate-step';
 import { prepareMemoryTransition, type PreparedMemoryTransition } from './memory-transition';
 import { missingOperandReason, type CoreFn } from './registry';
 import { atHeadOr, resolveRevision } from './revision';
@@ -59,6 +60,8 @@ export interface MemoryValidateReport {
 export interface MemoryValidateParams {
   readonly root: string;
   readonly positional?: string;
+  /** `--workflow`, `--step`, `--require`: the step form (task-416, {@link memoryValidateStep}). */
+  readonly options?: Readonly<Record<string, string | readonly string[]>>;
 }
 
 /** Where the checks located the document: the report's `id` … `to`. */
@@ -80,8 +83,17 @@ interface ValidateReference {
  * `memory validate` `CoreOperation.fn` (task-372, `mutates: false`). An absent or blank `<document>` is the registrar's
  * missing-operand usage error, for a caller that bypasses the registrar (`task-371`'s `CorePositional` contract).
  */
-export const memoryValidateFn: CoreFn<unknown, MemoryValidateReport> = async (params) => {
-  const { root, positional: target } = params as MemoryValidateParams;
+export const memoryValidateFn: CoreFn<unknown, MemoryValidateReport | MemoryValidateStepReport> = async (params) => {
+  const { root, positional: target, options } = params as MemoryValidateParams;
+  const workflow = lastOption(options, 'workflow');
+  const step = lastOption(options, 'step');
+  const require = lastOption(options, 'require');
+  if (workflow !== undefined || step !== undefined || require !== undefined) {
+    // The step form (task-416, design D1 (a)): no <document> alongside it, and `--require` only with the step flags.
+    if (target !== undefined) throw new UsageError('<document> and --workflow/--step/--require are two forms of memory validate: give one');
+    if (workflow === undefined && step === undefined) throw new UsageError('missing required argument: --workflow and --step (--require needs them)');
+    return memoryValidateStep(root, { workflow, step, require });
+  }
   if (target === undefined || target.trim().length === 0) throw new UsageError(missingOperandReason('document'));
 
   const resolved = resolveValidateTarget(root, target);
@@ -95,6 +107,12 @@ export const memoryValidateFn: CoreFn<unknown, MemoryValidateReport> = async (pa
   const checked = checkMemorySubmit(root, prepared.value);
   return validateVerdict(target, locationOf(prepared.value), checked.ok ? undefined : checked.error, prepared.value.warnings);
 };
+
+/** A single-valued option: a repeated occurrence keeps the last. */
+function lastOption(options: MemoryValidateParams['options'], name: string): string | undefined {
+  const value = options?.[name];
+  return typeof value === 'string' || value === undefined ? value : value[value.length - 1];
+}
 
 /** The report, and its verdict: a clean document is `coreOk`; a finding is `coreFailed` with `spec-008` §6's line. */
 function validateVerdict(

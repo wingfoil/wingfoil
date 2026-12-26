@@ -35,8 +35,10 @@ import {
 } from '../memory';
 import { ambiguousReferenceError, resolveElementReference } from '../memory';
 import type { ElementReferenceResolution } from '../memory';
+import { hasRetrospectiveEntry, hasRetrospectiveHeading } from '../memory/retrospective';
+import { readPathAtRev, WINGFOIL_DIR } from '../storage';
 import { generateId, patternTokens } from '../validation';
-import { deduceWorkflowState, PLAN_TYPE, resolveInstanceRef, START_TRAILER, type Baseline, type Deduction, type ElementRef, type Instance, type InstanceDeduction } from '../workflow/deduce';
+import { deduceWorkflowState, PLAN_TYPE, type DeductionSnapshot, resolveInstanceRef, START_TRAILER, type Baseline, type Deduction, type ElementRef, type Instance, type InstanceDeduction } from '../workflow/deduce';
 import { workflowFacts, type Workflow } from '../workflow/schema';
 
 import { resolveOperationAgentContext } from './agent-context';
@@ -358,6 +360,32 @@ function incompleteReason(selected: InstanceDeduction): string {
 }
 
 /**
+ * The `### Retrospective` check of `workflow end` (`bug-532`, design D5 (b)): the plan `planId`, as `HEAD` holds it, has an
+ * entry — a line outside HTML comments under the last `### Retrospective` of its running log (`../memory/retrospective`) —
+ * or neither the plan nor its type's template at `HEAD` has that heading, so a project whose plans carry no such section
+ * ends them as before. A template missing or unreadable at `HEAD` declares no heading. `undefined` when the plan may end;
+ * otherwise the `VALIDATION` refusal, with the hint.
+ */
+function requireRetrospectiveEntry(root: string, snapshot: DeductionSnapshot, planId: string): CoreResult<never> | undefined {
+  const plan = snapshot.documents.find((document) => document.frontmatter['type'] === PLAN_TYPE && document.frontmatter['id'] === planId);
+  if (plan === undefined) return undefined;
+  if (hasRetrospectiveEntry(plan.body)) return undefined;
+  let declared = hasRetrospectiveHeading(plan.body);
+  if (!declared) {
+    const file = snapshot.memoryYaml?.types[PLAN_TYPE]?.template?.file;
+    const template = file === undefined ? null : readPathAtRev(root, 'HEAD', `${WINGFOIL_DIR}/${file}`);
+    declared = template !== null && hasRetrospectiveHeading(template);
+  }
+  if (!declared) return undefined;
+  return coreErr({
+    code: 'VALIDATION',
+    message: `plan ${planId} has no ### Retrospective entry`,
+    hint: 'write a line under it ("None" counts), commit the plan, then run wingfoil workflow end again',
+    details: { instance: planId },
+  });
+}
+
+/**
  * `workflow end [<ref>]` (`spec-017` §7.2). Order: the git identity (REQ-SEC-01), an initialized project, the
  * instance `<ref>` selects at `HEAD` (or the active one), a plan still `draft` (`INVALID_TRANSITION`), an
  * incomplete deduction (`CONFLICT`, with the `memory deprecate` hint), then the `active → done` transition,
@@ -397,6 +425,10 @@ export async function workflowEnd(params: WorkflowEndParams): Promise<CoreResult
       details: { instance: instance.id },
     });
   }
+
+  // `bug-532` (`spec-017` §7.2, design D5 (b)): refused before anything is written, under `--dry-run` too.
+  const missingEntry = requireRetrospectiveEntry(root, snapshot, instance.id);
+  if (missingEntry !== undefined) return missingEntry;
 
   const prepared = beginMemoryTransition(root, instance.id, 'finalize');
   if (!prepared.ok) return prepared;

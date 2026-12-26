@@ -133,7 +133,7 @@ phases:
       # would stop being evidence. Bound manual: true "until a command" in workflows/bindings.yaml (task-358),
       # owing a Memory query command with an exit status, until dl-166 Q2 (ii) binds it.
       post:
-        - "frontmatter.required: [title, kind, version, pillar, features, requirements, release-line] except kind for [minor-v0.1, minor-v0.2, minor-v0.3, minor-v0.4, minor-v1.0]"
+        - "frontmatter.required(fields: [title, kind, version, pillar, features, requirements, release-line])"
         - "change-proposals.swept(every feature id of a change-proposal with status scheduled and release {release.version} is in the release's features:)"
 
   - name: triage-bugs                          # dl-016 §2 phase 2 (new)
@@ -201,7 +201,7 @@ phases:
       - { type: adr, path: "docs/04_memory/design/adrs/{adr.id}.md" }   # dl-104 D3: the ADRs this phase adds
     checks:
       pre: ["spec-review.passed"]     # dl-022 — internal + cross-spec + BDD/vision + traceability review before accept
-      post: ["frontmatter.required: [title, sard_ref]"]
+      post: ["frontmatter.required(fields: [title, sard_ref])"]
     approval: { by_role: approver }
 
   - name: identify-specs
@@ -219,7 +219,7 @@ phases:
       - { type: tech-spec, path: "docs/04_memory/design/specs/{tech-spec.id}.md" }   # dl-104 D3: the tech-specs this phase adds
     checks:
       pre: ["spec-review.passed"]     # dl-022 — internal + cross-spec + BDD/vision + traceability review before approve
-      post: ["frontmatter.required: [title, scope]"]
+      post: ["frontmatter.required(fields: [title, scope])"]
     approval: { by_role: approver }    # specs approved before tasks referencing them reach backlog
     fallback: { step: identify-specs }
 
@@ -252,7 +252,7 @@ phases:
       - { type: task, path: "docs/04_memory/{task.release}/{task.id}.md" }
     checks:
       post:
-        - "frontmatter.required: [title, release, kind]"   # dl-133 Q1 (b): + kind (feature | fix), set here; mirrors memory.yaml `task` template.frontmatter.required
+        - "frontmatter.required(fields: [title, release, kind])"   # dl-133 Q1 (b): + kind (feature | fix), set here; mirrors memory.yaml `task` template.frontmatter.required
         # dl-102 §2 (task-230): the check that ran before each task's pending -> backlog approval, stated in its Reason:.
         - "acceptance-criteria.consistent(each criterion read against the directives bound to the executing role and the ratified specs and decision-logs it touches, before pending -> backlog)"
         # task-230 review F1: a task whose wave is not listed never runs (wave.yaml's tasks filter on it).
@@ -273,7 +273,7 @@ phases:
       - release.set_state(in-development)       # release: planning -> in-development
     checks:
       pre:
-        - "frontmatter.required: [backlog_committed]"   # dl-100 §2 (task-230): fixed here, before the approval
+        - "frontmatter.required(fields: [backlog_committed])"   # dl-100 §2 (task-230): fixed here, before the approval
         # task-230 review F1: a separate check, since frontmatter.required counts a list value as missing outside memory.yaml's `lists:`.
         - "waves.declared(the release's waves: is a non-empty list of wave keys)"
     approval: { by_role: approver }

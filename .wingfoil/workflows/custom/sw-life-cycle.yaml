@@ -39,7 +39,7 @@ phases:
     produces:
       - "docs/04_memory/planning/{id}.md"
     checks:
-      post: ["frontmatter.required: [title, version]"]
+      post: ["frontmatter.required(fields: [title, version])"]
 
   - name: release-line-cycle
     description: >-

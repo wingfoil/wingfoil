@@ -19,7 +19,7 @@ phases:
     produces:
       - { type: bug, path: "docs/04_memory/bugs/{id}.md" }
     checks:
-      post: ["frontmatter.required: [title, severity]"]
+      post: ["frontmatter.required(fields: [title, severity])"]
 
   - name: triage
     description: "Triage and accept the bug for work (approval gate; a reject closes it: duplicate, not a bug, wontfix)."

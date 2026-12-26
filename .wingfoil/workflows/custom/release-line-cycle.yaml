@@ -59,4 +59,4 @@ phases:
       - { type: release-line, path: "docs/04_memory/planning/{release-line.id}.md" }
     checks:
       pre: ["all releases where release-line={release-line.version} are status: released"]
-      post: ["frontmatter.required: [title, version]"]
+      post: ["frontmatter.required(fields: [title, version])"]

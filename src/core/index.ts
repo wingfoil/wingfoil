@@ -3364,11 +3364,17 @@ export const CORE_MODULES: readonly CoreModule[] = [
         name: 'memoryValidate',
         mutates: false,
         description: 'run the checks memory submit runs on a document, and report what it would refuse, writing nothing',
+        // task-416 (`bug-296`, design D1 (a)): the positional is optional because the step form takes none; the
+        // function refuses a call with neither form in the registrar's own words.
         positional: {
           name: 'document',
-          required: true,
-          description: 'a document id (or a short reference), or the path of a Memory document (it holds a / or ends in .md)',
+          description: 'a document id (or a short reference), or the path of a Memory document (it holds a / or ends in .md); omit it for the step form',
         },
+        options: [
+          { name: 'workflow', valueName: 'ref', description: 'step form: the open workflow instance (an instance id, or a workflow name) whose step is checked' },
+          { name: 'step', valueName: 'key', description: 'step form: the full key of the step, as workflow next prints it' },
+          { name: 'require', valueName: 'fields', description: "step form: comma-separated fields each created element must carry besides its type's required ones" },
+        ],
         example: 'wingfoil memory validate task-001-my-first-task',
         fn: memoryValidateFn,
       },

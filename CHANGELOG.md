@@ -14,6 +14,12 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 ## [Unreleased]
 
+- `memory validate --workflow <ref> --step <key> [--require <fields>]` checks that each element a workflow step created
+  carries its type's required fields and the listed ones, read-only and at `HEAD`; `<document>` becomes optional. The
+  workflows state the check as `frontmatter.required(fields: [...])`, the `except` clause leaving them for `memory.yaml`'s
+  `template.frontmatter.exempt`. `workflow end` refuses, before writing anything, a plan whose `### Retrospective` holds
+  no entry, when the plan or its type's template has that heading. (task-416, bug-296, bug-532)
+
 - `workflow rekey --from <workflow> --to <workflow>` follows a renamed workflow: the instance is deduced against the new
   name and its earlier records read under it. `workflow adopt --plan` lists every step that lacks its creation, whatever
   its `produces` shape, and a candidate an adoption alone would not complete is listed with `missing` and the

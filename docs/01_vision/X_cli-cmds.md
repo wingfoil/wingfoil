@@ -1,7 +1,7 @@
 # CLI Commands Reference — WingFoil
 
-**Version:** 3.5
-**Date:** 2026-12-22  
+**Version:** 3.6
+**Date:** 2026-12-26  
 **Status:** Approved
 
 ---
@@ -38,7 +38,7 @@ level.
 | `wingfoil memory history <id>` | View audit trail of Memory document (commits, approvals, state changes) | Morgan, Casey | 2, 3, 5 | Shows full git history + state transitions from frontmatter; each entry carries the content its submit declared, and an entry the checks of `wingfoil verify` flag is marked `unverified` (`spec-020` §4.13) |
 | `wingfoil memory show <id>` | Show one Memory document whole: its id, type, status, title, path and text | Morgan, Casey, Jordan, Agents | 1, 3, 5 | Read-only, the working tree: what the MCP Resource `wingfoil://memory/{type}/{id}` serves, archived documents included; an unknown id is refused, exit `1` (`dl-200`, `spec-008` §12) |
 | `wingfoil memory types [<type>] [--full]` | List the Memory types `memory.yaml` declares, or show one type's resolved definition | Alex, Morgan, Agents | 0a, 0b, 5 | Read-only, the working tree's `memory.yaml`: each type a compact record (`type`, `path`, `id_pattern`), `--full` the whole definition with the state machine that applies; a type `memory.yaml` does not declare is refused, exit `2` (`dl-200`, `dl-215`, `spec-008` §12) |
-| `wingfoil memory validate <document>` | Check a Memory document against the checks `memory submit` runs, writing nothing | Morgan, Alex, Jordan, Agents | 2, 4, 5 | `<document>` is an id or the path of a Memory document. Runs `memory submit`'s checks through the same function, without its identity pre-flight, and prints a report: exit `0` on a clean document, exit `1` with the refusal `memory submit` would print (`dl-200`, W1-R5, `spec-008` §12) |
+| `wingfoil memory validate [<document>] [--workflow <ref> --step <key> [--require <fields>]]` | Check a Memory document against the checks `memory submit` runs, writing nothing; or check that each element a workflow step created carries its required fields | Morgan, Alex, Jordan, Agents | 2, 4, 5 | `<document>` is an id or the path of a Memory document; the step form (`--workflow`, `--step`, `--require`, `task-416`, `bug-296`) takes no `<document>` and exits `0`, `1` on a finding or `2` on a malformed call. Runs `memory submit`'s checks through the same function, without its identity pre-flight, and prints a report: exit `0` on a clean document, exit `1` with the refusal `memory submit` would print (`dl-200`, W1-R5, `spec-008` §12) |
 | `wingfoil verify [--base <rev>] [--introduced-at <rev>]` | Check a commit range against the Memory and approval contracts | Morgan, Casey | 4, 5 | P1.14, from v0.4 (`spec-020`). A flat command that only reads committed history, never the working tree: every commit of `<rev>..HEAD` (without `--base`, every commit reachable from `HEAD`) is judged against the `dna.yaml` and `memory.yaml` committed before it — the subject and bracket grammar, the `Approver:` / `Reason:` body, approver authority, the state machine, a status changed outside a Memory operation, an approval carrying an agent trailer. Exits `1` on a gated finding, with the report still printed; `--introduced-at <rev>` reports `<rev>` and its older history without failing. CLI only: no MCP Tool or Resource |
 
 ### Parameters for Pillar 1 Commands
@@ -415,6 +415,10 @@ Every command accepts these, except `--dry-run`, which only the commands that ch
 ---
 
 ## Revision history
+
+**Version 3.6 (2026-12-26) — `memory validate` gets its step form, per `task-416` (`bug-296`; `spec-008` §12).** The row is
+written from `node dist/cli.js memory validate --help` on the task's build: `<document>` becomes optional, and `--workflow`,
+`--step` and `--require` check the elements a step created.
 
 **Version 3.5 (2026-12-22) — `workflow rekey` gets `--move`, per `task-396` (`bug-388`, `US-6-E2`; `spec-017` §7.12).** The row is
 written from `node dist/cli.js workflow rekey --help` on the task's build: `--move` moves an open workflow to the workflows at
