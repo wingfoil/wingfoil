@@ -65,17 +65,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 of line trunk, each launches once)
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-107 --reason "<what you checked>" [--reject]`
 
-<!-- key:confirm-trunk-dev-loop.start@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 -->
-### N-105 · 2026-12-24 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-24T04:13:03Z
-- **Line:** trunk
-- **Element:** trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
-- **Reason:** dev-loop.start@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 of line trunk, each launches once)
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-105 --reason "<what you checked>" [--reject]`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 -->
 ### N-104 · 2026-12-24 · trunk:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214
 
@@ -189,6 +178,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 -->
+### N-105 · 2026-12-24 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+
+- **Status:** closed 2026-12-26T18:06:12Z — confirmed by the approver: Checked on main at 133c34181, 2026-12-26. Stop-the-line is clear: 6 open fix tasks of 24 open tasks, 25.0 percent, the limit being strictly more than 30. Growth is clear: 101 tasks against a backlog_committed of 101, the limit being 126.25. No unmet dependency.
+- **Kind:** confirm
+- **Opened:** 2026-12-24T04:13:03Z
+- **Line:** trunk
+- **Element:** trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+- **Reason:** dev-loop.start@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-105 --reason "<what you checked>" [--reject]`
 
 <!-- key:review-reject-trunk-task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
 ### N-116 · 2026-12-25 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
