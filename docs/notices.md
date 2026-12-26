@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:confirm-trunk-dev-loop.start@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 -->
+### N-130 · 2026-12-26 · trunk:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160
+
+- **Status:** open
+- **Kind:** confirm
+- **Opened:** 2026-12-26T18:49:34Z
+- **Line:** trunk
+- **Element:** trunk:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160
+- **Reason:** dev-loop.start@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-130 --reason "<what you checked>" [--reject]`
+
 <!-- key:confirm-trunk-dev-loop.start@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 -->
 ### N-129 · 2026-12-26 · trunk:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221
 
