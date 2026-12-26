@@ -250,6 +250,26 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
   explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
   and explains any gap between its total and the total on the task branch's base.
 
+### red (tester, 2026-12-26)
+
+Red commit `f5cd358fd` on the task branch; tests run with `npm run test:no-identity` (`bug-616`). First run of the ten suites
+touched: `Tests: 14 failed, 106 passed, 120 total`. Classification as the design table has it.
+
+- **AC 1, red-first:** `test/cli/memory-validate-step.integration.test.ts`. The five report cases and the ten exit-`2` rows fail
+  with `unknown option '--workflow'` (the rows assert the step form's own refusal, not the parser's). The read-only and
+  `memory validate` with no operand cases pass on first run (characterization).
+- **AC 2, red-first:** `test/workflow/frontmatter-required-grammar.test.ts` (every line `frontmatter.required(fields: [...])`, no
+  `except`, each list equals its type's `required` less `title`); the six suites that asserted the old form now assert the new
+  one (`release-kind-rule`, `define-scope-sweep`, `release-waves-config`, `retrospective-notes`, `service-memory-type`,
+  `vision-change-workflow`, plus a `bindings` row). The `workflow next` placeholder fill (`{fields}`, `{step.instance}`,
+  `{step.key}`) is **not** written: no fixture of a `run` binding's printed form exists to copy, and the design leaves its
+  wording to `green`; left to the reviewer's notice.
+- **AC 3, characterization:** nothing new: `workflow list` with no `W_WORKFLOW_UNBOUND_TOKEN` is held by the existing
+  `workflow/bindings` suites, which still pass.
+- **AC 5, red-first:** `test/cli/workflow-end-retrospective.integration.test.ts`: comment alone, deleted heading, `--dry-run`
+  fail (exit `0`, the workflow ends). Characterization, passing: a prose line, `None`, and a template with no heading.
+- The AC 4 and AC 6 documents are `green`'s (`docs/cli-reference.md`, `CHANGELOG.md`, `P4.3-workflow-end.feature`, `spec-017`).
+
 ### Retrospective
 
 - design: AC 3 asked for a `run` binding that the script runner could not have executed: it passes placeholders unfilled and
