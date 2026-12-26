@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:confirm-trunk-dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 -->
+### N-120 · 2026-12-26 · trunk:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184
+
+- **Status:** open
+- **Kind:** confirm
+- **Opened:** 2026-12-26T08:24:58Z
+- **Line:** trunk
+- **Element:** trunk:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184
+- **Reason:** dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-120 --reason "<what you checked>" [--reject]`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
 ### N-119 · 2026-12-26 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
 
