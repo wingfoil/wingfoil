@@ -218,6 +218,11 @@ export interface NextInputs {
    * naming one that is not open is `workflow is not open` (task-281, `bug-326`). Absent: none.
    */
   readonly plans?: readonly string[];
+  /**
+   * The workflows and bindings an open instance reads when they are not the snapshot's, by instance id (`spec-017`
+   * §4.8, task-396): {@link buildStep} builds a step of that instance from them. Absent: every instance reads the above.
+   */
+  readonly configurations?: ReadonlyMap<string, { readonly workflows: readonly Workflow[]; readonly bindings: BindingsYaml | null }>;
 }
 
 /** Options of {@link nextWorkflow}. */
@@ -509,7 +514,10 @@ export function approvalDiagnostics(steps: readonly Step[], dnaYaml: DnaYaml | n
  * Build the reported step from a deduced frontier step (`spec-017` §6, §8 `Step`). Pure: it reads the
  * deduced step and `inputs` only.
  */
-export function buildStep(step: DeducedStep, inputs: NextInputs): Step {
+export function buildStep(step: DeducedStep, allInputs: NextInputs): Step {
+  // task-396: a step is built from the workflows and bindings its own instance is deduced against.
+  const own = allInputs.configurations?.get(step.instance);
+  const inputs: NextInputs = own === undefined ? allInputs : { ...allInputs, workflows: own.workflows, bindings: own.bindings };
   // The step's workflow and phase are loaded: deduction puts only loaded workflows' phases on a frontier.
   const workflow = inputs.workflows.find((candidate) => candidate.name === step.workflow)!;
   const phase = workflow.phases.find((candidate) => candidate.name === step.phase)!;
@@ -697,7 +705,29 @@ export function readNextInputs(root: string, snapshot: DeductionSnapshot, deduct
     rolesYaml: hasSteps ? loadRolesYamlAtCommit(root, snapshot.commit, 'HEAD') : null,
     directiveFiles: hasSteps ? loadDirectivesAtCommit(root, snapshot.commit, 'HEAD') : [],
     plans: instancePlanIds(snapshot.documents),
+    configurations: instanceConfigurations(snapshot, deduction),
   };
+}
+
+/**
+ * The workflows `workflow start` looks the active instance's workflow up in (`spec-017` §4.8, task-396): the active
+ * instance's own first, then `HEAD`'s, so an instance reading older workflows still names its workflow.
+ */
+export function activeWorkflows(snapshot: DeductionSnapshot, deduction: Deduction): readonly Workflow[] {
+  const active = deduction.instances[0]?.instance;
+  const own = active === undefined ? undefined : instanceConfigurations(snapshot, deduction).get(active.id);
+  return own === undefined ? snapshot.workflows : [...own.workflows, ...snapshot.workflows];
+}
+
+/** The workflows and bindings of each open instance that reads other than `HEAD`'s (`spec-017` §4.8, task-396), by instance id. */
+export function instanceConfigurations(snapshot: DeductionSnapshot, deduction: Deduction): Map<string, { readonly workflows: readonly Workflow[]; readonly bindings: BindingsYaml | null }> {
+  const byCommit = new Map([...(snapshot.configurations?.values() ?? [])].map((configuration) => [configuration.commit, configuration] as const));
+  return new Map(
+    deduction.instances.flatMap(({ instance }) => {
+      const configuration = instance.configuration === undefined ? undefined : byCommit.get(instance.configuration);
+      return configuration === undefined ? [] : [[instance.id, configuration] as const];
+    }),
+  );
 }
 
 /**

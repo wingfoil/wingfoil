@@ -29,14 +29,14 @@
  */
 import { E_GIT_READ_FAILED, requireCommitName, runGitRead, StorageError } from '../storage';
 
-import { walkGitLogFields } from './git-log';
+import { walkGitLogFields, withNumericUtcOffset } from './git-log';
 
 /** One commit touching a Memory document, in the shape `wingfoil memory history` will render from. */
 export interface MemoryHistoryEntry {
   readonly sha: string;
   readonly authorName: string;
   readonly authorEmail: string;
-  /** Author date, ISO-8601 (`git log --format=%aI`) — never the commit/system date. */
+  /** Author date, ISO-8601 (`git log --format=%aI`, UTC always as `+00:00`: `withNumericUtcOffset`) — never the commit/system date. */
   readonly date: string;
   readonly subject: string;
   readonly body: string;
@@ -393,7 +393,7 @@ export function getMemoryHistory(root: string, relativePath: string): WalkedHist
       string,
       string,
     ];
-    return { sha, authorName, authorEmail, date, subject, body: body.trim(), path: relativePath };
+    return { sha, authorName, authorEmail, date: withNumericUtcOffset(date), subject, body: body.trim(), path: relativePath };
   });
 
   if (entries.length === 0) return [];

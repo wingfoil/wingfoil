@@ -26,6 +26,7 @@ import childProcess from 'child_process';
 
 import { CORE_MODULES } from '../../src/core';
 import type { NextResult } from '../../src/core';
+import { readDeductionSnapshotAtHead } from '../../src/core/workflow-deduction';
 import type { CoreFn } from '../../src/core/registry';
 import type { CoreResult } from '../../src/core/types';
 import { commitAll, git, makeTempGitRepo, removeTempDir, writeFixtureFile } from '../storage/helpers/git-fixture';
@@ -181,8 +182,11 @@ interface GitCall {
   readonly input: string;
 }
 
-/** Run one `workflow next` on `root`, recording every git process it starts (the spies call through). */
-async function recordGitCalls(root: string): Promise<{ calls: GitCall[]; ok: boolean; commit: string }> {
+/**
+ * Record every git process `run` starts on `root` (the spies call through). `run` is one `workflow next` by default;
+ * task-400 AC 4 also records one `readDeductionSnapshotAtHead` (the snapshot alone).
+ */
+async function recordGitCalls(root: string, run?: () => unknown): Promise<{ calls: GitCall[]; ok: boolean; commit: string }> {
   const calls: GitCall[] = [];
   const record = (file: unknown, args: unknown, options: unknown): void => {
     if (file !== 'git' || !Array.isArray(args)) return;
@@ -200,6 +204,10 @@ async function recordGitCalls(root: string): Promise<{ calls: GitCall[]; ok: boo
     return realExecFileSync(file, args, options);
   }) as unknown as typeof childProcess.execFileSync);
   try {
+    if (run !== undefined) {
+      run();
+      return { calls, ok: true, commit: '' };
+    }
     const outcome = (await workflowNextFn()({ root })) as CoreResult<NextResult>;
     return { calls, ok: outcome.ok, commit: outcome.ok ? outcome.value.baseline.commit : '' };
   } finally {
@@ -269,21 +277,33 @@ describe('task-283 AC 1 — the git spawns of one workflow next, on a synthetic 
     expect(describeCalls(offSha)).toBe('');
   });
 
-  it('(b) exactly 3 git show, of memory.yaml, dna.yaml and roles.yaml at the sha; none of a directive or a template', () => {
-    expect(bySubcommand(baseRun.calls, 'show').map((call) => call.args.slice(1).join(' '))).toEqual([
-      `${sha}:.wingfoil/memory.yaml`,
-      `${sha}:.wingfoil/dna.yaml`,
-      `${sha}:.wingfoil/roles.yaml`,
-    ]);
+  // task-400 AC 4 (`bug-297`, design ruling for red): (b), (c) and (e) pin the new per-subcommand counts. The old
+  // pins were show 3 (memory.yaml, dna.yaml, roles.yaml), cat-file 5, ls-tree 6 and a total of 20.
+  it('(b) exactly 1 git show, of roles.yaml at the sha; memory.yaml and dna.yaml are read in the batch, none of a directive or a template', () => {
+    expect(bySubcommand(baseRun.calls, 'show').map((call) => call.args.slice(1).join(' '))).toEqual([`${sha}:.wingfoil/roles.yaml`]);
   });
 
-  it('(c) exactly 5 git cat-file --batch: manifest, included files + bindings, templates, Memory documents, directives', () => {
+  it('(c) exactly 3 git cat-file --batch: the registry files with memory.yaml, dna.yaml and the templates; the Memory documents; the directives', () => {
     const catFile = bySubcommand(baseRun.calls, 'cat-file');
-    expect({ count: catFile.length, calls: describeCalls(catFile) }).toEqual({ count: 5, calls: expect.any(String) });
+    expect({ count: catFile.length, calls: describeCalls(catFile) }).toEqual({ count: 3, calls: expect.any(String) });
     const requested = catFile.flatMap((call) => call.input.split('\n').filter((line) => line !== '').map((line) => line.slice(sha.length + 1)));
-    for (const path of ['.wingfoil/memory/templates/release.md', '.wingfoil/memory/templates/task.md', ...BASE_DIRECTIVES.map((id) => `.wingfoil/directives/custom/${id}.md`)]) {
+    for (const path of [
+      '.wingfoil/workflows.yaml',
+      '.wingfoil/memory.yaml',
+      '.wingfoil/dna.yaml',
+      '.wingfoil/memory/templates/release.md',
+      '.wingfoil/memory/templates/task.md',
+      ...BASE_DIRECTIVES.map((id) => `.wingfoil/directives/custom/${id}.md`),
+    ]) {
       expect(requested).toContain(path);
     }
+  });
+
+  it('(c) no object is requested twice: memory.yaml and dna.yaml are read once, whatever the reader', () => {
+    const requested = bySubcommand(baseRun.calls, 'cat-file').flatMap((call) => call.input.split('\n').filter((line) => line !== ''));
+    const shown = bySubcommand(baseRun.calls, 'show').map((call) => call.args[call.args.length - 1] ?? '');
+    const all = [...requested, ...shown];
+    expect(all.filter((entry, index) => all.indexOf(entry) !== index)).toEqual([]);
   });
 
   it('(d) invariance: 3 more directives and 1 more template type start no more git processes', () => {
@@ -291,22 +311,55 @@ describe('task-283 AC 1 — the git spawns of one workflow next, on a synthetic 
   });
 
   /**
-   * (e) The exact total on the base fixture, from the design's formula:
-   *   rev-parse 1 + show 3 + cat-file 5 + ls-tree (Memory content roots + 2) + log 2 + merge-base 1
-   *   + status (one per `paths.runs` directory, plus one).
-   * This fixture's Memory content roots are `docs/bugs`, `docs/plans`, `docs/releases`, `docs/tasks` (4), so ls-tree
-   * is 4 + 2 = 6 (the roots, the full tree, `.wingfoil/directives`); `dna.yaml` declares one `paths.runs` directory
-   * (`docs/runs/`), so status is 1 + 1 = 2; log 2 is the start lookup (`-c core.quotePath=false log --diff-filter=A`)
-   * and the history walk. Total 1 + 3 + 5 + 6 + 2 + 1 + 2 = **20**. The current code makes 34 on this fixture:
-   * rev-parse 10, show 10, cat-file 3, ls-tree 6, log 2, merge-base 1, status 2 (the red run in the task's
-   * Execution Notes); the four subcommands the cuts do not touch already make the counts pinned here.
+   * (e) The count of each subcommand of one `workflow next` on the base fixture (task-400 AC 4, `bug-297`, the design
+   * gate's ruling: the per-subcommand counts, not a derived total). The tree is listed once for the snapshot and once
+   * more for `.wingfoil/directives`: ls-tree 2 (it was 6, one per Memory content root, the full tree and the
+   * directives); roles.yaml is the one `show`; the registry files with memory.yaml and dna.yaml, the Memory documents and
+   * the directives are one `cat-file --batch` each: 3. `log` 2 (the start lookup and the history walk), `merge-base` 1
+   * and `status` 2 (one per `paths.runs` directory, plus one) are not touched by the cut and are pinned as they are.
    */
-  it('(e) exactly 20 git processes per call on the base fixture', () => {
+  it('(e) the git subcommands of one workflow next: rev-parse 1, ls-tree 2, show 1, cat-file 3, log 2, merge-base 1, status 2', () => {
     const counts: Record<string, number> = {};
     for (const call of baseRun.calls) counts[subcommandOf(call)] = (counts[subcommandOf(call)] ?? 0) + 1;
-    expect({ total: baseRun.calls.length, counts }).toEqual({
-      total: 20,
-      counts: { 'rev-parse': 1, show: 3, 'cat-file': 5, 'ls-tree': 6, log: 2, 'merge-base': 1, status: 2 },
-    });
+    expect(counts).toEqual({ 'rev-parse': 1, 'ls-tree': 2, show: 1, 'cat-file': 3, log: 2, 'merge-base': 1, status: 2 });
+  });
+});
+
+describe('task-400 AC 4 — one deduction snapshot reads each object once (bug-297, spec-017 §4.8)', () => {
+  let root: string;
+  let calls: GitCall[];
+  let sha: string;
+
+  beforeAll(async () => {
+    root = makeTempGitRepo();
+    writeProject(root, false);
+    sha = git(root, ['rev-parse', 'HEAD']).trim();
+    ({ calls } = await recordGitCalls(root, () => readDeductionSnapshotAtHead(root)));
+  });
+
+  afterAll(() => removeTempDir(root));
+
+  it('the revision is resolved by exactly 1 rev-parse', () => {
+    expect(bySubcommand(calls, 'rev-parse')).toHaveLength(1);
+  });
+
+  it('the tree is listed once, and no git show is made (every file comes from a batch)', () => {
+    expect({ lsTree: bySubcommand(calls, 'ls-tree').length, show: bySubcommand(calls, 'show').length }).toEqual({ lsTree: 1, show: 0 });
+  });
+
+  it('exactly 2 git cat-file --batch: the registry files with memory.yaml and dna.yaml, and the Memory documents', () => {
+    const catFile = bySubcommand(calls, 'cat-file');
+    expect({ count: catFile.length, calls: describeCalls(catFile) }).toEqual({ count: 2, calls: expect.any(String) });
+    const requested = catFile.flatMap((call) => call.input.split('\n').filter((line) => line !== '').map((line) => line.slice(sha.length + 1)));
+    for (const path of ['.wingfoil/workflows.yaml', '.wingfoil/memory.yaml', '.wingfoil/dna.yaml', '.wingfoil/memory/templates/task.md', 'docs/tasks/task-1.md']) {
+      expect(requested).toContain(path);
+    }
+    expect(requested.filter((path, index) => requested.indexOf(path) !== index)).toEqual([]);
+  });
+
+  it('the subcommands of the snapshot: rev-parse 1, ls-tree 1, show 0, cat-file 2, log 2, merge-base 1, status 2', () => {
+    const counts: Record<string, number> = {};
+    for (const call of calls) counts[subcommandOf(call)] = (counts[subcommandOf(call)] ?? 0) + 1;
+    expect(counts).toEqual({ 'rev-parse': 1, 'ls-tree': 1, 'cat-file': 2, log: 2, 'merge-base': 1, status: 2 });
   });
 });

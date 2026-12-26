@@ -341,7 +341,7 @@ describe('measureRelease — the history metrics on a fixture with known answers
       else expect(typeof m.reason).toBe('string');
     }
     expect(report.schema_version).toBe(1);
-    expect(report.catalogue_version).toBe(2);
+    expect(report.catalogue_version).toBe(3);
     expect(report.measurement_point).toEqual({ ref: h.point, commit: h.point, basis: 'revision' });
     expect(report.release).toEqual({ id: 'minor-v0.2', version: 'v0.2', kind: 'minor' });
   });
@@ -350,8 +350,8 @@ describe('measureRelease — the history metrics on a fixture with known answers
     expect(entry(report, 'G01')).toMatchObject({ status: 'measured', value: 95, raw: { conforming: 19, total: 20 }, items: 20, small_sample: true, failing: [c(3)] });
   });
 
-  it('G02 — commit bodies, trailer lines excluded', () => {
-    expect(entry(report, 'G02')).toMatchObject({ value: 50, raw: { with_body: 10, total: 20 }, items: 20, small_sample: true });
+  it('G02 — commit bodies, trailer lines excluded, subject-only wf() commits left out (task-395 AC 5, dl-189 (a))', () => {
+    expect(entry(report, 'G02')).toMatchObject({ value: 71.43, raw: { with_body: 10, total: 14, subject_only_wf: 6 } });
   });
 
   it('G03 — lines changed per non-merge commit: median, p90, share above 500', () => {
@@ -1262,5 +1262,16 @@ describe('task-352 D4 — P01 leaves co-author-identity findings out (P01_EXCLUD
     } finally {
       removeTempDir(root);
     }
+  });
+});
+
+describe('G02 — a window of subject-only wf() commits alone (task-395 AC 5, dl-189 (a))', () => {
+  it('is not-measurable: no commit is left to share', async () => {
+    const r = repo();
+    const base = r.commit('chore: configure wingfoil', { author: ADA, date: DAY0, files: BASE_FILES });
+    r.commit('wf(task): add task-001-alpha', { date: DAY1, files: { 'docs/memory/task/task-001-alpha.md': taskDoc('task-001-alpha', 'draft') } });
+    const point = r.commit('wf(task): submit task-001-alpha', { date: DAY1, files: { 'docs/memory/task/task-001-alpha.md': taskDoc('task-001-alpha', 'pending') } });
+    const report = await measureRelease(r.root, { release: 'v0.2', at: point, previous: base, ...OFFLINE });
+    expect(entry(report, 'G02')).toMatchObject({ status: 'not-measurable' });
   });
 });

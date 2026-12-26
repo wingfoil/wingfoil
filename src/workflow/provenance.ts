@@ -27,6 +27,7 @@
 // The module, not the `../core` barrel: `src/core` imports this one.
 import { parseElementRef } from '../core/element-ref';
 
+import { isWorkflowRekey } from './provenance-rename';
 import type { InstanceHistory, PhaseRecord, StepLink, WalkPosition } from './deduce';
 import type { Workflow } from './schema';
 
@@ -217,9 +218,17 @@ interface Candidate extends ProvenanceClaim {
 export function resolveProvenance(
   snapshot: { readonly workflows: readonly Workflow[]; readonly history: ReadonlyMap<string, InstanceHistory>; readonly parents: ReadonlyMap<string, readonly string[]> },
   instances: readonly { readonly id: string; readonly startCommit: string }[],
+  /** The workflows an instance is deduced against when they are not the snapshot's, by instance id (`spec-017` §4.8, task-396). */
+  configurations: ReadonlyMap<string, readonly Workflow[]> = new Map(),
 ): ResolvedProvenance {
-  const declared = new Set<string>();
-  for (const workflow of snapshot.workflows) for (const phase of workflow.phases) declared.add(`${workflow.name}.${phase.name}`);
+  const declaredOf = (workflows: readonly Workflow[]): ReadonlySet<string> => {
+    const keys = new Set<string>();
+    for (const workflow of workflows) for (const phase of workflow.phases) keys.add(`${workflow.name}.${phase.name}`);
+    return keys;
+  };
+  const headDeclared = declaredOf(snapshot.workflows);
+  const declaredByInstance = new Map([...configurations].map(([id, workflows]) => [id, declaredOf(workflows)] as const));
+  const isDeclared = (instance: string, key: string): boolean => (declaredByInstance.get(instance) ?? headDeclared).has(key);
   const ancestry = new Ancestry(snapshot.parents);
 
   // Every rekey once, oldest first: descending walk position (one position per commit of the union walk).
@@ -231,7 +240,10 @@ export function resolveProvenance(
   const remap = (instance: string, commit: string, base: string): string => {
     let key = base;
     for (const entry of rekeys) {
-      if (entry.instance === instance && entry.from === key && ancestry.descends(entry.commit, commit)) key = entry.to;
+      if (entry.instance !== instance || !ancestry.descends(entry.commit, commit)) continue;
+      if (entry.from === key) key = entry.to;
+      // The workflow form (task-397, bug-424): a bare name maps every `<from>.<phase>` to `<to>.<phase>`.
+      else if (isWorkflowRekey(entry) && key.startsWith(`${entry.from}.`)) key = `${entry.to}${key.slice(entry.from.length)}`;
     }
     return key;
   };
@@ -239,7 +251,7 @@ export function resolveProvenance(
   const candidate = (kind: 'linkage' | 'adoption', entry: StepLink | AdoptionRecord): Candidate => {
     const { base, suffix } = splitKey(entry.step);
     const mapped = remap(entry.instance, entry.commit, base);
-    return { kind, commit: entry.commit, position: entry.position, instance: entry.instance, step: mapped + suffix, type: entry.type, id: entry.id, orphan: !declared.has(mapped) };
+    return { kind, commit: entry.commit, position: entry.position, instance: entry.instance, step: mapped + suffix, type: entry.type, id: entry.id, orphan: !isDeclared(entry.instance, mapped) };
   };
   const claimKey = (claim: ProvenanceClaim): string => `${claim.kind} ${claim.commit} ${claim.type}:${claim.id}`;
 
@@ -249,7 +261,7 @@ export function resolveProvenance(
   for (const [start, history] of snapshot.history) {
     const records = history.records.map((record) => {
       const phase = remap(record.instance, record.commit, record.phase);
-      return { record: { ...record, phase }, orphan: !declared.has(phase) };
+      return { record: { ...record, phase }, orphan: !isDeclared(record.instance, phase) };
     });
     const candidates = [...history.links.map((entry) => candidate('linkage', entry)), ...(history.adoptions ?? []).map((entry) => candidate('adoption', entry))].sort(
       (a, b) => a.position - b.position || compareText(`${a.type}:${a.id}`, `${b.type}:${b.id}`),

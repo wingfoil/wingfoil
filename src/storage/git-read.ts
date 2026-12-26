@@ -61,6 +61,20 @@ function spawnGit(root: string, args: readonly string[], options: GitReadOptions
   });
 }
 
+/**
+ * What a failed git run reports (`bug-509`). When git exited with a non-zero status its own stderr is the detail:
+ * a spawn error (`EPIPE`) can accompany that exit when git ends before reading its input, depending on a race,
+ * and the race must not change the text. Otherwise (no status, or status 0 with an overrun) the spawn error is.
+ *
+ * @param run - The result of a `spawnSync` of git.
+ * @param stderr - git's stderr, decoded.
+ */
+export function gitFailureDetail(run: { readonly status: number | null; readonly error?: Error }, stderr: string): string {
+  const text = stderr.trim();
+  if (run.status !== null && run.status !== 0 && text !== '') return text;
+  return run.error !== undefined ? run.error.message : text;
+}
+
 function failure(root: string, args: readonly string[], detail: string): StorageError {
   return new StorageError(E_GIT_READ_FAILED, `git ${args.join(' ')} failed in ${root}: ${detail}`);
 }
@@ -80,7 +94,7 @@ export function runGitRead(root: string, args: readonly string[], options: GitRe
   const run = spawnGit(root, args, options, 'utf-8');
   const accepted = options.accepted ?? [0];
   if (run.error !== undefined || run.status === null || !accepted.includes(run.status)) {
-    throw failure(root, args, run.error !== undefined ? run.error.message : (run.stderr as string).trim());
+    throw failure(root, args, gitFailureDetail(run, (run.stderr as string | null) ?? ''));
   }
   return { status: run.status, stdout: run.stdout as string, stderr: run.stderr as string };
 }
@@ -96,7 +110,7 @@ export function runGitReadBytes(root: string, args: readonly string[], options: 
   const accepted = options.accepted ?? [0];
   const stderr = (run.stderr as Buffer | null)?.toString('utf-8') ?? '';
   if (run.error !== undefined || run.status === null || !accepted.includes(run.status)) {
-    throw failure(root, args, run.error !== undefined ? run.error.message : stderr.trim());
+    throw failure(root, args, gitFailureDetail(run, stderr));
   }
   return { status: run.status, stdout: run.stdout as Buffer, stderr };
 }

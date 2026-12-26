@@ -60,7 +60,7 @@ export function registerDnaResources(server: McpServer, options: RegisterDnaReso
   server.registerResource(
     'dna.section',
     sectionTemplate,
-    { description: 'the value at one dotted dna.yaml path, percent-encoded (read-only)' },
+    { description: 'the value at one dotted dna.yaml path, percent-encoded; a key the schema does not declare reads back as written (read-only)' },
     (uri, variables, extra) =>
       withRefusalDetails(() => {
         refuseIfWriteIntent(extra._meta);

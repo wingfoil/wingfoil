@@ -32,7 +32,6 @@ import {
   idOccupancy,
   parseSetOptions,
   setFrontmatterField,
-  slugifyTitle,
 } from '../memory';
 import { ambiguousReferenceError, resolveElementReference } from '../memory';
 import type { ElementReferenceResolution } from '../memory';
@@ -49,10 +48,11 @@ import { beginMemoryTransition, commitMemoryTransition } from './memory-transiti
 import { missingOperandReason, type CoreFn } from './registry';
 import { renderIndentedJson } from './console-text';
 import { coreErr, coreOk, type CoreResult } from './types';
+import { slugForId } from './bounded-slug';
 import { UsageError } from './usage-error';
 import { instancePlanIds, readDeductionSnapshotAtHead } from './workflow-deduction';
 import { unknownWorkflowMessage } from './workflow-list-show';
-import { renderNextConsole, unresolvedRef, workflowNextAtHead, type Step } from './workflow-next';
+import { activeWorkflows, renderNextConsole, unresolvedRef, workflowNextAtHead, type Step } from './workflow-next';
 
 /** The `--set` names `workflow start` accepts (`spec-017` §7.1): the two derived plan tokens it lets a user override. */
 const START_SET_NAMES: readonly string[] = ['phase', 'scope'];
@@ -240,7 +240,7 @@ export function planTokens(
   const titleOf = (phase: string): string => title ?? `${name} — ${phase}`;
   // The id `memory add` will generate: its `{slug}` comes from the title it is given (review F1 nit).
   const idOf = (values: Readonly<Record<string, string>>): string =>
-    generateId(expandFieldTokens(idPattern, values), { slug: slugifyTitle(titleOf(phaseOf(values))), n: 0 });
+    generateId(expandFieldTokens(idPattern, values), { slug: slugForId(idPattern, titleOf(phaseOf(values))), n: 0 });
   const planned = (values: Readonly<Record<string, string>>): StartPlan => ({
     id: idOf(values),
     title: titleOf(phaseOf(values)),
@@ -301,7 +301,7 @@ export async function workflowStart(params: WorkflowStartParams, verbs: StartVer
   const deduction = deduceWorkflowState(snapshot);
   const resolve = (type: string, reference: string): ElementReferenceResolution =>
     resolveElementReference(snapshot.documents, planMemoryYaml, reference, { type });
-  const resolved = resolveStartElement(usage.name, workflow.element, usage.element, deduction, snapshot.workflows, resolve);
+  const resolved = resolveStartElement(usage.name, workflow.element, usage.element, deduction, activeWorkflows(snapshot, deduction), resolve);
   if (!resolved.ok) return resolved;
   const recorded = resolved.value.bound ?? resolved.value.context;
   const base = recorded?.id ?? DEFAULT_PHASE;

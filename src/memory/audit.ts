@@ -36,7 +36,7 @@ import { parseApproverTrailerLine, parseCarriesContent, parseReasonBlock, parseV
 import { getMemoryHistory } from './history';
 import { RESERVED_TYPE_NAMES, type StateMachine } from './schema';
 import { isMachineEdge } from './state-machine';
-import { walkGitLogFields } from './git-log';
+import { walkGitLogFields, withNumericUtcOffset } from './git-log';
 import { readRevisionPaths, splitFrontmatter, type RevisionPath } from '../storage';
 
 // --- Attribution audit -----------------------------------------------------------------------
@@ -46,7 +46,7 @@ export interface AttributionEntry {
   readonly sha: string;
   readonly authorName: string;
   readonly authorEmail: string;
-  /** ISO-8601 author date (`git log --format=%aI`) — sourced from git, never file content. */
+  /** ISO-8601 author date (`git log --format=%aI`, UTC always as `+00:00`: `withNumericUtcOffset`) — sourced from git, never file content. */
   readonly date: string;
   readonly subject: string;
   /** Whether this commit's author identity is non-empty and not a git-guessed placeholder. */
@@ -116,7 +116,7 @@ export function auditAttribution(root: string, pathspecs: readonly string[]): At
       sha: record[0]!,
       authorName,
       authorEmail,
-      date: record[3]!,
+      date: withNumericUtcOffset(record[3]!),
       subject: record[4]!,
       valid: isValidAttribution(authorName, authorEmail),
     };

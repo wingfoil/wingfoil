@@ -12,7 +12,7 @@ import { runCliEntry } from './helpers/spawn-cli';
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const UNKNOWN = /memory\.yaml: unknown field\(s\) ignored: mystery_key$/;
+const UNKNOWN = /memory\.yaml: unknown field\(s\) kept but not used: mystery_key$/;
 
 describe('bug-202 — the unknown-field warning goes through the warning renderer', () => {
   let repo: string;

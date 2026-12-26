@@ -16,6 +16,9 @@ import { writeAndCommit } from './commit';
 /** The WingFoil root directory name, relative to the project (git) root (spec-011-storage-layout). */
 export const WINGFOIL_DIR = '.wingfoil';
 
+/** The active-run registry's directory, relative to the project root (`spec-016` §7); git ignores it. */
+export const ACTIVE_RUNS_DIR = '.wingfoil/run';
+
 /** Default git subject for the one commit `initStorage` produces (overridable via `initStorage`). */
 export const INIT_COMMIT_MESSAGE = 'chore(wingfoil): initialize .wingfoil/ storage (P1.1)';
 

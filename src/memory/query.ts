@@ -81,7 +81,7 @@ import {
 
 import type { MemoryYaml } from './schema';
 import { isArchivedStatus } from './state-machine';
-import { grepPathsAtCommit, listBlobsAtRevs, readBlobs, readDocument, readPathsAtRev, splitFrontmatter } from '../storage';
+import { type CommitReader, grepPathsAtCommit, listBlobsAtRevs, readBlobs, readDocument, readPathsAtRev, splitFrontmatter } from '../storage';
 // The module, not the barrel, as `./entry.ts` imports `resolveConfinedMemoryPath`.
 import { pathPatternRegExp } from '../storage/memory-path';
 // The module, not the `../core` barrel: `src/core` imports this module, and `./revision` depends on
@@ -162,6 +162,11 @@ export interface MemoryScanOptions {
    * the files are left out silently.
    */
   readonly onDiagnostic?: (diagnostic: Diagnostic) => void;
+  /**
+   * A commit already listed and read once (`task-400`, `bug-297`): the scan of a commit lists the tree and reads the
+   * documents through it, not with its own `git ls-tree` per content root. Used only by the scans of one commit.
+   */
+  readonly reader?: CommitReader;
 }
 
 /** {@link MemoryScanOptions} plus the archived opt-in of the type-scoped primitives (`dl-038` option 1). */
@@ -478,10 +483,12 @@ export function loadMemoryDocuments(root: string, memoryYaml: MemoryYaml, option
 // and a resolved sha when several calls must see one commit.
 
 /** Every `.md` blob under the scan roots at `sha`, sorted, links marked (git mode `120000`). */
-function scanCommit(root: string, sha: string, memoryYaml: MemoryYaml): ScannedFile[] {
+function scanCommit(root: string, sha: string, memoryYaml: MemoryYaml, reader?: CommitReader): ScannedFile[] {
   const out = new Map<string, ScannedFile>();
   for (const dir of computeMemoryContentRoots(memoryYaml)) {
-    for (const entry of listBlobEntriesAtCommit(root, sha, dir)) if (entry.path.endsWith('.md')) out.set(entry.path, entry);
+    // Through a commit reader the tree is listed once for every root (`task-400`, `bug-297`).
+    const entries = reader === undefined ? listBlobEntriesAtCommit(root, sha, dir) : reader.entries(dir);
+    for (const entry of entries) if (entry.path.endsWith('.md')) out.set(entry.path, entry);
   }
   return [...out.values()].sort(byPath);
 }
@@ -512,11 +519,8 @@ function* parseMemoryDocumentsAtSha(
   files: readonly ScannedFile[],
   options: MemoryScanOptions,
 ): Generator<ScannedDocument> {
-  const raws = readPathsAtRev(
-    root,
-    sha,
-    files.filter((file) => !file.symlink).map((file) => file.path),
-  );
+  const paths = files.filter((file) => !file.symlink).map((file) => file.path);
+  const raws = options.reader === undefined ? readPathsAtRev(root, sha, paths) : options.reader.readMany(paths);
   let next = 0;
   for (const file of files) {
     if (file.symlink) {
@@ -564,7 +568,7 @@ export function loadMemoryDocumentsAtCommit(
   memoryYaml: MemoryYaml,
   options: MemoryScanOptions,
 ): MemoryDocumentSummary[] {
-  return [...readableDocuments(parseMemoryDocumentsAtSha(root, sha, sha, scanCommit(root, sha, memoryYaml), options), options)];
+  return [...readableDocuments(parseMemoryDocumentsAtSha(root, sha, sha, scanCommit(root, sha, memoryYaml, options.reader), options), options)];
 }
 
 /**

@@ -77,6 +77,7 @@ import { currentAgentInvocation } from '../core/agent-context';
 import { assembleExecutionContext, type ExecutionContextElement } from '../core/context';
 import { requireGitIdentity } from '../core/git-identity';
 import { requireTeamMembership } from '../core/team-membership';
+import { coreErrorOf } from '../core/loader-error';
 import { DNA_YAML_PATH, loadDnaYamlAtRev, loadMemoryYamlAtRev, MEMORY_YAML_PATH } from '../core/loaders';
 import { resolveRevision, RevisionError } from '../core/revision';
 import { pageSessionText } from '../core/session-pages';
@@ -619,7 +620,9 @@ function processHasTerminal(): boolean {
 
 /** `VALIDATION` from a loader's `ValidationError`, its issues as `dl-055` details. */
 function validationRefusal(error: ValidationError): CoreResult<never> {
-  return coreErr({ code: 'VALIDATION', message: error.message, details: { issues: error.issues } });
+  const refusal = coreErrorOf(error);
+  if (refusal === null) throw error;
+  return coreErr(refusal);
 }
 
 /** The committed pillar files the pipeline reads, or the refusal of an absent or invalid one. */

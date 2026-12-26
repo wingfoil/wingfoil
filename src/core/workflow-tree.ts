@@ -57,11 +57,12 @@ import { workflowFacts } from '../workflow/schema';
 
 import { parseElementRef } from './element-ref';
 import { requireInitializedProject } from './init';
+import { missingLine } from './workflow-adopt';
 import { coreErr, coreOk, type CoreResult } from './types';
 import { UsageError } from './usage-error';
 import { DEFAULT_PHASE, NO_ELEMENT, NO_PLAN_TYPE_MESSAGE, planTokens, resolveStartElement, type GivenElement } from './workflow-start-end';
 import { frontmatterStatus, instancePlanIds, readDeductionSnapshotAtCommit, readDeductionSnapshotAtHead, readPathCommits } from './workflow-deduction';
-import { approvalDiagnostics, buildStep, readNextInputs, type Step } from './workflow-next';
+import { activeWorkflows, approvalDiagnostics, buildStep, readNextInputs, type Step } from './workflow-next';
 import { unknownWorkflowMessage } from './workflow-list-show';
 
 /** The usage error of `--element` without `--preview` (`spec-008` §12, `spec-017` §7.13). */
@@ -77,6 +78,8 @@ export interface TreeAdoption {
   readonly step: string;
   readonly type: string;
   readonly candidates: readonly ElementRef[];
+  /** Evidence an adoption of the first candidate would leave unmet (task-397); absent when none. */
+  readonly missing?: readonly string[];
 }
 
 /** The run `tree` read (`spec-017` §8 `TreeResult.run`). */
@@ -198,7 +201,7 @@ function treeResult(
   const adoptions: TreeAdoption[] = run.open
     ? planAdoptions(snapshot, entry.instance.id)
         .steps.filter((step) => !step.recorded)
-        .map(({ step, type, candidates }) => ({ step, type, candidates }))
+        .map(({ step, type, candidates, missing }) => ({ step, type, candidates, ...(missing === undefined ? {} : { missing }) }))
     : [];
   return {
     baseline,
@@ -284,7 +287,8 @@ function previewTree(root: string, name: string, elementOption: string | undefin
   if (planType === undefined || memoryYaml === null) return coreErr({ code: 'VALIDATION', message: NO_PLAN_TYPE_MESSAGE });
 
   const resolve = (type: string, reference: string): ElementReferenceResolution => resolveElementReference(snapshot.documents, memoryYaml, reference, { type });
-  const resolved = resolveStartElement(name, workflow.element, given, deduceWorkflowState(snapshot), snapshot.workflows, resolve);
+  const current = deduceWorkflowState(snapshot);
+  const resolved = resolveStartElement(name, workflow.element, given, current, activeWorkflows(snapshot, current), resolve);
   if (!resolved.ok) return resolved;
   const recorded = resolved.value.bound ?? resolved.value.context;
   // The id `start` would derive, with its `id_pattern` default (§7.1); the write-side checks (`memory add`'s template)
@@ -350,6 +354,7 @@ function treeLines(tree: RunTree, depth: number): string[] {
 function adoptionLine(adoption: TreeAdoption): string {
   const refs = adoption.candidates.map((ref) => `${ref.type}:${ref.id}`);
   if (refs.length === 0) return `step ${adoption.step}: no candidate of type ${adoption.type}`;
+  if (adoption.missing !== undefined) return missingLine(adoption.step, adoption.candidates, adoption.missing);
   if (refs.length === 1) return `step ${adoption.step}: 1 candidate ${refs[0]!}`;
   return `step ${adoption.step}: ${refs.length} candidates ${refs.join(', ')}`;
 }

@@ -13,6 +13,7 @@
  * paths.extras, mystery`), a root `mystery: 1` alone (→ `… ignored: mystery`), and `mystery: 1` under `team:`
  * (→ `… ignored: team.mystery`). `wingfoil dna add paths.extras --value x` on the same repository printed
  * `error: unknown DNA field 'paths.extras': 'extras' is not declared under 'paths'` and exited 1.
+ * (The warning text is the one `spec-009` §2 fixes: `<file>: unknown field(s) kept but not used: <paths>`.)
  *
  * Shaped like `test/core/paths-health.test.ts`: drives the registered `CORE_MODULES` operations against a
  * throwaway git repository.
@@ -91,7 +92,7 @@ describe('task-312 AC 3 — an extra paths category is accepted (bug-316, red-fi
     writeFixtureFile(repo, '.wingfoil/dna.yaml', `${DNA_FIXTURE}${EXTRAS}mystery: 1\n`);
     const { warnings } = loadCollecting(repo);
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toMatch(/dna\.yaml: unknown field\(s\) ignored: mystery$/);
+    expect(warnings[0]).toMatch(/dna\.yaml: unknown field\(s\) kept but not used: mystery$/);
   });
 
   it('(d) an extra category that is not a list of strings does not load, and the error names paths.extras (D3 (A))', () => {
@@ -114,13 +115,13 @@ describe('task-312 AC 3 — unknown fields elsewhere still warn, and the write s
   it('(e) an unknown root field still warns', () => {
     writeFixtureFile(repo, '.wingfoil/dna.yaml', `${DNA_FIXTURE}mystery: 1\n`);
     const { warnings } = loadCollecting(repo);
-    expect(warnings).toEqual(['.wingfoil/dna.yaml: unknown field(s) ignored: mystery']);
+    expect(warnings).toEqual(['.wingfoil/dna.yaml: unknown field(s) kept but not used: mystery']);
   });
 
   it('(e) an unknown field nested under team still warns, by its dotted path', () => {
     writeFixtureFile(repo, '.wingfoil/dna.yaml', DNA_FIXTURE.replace('    - name: approver\n', '    - name: approver\n  mystery: 1\n'));
     const { warnings } = loadCollecting(repo);
-    expect(warnings).toEqual(['.wingfoil/dna.yaml: unknown field(s) ignored: team.mystery']);
+    expect(warnings).toEqual(['.wingfoil/dna.yaml: unknown field(s) kept but not used: team.mystery']);
   });
 
   it("(f) `dna add paths.extras --value x` is still refused at exit 1: unknown DNA field 'paths.extras' (dl-081)", async () => {

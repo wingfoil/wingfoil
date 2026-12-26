@@ -214,6 +214,8 @@ export const MemoryTypeEntry = z
      * type whose content is a decision (`adr`) stays correctable only by a new element.
      */
     amendable: z.boolean().optional(),
+    /** field -> the element field its value must match, checked by `memory add` (`bug-229`, `task-395`, `spec-001`). */
+    references: z.record(z.string(), z.object({ type: z.string(), field: z.string() }).passthrough()).optional(),
   })
   .passthrough()
   /**
@@ -292,6 +294,15 @@ export const MemoryYaml = z
       }
     }
     for (const [typeName, entry] of Object.entries(value.types)) {
+      for (const [field, reference] of Object.entries(entry.references ?? {})) {
+        if (!Object.keys(value.types).includes(reference.type)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `references entry '${field}' names type '${reference.type}', which memory.yaml does not declare`,
+            path: ['types', typeName, 'references', field],
+          });
+        }
+      }
       const machine = entry.states;
       if (!machine) continue; // no own machine ⇒ `defaults.states` applies (REQ-STATE-08)
       const sequenceSet = new Set(machine.sequence);

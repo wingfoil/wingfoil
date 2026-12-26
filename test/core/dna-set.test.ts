@@ -239,7 +239,7 @@ describe('CORE_MODULES dna.dnaSet — bug-084: an unschema\'d path is refused, n
       spy.mockRestore();
     }
     expect(dna.future_section).toEqual({ anything: true });
-    expect(chunks).toEqual(['warning: .wingfoil/dna.yaml: unknown field(s) ignored: future_section\n']);
+    expect(chunks).toEqual(['warning: .wingfoil/dna.yaml: unknown field(s) kept but not used: future_section\n']);
   });
 });
 

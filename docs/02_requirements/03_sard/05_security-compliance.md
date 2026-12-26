@@ -95,6 +95,10 @@
   `.wingfoil/roles.yaml`, and the `wingfoil init` scaffold), and the configuration delete `wingfoil directive remove`.
   A write also refuses a target that is itself a symbolic link, wherever the link points, because the write would
   follow it; a delete does not, because it acts on the link and leaves its target alone.
+  Inside the project root, some locations are off-limits to a target that comes from configuration (a Memory type's
+  `path` in `memory.yaml`, `paths.runs` in `dna.yaml`): a `.git/` directory at any depth, the `built-in/` directories
+  of REQ-SEC-07, and `.wingfoil/run/`, the git-ignored registry of running agents. The refusal comes at the write,
+  once the token values and symbolic links on the way are known.
 * **Rationale:** Prevent state leakage outside the managed, versioned store: what WingFoil writes is project truth
   only while it lands in the repository that versions it (REQ-SYS-01).
 * **Fit Criterion:** An attempt to write a Memory entry or a configuration file, or to delete a configuration file,
@@ -107,13 +111,20 @@
     `wingfoil directive remove` deletes (`<action>` is `remove`):
     `"cannot <action> '<path>': it resolves to '<real path>', outside the project root"`;
   * a write target that is itself a symbolic link, on any of the writers (not on `wingfoil directive remove`):
-    `"cannot <action> '<path>': the target is itself a symbolic link."`
+    `"cannot <action> '<path>': the target is itself a symbolic link."`;
+  * a Memory document or a run log whose target lies in an off-limits location, textually or once symbolic links are
+    resolved, on `memory add`, every transition verb, `memory amend` and `agent execute` (exit `1`, nothing written;
+    `<location>` is `.git/`, `.wingfoil/agents/built-in/`, `.wingfoil/directives/built-in/`,
+    `.wingfoil/workflows/built-in/` or `.wingfoil/run/`; `<key>` is `memory.yaml types.<type>.path` or
+    `dna.yaml paths.runs`):
+    `"cannot write '<path>': it lies in '<location>', which is off-limits to Memory documents and the run log. Nothing has been written; change <key>."`
 * **Traceability:** Feature P1.11 (US-0A-03, BDD `p1-memory/P1.11-memory-entries.feature`), and the writers' features
   P1.3, P1.6–P1.9, P2.1, P3.1, P3.2, P3.3 and P5.1.1. The boundary is the project root since `task-017` (its
   acceptance criterion corrected by the approver from the narrower Memory-store boundary); `task-102` decided it on
   the filesystem for `wingfoil directive remove` (`bug-044`), `task-105` for the Memory store, with the
   symlinked-target refusal from `task-106`; `task-172` extended it to the configuration writers. Brought to the
-  implemented boundary by `task-258` (`bug-244`), which `dl-022` had noted as stale text.
+  implemented boundary by `task-258` (`bug-244`), which `dl-022` had noted as stale text. The off-limits in-root
+  locations come from `task-399` (`bug-279`).
 
 ### REQ-SEC-07 — Immutable built-in assets
 
@@ -129,7 +140,7 @@
   referrers are the phases of other workflows that `include:` it, and its open instances (`spec-017` §7.8,
   `dl-030`). No command removes or rewrites a built-in
   agent adapter: 0 operations in the command surface do (`npx jest test/core/builtin-adapter-writers.test.ts`),
-  and a future one is held to the same refusal.
+  and a future one is held to the same refusal. No Memory document and no run log is written there either (REQ-SEC-06).
 * **Traceability:** Feature P3.3 (US-6-07, BDD `p3-directives/P3.3-directive-remove.feature`); Feature P4.9 (US-6-11,
   BDD `p4-workflow/P4.9-workflow-remove.feature`). Built-in agent adapters added by `task-196` per
   `spec-016-agent-execution` §2.1 and Consequences (Features P5.1.1, P5.3.1).
