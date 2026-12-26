@@ -210,6 +210,15 @@ backticks, or the check reports them again.
 4. A `planned` entry whose last task reaches `done` with the name still unresolved fails on `main` after the finalize, not on
    the task's branch. D5's rule for cited tasks is there to prevent it.
 
+### red (tester, 2026-12-26)
+
+New files: `test/cli/format-bytes-capture.test.ts` (AC 1), `test/cli/node-version.test.ts` (AC 3, AC 4), `test/cli/run-tests-warn-node.test.ts`
+(AC 4, keyed on `isHeavyRun`). Edited: `test/docs/name-resolvability.test.ts` (`MODE` to `'fail'`, header with the owner rule, report text) (AC 5, AC 6).
+Run with `npm run test:no-identity` (`bug-616`) on the new and the neighbouring suites: `Tests: 8 failed, 87 passed, 95 total`
+(4 suites failed, 2 passed). The 8 failures are the red: the capture helper, `scripts/node-version.cjs` (whole suite), `warnNode`, and the three
+name-resolvability lists. The format-bytes suite and `run-tests.test.ts` still pass (characterization). The suite's own reading of
+`WINGFOIL_UPDATE_FORMAT_BYTES` and `main`'s warning print are unasserted (`testing` T1); green and review run the header's command.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
