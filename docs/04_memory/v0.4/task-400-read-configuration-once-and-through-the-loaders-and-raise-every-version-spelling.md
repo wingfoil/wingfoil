@@ -356,6 +356,29 @@ At `75e5658ca` in `<worktree>`; the integration branch has not moved (`git merge
 - Tests: `npm run test:no-identity -- test/core test/directives test/workflow`: 358 suites passed, 8135 tests passed, failed 0,
   skipped 0. The full suite is left to the script runner's check.
 
+### review, third pass (reviewer, 2026-12-26)
+
+At `75e5658ca` in `<worktree>`. Each item of the reject of 2026-12-26 (`memory history`, rejection reason), checked by command:
+
+- (1) `coreErrorOf` the one mapping of a loader's failures: resolved. `git show 75e5658ca -- src` moves
+  `readConfigFileResult` into `src/core/loader-error.ts:43`, where it returns `coreErr(coreErrorOf(error))` and rethrows on
+  `null`; `loaders.ts` only exports `readConfigFile` and does not import `loader-error`, so no cycle. Positive case:
+  `grep -rn "instanceof ConfigFile(Unreadable|Missing)Error" src` prints `loader-error.ts:28` and the two absent-as-no-data reads
+  (`directives-list.ts:270`, `workflow-registry.ts:129`), which the reject leaves out. The `NOT_FOUND` message is unchanged:
+  `ConfigFileMissingError` carries `code = 'ENOENT'` (`loaders.ts:176`) and `coreErrorOf` returns its `message`. Callers
+  `directive-assign.ts:387`, `workflow-create-remove.ts:203`, `:297` import it from `./loader-error`.
+- (2) Green and refactor notes: resolved. Both sections above have one line per point of this reject and of `807afb721`,
+  each with a command and its output, a `Tests:` line from a `npm run test:no-identity` run, and the reason `refactor/2`
+  failed (the `mcp-registration` timeout).
+- Git handoff: red's `cb5e22d3b` comes before green's `75e5658ca` on the first-parent history, and
+  `git diff --stat cb5e22d3b HEAD -- test` prints nothing.
+- Integration branch: `git log HEAD..main` lists only this task's own records (finalize, agent run, notes), no code.
+- Nit, not a finding: `directive-assign.ts` imports from `./loader-error` on two lines (65, 77), the same style the file
+  already uses for `./types`; lint passes.
+- Full suite, `npm run test:no-identity`: `Test Suites: 879 passed, 879 total`, `Tests: 15966 passed, 15966 total`
+  (failed 0, skipped 0). The 3 more than the 15963 of the second review are red's three new cases in
+  `test/core/loader-error.test.ts`.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
