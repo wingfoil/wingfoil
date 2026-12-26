@@ -70,4 +70,5 @@ run.
 
 ### Retrospective
 
-- None yet.
+- fix: an undeclared top-level key of `dna.yaml` is kept but not used, and the warning, `dna show` and the Resource agree
+  on it (`c0bd8172b`). Reviewed head `75e5658ca`, merged by `c0f3c230e`.
