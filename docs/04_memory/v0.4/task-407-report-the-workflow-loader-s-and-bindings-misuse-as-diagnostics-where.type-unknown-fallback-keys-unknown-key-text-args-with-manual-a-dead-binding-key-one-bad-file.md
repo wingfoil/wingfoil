@@ -263,6 +263,38 @@ list (item 6) is `green`'s: nothing of it was written in `red`, so each of its t
   2 passed, 3 total`); the two failures are the Risk 3 case. The full suite was started with `npm run test:no-identity` and had not ended
   when the step's time ran out: `green` runs it.
 
+### green (developer)
+
+**First pass (as the commits show it: `6cb6417d8`, then `4058aea2d` and `4fe87b48b` in `refactor`).** The loader, schema,
+bindings and diagnostics code of the design's items 1 to 5. No note was written then; the commits are the record. The design's
+documents list (item 6) was not done in that pass: the reject of 2026-12-26 named it.
+
+**Second pass (2026-12-26, after the reject at `5c60bebd7`, red amended at `f275867bb`).** Red's files are untouched
+(`git diff --name-only f275867bb` lists no `test/` path).
+- Point 5 (Risk 3): `readConfigurations` (`src/core/workflow-deduction.ts`) takes `tolerateBadFile` and passes it to
+  `loadWorkflowRegistryAtCommit`; the snapshot passes its own option, so the reads (`readDeductionSnapshotAtHead(root, true)`)
+  deduce an open instance against its own workflows with no `W_INSTANCE_CONFIGURATION_UNREADABLE`, and the writes, which pass
+  nothing, stay strict. `deduceWorkflowStateAtHead`, the read entry point (no writer in `src/` calls it), now asks for the
+  tolerant snapshot: it is what red's second case calls. Commit `3dc3dcfeb`.
+- Point 4: the `dl-104` D3 comment is back on `Produces`, with a clause on the unknown key; `PRODUCES_SHAPE_MESSAGE` has its own
+  one-line comment. Same commit.
+- Point 2 / design item 6, each item: `CHANGELOG.md` — **done** (the five refused shapes, `W_BINDING_KEY_UNUSED`, D6 and its
+  reads and writes, Risk 1's "delete the shape"); `docs/cli-reference.md` — **done** (the diagnostics of `workflow list`);
+  `.wingfoil/workflows/bindings.yaml` — **done** (comments say `args` does not apply to a manual action and that a dead key
+  warns; `version:` 3.5 to 3.6, comments only). Commit `f68470fa0`. The `spec-003`/`spec-017` amendments are the approver's
+  (design, "Pending amendments"): not touched here.
+- AC 5's half on a check binding is pinned by `test/core/workflow-evidence.test.ts` (task-298 AC 1): no second test.
+- `Tests:` of `npm run test:no-identity`, the whole suite: `Tests:       1 failed, 16035 passed, 16036 total` (`Test Suites: 1
+  failed, 883 passed, 884 total`). The one failure, `test/cli/build-info.test.ts`, compared `dist/build-info.json` with a `HEAD`
+  that moved because the docs commit was made while the run was going; re-run alone with `npm run test:no-identity --
+  test/cli/build-info.test.ts`: `Tests:       24 passed, 24 total`. No code or test was changed because of it.
+
+### refactor (developer)
+
+No refactor in this pass: the second pass's code is one parameter passed down one function and a comment move. Nothing else was
+touched in `refactor`; the first pass's refactor is `4058aea2d` (one helper for the four unknown-key refusals) and `4fe87b48b`
+(documents the `Produces` export). Items of the design's documents list: all three **done** in `green` (above), none deferred.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
