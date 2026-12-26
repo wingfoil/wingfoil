@@ -397,6 +397,11 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
 - `bug-297` described a state that `task-283` had already half fixed: 52 git processes in the bug, 26 today on the same
   repository. Evidence: the table in the design notes. Proposal: when a task closes one of two overlapping bugs, it
   also updates the figures of the other.
+- The review rejected this task twice. The first reject (`807afb721`) asked that `coreErrorOf` stay the one mapping of a loader's
+  failures; `green/4` answered with `readConfigFileResult`, which mapped two of them itself, and wrote no notes against the
+  reject, so the gap showed only at `review/2` (`9184dd56b`). `75e5658ca` closed it. Proposal: a green after a reject answers
+  it point by point in its notes before the review starts, and red pins the asked rule with a test, as `cb5e22d3b` did the
+  second time.
 
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
