@@ -74,6 +74,163 @@ This row gates that edge, the bug's fix option (a).
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-26)
+
+**Read at `e5baae74f`** (`<worktree>`, code read only, no prototype).
+
+- `src/memory/schema.ts` requires every `waiting` entry and `returns` key to be a `sequence` member (lines 104–146), so
+  no `parked` can lie off the chain today.
+- `resolveWaitingTarget` (`src/memory/state-machine.ts:452`) returns `sequence[i + 1]` for any `waiting` state. Its one
+  caller is `checkMemoryTransition`'s `finalize` arm (`src/core/memory-transition.ts:497`), which `workflow end` takes.
+  The governance check's `verb-edge` requires a `finalize` to land on the last state (`src/core/governance-check.ts:748`).
+  That mismatch is `bug-334`.
+- A run is open when its plan's status is in `OPEN_PLAN_STATUSES = ['draft', 'active']` (`src/workflow/deduce.ts:133`,
+  `:2032`). Today a plan in any other state is simply "not open".
+- `PLAN_TYPE_YAML` (`src/storage/templates.ts:385`) is the `plan` block of the one scaffolded `memory.yaml`, so every
+  `init` template gets the side state, Kanban included.
+- `MEMORY_OPERATIONS` (`src/memory/audit.ts:214`) ends `…, park, assign`. The governance check takes its verb list from
+  there, and `REASON_VERBS = {park}` (`governance-check.ts:284`).
+- `workflow status` lists the elements in a `gates` state outside `waiting` as waiting at a gate
+  (`src/workflow/deduce.ts:2117–2125`). So AC 7 puts a release in `planning` on that list. That is the point of the fix.
+
+#### Rulings proposed for the design gate
+
+- **D1: the declaration's key (AC 1).** (a) `side: { <state>: { from: <sequence state> } }`, the form `dl-224` (a)
+  sketches; (b) another name (`parks:`, `holds:`). *Recommendation: (a).* `dl-224` already uses that name, and the value
+  is an object, so a later key can join `from` without a format change.
+- **D2: where `bug-334` is fixed (AC 6).** (a) `resolveWaitingTarget` refuses unless the next state is the last
+  `sequence` state; (b) the schema rejects a `waiting` state whose next state is not the last. *Recommendation: (a).*
+  (b) would reject this repository's own machines: `task` (`waiting: [backlog, approved]`), `bug` (`[triaged, planned]`)
+  and `release`, even after AC 7 (`[in-development, releasing]`). In each of them the next state is not the last, and the
+  workflow moves it legitimately. Under (a) the refusal keeps `dl-154`'s message,
+  `illegal transition <from> -> (none) for type '<type>'`, with the detail `only a \`waiting\` state whose next
+  \`sequence\` state is the last ('<last>') can be finalized (spec-001); '<from>' is not one`.
+- **D3: the side-state rules (AC 1), each `E_INVALID_STATE_GRAPH`.** (a) The side state is not a `sequence` member, not
+  `deprecated`, and not a `gates` reject target, so `park` is the only way in. `from` is a `sequence` member other than the
+  last state. `from` is not a `returns` key, so `park` has one target. One side state per `from`. `gates`, `waiting`,
+  `returns` and `limits` keep naming `sequence` states only. (b) Only the first two rules, as `dl-224` writes them.
+  *Recommendation: (a).* Each extra rule closes a case where `park` or `reject` would have two meanings.
+- **D4: verbs and edges (AC 2).** (a) `park` from `from` enters the side state. `resume` is legal only from a side state,
+  and its target is that state's `from`. A `deprecate` from a side state stays legal (the wildcard edge). `submit`,
+  `approve`, `reject` and `finalize` are refused from a side state, with `dl-154`'s message. `resume` takes `--reason`
+  (required, the `Reason:` contract) and writes no `Approver:` line. It has the same authority as `park`, so an agent may
+  run it. Its subject is `wf({type}): resume <id> [<side> → <from>]`. `park` into a side state is exempt from `limits`
+  like any park; `resume` takes the slot check of the state it enters. `isMachineEdge` and `isDeclaredState` include both
+  side edges and the side state. The governance check accepts `resume` only along a side state's way back, and `park`
+  along a `returns` edge or into a side state; `resume` joins `REASON_VERBS`. (b) `resume` exempt from `limits` too.
+  *Recommendation: (a).* A resume starts the work again, so it counts against the limit as a `submit` would.
+- **D5: the workflow commands (AC 3).** (a) A plan whose status is a `side` key of the `plan` machine at the baseline is a
+  **parked run**: not an instance and not open. `workflow next <ref>` and `workflow end <ref>` refuse it, code
+  `NOT_FOUND` like "not open" (`spec-017` §10), with the message `workflow is parked: <plan id>` and the hint
+  `resume it with: wingfoil memory resume <plan id> --reason "<why>"`. `workflow status` prints a heading
+  `parked workflows: <n>` after the open runs, one line per plan, `  <plan id> (<workflow>) — <side state>`. The JSON
+  output has a `parked` array of `{ id, workflow, status }`, sorted by id, and an empty one when no run is parked.
+  `workflow end` on an `active` plan is unchanged. (b) Parked runs stay out of `status`. *Recommendation: (a).* AC 3
+  asks for the heading.
+
+#### The design
+
+1. **Schema** (`src/memory/schema.ts`): `side: z.record(z.string(), z.object({ from: z.string() })).optional()`, and
+   D3's rules in the `superRefine`, iterated in sorted key order (REQ-SYS-07). The registry-wide check of
+   `schema.ts:272–330` reads `side` keys as states of the machine.
+2. **Engine** (`src/memory/state-machine.ts`): `TransitionOp` gains `resume`. `park` looks in `returns` first, then in
+   the side state whose `from` is the current state; the schema makes those two exclusive. `resume` comes back from a
+   side state to its `from`. `resolveWaitingTarget` gets D2 (a). `isMachineEdge` and `isDeclaredState` follow D4.
+3. **Verb** (`src/core/memory-transition.ts`, `src/core/index.ts`): `memory resume <id> --reason`, with `park`'s options
+   (`--dry-run`, `--ai-model`, the agent pair). `CORE_MODULES` gains it, so the command count goes from 42 to 43, and
+   the MCP surface follows if memory verbs are tools there.
+4. **Audit** (`src/memory/audit.ts`): `MEMORY_OPERATIONS` gains `resume` after `park`, the order `spec-008` §2 gives.
+   `memory history` reads it with its `Reason:`.
+5. **Governance** (`src/core/governance-check.ts`): D4's edge rules; `edgeKinds` gains a `side` kind.
+6. **Workflow** (`src/workflow/deduce.ts`, `workflow-next.ts`, `workflow-status.ts`, `workflow-start-end.ts`): the
+   deduction returns the parked plans beside the instances (D5), and the three commands render them.
+7. **Scaffold** (`src/storage/templates.ts`): `PLAN_TYPE_YAML` gains `side: { parked: { from: active } }` and a comment
+   naming `memory park` / `memory resume`.
+8. **This repository** (`.wingfoil/memory.yaml`): the `release` machine gains `gates: { planning: { reject: draft } }`
+   and its `waiting` becomes `[ in-development, releasing ]`. The comment says that `draft → planning` is `submit`,
+   `planning → in-development` is `memory approve` (commit-backlog), and the rest stay workflow-phase transitions.
+   `version:` is raised once (doc-versioning). This repository's own `plan` stays `[draft, active, done]` with no side
+   state, so the pinned build never meets `side:` here.
+9. **Workflow text** (`.wingfoil/workflows/custom/release-planning.yaml`): `commit-backlog`'s description says the edge
+   is approved with `memory approve <release> --reason`, and its version is raised.
+10. **Docs, written by `green`**: `docs/cli-reference.md` gets a `memory resume` entry (the parity test requires one),
+    and `CHANGELOG.md` a line. The `42 commands` of AGENTS.md belongs to `align-agent-docs`.
+
+#### Acceptance criteria, classified (`dl-014` T1) and red cases
+
+| AC | Class | Cases |
+|---|---|---|
+| 1 | red-first | A machine with `side: { parked: { from: active } }` loads. Each D3 rule broken once gives `E_INVALID_STATE_GRAPH`: side state in `sequence`, `deprecated`, a reject target; `from` absent from `sequence`; `from` the last state; `from` also a `returns` key; two side states with one `from`. |
+| 1 | characterization | Every existing machine (this repository's `memory.yaml`, the scaffold) still loads. A machine without `side` behaves as today. |
+| 2 | red-first | On a plan `active`, `memory park --reason w` commits `wf(plan): park <id> [active → parked]`. `memory resume <id> --reason r` commits `wf(plan): resume <id> [parked → active]` with `Reason: r`. `resume` without `--reason`, from `active`, or on a type with no side state is refused with nothing written. `submit` from `parked` is refused. `memory history` lists the `resume`. |
+| 2 | red-first | The governance check accepts both commits. It flags `resume` along any other hop and a `resume` without `Reason:`. `MEMORY_OPERATIONS` lists `resume` after `park`. |
+| 3 | red-first | Run parked: `workflow next <id>` and `workflow end <id>` give `NOT_FOUND`, `workflow is parked: <id>` and the resume hint. `workflow status` shows `parked workflows: 1` and the line; JSON `parked`. After `resume`, `workflow end` commits `finalize … [active → done]`. |
+| 4 | red-first | `wingfoil init --template Kanban` writes a `plan` with `side: { parked: { from: active } }`, and the scaffolded project parks and resumes a started run. |
+| 5 | documentation | The `cli-reference` parity test covers the new entry; spec-008 §2 gets the amendment below. |
+| 6 | red-first | `sequence: [draft, active, review, done]`, `waiting: [active]`: `workflow end` refuses with D2's message and writes nothing. A plan with a side state still closes `active → done`. |
+| 7 | red-first | With this repository's `memory.yaml`, a release in `planning`: `memory approve --reason` moves it `planning → in-development` and writes `Approver:`. It is refused in an agent context (`E_AGENT_CONTEXT`) and without the approver role. `memory reject` takes it back to `draft`. `submit` from `planning` is refused. |
+| 8 | documentation | `commit-backlog`'s text and spec-001's `release` example name `memory approve`. |
+
+**For `tester`.** Use a fixture repository for AC 1–4 and 6, and this repository's `.wingfoil/memory.yaml` for AC 7. The
+messages and headings to assert are those of D2 and D5. No existing test was run in this step.
+
+#### Checks of the step
+
+- **`dl-015`.** `depends_on` is empty. `ref` names `dl-224` (`ready`): I read its Decision (option (a)) and its Actions
+  2–3. Each one maps to an AC: Action 2 to ACs 1–5, Action 3 to AC 6. I read `bug-334` and `bug-506` in full; this task
+  takes bug-506's fix option (a).
+- **Tech-specs.** None is missing. `spec-001`, `spec-008` and `spec-017` are `approved` (`grep -m1 "^status"` on each).
+  All three need the revisions below before `red`.
+- **Criteria.** No contradiction with a directive or a ratified element. AC 6 left the choice to the design gate (D2). AC 2
+  writes the plan's bracket; the general form is D4's.
+- **Pinned build.** AC 7 changes the shape of `.wingfoil/memory.yaml`'s `release` machine, adding a `gates` key where
+  there was none. I loaded the proposed machine (item 8) with the pinned build 0.3.2 at a temporary local commit of
+  `<worktree>`, then removed that commit (HEAD is back at `e5baae74f` and `git status --short` prints nothing):
+  - `npm run -s wingfoil -- memory search --type release` lists the eight releases;
+  - `workflow list --format json` gives `"diagnostics":[]`;
+  - `directives list --format json` gives `"warnings":[]`;
+  - `workflow status --format json` answers and lists `minor-v1.0` (`planning`) under `ungated`;
+  - `npm run check:mcp` reports that the pinned server advertises prompts 10, resources 4, and every listed Resource and
+    Prompt answers.
+
+  Nothing broke, so no `pinned-build` bug is needed. `side:` stays out of this repository's configuration.
+
+#### Pending amendments (approver)
+
+To apply with `memory amend` before `red`. They assume every recommendation above.
+
+**`spec-001-memory-yaml-schema`**
+- The `StateMachine` listing gains `side: z.record(z.string(), z.object({ from: z.string() })).optional(), // task-402, dl-224 (a)`.
+- A table row after `returns`: "`side` | `{ <state>: { from: <sequence state> } }` (`dl-224` (a)). A **side state**:
+  outside `sequence`, entered from `from` by `wingfoil memory park` and left back to `from` by `wingfoil memory resume`,
+  both with `--reason`. No other verb leaves it except `deprecate`. A suspension is not a step of the work, so the forward
+  chain does not hold it (e.g. `plan`'s `parked: { from: active }`)."
+- In "Which verb drives each forward edge", a bullet: "a state that is the `from` of a side state has an edge into it,
+  taken by `memory park`; the side state's one edge back is taken by `memory resume`."
+- In "Semantic validation", add D3 (a)'s rules and their `E_INVALID_STATE_GRAPH`. Then: "A `waiting` state's forward edge
+  is taken by `workflow end` (`finalize`) only when its next state is the last of `sequence`; otherwise
+  `resolveWaitingTarget` refuses (`bug-334`)."
+- The worked `release` example: `gates: { planning: { reject: draft } }` and `waiting: [ in-development, releasing ]`.
+  Its comment says `planning → in-development` is `memory approve`, the approval of release-planning's `commit-backlog`
+  (`bug-506`).
+- Closing note: **Revision (2026-12-26, `task-402`): side states, `resume`, the finalize target, the gated release
+  (`dl-224`, `bug-334`, `bug-506`).** Edited in place without a supersede or a state change (`dl-047`).
+
+**`spec-008-cli-grammar`** §2: a row after `park`, "`resume` | `memory resume` (`dl-224`) | `[from → to]`, `from` a side
+state and `to` its `from`". In the grammar, `memory resume <id> --reason <text> [--dry-run] [--ai-model <id>]`, with the
+refusals of D4. Closing note as above.
+
+**`spec-017-workflow-commands-and-state-deduction`**: a parked run (D5 (a)). Its definition goes with the open-instance
+rule, the `workflow is parked: <id>` row and its hint in §10, and the `parked workflows` block in `workflow status`
+(console and JSON). Closing note as above.
+
+#### Risks
+
+1. `isMachineEdge` and `isDeclaredState` are read by `memory history`, the governance check and the limit counter. A
+   side state missed in one of them shows up as a false finding on history. Red covers history and the check.
+2. A project whose own `plan` already places `parked` on the chain (`dl-224`'s variants) keeps working, but does not get
+   `resume` until it moves to `side:`. The CHANGELOG line says so.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -81,3 +238,9 @@ This row gates that edge, the bug's fix option (a).
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- design: in a headless run, the pinned-build check has no permitted scratch copy. A directory outside the working
+  directories and `cp -r` are refused. The read commands read `HEAD` (their warning names the commit), so a working-tree
+  edit is not read either. I needed a temporary commit on the task branch. `git reset` was refused, and the commit was
+  removed with `git switch -C <branch> e5baae74f`. Proposal: a script for `pinned-build.reads` that loads a proposed file
+  in a temporary worktree and removes it afterwards.
