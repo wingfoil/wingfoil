@@ -21,17 +21,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Evidence:** run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/2 rejected
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-118 --reason 'Approved dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling at dccabf17: run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/2 rejected'`
 
-<!-- key:halt-trunk-rejected-task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
-### N-117 · 2026-12-25 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
-
-- **Status:** open
-- **Kind:** halt
-- **Opened:** 2026-12-25T23:53:07Z
-- **Line:** trunk
-- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
-- **Reason:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling rejected 2 times in review: rule it first (npx wingfoil memory history task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling)
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
-
 <!-- key:review-reject-trunk-task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
 ### N-116 · 2026-12-25 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
 
@@ -189,6 +178,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:halt-trunk-rejected-task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
+### N-117 · 2026-12-25 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+
+- **Status:** closed 2026-12-26T06:39:27Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-25T23:53:07Z
+- **Line:** trunk
+- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+- **Reason:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling rejected 2 times in review: rule it first (npx wingfoil memory history task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate -->
 ### N-113 · 2026-12-25 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
