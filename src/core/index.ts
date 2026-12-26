@@ -2793,7 +2793,7 @@ const workflowListFn: CoreFn<unknown, ListResult | CompactListResult> = async (p
     const listed = workflowListAtHead(root, all === true);
     return full === true ? listed : compactListResult(listed);
   });
-  return result.ok ? withDiagnosticWarnings(result.value) : result;
+  return withDiagnosticWarnings(result);
 };
 
 /** `wingfoil workflow show <ref>` params (task-204): the `<ref>` rides the bare positional (`spec-008` §1). */
