@@ -64,6 +64,36 @@ recorded". `bug-419`: `explore` picks the patch reports to read by the commit th
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+**design (architect, 2026-12-26).**
+
+- Tech-spec: none covered the type, template, disposition table or migration (`memory search retrospective --type
+  tech-spec` and `memory search release-health --type tech-spec` list only spec-002/003/011/016/017/018/020, none on
+  this ground). Added `spec-021-the-retrospective-memory-type-retro-version-its-template-and-the-disposition-table-the-health-compare-reads`,
+  submitted `draft → pending`; `red` waits for its approval. It proposes the path `docs/04_memory/design/dls/{id}.md`
+  (AC1's ruling, made by approving the spec), the `version` field token, the template sections, the disposition
+  table, the migration and the `compare.cjs` lookup with its `decision-log` fallback.
+- AC classification (T1, dl-014): AC1 red-first (no `retrospective` type at HEAD); AC2 red-first (`memory search
+  --type retrospective` returns nothing at HEAD); AC3 documentation (characterization by a test reading
+  `retrospective.yaml`'s capture action and `produces:`); AC4 red-first for the `compare.cjs` lookup through
+  `types.retrospective.path` and the template carrying the table, documentation for the format declaration in
+  `capture`; AC5 documentation (characterization on `explore`'s description). Every AC is testable black-box from the
+  CLI, the config files and `compare.cjs`'s exported functions; none sent back (dl-134 §1).
+- dl-015: `depends_on: []`. `ref: dl-196` read: status `ready`, Decision option (a), Actions "a task (memory.yaml,
+  template, retrospective.yaml, compare.cjs) that closes bug-362". Acknowledged; spec-021 follows (a).
+- Acceptance criteria consistent: AC1–AC5 agree with dl-196 (a), report-layout.md's settlement rules (unchanged) and
+  `doc-versioning` (memory.yaml and retrospective.yaml versions rise once). No contradiction found.
+- Pinned-build reads (dl-205): the proposed memory.yaml type, template and retrospective.yaml (capture/approve, typed
+  `produces`) were committed temporarily on the task branch and loaded with the pinned build 0.3.2:
+  `npm run -s wingfoil -- workflow show retrospective` → `"diagnostics": []`, capture bound to
+  `wingfoil memory add --type retrospective`, approve to `retrospective.set_state(ready)`; `workflow list --all` read
+  without error; `memory add --type retrospective --set version=v0.9 --title "Retrospective v0.9" --dry-run` →
+  `wf(retrospective): add retro-v0.9`; with retro-v0.3 migrated (spec-021 §6), `memory search --type retrospective`
+  → retro-v0.3 `ready` and `memory history retro-v0.3` → its four `wf(decision-log)` entries then the migration;
+  `npm run -s build` then `npm run -s check:mcp` → both builds serve what they list. No break: no `pinned-build` bug,
+  no `KNOWN_READ_FAILURES` entry, no `wingfoil-cli` §1 exception. `dna.yaml` and the directives are unchanged by the
+  task, so `dna show` and `directives list` were not needed. `npm run check:governance` on the migration commit was
+  started and stopped for time; `green` runs it (spec-021 §6 says what to do if it flags the type change).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
