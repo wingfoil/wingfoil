@@ -1623,6 +1623,15 @@ and `wingfoil://workflows/{name}` keep the 0.2.x content and read the working tr
 warning does not change the exit code; an error in any of the files exits `1`, with every diagnostic in
 the error's details.
 
+New in 0.4: one error does not fail `workflow list`, and no other error does. A workflow file that declares neither
+`startable` nor `includable` is reported as `E_WORKFLOW_NEITHER_STARTABLE_NOR_INCLUDABLE` in `diagnostics`, with
+severity `error`, and the other workflows are listed, exit `0`; with `--all` the file's workflow appears with
+`startable: false` and `includable: false`. `workflow show`, `next`, `status`, `tree` and `agent list` answer the same
+way, and the commands that write (`workflow start`, `end`, `finalize`, `adopt`, `rekey`, `create`, `remove`,
+`memory add --workflow`, `agent execute`) still refuse, naming the file. The loader also warns,
+`W_BINDING_KEY_UNUSED`, about a `bindings.yaml` key that no token of a loaded workflow uses, and refuses the shapes
+`CHANGELOG.md` lists for 0.4.
+
 New in 0.4: `workflow list`, and no other command, also warns about a `memory.add` action that declares an
 argument `memory add` has no way to take. The warning is `W_ACTION_ARGUMENT_NOT_PASSED`, one per argument, for every
 workflow the configuration loads, with or without `--all`, after every other diagnostic. Its `file` is the workflow's

@@ -14,6 +14,24 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 ## [Unreleased]
 
+- The workflow loader and the bindings report misuse that loaded silently before. **Five shapes are now refused**, each
+  one a no-op until now, so a project that upgrades deletes it: (1) a `where.type` under a Memory `iterate_over` that is
+  not the iterated type, or an empty list there (`E_PHASE_WHERE_TYPE_MISMATCH`; a redundant `type: task` under
+  `iterate_over: task` stays valid); (2) a selection (a `where` without `iterate_over`) whose `type` is an empty list
+  (`E_PHASE_SELECTION_UNTYPED`); (3) an unknown key under a phase's `fallback` (`E_VALIDATION`: the reject path's actions go
+  first in the fallback step's own `actions`); (4) an action binding with `manual: true` and `args`
+  (`args does not apply to a manual action binding`, as a check binding already said); (5) an unknown key in a `produces`
+  entry, an `approval` or an `awaits` now reports WingFoil's own message naming the key and the accepted shapes, not zod's
+  text, so it no longer changes with a zod release. **A new warning**, `W_BINDING_KEY_UNUSED`, on `bindings.yaml`, names
+  each `checks` or `actions` key that no token of a loaded workflow uses (a key whose token is only in a workflow the
+  manifest leaves out warns too); delete or rename the key. **A decision for reads (D6):** when one workflow file declares
+  neither `startable` nor `includable`, `workflow list`, `show`, `next`, `status`, `tree`, `agent list` and the MCP
+  Resources `wingfoil://workflows/-/next` and `/-/status` answer, exit `0`, and carry
+  `E_WORKFLOW_NEITHER_STARTABLE_NOR_INCLUDABLE` in `diagnostics` (still severity `error`); every command that writes —
+  `workflow start`, `end`, `finalize`, `adopt`, `rekey`, `create`, `remove`, `memory add --workflow`, `agent execute` —
+  and the Resources `wingfoil://workflows` and `wingfoil://workflows/{name}` still refuse, naming the file. An open
+  instance's own workflows at its start commit are read the same way. (task-407, bug-293, bug-305, bug-441, bug-421,
+  bug-436, bug-482)
 - `workflow rekey --from <workflow> --to <workflow>` follows a renamed workflow: the instance is deduced against the new
   name and its earlier records read under it. `workflow adopt --plan` lists every step that lacks its creation, whatever
   its `produces` shape, and a candidate an adoption alone would not complete is listed with `missing` and the
