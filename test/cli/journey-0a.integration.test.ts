@@ -130,7 +130,7 @@ describe('Journey 0a (v0.1-scoped slice) — real CLI, fresh throwaway project (
     // fresh project's `memory.yaml` declares `plan`, so the instance is recorded with no edit.
     const workflowStart = runCliInRoot(repo, 'workflow', 'start', 'sw-life-cycle');
     expect([workflowStart.status, workflowStart.stderr]).toEqual([0, '']);
-    expect(workflowStart.stdout).toContain('started sw-life-cycle as sw-life-cycle-1-plan (active)');
+    expect(workflowStart.stdout.split('\n')[0]).toBe('started sw-life-cycle as sw-life-cycle-1-plan');
 
     // task-235 ships the step form `--next`: it takes the started instance's next step,
     // `sw-life-cycle.inception`, whose phase binds no element. Since task-353 (`bug-418`, `spec-016` §3.2 step 2) the
