@@ -108,7 +108,7 @@ describe('task-230 AC 2 — release-planning and the growth check', () => {
 
   it('commit-backlog fixes backlog_committed; build-backlog checks every criterion; define-scope states the 20 % reservation', () => {
     expect(phase('release-planning', 'commit-backlog').checks?.pre).toEqual([
-      'frontmatter.required: [backlog_committed]',
+      'frontmatter.required(fields: [backlog_committed])',
       "waves.declared(the release's waves: is a non-empty list of wave keys)",
     ]);
     expect(phase('release-planning', 'build-backlog').checks?.post).toContain("task.wave.declared(each task's wave is one of the release's waves)");

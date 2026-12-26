@@ -82,7 +82,7 @@ describe('task-277 AC 2 — define-scope sweeps the scheduled change-proposals (
     expect(scope.actions).toEqual(['memory.submit']);
     const post = scope.checks?.post ?? [];
     expect(post[0]).toBe(
-      'frontmatter.required: [title, kind, version, pillar, features, requirements, release-line] except kind for [minor-v0.1, minor-v0.2, minor-v0.3, minor-v0.4, minor-v1.0]',
+      'frontmatter.required(fields: [title, kind, version, pillar, features, requirements, release-line])',
     );
     expect(post).toHaveLength(2);
     expect(post[1]).toMatch(SWEPT);

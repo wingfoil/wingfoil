@@ -10,7 +10,7 @@ describe('tokenName — the name a binding key matches', () => {
   it.each([
     ['memory.add(type: tech-spec)', 'memory.add'],
     ['tests.coverage(min: 80)', 'tests.coverage'],
-    ['frontmatter.required: [title, scope]', 'frontmatter.required'],
+    ['frontmatter.required(fields: [title, scope])', 'frontmatter.required'],
     ['  tests.bdd.run  ', 'tests.bdd.run'],
     ['bug.sync_state(for_each: task.bug)', 'bug.sync_state'],
   ])('%s → %s', (token, name) => {
