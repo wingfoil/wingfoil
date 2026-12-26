@@ -425,7 +425,7 @@ function isDryRunPlan(value: unknown): boolean {
 export function renderStartConsole(value: StartResult): string {
   if (isDryRunPlan(value)) return `${renderIndentedJson(value)}\n`;
   const { instance, next } = value;
-  const head = `started ${instance.workflow} as ${instance.id} (active)\nplan ${instance.id} is draft: write its body, then run ${value.submit}\n`;
+  const head = `started ${instance.workflow} as ${instance.id}\nplan ${instance.id} is draft: write its body, then run ${value.submit}\n`;
   const message = next === null ? `no next step: workflow '${instance.workflow}' is complete` : undefined;
   return head + renderNextConsole({ baseline: value.baseline, instance: null, complete: next === null, next, more: [], ...(message === undefined ? {} : { message }), diagnostics: [] });
 }

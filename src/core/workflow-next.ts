@@ -755,14 +755,19 @@ export function humanNeededLine(step: Step): string | null {
  * in any position, quoted otherwise, a placeholder never. An allow list, since a shell rewrites `x=~/notes` and `x{a,b}y`
  * with no error.
  */
-function shellWord(element: string, given: boolean): string {
+function shellWord(element: string, given: boolean, first = false): string {
   if (!given && /^(?:[a-z][a-z0-9_-]*=)?<[a-z][a-z0-9_-]*>$/.test(element)) return element;
-  if (/^[A-Za-z0-9_@%+=:,./-]+$/.test(element)) return element;
+  if (/^[A-Za-z0-9_@%+=:,./-]+$/.test(element) && !(first && (element.includes('=') || FIRST_WORD_RESERVED.has(element)))) return element;
   return `'${element.replace(/'/g, `'\\''`)}'`;
 }
 
+/** Words a shell reads as syntax, not as a command name, in first position: POSIX's reserved words and bash's extras (`spec-017` §6.1). */
+const FIRST_WORD_RESERVED: ReadonlySet<string> = new Set([
+  'case', 'do', 'done', 'elif', 'else', 'esac', 'fi', 'for', 'if', 'in', 'then', 'until', 'while', 'function', 'select', 'time', 'coproc',
+]);
+
 /** A command as the console prints it. */
-const commandLine = (argv: readonly string[]): string => argv.map((element, index) => shellWord(element, GIVEN_ELEMENTS.get(argv)?.has(index) === true)).join(' ');
+const commandLine = (argv: readonly string[]): string => argv.map((element, index) => shellWord(element, GIVEN_ELEMENTS.get(argv)?.has(index) === true, index === 0)).join(' ');
 
 /** The console lines of one action (`spec-017` §6.1): a creation already made, its commands, the targets left out. */
 function actionLines(action: ActionView): string[] {
