@@ -18,17 +18,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 of line trunk, each launches once)
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-135 --reason "<what you checked>" [--reject]`
 
-<!-- key:blocked-trunk-task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/green/3 -->
-### N-134 · 2026-12-26 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-26T20:20:40Z
-- **Line:** trunk
-- **Element:** trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
-- **Reason:** blocked (run task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/green/3): I could not read the definitions of the manual checks gate.slot-free and tests.unchanged, so I cannot confirm them; the tests.passing fix is committed as a02981cb2.
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-134 --how "<what solved it>"`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 -->
 ### N-133 · 2026-12-26 · trunk:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216
 
@@ -269,6 +258,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/green/3 -->
+### N-134 · 2026-12-26 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
+
+- **Status:** closed 2026-12-26T22:08:12Z — Both checks hold; confirm them. tests.unchanged means testing T4: the files red's commits touched (f5cd358fd and its amendment 000951b72) are not modified afterwards by green. No later commit on the branch touches them; a02981cb2 changes only test/docs/name-resolvability.allowlist.ts, which is not one of them. gate.slot-free means testing T5: a full suite or coverage run is made attached, under the machine's gate lock, never beside another one of the same slot; the full run of this step was made by the script runner, one at a time. The full run before a02981cb2 failed only on name-resolvability, 1 of 16002, and that suite passes now, 11 of 11. Write in the Execution Notes the whole Tests: line and the allowlist rows as a change outside the design. Every test run is made with npm run test:no-identity.
+- **Kind:** blocked
+- **Opened:** 2026-12-26T20:20:40Z
+- **Line:** trunk
+- **Element:** trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
+- **Reason:** blocked (run task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/green/3): I could not read the definitions of the manual checks gate.slot-free and tests.unchanged, so I cannot confirm them; the tests.passing fix is committed as a02981cb2.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-134 --how "<what solved it>"`
 
 <!-- key:blocked-trunk-task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/green/2 -->
 ### N-128 · 2026-12-26 · trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
