@@ -238,6 +238,31 @@ state change (`dl-047`).
 4. `task-412`, `task-413`, `task-414` and `task-418` also amend `spec-003`, and `task-416` edits `bindings.yaml`. Their texts are
    merged by hand.
 
+### red (tester)
+
+**First pass (as the commits show it: `0bdb8ade2` in `<worktree>`).** `test/core/workflow-misuse-diagnostics.test.ts` (AC 1 to 6) and
+`test/cli/workflow-bad-file-reads.integration.test.ts` (AC 7: the reads, `workflow start`, a second error). The design's documents
+list (item 6) is `green`'s: nothing of it was written in `red`, so each of its three items was **deferred to green**.
+
+**Second pass (2026-12-26, after the reject at `5c60bebd7`).** Black-box from the design's tables, no `src/` read.
+- Point 1, the table of item 5, one row per command, `test/cli/workflow-bad-file-table.integration.test.ts`: the read `workflow tree
+  main --preview` answers with the file's diagnostic; the writes `end`, `finalize`, `adopt`, `adopt --plan`, `rekey`, `create`,
+  `remove`, `memory add --workflow` and `agent execute --next` refuse (exit 1, the code and `draft.yaml` named) with no commit and a clean
+  tree. `test/mcp/workflow-bad-file-resources.test.ts`: `-/next` and `-/status` answer with the diagnostic; `wingfoil://workflows` and
+  `/main` refuse (D7 (a)). The two cases of AC 6: a key named only by a file of AC 7 does not warn (a dead key beside it does), and this
+  repository's registry carries no `W_BINDING_KEY_UNUSED` (it does carry two `W_ACTION_ARGUMENT_NOT_PASSED` warnings of
+  `release-planning.yaml`, not this task's). All characterization, all passed on the first run. AC 5's half on a check binding is pinned
+  by `test/core/workflow-evidence.test.ts` (task-298 AC 1): no second test.
+- Point 5, Risk 3, `test/core/workflow-open-instance-bad-file.test.ts` (red-first): `life-1-plan` started at a commit whose manifest
+  includes a file with neither flag, then `life` restructured and the file made includable at HEAD. Today the instance falls back to
+  HEAD's workflows (frontier `life.intake`, `W_INSTANCE_CONFIGURATION_UNREADABLE`); expected: frontier `life.close`, `configuration` the
+  start commit, no such warning. Both tests fail for that reason. The writes of that case are not pinned: the design says they stay
+  strict, and no table row names a write on an instance of such a configuration.
+- Points 2 and 4 are `green`'s (documents, `src/workflow/schema.ts` comment); point 3 is written by each step for its own pass.
+- `Tests:` of `npm run test:no-identity -- <the three new files>`: `Tests: 2 failed, 16 passed, 18 total` (`Test Suites: 1 failed,
+  2 passed, 3 total`); the two failures are the Risk 3 case. The full suite was started with `npm run test:no-identity` and had not ended
+  when the step's time ran out: `green` runs it.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
