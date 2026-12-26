@@ -11,7 +11,7 @@
  * largest group of document divergences `dl-116` counted: a name that was renamed, moved or retired
  * in the code while a document kept the old one.
  *
- * **Mode: `warn` for v0.3; switch `MODE` to `'fail'` in v0.4** (`dl-116` Q3 (ii), the staging
+ * **Mode: `fail`, since v0.4** (`dl-116` Q3 (ii), switched by `task-419`, `bug-286`; it was `warn` through v0.3, the staging
  * `dl-023-init-cli-e2e-smoke-gate` used for the e2e smoke). What each mode does:
  *
  * - in both, a finding that the allowlist does not list fails — a document changed in v0.3 cannot add
@@ -27,6 +27,10 @@
  * "In the repository" means the working-tree content of the files git tracks (`git ls-files`):
  * untracked files never make a name resolve, but an uncommitted edit to a tracked file does. In CI's
  * clean checkout that is `HEAD`; locally, run it on a clean tree to get the `HEAD` answer.
+ *
+ * **Owner of the allowlist** (`task-419`, `bug-286`): the task whose change makes an entry stale, or adds a finding, fixes
+ * it on its own branch, where this suite now fails; a `planned` entry belongs to the tasks it cites, each of which removes
+ * it, or gives it another reason, before its review.
  *
  * Deterministic: documents are read in `git ls-files` order, findings and the allowlist are sorted by
  * `document|class|name`, and a finding never carries a line offset (`dl-075`).
@@ -54,8 +58,8 @@ import {
   trackedFiles,
 } from './support/name-resolvability';
 
-/** `'warn'` through v0.3; `'fail'` from v0.4 (`dl-116` Q3 (ii)). */
-const MODE = 'warn' as 'warn' | 'fail';
+/** `'warn'` through v0.3; `'fail'` from v0.4 (`dl-116` Q3 (ii)); task-419 made the switch (`bug-286`). */
+const MODE = 'fail' as 'warn' | 'fail';
 
 const repoRoot = join(__dirname, '..', '..');
 const SCANNED = /^(?:docs\/04_memory\/design\/(?:specs|adrs)|docs\/02_requirements\/03_sard)\/[^/]+\.md$/;
@@ -212,7 +216,7 @@ describe(`name resolvability — specs, ADRs and requirements in the repository 
       const perDocument = new Map<string, number>();
       for (const entry of untriaged) perDocument.set(entry.document, (perDocument.get(entry.document) ?? 0) + 1);
       const report = [
-        `name-resolvability (${MODE} mode until v0.4): ${untriaged.length} untriaged first-run finding(s), ` +
+        `name-resolvability (${MODE} mode): ${untriaged.length} untriaged first-run finding(s), ` +
           `${applied.stale.length} stale allowlist entr${applied.stale.length === 1 ? 'y' : 'ies'}, ` +
           `${plans.exhausted.length} planned entr${plans.exhausted.length === 1 ? 'y' : 'ies'} whose tasks are all done.`,
         ...[...perDocument].map(([document, count]) => `  untriaged  ${count}  ${document}`),
