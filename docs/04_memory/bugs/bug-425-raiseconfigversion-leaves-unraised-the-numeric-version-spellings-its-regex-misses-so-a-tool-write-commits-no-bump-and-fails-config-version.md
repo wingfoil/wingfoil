@@ -65,4 +65,5 @@ commit the unraised text.
 
 ### Retrospective
 
-- None.
+- fix: a tool write raises the `version:` YAML reads, whatever its spelling, or refuses with nothing written when it cannot
+  raise it in place (`627cb36db`). Reviewed head `75e5658ca`, merged by `c0f3c230e`.
