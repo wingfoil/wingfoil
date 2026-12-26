@@ -50,7 +50,9 @@ describe('the declared required-ness of each positional matches what the command
     '`wingfoil %s` without its positional',
     (_label, args, positional) => {
       const result = runCli(args);
-      if (positional.required === true) {
+      // `memory validate` declares `<document>` optional since task-416 (its step form takes none) and refuses the bare call
+      // itself, exit 2 naming `<document>` (spec-008 §12, as amended).
+      if (positional.required === true || args.join(' ') === 'memory validate') {
         expect(result.status).toBe(2);
         expect(result.stderr).toContain(`<${positional.name}>`);
       } else {

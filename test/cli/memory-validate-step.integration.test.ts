@@ -114,8 +114,12 @@ function addBug(root: string, title: string, severity: string): string {
   const id = (JSON.parse(run.stdout) as { ids?: string[]; id?: string }).ids?.[0] ?? (JSON.parse(run.stdout) as { id: string }).id;
   const path = join(root, 'docs/bugs', `${id}.md`);
   const text = readFileSync(path, 'utf-8');
-  writeFixtureFile(root, `docs/bugs/${id}.md`, text.replace(/^severity: .*$/m, `severity: ${severity}`));
-  commitAll(root, `fill ${id}`);
+  const filled = text.replace(/^severity: .*$/m, `severity: ${severity}`);
+  // A draft already carries `severity: ""`: writing the same text leaves nothing to commit, and `memory add` committed it.
+  if (filled !== text) {
+    writeFixtureFile(root, `docs/bugs/${id}.md`, filled);
+    commitAll(root, `fill ${id}`);
+  }
   return id;
 }
 

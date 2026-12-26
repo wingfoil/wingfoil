@@ -10,7 +10,7 @@
  *
  * Expected red: the refused cases end the workflow, exit 0.
  */
-import { appendFileSync, readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { commitAll, git, makeTempGitRepo, removeTempDir, writeFixtureFile } from '../storage/helpers/git-fixture';
@@ -75,7 +75,11 @@ function writeProject(root: string, template: string): void {
 /** Start the run, write `body` after the plan's template text, submit it: the plan is `active`, committed. */
 function startAndSubmit(root: string, body: string): void {
   expect(runCliEntry(root, ['workflow', 'start', 'report']).status).toBe(0);
-  appendFileSync(join(root, PLAN), `\n${body}\n`);
+  const path = join(root, PLAN);
+  const text = readFileSync(path, 'utf-8');
+  // The body goes into the plan's own section, before `## Execution Notes`, so the template's `### Retrospective` stays as written.
+  const at = text.indexOf('\n## Execution Notes');
+  writeFileSync(path, at < 0 ? `${text}\n${body}\n` : `${text.slice(0, at)}\n${body}\n${text.slice(at)}`);
   const run = runCliEntry(root, ['memory', 'submit', ID]);
   if (run.status !== 0) throw new Error(`memory submit exited ${run.status}: ${run.stderr}`);
 }
