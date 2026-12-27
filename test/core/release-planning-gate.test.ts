@@ -101,7 +101,7 @@ describe('this repository\'s `release` machine gates planning → in-development
     expect(result.ok).toBe(false);
     // The refusal is the authority check's (REQ-SEC-03), not "illegal transition": the edge exists.
     expect(result.error?.message).not.toContain('illegal transition');
-    expect(result.error?.message).toMatch(/approver/);
+    expect(result.error?.message).toMatch(/not authorized to approve type 'release'/);
     assertPersistenceUnchanged(repo, unchanged);
   });
 

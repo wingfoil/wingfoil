@@ -48,13 +48,14 @@ describe('a parked run refuses every command that takes its <ref> (D5 (a), the g
     ['workflowEnd', {}],
     ['workflowStatus', {}],
     ['workflowFinalize', { options: { step: 'report-bug.triage' } }],
-    ['workflowAdopt', {}],
-    ['workflowRekey', { options: { reason: 'x' } }],
+    ['workflowAdopt', { options: { step: 'report-bug.triage', reason: 'x' } }],
+    ['workflowRekey', { options: { from: 'report-bug.triage', to: 'report-bug.review', reason: 'x' } }],
   ])('red-first: %s on the parked run answers "workflow is parked", with the resume hint, nothing written', async (name, extra) => {
     const unchanged = snapshotPersistence(repo);
     const result = await call(repo, 'workflow', name, { positional: PARKED_RUN, ...extra });
     expect(result).toEqual(parkedRefusal());
-    expect(JSON.stringify(result)).toContain(HINT);
+    // The hint is its own field of the error: JSON.stringify of the result would escape the quotes of the command.
+    expect(result.ok ? undefined : result.error.hint).toBe(HINT);
     assertPersistenceUnchanged(repo, unchanged);
   });
 

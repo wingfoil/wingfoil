@@ -130,7 +130,7 @@ describe('CORE_MODULES memory.memoryResume (task-402, dl-224 D4 (a))', () => {
         const result = await resume(repo, 'plan-1', options);
         code = result.ok ? 0 : exitCodeForResult(result);
       } catch (error) {
-        code = exitCodeForThrow(error);
+        code = exitCodeForThrow(error).exitCode;
       }
       expect(code).toBe(2);
     }

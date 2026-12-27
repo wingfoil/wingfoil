@@ -22,6 +22,10 @@ types:
   bug:
     path: "docs/bugs/{id}.md"
     id_pattern: "bug-{n}-{slug}"
+    template:
+      frontmatter:
+        required: [ title ]
+      file: "memory/templates/bug.md"
     states:
       sequence: [ draft, open, closed ]
   plan:
@@ -54,7 +58,19 @@ parent: ""
 <!-- placeholder -->
 `;
 
-const DNA_YAML = `version: 1.0
+const BUG_TEMPLATE = `---
+id: ""
+type: bug
+title: ""
+status: draft
+---
+
+## Description
+
+<!-- placeholder -->
+`;
+
+const DNA_YAML =`version: 1.0
 modules:
   - name: core
     path: src/core
@@ -66,9 +82,10 @@ team:
   members:
     - name: WingFoil Test
       email: wf-test@example.invalid
-      roles: [ developer ]
+      roles: [ developer, approver ]
   roles:
     - name: developer
+    - name: approver
 paths:
   sources: [ src/ ]
 `;
@@ -104,6 +121,7 @@ export function writeParkedProject(root: string): void {
   writeFixtureFile(root, '.wingfoil/workflows/custom/report-bug.yaml', REPORT_BUG);
   writeFixtureFile(root, '.wingfoil/memory.yaml', MEMORY_YAML);
   writeFixtureFile(root, '.wingfoil/memory/templates/plan.md', PLAN_TEMPLATE);
+  writeFixtureFile(root, '.wingfoil/memory/templates/bug.md', BUG_TEMPLATE);
   writeFixtureFile(root, '.wingfoil/dna.yaml', DNA_YAML);
   writeFixtureFile(root, 'README.md', '# Fixture\n');
   commitAll(root, 'fixture');
