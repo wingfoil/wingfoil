@@ -327,6 +327,17 @@ them, calls `workflowAdopt` and `workflowRekey` without the options their usage 
 `memory add --workflow` case uses a `bug` type with no `id_pattern`; `release-planning-gate.test.ts` expects
 `/approver/` where the pinned authority message is "user not authorized to approve type 'release'".
 
+### refactor (developer, 2026-12-27)
+
+**No refactor found.** The one candidate, merging the bodies of `memory park` and `memory resume`, is dropped: the approver
+ruled it out (N-136) and `test/core/memory-transition-preamble.test.ts` pins the two apart. Red's test files are
+unchanged (`git diff --name-only 06203c9c7 HEAD -- test` listed none of them) and no source file was edited in this step.
+
+**Tests:** `npm run test:no-identity` (never `npm test`, `bug-616`) on fd824f2c7, whole line:
+`Tests:       16061 passed, 16061 total` (884 of 884 suites). Main then moved by task-406's records and notices only;
+the merge of `main` brought no `src/` or `test/` file, so that result stands. Coverage, lint, typecheck and the API-doc
+checks are left to the runner's bound checks.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
