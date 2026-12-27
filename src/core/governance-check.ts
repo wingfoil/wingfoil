@@ -666,7 +666,8 @@ export const checkState: GovernanceCheckFn = (commit, reader, context) => {
     const { from, to } = hops[0] as { from: string; to: string };
     if (op === 'park') {
       if ((machine.returns ?? {})[from] !== to && sideStateFrom(machine, from) !== to) {
-        add(`${from} → ${to} is not a returns edge or a side-state edge of the '${type}' machine at this commit`);
+        const sides = Object.keys(machine.side ?? {}).length > 0;
+        add(`${from} → ${to} is not a returns edge${sides ? ' or a side-state edge' : ''} of the '${type}' machine at this commit`);
       }
     } else if (op === 'resume') {
       if (sideStateOrigin(machine, from) !== to) add(`${from} → ${to} is not the way back out of a side state of the '${type}' machine at this commit`);

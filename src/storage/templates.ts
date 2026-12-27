@@ -391,7 +391,7 @@ const PLAN_TYPE_YAML = `  plan:
       frontmatter:
         required: [id, type, title, status, workflow, phase]
     # A started workflow: \`wingfoil workflow start\` adds it as draft, its author submits it, \`wingfoil workflow end\` closes it.
-    # \`parked\` is a side state (\`dl-224\`): \`wingfoil memory park <id> --reason\` suspends an active run, \`wingfoil memory resume <id> --reason\` takes it back to active.
+    # \`parked\` is a side state:\`wingfoil memory park <id> --reason\` suspends an active run, \`wingfoil memory resume <id> --reason\` takes it back to active.
     states:
       sequence: [ draft, active, done ]
       waiting: [ active ]

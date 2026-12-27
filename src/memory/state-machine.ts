@@ -327,7 +327,7 @@ export function resolveTransitionTarget(
         return illegal(
           currentState,
           op,
-          'not a `returns` state — `park` is only legal from a state that declares a return edge or a side state',
+          'not a `returns` state — `park` is only legal from a state that declares a return edge',
           filePath,
         );
       }
