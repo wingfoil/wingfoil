@@ -18,7 +18,7 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { load } from 'js-yaml';
+import { dump, load } from 'js-yaml';
 
 import { CORE_MODULES } from '../../src/core';
 import type { CoreFn } from '../../src/core/registry';
@@ -281,7 +281,6 @@ describe('AC 4 — compare.cjs resolves retro-<version> through the retrospectiv
   it('falls back on the decision-log path when the project declares no retrospective type (spec-021 §7)', () => {
     const doc = yamlAt(MEMORY_YAML_PATH);
     delete (doc['types'] as Doc)['retrospective'];
-    const { dump } = require('js-yaml') as { dump: (value: unknown) => string };
     const dir = root(`${DLS}/retro-v0.2.md`, dump(doc));
     const previous = settled(dir);
     expect(previous).not.toContain('no disposition recorded');

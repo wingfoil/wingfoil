@@ -159,7 +159,8 @@ describe('AC 1: `reported_by:` is declared on the five types dl-163 S3c names (t
     it.each(DECLARING_TYPES)('%s', async (type) => {
       const added = await memoryOperation<{ id: string; path: string }>('memoryAdd')({
         root: repo,
-        options: { type, title: 'A note a consumer filed' },
+        // spec-021 §1: `retrospective`'s id token `{version}` is given with `--set`, like a task's `release`.
+        options: { type, title: 'A note a consumer filed', ...(type === 'retrospective' ? { set: ['version=v9.9'] } : {}) },
       });
       expect(added.ok ? null : added.error.message).toBeNull();
       if (!added.ok) return;
