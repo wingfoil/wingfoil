@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:review-reject-trunk-task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
+### N-137 · 2026-12-27 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+
+- **Status:** open
+- **Kind:** review
+- **Opened:** 2026-12-27T16:57:12Z
+- **Line:** trunk
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 rejected task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: F1 (stale descriptions of the type change, code-review same-class rule): .wingfoil/WORKFLOW.md line 205 still says approve: decision-log.set_state(ready) and P4.12: [title], and spec-021 Consequences put WORKFLOW.md in this task; AGENTS.md §6 (line 510) still says "→ decision-logs"; AGENTS.md §5.1 (
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 --reject --reason 'F1 (stale descriptions of the type change, code-review same-class rule): .wingfoil/WORKFLOW.md line 205 still says approve: decision-log.set_state(ready) and P4.12: [title], and spec-021 Consequences '`
+
 <!-- key:blocked-trunk-task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/refactor/1 -->
 ### N-136 · 2026-12-27 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
 
