@@ -177,6 +177,10 @@ that, with the spec-021 §4 table named) and `test/core/retrospective-notes.test
 passed, 15994 total` (880 suites). Red's test files unchanged since `861f1527e`. Still deferred as in run 1:
 `.wingfoil/WORKFLOW.md`, the `memory.yaml` header sentence, the seven allowlist rows, `npm run check:governance`.
 
+**refactor (developer, 2026-12-27).** Read the task's diff against `main` (`memory.yaml`, `retrospective.yaml`,
+`compare.cjs`): nothing to simplify, so no code change. The branch merged `main` (records only). Red's test files are
+unchanged since `861f1527e`. `npm run test:no-identity` on the four suites the task touches: `Tests: 103 passed`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
