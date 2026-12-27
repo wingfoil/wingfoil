@@ -16,6 +16,7 @@ bug: [bug-362, bug-419]                # optional — LIST of bug ids this task 
 wave: "w2"               # optional — the release wave this task runs in, one of its release's `waves:` keys (dl-100 §1 (a)); set at build-backlog or when the task is admitted
 depends_on: []         # optional — ids of tasks whose Execution Notes constrain this one (dl-015); authored at planning time, may be appended during design
 tmpl_version: 261012   # Original template version
+rejection_reason: "Back to red, then green, at the reviewed head 6e8d5a088. The type, its template, the migration and the compare follow spec-021, and the full suite passed in green, 15994 of 15994. What is missing is around them. No accepted decision changes.\n(1) Tests, red: pin the selection of retrospective.approve (spec-021 section 5, item 2 of the design gate's note). Today only its action and its approval are pinned. Add a deduction case: with retro-<v> in draft or in in-discussion the phase is not complete, with ready it is.\n(2) Tests, red: extend the enumeration parity to the list of types in the header of .wingfoil/memory.yaml and to the reject targets of AGENTS.md section 5.1, so that a new type missing from either fails. These cases fail until green fixes item 3.\n(3) Documents, green: .wingfoil/WORKFLOW.md, the retrospective node, still names decision-log.set_state(ready) and the check [title]; AGENTS.md section 6 still ends the retrospective with decision-logs, and section 5.1 leaves retrospective out of the reject targets; the header of .wingfoil/memory.yaml still says the retrospective produces a decision-log, has no entry for the new type and leaves it out of the amendable types. Look for other places of the same kind before closing the item.\n(4) Green: the seven allowlist rows that cite this task (four in enumeration-parity, three in name-resolvability) were deferred until the specs were amended, and they now are. Remove each row that is no longer a finding, and say in the notes why any other stays.\n(5) Green: run npm run check:governance to its end on the branch, the migration commit included, and write its result in the notes; the first pass did not finish it.\n(6) Execution Notes: each phase writes its own for this pass, one line per item above with the command that shows it resolved, and the whole Tests: line of a full run made with npm run test:no-identity, never npm test (bug-616)."
 ---
 
 ## Description
@@ -176,6 +177,10 @@ that, with the spec-021 §4 table named) and `test/core/retrospective-notes.test
 `frontmatter.required(fields: [title, version])`). One commit, `5af0d391a`. `npm run test:no-identity`: `Tests: 15994
 passed, 15994 total` (880 suites). Red's test files unchanged since `861f1527e`. Still deferred as in run 1:
 `.wingfoil/WORKFLOW.md`, the `memory.yaml` header sentence, the seven allowlist rows, `npm run check:governance`.
+
+**refactor (developer, 2026-12-27).** Read the task's diff against `main` (`memory.yaml`, `retrospective.yaml`,
+`compare.cjs`): nothing to simplify, so no code change. The branch merged `main` (records only). Red's test files are
+unchanged since `861f1527e`. `npm run test:no-identity` on the four suites the task touches: `Tests: 103 passed`.
 
 ### Retrospective
 
