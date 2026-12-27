@@ -151,6 +151,24 @@ notes above:
   retrospective.yaml edit), `agents-md.test.ts` (the document changes). Run: `npm run test -- test/release-health/retrospective-type.test.ts`
   fails as intended; the full `Tests:` line was not taken (45-minute step).
 
+**green (developer, 2026-12-27).** Three commits on the task branch: the type and template (spec-021 §1, §2), the
+migration of `retro-v0.1..v0.3` (§6, one plain commit, `type` and `version` only), then `retrospective.yaml` (capture, approve
+with its selection, explore; version 2.0), `compare.cjs` (`types.retrospective.path`, fallback `decision-log`), AGENTS.md §3/§5,
+`.wingfoil/README.md`, `report-layout.md`, and the scaffold pin of `test/memory/template-wording.test.ts` (eleven).
+`memory.yaml` 3.9 → 4.0.
+
+- `npm run test:no-identity -- test/release-health/retrospective-type.test.ts`: 20 passed. Full `npm run test:no-identity`
+  before the doc edits: `Tests: 6 failed, 15988 passed`; after them, the rest pass except the two below.
+- **Two failures sit in files red's commit touched, which green does not edit:** `test/docs/reported-by.test.ts` calls
+  `memory add --type retrospective` with no `--set version=…`, so the add refuses ("missing value for token {version}"),
+  where spec-021 §1 says the token is given with `--set`; and `test/release-health/retrospective-type.test.ts:284` uses
+  `require('js-yaml')`, which `test/lint/lint-clean.test.ts` refuses (`no-require-imports`; `dump` can be imported at the top
+  beside `load`). Both need a red amendment.
+- Deferred: `.wingfoil/WORKFLOW.md`, the `memory.yaml` header sentence on what produces a decision-log, the four allowlist rows
+  of `enumeration-parity.allowlist.ts` and three of `name-resolvability.allowlist.ts` (the suites pass with them, so they are
+  still findings until spec-001, spec-004 §2.1, spec-010 are amended). `npm run check:governance` was started and not finished
+  in the step's time.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
