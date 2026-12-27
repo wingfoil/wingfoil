@@ -493,7 +493,8 @@ of the following — no other:
 | `sync`      | `<type>.sync_state` (`bug.sync_state`, `dl-045`); the bracket may chain several states (`[in-review → resolved → closed]`) | yes |
 | `amend`     | the `memory amend` verb (`dl-108`); no workflow token emits it  | yes (`[s → s]`)       |
 | `assign`    | `element.set_release`; writes only `release`, on any type, never `status`; no `Approver:` | no |
-| `park`      | the `memory park` verb (`dl-110`); no workflow token emits it   | yes (`[from → to]`, `to` the type's `returns.<from>`, `spec-001`; this repository's `task`: `[in-progress → backlog]`) |
+| `park`      | the `memory park` verb (`dl-110`); no workflow token emits it   | yes (`[from → to]`, `to` the type's `returns.<from>` or the side state whose `from` it is, `spec-001`; this repository's `task`: `[in-progress → backlog]`) |
+| `resume`    | the `memory resume` verb (`dl-224`); no workflow token emits it | yes (`[from → to]`, `from` a side state and `to` its `from`, `spec-001`) |
 
 **Which verb a `set_state` emits.** `approve` when the phase declares `approval:`; otherwise
 `finalize` when the target is the last state of the type's `sequence` (`memory.yaml`); otherwise
@@ -1258,3 +1259,8 @@ No `format` bump. Edited in place without a supersede or a state change (`dl-047
 § "Check expressions", with its worked example, and Layer 3's placeholders: the frontmatter gate's `fields:` argument
 and `{step.instance}` and `{step.key}` (`bug-296`).** Edited in place without a supersede or a state change
 (`dl-047`).
+
+**Revision (2026-12-26, `task-402`) —
+the verb table gains `resume` (`dl-224`).** No field or token changes, and no `format` bump.
+Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-402`'s
+design gate.
