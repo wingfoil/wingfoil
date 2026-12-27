@@ -46,6 +46,10 @@ const SPEC_008 = 'docs/04_memory/design/specs/spec-008-cli-grammar.md';
 export const PARITY_ALLOWLIST: readonly ParityAllowlistEntry[] = [
   { enumeration: 'spec-001 states', document: 'docs/04_memory/design/specs/spec-001-memory-yaml-schema.md', direction: 'missing', item: 'release: waiting planning', reason: PLANNED, plannedBy: ['task-402'] },
   { enumeration: 'spec-001 states', document: 'docs/04_memory/design/specs/spec-001-memory-yaml-schema.md', direction: 'surplus', item: 'release: gate planning reject draft', reason: PLANNED, plannedBy: ['task-402'] },
+  { enumeration: 'spec-001 states', document: 'docs/04_memory/design/specs/spec-001-memory-yaml-schema.md', direction: 'surplus', item: 'retrospective: gate in-discussion reject draft', reason: PLANNED, plannedBy: ['task-406'] },
+  { enumeration: 'spec-001 states', document: 'docs/04_memory/design/specs/spec-001-memory-yaml-schema.md', direction: 'surplus', item: 'retrospective: sequence draft > in-discussion > ready', reason: PLANNED, plannedBy: ['task-406'] },
+  { enumeration: 'spec-001 types', document: 'docs/04_memory/design/specs/spec-001-memory-yaml-schema.md', direction: 'surplus', item: 'retrospective', reason: PLANNED, plannedBy: ['task-406'] },
+  { enumeration: 'spec-004 §2.1 types', document: 'docs/04_memory/design/specs/spec-004-mcp-surface-contract.md', direction: 'surplus', item: 'retrospective', reason: PLANNED, plannedBy: ['task-406'] },
   { enumeration: 'spec-004 §4.1 tools vs CORE_MODULES', document: 'docs/04_memory/design/specs/spec-004-mcp-surface-contract.md', direction: 'surplus', item: 'memory.resume', reason: PLANNED, plannedBy: ['task-402'] },
   { enumeration: 'spec-004 §4.1 tools', document: 'docs/04_memory/design/specs/spec-004-mcp-surface-contract.md', direction: 'surplus', item: 'memory.resume', reason: PLANNED, plannedBy: ['task-402'] },
   { enumeration: 'spec-005 Context flat commands', document: SPEC_005, direction: 'surplus', item: 'audit', reason: AUDIT_V04 },
