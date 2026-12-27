@@ -430,7 +430,7 @@ String tokens naming one atomic operation each. The families observed in the cur
   and the typed form `<type>.set_state(<state>)` on the elements of a named type in scope
   (`task.set_state(backlog)`, `release.set_state(in-development)`, `bug.set_state(planned)`,
   the `actions` of `release-planning.yaml`'s `commit-backlog` and `build-backlog`;
-  `decision-log.set_state(ready)`, `retrospective.approve`'s). `superseded` is not reached by any
+  `retrospective.set_state(ready)`, `retrospective.approve`'s, `spec-021`). `superseded` is not reached by any
   workflow action: it is fired by the `supersedes:` engine trigger on the superseding element's
   `approve` (`dl-065` Q1.1), a Memory-engine rule owned by `spec-001` / `spec-010`, not by this schema.
 - **Element field stamping** — `element.set_release("{release.version}")`
@@ -917,7 +917,7 @@ Process Notes).
     `release-planning.build-backlog`'s `{dl.id}`/`{bug.id}` arguments are rewritten against a
     selection; `git.create_branch` loses its partial interpolation (open question 6); the approval-only
     phases `dl-104` names gain the Memory action they stand for where one exists
-    (`retrospective.approve` is `wf(decision-log): approve retro-{version}`); the `dl-079` verbs, the
+    (`retrospective.approve` is `wf(decision-log): approve retro-{version}`; `wf(retrospective)` from `task-406`, `spec-021`); the `dl-079` verbs, the
     `dl-090` tokens and `agent.*` actions bound to `agent execute` are applied throughout.
 
 ## Process Notes
@@ -1263,4 +1263,9 @@ and `{step.instance}` and `{step.key}` (`bug-296`).** Edited in place without a 
 **Revision (2026-12-26, `task-402`) —
 the verb table gains `resume` (`dl-224`).** No field or token changes, and no `format` bump.
 Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-402`'s
+design gate.
+
+**Revision (2026-12-26, `task-406`) —
+`retrospective.approve` moves a `retrospective` (`dl-196`, `spec-021`).** Two examples; no field or token changes.
+Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-406`'s
 design gate.
