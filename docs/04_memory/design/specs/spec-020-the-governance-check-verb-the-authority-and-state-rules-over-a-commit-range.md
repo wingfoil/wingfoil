@@ -75,10 +75,10 @@ reasons):
 | Check (rule) | What it judges | Where | Ships / stays |
 |--------------|----------------|-------|---------------|
 | `subject` | a `wf()` commit's subject is `wf({type}): {verb} {ids}` with a declared verb (`assign` in its canonical form) and `{type}` a type of `memory.yaml`; configuration scopes and `workflow:`/`agent:` records are not Memory operations | `:7-14`, `checkSubjectAndBracket` `:478-503` | ships |
-| `bracket` | no bracket on `add`/`submit`/`assign`; the canonical `[from → to]` elsewhere; only `sync` chains; `deprecate` ends in `deprecated`; `amend` is `[s → s]`; `park` is one hop between two states | `:15-18`, `:504-530` | ships |
-| `body` | `approve`/`reject`/`amend` carry `Approver: Name <email> (approver)` as the first body line and a `Reason:` block; `park` a `Reason:` block; `assign` no `Approver:`; any `Reason:` recordable under `dl-067`; at most one of each key line | `:19-25`, `checkBodyAndAuthority` `:533-561`, `approverGrammarFindings` `:564-571` | ships |
+| `bracket` | no bracket on `add`/`submit`/`assign`; the canonical `[from → to]` elsewhere; only `sync` chains; `deprecate` ends in `deprecated`; `amend` is `[s → s]`; `park` and `resume` are one hop between two states | `:15-18`, `:504-530` | ships |
+| `body` | `approve`/`reject`/`amend` carry `Approver: Name <email> (approver)` as the first body line and a `Reason:` block; `park` and `resume` a `Reason:` block; `assign` no `Approver:`; any `Reason:` recordable under `dl-067`; at most one of each key line | `:19-25`, `checkBodyAndAuthority` `:533-561`, `approverGrammarFindings` `:564-571` | ships |
 | `authority` | a commit recording an approval: its author holds `approver` in the first parent's `dna.yaml`, and its `Approver:` line names that author (`dl-094`) | `:26-29`, `authorityFindings` `:574-588` | ships |
-| `state` | a bracket matches the frontmatter and every hop is an edge of the machine; a single hop is an edge (`park`'s a `returns` edge); `submit` moves along an edge, `add` leaves the initial state, `assign` leaves status unchanged; a touched document the subject does not name keeps its status; a gated commit whose `memory.yaml` is missing or invalid is a finding | `:30-45`, `:779-936` | ships |
+| `state` | a bracket matches the frontmatter and every hop is an edge of the machine; a single hop is an edge (`park`'s a `returns` edge or one into a side state, `resume`'s the one out of it); `submit` moves along an edge, `add` leaves the initial state, `assign` leaves status unchanged; a touched document the subject does not name keeps its status; a gated commit whose `memory.yaml` is missing or invalid is a finding | `:30-45`, `:779-936` | ships |
 | `verb-edge` (state) | `approve` a forward edge, `start` a forward edge not into the last state, `finalize` the forward edge into it, `reject` a `gates` reject edge; a `sync` across a reject edge cites the reject commit by sha (`dl-061` B.1); a named document gone at `HEAD` still has its bracket compared | `:48-53`, `verbEdgeFinding` `:434-446`, `:939-978` | ships |
 | `status-outside-wf` (state) | a non-merge commit that is not a Memory `wf()` operation changes no Memory document's `status` and creates none (`dl-139` (a)) | `:54-57`, `:1092-1125` | ships |
 | `supersedes-pair` (state) | an `approve` into the waiting state that leads to `superseded`, with a non-empty `supersedes:`, needs its target `superseded` at `HEAD` (`bug-218`) | `:58-60`, `:981-1006` | ships |
@@ -301,6 +301,7 @@ Same commits; only when the verb parsed (`:504-530`).
 | `deprecate` not ending in `deprecated` | `'deprecate' ends in 'deprecated'` |
 | `amend` not `[s → s]` | `'amend' brackets the unchanged state, [s → s]` |
 | `park` not one hop between two different states | `'park' brackets one hop between two different states, [from → to]` |
+| `resume` not one hop between two different states | `'resume' brackets one hop between two different states, [from → to]` |
 
 #### 4.4 `body` and `authority` (categories `body`, `authority`)
 
@@ -314,7 +315,7 @@ its verb is `approve`, `reject` or `amend`, or when it has a line starting `Appr
 | `parseApprovalMetadata` fails (not the first body line, or not `Name <email> (role)`) | body | ``the Approver: line must be the first body line, as `Approver: Name <email> (role)` `` |
 | the role is not `approver` | body | `the Approver: role is '<role>', not 'approver'` |
 | more than one `Approver:` line | body | `<n> Approver: lines; an approval records one` |
-| `approve`/`reject`/`amend` with no `Reason:` line; `park` with none | body | `'<verb>' needs a Reason: block` |
+| `approve`/`reject`/`amend` with no `Reason:` line; `park` or `resume` with none | body | `'<verb>' needs a Reason: block` |
 | more than one `Reason:` line | body | `<n> Reason: lines; a commit records one Reason: block` |
 | a `Reason:` key not spelled `Reason:` | body | ``the Reason: key is written `Reason:` `` |
 | the `Reason:` block is blank or has a `dl-067` defect (`reasonRefusalMessage`) | body | `the Reason: block <refusal without its "invalid flag value: --reason " prefix> (dl-067)` |
@@ -346,8 +347,9 @@ token of the subject equals its file's basename or is a prefix of it followed by
 | Predicate | Message |
 |-----------|---------|
 | a gated commit whose `memory.yaml` is absent or does not validate | `<why>: its state cannot be checked`, `<why>` one of `no .wingfoil/memory.yaml is committed at this commit`, `the .wingfoil/memory.yaml committed at this commit does not validate (<issue>)` |
-| a single-hop bracket, verb not `amend` or `park`, that is no edge of the machine (`isMachineEdge`) | `<from> → <to> is not an edge of the '<type>' machine at this commit` |
-| a `park` hop that is not `returns.<from>` | `<from> → <to> is not a returns edge of the '<type>' machine at this commit` |
+| a single-hop bracket, verb not `amend`, `park` or `resume`, that is no edge of the machine (`isMachineEdge`) | `<from> → <to> is not an edge of the '<type>' machine at this commit` |
+| a `park` hop that is neither `returns.<from>` nor the edge from a side state's `from` into it (`spec-001`) | `<from> → <to> is not a returns edge of the '<type>' machine at this commit` |
+| a `resume` hop that is not from a side state to its `from` | `<from> → <to> is not the way back from a side state of the '<type>' machine at this commit` |
 | `verifyTransitionConsistency` on a named document, bracketed subject: `mismatch` | `<path>: the bracket declares <a> → <b>, the frontmatter went <c> → <d>` |
 | … `illegal-hop` | `<path>: the hop <a> → <b> is not an edge of the '<type>' machine at this commit` |
 | … `unparseable` | `<path>: the bracket does not read as a transition` |
@@ -1313,3 +1315,8 @@ Edited in place without a supersede or a state change (`dl-047`).
 The Context table's and §4.12's rows say so, T-53 to T-55 and AC-17 are added. The check stays in the script; the verb,
 its report and its exit codes do not change. Edited in place without a supersede or a state change (`dl-047`), by the
 approver's `memory amend` at `task-431`'s design gate.
+
+**Revision (2026-12-26, `task-402`) —
+§4.3 to §4.5: `resume`, and `park` into a side state (`dl-224`).** The check's verb list follows `MEMORY_OPERATIONS`.
+Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-402`'s
+design gate.
