@@ -172,7 +172,7 @@ with `CLAUDE_CODE_CHILD_SESSION` set lists both, in §1's order.
 #### 2.1 Which commits
 
 Every commit a mutating operation writes in an agent context carries the agent trailers — `memory add`, `submit`,
-`deprecate` (ungated), `park`; `dna set|add|update|remove`; `directive create|assign|remove`; `workflow start`, `end`,
+`deprecate` (ungated), `park`, `resume`; `dna set|add|update|remove`; `directive create|assign|remove`; `workflow start`, `end`,
 `create`, `remove`, `adopt` (single form), `finalize` on a phase without `approval:`; and any operation registered
 `mutates: true` later. The approver-gated operations never write one: they refuse first (§3), and on them the
 trailer half of §2.3–§2.5 does not run at all (§2.6). `init` writes none (there is no committed `team.agents` to
@@ -542,3 +542,8 @@ that the verb gates the invocation's population (`spec-020` §5.1: the `--base` 
 repository's script keeps the per-check introduction; the Consequences bullet on the shipped check says it is
 realized. The predicate, the scope and every other section are unchanged. Edited in place without a supersede or a
 state change (`dl-047`), pending the approver's `memory amend`.
+
+**Revision (2026-12-26, `task-402`) —
+§2.1 names `memory resume` (`dl-224`).** It is ungated, as `memory park` is.
+Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-402`'s
+design gate.
