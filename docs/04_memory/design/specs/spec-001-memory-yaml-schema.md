@@ -119,6 +119,7 @@ const StateMachine = z.object({
   waiting:  z.array(z.string()).optional(),
   returns:  z.record(z.string(), z.string()).optional(),             // task-180, dl-110 P1 (a)
   limits:   z.record(z.string(), z.number().int().positive()).optional(), // task-180, dl-110 P3 (a)
+  side:     z.record(z.string(), z.object({ from: z.string() })).optional(), // task-402, dl-224 (a)
 }).passthrough();
 ```
 
@@ -128,7 +129,8 @@ const StateMachine = z.object({
 | `gates`    | `{ <state>: { reject: <target> } }`. Listing a state here means its forward edge is an **approval gate**: the forward move (to the next state in `sequence`) fires only via `wingfoil memory approve`, and `reject` names the explicit target of `wingfoil memory reject`. |
 | `waiting`  | States whose forward edge has **no CLI verb at all** — it fires only as a side effect of a Workflow step's `element.set_state(...)` action or an engine trigger (e.g. another element's `supersedes:` field). `submit`/`approve` on a `waiting` state is illegal. |
 | `returns`  | `{ <state>: <earlier state> }` (`dl-110` P1 (a)). A declared **return edge** that is not a rejection: `wingfoil memory park` takes it, moving a started element back along the chain (e.g. `task`'s `in-progress: backlog`). The target must be an earlier state of `sequence`. A park says the work is not being done now; a reject says it was wrong, so the two are different edges and different verbs. |
-| `limits`   | `{ <state>: <positive integer> }` (`dl-110` P3 (a)). An optional **WIP limit**: at most N documents of the type in that state. The verb that enters the state enforces it — `memory add` for `sequence[0]`, `submit`, `approve`, and the `supersedes:` trigger — refusing (exit `1`) before anything is written and naming the documents that hold the state. A transition along a `gates` reject edge (`reject`) or a `returns` edge (`park`) is **exempt**: a reject or returns edge takes no slot check, so it may leave the state above its limit (`dl-156` Q2 (i)). The holders are counted in the commit the transition is decided at (`dl-080`) **and** at the tip of every local branch and remote-tracking ref — the refs the `{n}` counter reads (`dl-101` §2 (a)) — each document of the type once, by its `id`: in the state a ref records when that ref **changed** its `status` since the ref's merge-base with the decided commit (or the element is new on that ref; a ref sharing no history counts every copy), the most advanced of those copies when several refs changed it (later in `sequence`; a state off `sequence` after every `sequence` state, `deprecated` last); otherwise in the state the decided commit records. A ref that is an ancestor of the decided commit, or that left the element's status as the fork had it, counts nothing for it, so the verdict depends on which refs are fetched (`dl-156` Q1 (a); the approver's ruling of 2026-10-11, option (a), at `task-274`'s review). The limit counts per type, also when it is declared in `defaults.states`. |
+| `side`     | `{ <state>: { from: <sequence state> } }` (`dl-224` (a), from `minor-v0.4`). A **side state**: a state outside `sequence`, entered from its `from` state by `wingfoil memory park` and left back to that same state by `wingfoil memory resume`, both with `--reason`; no other verb enters it, and only `deprecate` also leaves it. A suspension is not a step of the work, so the forward chain does not hold it (e.g. a `plan`'s `parked: { from: active }`). |
+| `limits`   | `{ <state>: <positive integer> }` (`dl-110` P3 (a)). An optional **WIP limit**: at most N documents of the type in that state. The verb that enters the state enforces it — `memory add` for `sequence[0]`, `submit`, `approve`, and the `supersedes:` trigger — refusing (exit `1`) before anything is written and naming the documents that hold the state. A transition along a `gates` reject edge (`reject`) or a `returns` edge (`park`) is **exempt**: a reject or returns edge takes no slot check, so it may leave the state above its limit (`dl-156` Q2 (i)). `resume` enters its target like a `submit` and takes the slot check (`task-402`); a side state has no limit of its own. The holders are counted in the commit the transition is decided at (`dl-080`) **and** at the tip of every local branch and remote-tracking ref — the refs the `{n}` counter reads (`dl-101` §2 (a)) — each document of the type once, by its `id`: in the state a ref records when that ref **changed** its `status` since the ref's merge-base with the decided commit (or the element is new on that ref; a ref sharing no history counts every copy), the most advanced of those copies when several refs changed it (later in `sequence`; a state off `sequence` after every `sequence` state, `deprecated` last); otherwise in the state the decided commit records. A ref that is an ancestor of the decided commit, or that left the element's status as the fork had it, counts nothing for it, so the verdict depends on which refs are fetched (`dl-156` Q1 (a); the approver's ruling of 2026-10-11, option (a), at `task-274`'s review). The limit counts per type, also when it is declared in `defaults.states`. |
 
 **Which verb drives each forward edge — fully determined by the schema:**
 
@@ -140,11 +142,16 @@ const StateMachine = z.object({
   the document's `rejection_reason` frontmatter field is also set to the `--reason` text (cleared again
   on the next `memory.submit`) — the field itself is defined in `spec-010-memory-frontmatter-schema`
   ("Base fields"); this spec only owns which state the transition lands on.
-- state in `waiting` → forward edge has no verb; advanced only by a Workflow action / engine trigger.
+- state in `waiting` → forward edge has no verb; advanced only by a Workflow action / engine trigger. `workflow end`
+  takes it (`finalize`) only when the next state is the last of `sequence`; from any other `waiting` state it refuses
+  and writes nothing (`bug-334`).
 - a state MAY be **both** in `waiting` and a key in `gates`: its forward edge is verb-less (picked up
   automatically) while it still exposes a manual `reject`/decline path.
 - a state that is a key in `returns` also has a backward edge, to `returns.<state>`, taken by
   `wingfoil memory park` (whatever else the state is).
+- a state that is the `from` of a side state has an edge into it, taken by `wingfoil memory park`; the side state's one
+  edge back, to `from`, is taken by `wingfoil memory resume`. No state is both a `returns` key and a `from`, so `park`
+  has one target.
 
 This is why the ambiguity of the old format cannot arise: `approve`'s target is structurally fixed
 (next in `sequence`), and `reject`'s target is always spelled out in `gates.<state>.reject`.
@@ -164,12 +171,15 @@ written. The move is a commit of its own, whose subject is `spec-008` §2's (`fi
 
 **Semantic validation (post-parse):** every key in `gates`, every entry in `waiting` and every key in
 `returns` and `limits` MUST be a member of `sequence`; every `returns` target MUST be an earlier state
-of `sequence` than its key; every `limits` value is a positive integer. A `gates.<state>.reject` target need **not** be a member of `sequence`: it may
+of `sequence` than its key; every `limits` value is a positive integer. A `side` key MUST NOT be a member of
+`sequence` nor a `gates.<state>.reject` target; its `from` MUST be a member of `sequence` other than the last, MUST NOT
+be a key of `returns`, and is the `from` of one side state only. A `gates.<state>.reject` target need **not** be a member of `sequence`: it may
 revert into the chain (e.g. `pending: { reject: draft }`) or name an off-chain decline state reached by
 no forward edge (e.g. `bug`'s `open: { reject: closed }`). The only universal constraint on any state
 name anywhere is that none may be `"deprecated"`. Errors: `E_INVALID_MEMORY_YAML_SCHEMA` (a shape failure Zod itself
 raises, anywhere in the file), `E_INVALID_STATE_GRAPH` (any rule of this paragraph: a `gates`, `waiting`, `returns` or
-`limits` state not in `sequence`, a `returns` target that is not earlier, or `"deprecated"` declared explicitly).
+`limits` state not in `sequence`, a `returns` target that is not earlier, a `side` rule, or `"deprecated"` declared
+explicitly, as a `side` key too).
 
 ### Sub-schema: `MemoryTypeEntry`
 
@@ -360,8 +370,10 @@ types:
     amendable: true                     # dated notes and corrected facts, e.g. `## Scope changes` (approver ruling 2026-10-12, task-230)
     states:
       sequence: [ draft, planning, in-development, releasing, released ]
-      # draft→planning: memory.submit; the rest are workflow-phase transitions (no CLI verb)
-      waiting: [ planning, in-development, releasing ]
+      gates:
+        planning: { reject: draft }     # approve: planning→in-development, the approval of release-planning's commit-backlog (bug-506)
+      # draft→planning: memory.submit; in-development and releasing are workflow-phase transitions (no CLI verb)
+      waiting: [ in-development, releasing ]
 
   task:
     path: "docs/04_memory/{release}/{id}.md"
@@ -737,3 +749,9 @@ Edited in place without a supersede or a state change (`dl-047`).
 **Revision (2026-12-20, `task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure`) —
 the in-root locations off-limits to Memory documents and the run log (`bug-279`).** Edited in place without a
 supersede or a state change (`dl-047`).
+
+**Revision (2026-12-26, `task-402`) —
+side states, the finalize target and the gated release (`dl-224`, `bug-334`, `bug-506`).** The key is optional and an older
+build ignores it, so the file kind's `format` is not raised.
+Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-402`'s
+design gate.
