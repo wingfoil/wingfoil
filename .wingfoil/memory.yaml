@@ -62,7 +62,7 @@
 # and `decision-log` content recorded by initial-design (under design/adrs/ and design/dls/).
 # The per-type `template.file:` scaffolds live alongside the config under .wingfoil/memory/templates/.
 # `version:` is a NUMBER, compared numerically (spec-001): after 1.9 comes 2.0, never 1.10, which YAML reads as 1.1.
-version: 3.9                    # [AUTHORING] content revision (WingFoil convention, dl-047): every wingfoil write raises it by one tenth in its own commit (dl-174), a hand edit once per branch (doc-versioning); its history is the file's git log, never this comment (bug-543); the file's FORMAT is the separate `format:` key [SPEC: spec-001, dl-149], absent here and so read as 1
+version: 4.0                    # task-406 (dl-196, spec-021): the retrospective type; [AUTHORING] content revision (WingFoil convention, dl-047): every wingfoil write raises it by one tenth in its own commit (dl-174), a hand edit once per branch (doc-versioning); its history is the file's git log, never this comment (bug-543); the file's FORMAT is the separate `format:` key [SPEC: spec-001, dl-149], absent here and so read as 1
 
 # Default machine used by any type that does not declare its own `states` block.
 # [SPEC: REQ-STATE-08] default machine: draft -> pending -> approved, reject from pending back to draft,
@@ -212,6 +212,23 @@ types:
       waiting: [ ]                         # `ready` is terminal — a decision is settled once accepted (mirrors adr/tech-spec).
                                           # in-develop/done removed per dl-017 (the task->DL back-reference they
                                           # presupposed was never implemented). deprecated stays a memory.deprecate target.
+
+  retrospective:                # task-406, dl-196 (a), spec-021 §1: the release's retrospective, added by retrospective.yaml `capture`
+    path: "docs/04_memory/design/dls/{id}.md"   # the decision-log folder (spec-021 §1): the three existing records keep their path and history
+    id_pattern: "retro-{version}"               # `version` is a field token: `memory add --set version=<v>` renders retro-<v>
+    name: Retrospective
+    description: The retrospective of one release (`retro-<version>`), added by the retrospective workflow's `capture` and approved by its `approve` phase (dl-196). Its `## Release health` section holds the disposition table `scripts/release-health/compare.cjs` reads (spec-021 §3). An optional `reported_by:` list cites the consumer feedback notes it answers, as provenance only — `<service id>/F-<nnn>@<sha>`, a note in a registered inbox (dl-163 S3c).
+    tags: [ retrospective, decision-log ]
+    template:
+      frontmatter:
+        required: [ title, version ]
+      file: "memory/templates/retrospective.md"
+    amendable: true
+    states:                     # the decision-log machine, verbatim (dl-196 (a))
+      sequence: [ draft, in-discussion, ready ]
+      gates:
+        in-discussion: { reject: draft }
+      waiting: [ ]
 
   tech-spec:
     path: "docs/04_memory/design/specs/{id}.md"
