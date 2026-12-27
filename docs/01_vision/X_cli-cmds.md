@@ -1,7 +1,7 @@
 # CLI Commands Reference — WingFoil
 
-**Version:** 3.5
-**Date:** 2026-12-22  
+**Version:** 3.6
+**Date:** 2026-12-27  
 **Status:** Approved
 
 ---
@@ -34,6 +34,7 @@ level.
 | `wingfoil memory reject <id> --reason <text>` | Reject Memory document (advances per the type's "reject" edge) | Morgan, Casey, Sam | 2, 4, 5 | Moves the document to its gate's reject target (default machine: pending → draft). Needs the approver role. Reason stored in frontmatter (`rejection_reason`) and in the commit |
 | `wingfoil memory deprecate <id> [--reason <text>]` | Mark Memory document as deprecated (any state → deprecated) | Morgan, Casey | 2, 3, 5 | Document remains in repo (not deleted) but marked as obsolete. Reason recorded. Agents ignore deprecated docs in context loading |
 | `wingfoil memory park <id> --reason <text>` | Return a started document to an earlier state along its type's declared `returns` edge | Morgan, Alex, Jordan | 2, 4 | For a task, in-progress → backlog (`dl-110`). The reason is recorded in the commit (`task-180`) |
+| `wingfoil memory resume <id> --reason <text>` | Leave a side state back to the state it was entered from | Morgan, Alex, Jordan | 2, 4 | For a plan, parked → active (`dl-224`). A side state is declared in `memory.yaml` (`side`), entered with `memory park`; the reason is recorded in the commit (`task-402`) |
 | `wingfoil memory amend <id> --reason <text>` | Record an uncommitted correction to a document as an amendment, leaving its state unchanged | Morgan | 2, 4 | For types `memory.yaml` declares `amendable`. Needs the approver role; the reason is recorded in the commit (`task-127`) |
 | `wingfoil memory history <id>` | View audit trail of Memory document (commits, approvals, state changes) | Morgan, Casey | 2, 3, 5 | Shows full git history + state transitions from frontmatter; each entry carries the content its submit declared, and an entry the checks of `wingfoil verify` flag is marked `unverified` (`spec-020` §4.13) |
 | `wingfoil memory show <id>` | Show one Memory document whole: its id, type, status, title, path and text | Morgan, Casey, Jordan, Agents | 1, 3, 5 | Read-only, the working tree: what the MCP Resource `wingfoil://memory/{type}/{id}` serves, archived documents included; an unknown id is refused, exit `1` (`dl-200`, `spec-008` §12) |
@@ -277,7 +278,7 @@ Every command accepts these, except `--dry-run`, which only the commands that ch
 | `--verbose` | flag | Show detailed execution logs on stderr (useful for debugging) |
 | `--no-color` | flag | Disable ANSI colours (accepted; no output is coloured yet) |
 | `--no-interactive` | flag | Fail on a missing argument instead of prompting for it (only init prompts) |
-| `--dry-run` | flag | Simulate the command without making changes: print the commit it would make (`{dryRun: true, subject, message, paths, diff}`) and write nothing. Taken by the twenty-two commands whose operation writes — `memory add`, `memory submit`, `memory approve`, `memory reject`, `memory deprecate`, `memory park`, `memory amend`, `dna set`, `dna add`, `dna update`, `dna remove`, `directive create`, `directive assign`, `directive remove`, `workflow start`, `workflow end`, `workflow finalize`, `workflow create`, `workflow remove`, `workflow adopt`, `workflow rekey`, `agent execute` — and placed after the verb, like the command's own options. It is not a root flag: the read commands, init and mcp refuse it as an unknown option, exit `2` (`spec-008` §2, `task-210`). A refused command is refused the same way in a dry run; agent execute prints the launch plan instead of a commit |
+| `--dry-run` | flag | Simulate the command without making changes: print the commit it would make (`{dryRun: true, subject, message, paths, diff}`) and write nothing. Taken by the twenty-three commands whose operation writes — `memory add`, `memory submit`, `memory approve`, `memory reject`, `memory deprecate`, `memory park`, `memory resume`, `memory amend`, `dna set`, `dna add`, `dna update`, `dna remove`, `directive create`, `directive assign`, `directive remove`, `workflow start`, `workflow end`, `workflow finalize`, `workflow create`, `workflow remove`, `workflow adopt`, `workflow rekey`, `agent execute` — and placed after the verb, like the command's own options. It is not a root flag: the read commands, init and mcp refuse it as an unknown option, exit `2` (`spec-008` §2, `task-210`). A refused command is refused the same way in a dry run; agent execute prints the launch plan instead of a commit |
 
 ---
 
