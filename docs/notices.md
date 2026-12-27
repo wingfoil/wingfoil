@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
+### N-138 · 2026-12-27 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-27T16:57:24Z
+- **Line:** trunk
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 waits for the approver
+- **Ready:** no: the last run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/review/1 ended rejected; open notices: N-137, N-025
+- **Head:** a2ad4390
+- **Evidence:** run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-138 --reason 'Approved dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 at a2ad4390: run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/review/1 rejected'`
+
 <!-- key:review-reject-trunk-task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
 ### N-137 · 2026-12-27 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
 
