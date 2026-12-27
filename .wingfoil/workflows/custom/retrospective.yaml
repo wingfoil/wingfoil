@@ -129,9 +129,9 @@ phases:
       restated | superseded | declined, and the linked element id (required for `element`) — the format
       `scripts/release-health/compare.cjs` reads, defined in spec-021 §3 and settled by the rules of
       `docs/08_health/report-layout.md` (the template carries the header row). For every consumer
-      feedback note ruled at additional-points, the cite, the outcome, the elements and the target
-      release go into its `## Consumer feedback` table (spec-021 §4), and this phase runs the ingests
-      the ruling names (dl-163 S3d).
+      feedback note ruled at additional-points, the decision, the elements and the target release go
+      into its Dispositions (or a `## Consumer feedback` section), the table of spec-021 §4, and this
+      phase runs the ingests the ruling names (dl-163 S3d).
     role: facilitator
     actions:
       - 'memory.add(type: retrospective, version: "{release.version}", title: "Retrospective {release.version}")'
