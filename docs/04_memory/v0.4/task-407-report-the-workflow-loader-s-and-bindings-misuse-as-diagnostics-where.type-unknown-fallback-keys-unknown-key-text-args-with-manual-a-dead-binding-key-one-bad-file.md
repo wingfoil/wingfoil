@@ -295,6 +295,44 @@ No refactor in this pass: the second pass's code is one parameter passed down on
 touched in `refactor`; the first pass's refactor is `4058aea2d` (one helper for the four unknown-key refusals) and `4fe87b48b`
 (documents the `Produces` export). Items of the design's documents list: all three **done** in `green` (above), none deferred.
 
+### review (reviewer, 2026-12-27, head `c2886b5ca`) — rejected
+
+The previous reject (the approver's, at `5c60bebd7`), item by item, each re-run in `<worktree>`:
+- (1) Resolved. `test/cli/workflow-bad-file-table.integration.test.ts` has one row per command of design item 5 (`tree`, and the
+  writes `end`, `finalize`, `adopt`, `adopt --plan`, `rekey`, `create`, `remove`, `memory add --workflow`, `agent execute`, each
+  checking exit 1, the code, `draft.yaml`, the commit count and a clean tree), the two cases of AC 6, and the citation of
+  `test/core/workflow-evidence.test.ts`; `test/mcp/workflow-bad-file-resources.test.ts` has the four Resources.
+- (2) Resolved as to presence (`git show f68470fa0`: `CHANGELOG.md`, `docs/cli-reference.md`, `bindings.yaml` comments, `version:`
+  3.5 to 3.6), but the new `CHANGELOG.md` text holds a false sentence: finding below.
+- (3) Resolved for red and green (both passes; green quotes `Tests:       1 failed, 16035 passed, 16036 total` and explains the
+  failure). Refactor's section has no `Tests:` line. The runner's `tests.passing` passed on the head refactor left (run record
+  `4865fbddb`, `head=c2886b5ca`, `checks=tests.passing:pass`), so this is a gap in the notes, not in the code.
+- (4) Resolved. `git show 3dc3dcfeb -- src/workflow/schema.ts`: the `dl-104` D3 comment is on `Produces`, and
+  `PRODUCES_SHAPE_MESSAGE` has its own one-line comment.
+- (5) Resolved. `readConfigurations` passes `tolerateBadFile` to `loadWorkflowRegistryAtCommit`. Every writer calls
+  `readDeductionSnapshotAtHead(root)` with no option (finalize, adopt, rekey, create/remove, start/end, memory-add-link), and so
+  does `workflowNextAtHead` when `agent execute` calls it. The reads pass `true`: list/show, status, tree, agent-list, MCP and
+  `deduceWorkflowStateAtHead`. The other loads at an older commit are `workflow tree`'s two, which are tolerant reads, and the
+  governance check's, which is not a read command of the table. `test/core/workflow-open-instance-bad-file.test.ts` passes.
+
+Git handoff: red's files are unchanged since `f275867bb` (`git log f275867bb..HEAD -- test/` lists only main's allowlist commits,
+which came in through the merge), and red's first-pass files are unchanged since `0bdb8ade2` (`git log` on them prints nothing).
+Full suite, `npm run test:no-identity` at `c2886b5ca`: `Tests:       16036 passed, 16036 total` (`Test Suites: 884 passed, 884
+total`). That is 27 more than the 16009 at `5c60bebd7`: red's three new files account for 18 (`Tests: 2 failed, 16 passed, 18 total`
+in red's note), and the other 9 came in with main's merges (the only other test files changed since `5c60bebd7` are main's two
+allowlists).
+
+**Finding (class: a false description in a user-facing document written by this pass).** `CHANGELOG.md` `[Unreleased]` says "**Five
+shapes are now refused**, each one a no-op until now, so a project that upgrades deletes it", and its item (5) is "an unknown key in a
+`produces` entry, an `approval` or an `awaits` now reports WingFoil's own message". Item (5) is not a new refusal and was never a
+no-op: those keys already failed the load, only with zod's text (design notes, "An unknown key in `awaits` has the defect of
+`bug-441` too"; `bug-441`). The five refused shapes are the design's: a `where.type` other than the iterated type, an empty list
+under an `iterate_over`, an empty `type` list in a selection, an unknown `fallback` key, and `manual` with `args`. The fix: list those
+five as the refusals and give the message change a sentence of its own. Then check every sentence that leans on that list for the
+same mistake, starting with `docs/cli-reference.md`'s "refuses the shapes `CHANGELOG.md` lists for 0.4". That paragraph's first
+sentence, "one error does not fail `workflow list`, and no other error does", would also read more clearly as "only one error
+leaves `workflow list` answering".
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
