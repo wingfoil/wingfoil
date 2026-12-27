@@ -18,17 +18,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 rejected task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: F1 (stale descriptions of the type change, code-review same-class rule): .wingfoil/WORKFLOW.md line 205 still says approve: decision-log.set_state(ready) and P4.12: [title], and spec-021 Consequences put WORKFLOW.md in this task; AGENTS.md §6 (line 510) still says "→ decision-logs"; AGENTS.md §5.1 (
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 --reject --reason 'F1 (stale descriptions of the type change, code-review same-class rule): .wingfoil/WORKFLOW.md line 205 still says approve: decision-log.set_state(ready) and P4.12: [title], and spec-021 Consequences '`
 
-<!-- key:blocked-trunk-task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/refactor/1 -->
-### N-136 · 2026-12-27 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-27T14:54:14Z
-- **Line:** trunk
-- **Element:** trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
-- **Reason:** blocked (run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/refactor/1): `tests.passing` cannot hold in this run. `npm test` reports 133 failed suites (1076 tests) on the unchanged tree, for example `test/memory/element-schema-park-limits.test.ts` and `test/core/workflow-parked-run.test.ts`. The cause looks like the machine's environment (git identity, as `task-430` describes), not this task's code, and the approver needs to rule on it. The only refactor I found, merging the `park` and `resume` bodies, conflicts with `test/core/memory-transition-preamble.test.ts`, so it was dropped.
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-136 --how "<what solved it>"`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 -->
 ### N-135 · 2026-12-26 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
 
@@ -241,6 +230,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/refactor/1 -->
+### N-136 · 2026-12-27 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+
+- **Status:** closed 2026-12-27T16:57:14Z — bug-616: the failures come from the git identity in the agent's environment, not from this task's code. On fd824f2c7 the two suites the run names pass with npm run test:no-identity (28 of 28) and fail under npm test with an identity set (26 of 28); the check tests.passing held for green on 06203c9c7, and since then the branch took only the task's own notes and run log. Run the refactor step again: use npm run test:no-identity, never npm test, for every test run, and quote its whole Tests: line in the notes. Dropping the merge of the park and resume bodies is right, since test/core/memory-transition-preamble.test.ts pins them apart; if no other refactor is found, the step writes that in its notes, runs the other checks of the step and completes.
+- **Kind:** blocked
+- **Opened:** 2026-12-27T14:54:14Z
+- **Line:** trunk
+- **Element:** trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+- **Reason:** blocked (run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/refactor/1): `tests.passing` cannot hold in this run. `npm test` reports 133 failed suites (1076 tests) on the unchanged tree, for example `test/memory/element-schema-park-limits.test.ts` and `test/core/workflow-parked-run.test.ts`. The cause looks like the machine's environment (git identity, as `task-430` describes), not this task's code, and the approver needs to rule on it. The only refactor I found, merging the `park` and `resume` bodies, conflicts with `test/core/memory-transition-preamble.test.ts`, so it was dropped.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-136 --how "<what solved it>"`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
 ### N-125 · 2026-12-26 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
