@@ -60,6 +60,7 @@ export const CAPABILITIES: readonly CapabilityEntry[] = Object.freeze([
     'memory deprecate',
     'memory amend',
     'memory park',
+    'memory resume',
     'memory history',
     'memory search',
   ]),

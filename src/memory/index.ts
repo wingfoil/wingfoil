@@ -51,6 +51,8 @@ export {
   resolveTransitionTarget,
   resolveTypeTransition,
   resolveWaitingTarget,
+  sideStateFrom,
+  sideStateOrigin,
   SUPERSEDED_STATE,
   supersedesEdgeFrom,
   validateFrontmatterState,

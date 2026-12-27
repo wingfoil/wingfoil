@@ -222,6 +222,7 @@ export const MEMORY_OPERATIONS = [
   'sync',
   'amend',
   'park',
+  'resume',
   'assign',
 ] as const;
 

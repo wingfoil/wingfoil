@@ -45,6 +45,8 @@ import {
   reasonRefusalMessage,
   reconstructMemoryTransitions,
   resolveStateMachine,
+  sideStateFrom,
+  sideStateOrigin,
   SUPERSEDED_STATE,
   supersedesEdgeFrom,
   transitionConsistencyFindings,
@@ -280,8 +282,8 @@ const SHA_TOKEN_RE = /\b[0-9a-f]{7,64}\b/g;
 const APPROVAL_VERBS: ReadonlySet<string> = new Set(['approve', 'reject', 'amend']);
 /** The verbs whose subject carries no bracket (`spec-008` §2). */
 const BRACKETLESS_VERBS: ReadonlySet<string> = new Set(['add', 'submit', 'assign']);
-/** The verbs that record a reason but no approval: `park`. */
-const REASON_VERBS: ReadonlySet<string> = new Set(['park']);
+/** The verbs that record a reason but no approval: `park` and `resume`. */
+const REASON_VERBS: ReadonlySet<string> = new Set(['park', 'resume']);
 /** The verbs whose single hop `verb-edge` pairs with a kind of edge (`spec-008` §2). */
 const PAIRED_VERBS: ReadonlySet<string> = new Set(['approve', 'start', 'finalize', 'reject']);
 /** The verb whose fixed bracket the bracket rule pins, so the machine does not judge its hop. */
@@ -396,7 +398,9 @@ function readSubject(commit: HistoryCommit, memoryYaml: ConfigRead<MemoryYamlVal
   if (states.length > 2 && op !== 'sync') add('bracket', `only 'sync' may chain states; '${op}' brackets one hop`);
   if (op === 'deprecate' && states[states.length - 1] !== DEPRECATED_STATE) add('bracket', "'deprecate' ends in 'deprecated'");
   if (op === 'amend' && (states.length !== 2 || states[0] !== states[1])) add('bracket', "'amend' brackets the unchanged state, [s → s]");
-  if (op === 'park' && (states.length !== 2 || states[0] === states[1])) add('bracket', "'park' brackets one hop between two different states, [from → to]");
+  if ((op === 'park' || op === 'resume') && (states.length !== 2 || states[0] === states[1])) {
+    add('bracket', `'${op}' brackets one hop between two different states, [from → to]`);
+  }
   return { findings, op, ids };
 }
 
@@ -475,6 +479,7 @@ function edgeKinds(machine: StateMachine, from: string, to: string): string[] {
   if (index !== -1 && machine.sequence[index + 1] === to) kinds.push('forward');
   if ((machine.gates ?? {})[from]?.reject === to) kinds.push('reject');
   if ((machine.returns ?? {})[from] === to) kinds.push('returns');
+  if (sideStateFrom(machine, from) === to || sideStateOrigin(machine, from) === to) kinds.push('side');
   if (to === DEPRECATED_STATE) kinds.push('deprecate');
   return kinds;
 }
@@ -660,7 +665,11 @@ export const checkState: GovernanceCheckFn = (commit, reader, context) => {
   if (op !== null && machine !== undefined && hops !== null && hops.length === 1 && op !== EDGE_EXEMPT_VERB) {
     const { from, to } = hops[0] as { from: string; to: string };
     if (op === 'park') {
-      if ((machine.returns ?? {})[from] !== to) add(`${from} → ${to} is not a returns edge of the '${type}' machine at this commit`);
+      if ((machine.returns ?? {})[from] !== to && sideStateFrom(machine, from) !== to) {
+        add(`${from} → ${to} is not a returns edge or a side-state edge of the '${type}' machine at this commit`);
+      }
+    } else if (op === 'resume') {
+      if (sideStateOrigin(machine, from) !== to) add(`${from} → ${to} is not the way back out of a side state of the '${type}' machine at this commit`);
     } else if (!isMachineEdge(machine, from, to)) {
       add(`${from} → ${to} is not an edge of the '${type}' machine at this commit`);
     }
