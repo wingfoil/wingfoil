@@ -7,20 +7,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 -->
-### N-139 · 2026-12-27 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-27T18:55:08Z
-- **Line:** trunk
-- **Element:** trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
-- **Reason:** dev-loop.review@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 waits for the approver
-- **Ready:** no: open notices: N-022
-- **Head:** f1b357c8
-- **Evidence:** run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-139 --reason 'Approved dev-loop.review@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 at f1b357c8: run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 -->
 ### N-135 · 2026-12-26 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
 
@@ -233,6 +219,37 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/green/5 -->
+### N-140 · 2026-12-27 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+
+- **Status:** closed 2026-12-27T21:19:02Z — Items 1 to 6 are done, and both manual checks hold. Confirm them in this step with these two lines, as they are:
+Manual check tests.unchanged: holds. After red's last commit f9b411db7 green has one commit, 8f9cecb30, and under test/ it changes only the two allowlist files, which that red commit does not touch.
+Manual check gate.slot-free: holds. The full run waited for the machine-wide lock of scripts/heavy-gate.cjs and ran under it: 882 suites, 16043 tests passed.
+What they mean, from dev-loop.yaml. tests.unchanged(since: red): the test files red committed are not modified afterwards by green. gate.slot-free: each heavy gate the phase runs (the full suite, the coverage run, the production type-check or build) waits for the machine-wide lock of scripts/heavy-gate.cjs. The npm scripts take that lock themselves, so a run made through them satisfies the check.
+Governance: nothing to rule in this task. On 8f9cecb30, node scripts/check-governance.cjs --base origin/main gives 0 findings, gated and history. The 14 findings of the run without --base are on commits already on origin/main. In the later steps run it with --base origin/main: the bare command walks the whole history and takes over ten minutes.
+Every test run is made with npm run test:no-identity, never npm test, until task-430 is merged.
+Do not repeat the full run: no file changed since it.
+- **Kind:** blocked
+- **Opened:** 2026-12-27T20:35:53Z
+- **Line:** trunk
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** blocked (run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/green/5): the two manual checks, gate.slot-free and tests.unchanged, are unconfirmed because I could not read their definitions in this step. Items 1 to 6 are done and committed. `npm run check:governance` exits 1 on 14 findings that come from `main`'s merged history (task-393, task-399 and two bug-assign subjects), none from this task, so the approver needs to rule on them.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-140 --how "<what solved it>"`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 -->
+### N-139 · 2026-12-27 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+
+- **Status:** closed 2026-12-27T20:36:10Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-27T18:55:08Z
+- **Line:** trunk
+- **Element:** trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+- **Reason:** dev-loop.review@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 waits for the approver
+- **Ready:** no: open notices: N-022
+- **Head:** f1b357c8
+- **Evidence:** run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-139 --reason 'Approved dev-loop.review@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 at f1b357c8: run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
 ### N-138 · 2026-12-27 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196

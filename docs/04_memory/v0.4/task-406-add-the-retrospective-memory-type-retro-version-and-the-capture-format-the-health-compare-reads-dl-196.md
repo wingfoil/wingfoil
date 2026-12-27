@@ -182,6 +182,31 @@ passed, 15994 total` (880 suites). Red's test files unchanged since `861f1527e`.
 `compare.cjs`): nothing to simplify, so no code change. The branch merged `main` (records only). Red's test files are
 unchanged since `861f1527e`. `npm run test:no-identity` on the four suites the task touches: `Tests: 103 passed`.
 
+**red (tester, 2026-12-27, pass after the reject of 18:36).** Black-box; no source read. Items 1 and 2 of the reject:
+
+- (1) `test/core/retrospective-approve-selection.test.ts` (new): the repository's own `approve` phase, lifted into a one-phase
+  main over the real `memory.yaml`/`dna.yaml`, deduced at HEAD: `retro-v0.9` in `draft` or `in-discussion` leaves
+  `retro-approve-only.approve@release:rel-v0.9` on the frontier, in `ready` the instance is complete. Characterization:
+  the selection is already in `retrospective.yaml`, so the three cases pass on first run.
+  `npm run test -- test/core/retrospective-approve-selection.test.ts` → `Tests: 3 passed`.
+- (2) `test/docs/memory-type-restatements.test.ts` (new): the header of `memory.yaml` must carry a `#   <type> —` entry per type
+  and name each `amendable: true` type in the amendable paragraph; the reject step of AGENTS.md §5.1 must name, in backticks,
+  every type whose machine has a reject target, and carry each `state → target` pair (a `/` list of states allowed). Red-first:
+  fails on `retrospective` (header entry, amendable paragraph, §5.1 name) and on `release-line` (§5.1 name, a gap of the same
+  class that predates the task: `service` is not named either); green fixes all. `npm run test -- test/docs/memory-type-restatements.test.ts`
+  fails on those cases, the rest pass; `npm run test -- test/lint/lint-clean.test.ts` → `Tests: 1 passed`.
+- Tests: no full run. `npm run test:no-identity` waited about 15 minutes for the machine-wide heavy-gate lock (held by
+  another worktree's run, pid 3250007) and was killed without running a test, so there is no `Tests:` line for this phase;
+  green takes the full run. The targeted runs above are the only ones made.
+
+**green (developer, 2026-12-27, pass after the reject of 18:36).** Commit on the task branch: `docs(retrospective): restate the retrospective type …`.
+
+- (1) Pinned by red, passes: `npm run test -- test/core/retrospective-approve-selection.test.ts` (red's run: 3 passed); no code change needed.
+- (2)+(3) Fixed: header of `memory.yaml` (own `retrospective —` entry, decision-log producers no longer list the retrospective, `retrospective` in the amendable paragraph, decision-log description), AGENTS.md §5.1 reject targets (`retrospective`, and `release-line`, `service` which the new test found missing), §5.1 submit and §6 (ends with the `retro-<version>` retrospective), `.wingfoil/WORKFLOW.md` retrospective node (`retrospective.set_state(ready)`, check `[title, version]`, the table). Other places looked for: `grep -rn "retro-{\|retro-<"` and `grep -i retrospective … decision` over README, user-guide, cli-reference, agents.md, `.wingfoil/README.md`, COLLABORATION.md, report-layout.md: nothing stale left. `npm run test:no-identity -- test/docs/name-resolvability.test.ts test/docs/reported-by.test.ts test/docs/memory-type-restatements.test.ts test/lint/lint-clean.test.ts` → `Tests: 111 passed, 111 total`; `agents-md.test.ts` passed.
+- (4) Six of the seven rows removed (four in enumeration-parity, `types.retrospective.path` and the template path in name-resolvability): `npm run test:no-identity -- test/docs/enumeration-parity.test.ts test/docs/name-resolvability.test.ts` passes without them. The row for `docs/04_memory/design/dls/retro-v0.9.md` stays, as an illustrative example path with no file (reason rewritten, no longer `plannedBy`): without it that test fails with that one finding.
+- (5) `npm run check:governance`, run to its end on the branch head (first run killed at the background limit, second finished): exit 1, `gated: 14 findings on 14 commits with a finding (subject 2, body 12)`, `history: 4520 findings on 3626 commits`. None of the 14 is a commit of this task or the migration commit: two are `wf(bug): assign` subjects (bug-445, bug-446) and twelve are co-author-identity findings (bug-475) on commits of task-393 and task-399, all merged in from `main`. The migration of `retro-v0.1..v0.3` has no finding. Those 14 are not this task's to fix (history on `main`); they are reported for the approver.
+- (6) Taken after the notes above were first written, once the heavy-gate lock freed: `npm run test:no-identity` on the committed branch head → `Test Suites: 882 passed, 882 total`, `Tests: 16043 passed, 16043 total`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
