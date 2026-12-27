@@ -199,6 +199,14 @@ unchanged since `861f1527e`. `npm run test:no-identity` on the four suites the t
   another worktree's run, pid 3250007) and was killed without running a test, so there is no `Tests:` line for this phase;
   green takes the full run. The targeted runs above are the only ones made.
 
+**green (developer, 2026-12-27, pass after the reject of 18:36).** Commit on the task branch: `docs(retrospective): restate the retrospective type …`.
+
+- (1) Pinned by red, passes: `npm run test -- test/core/retrospective-approve-selection.test.ts` (red's run: 3 passed); no code change needed.
+- (2)+(3) Fixed: header of `memory.yaml` (own `retrospective —` entry, decision-log producers no longer list the retrospective, `retrospective` in the amendable paragraph, decision-log description), AGENTS.md §5.1 reject targets (`retrospective`, and `release-line`, `service` which the new test found missing), §5.1 submit and §6 (ends with the `retro-<version>` retrospective), `.wingfoil/WORKFLOW.md` retrospective node (`retrospective.set_state(ready)`, check `[title, version]`, the table). Other places looked for: `grep -rn "retro-{\|retro-<"` and `grep -i retrospective … decision` over README, user-guide, cli-reference, agents.md, `.wingfoil/README.md`, COLLABORATION.md, report-layout.md: nothing stale left. `npm run test:no-identity -- test/docs/name-resolvability.test.ts test/docs/reported-by.test.ts test/docs/memory-type-restatements.test.ts test/lint/lint-clean.test.ts` → `Tests: 111 passed, 111 total`; `agents-md.test.ts` passed.
+- (4) Six of the seven rows removed (four in enumeration-parity, `types.retrospective.path` and the template path in name-resolvability): `npm run test:no-identity -- test/docs/enumeration-parity.test.ts test/docs/name-resolvability.test.ts` passes without them. The row for `docs/04_memory/design/dls/retro-v0.9.md` stays, as an illustrative example path with no file (reason rewritten, no longer `plannedBy`): without it that test fails with that one finding.
+- (5) NOT finished: `npm run check:governance` ran 10 minutes without output and was killed at the background limit; a second run was started and had not ended when this step's time ran out. No result to report.
+- (6) NOT taken: the full `npm run test:no-identity` waited for the machine-wide heavy-gate lock (held by another worktree's run, pid 3250007, since 18:53) for the whole step and ran no test, so there is no `Tests:` line for this pass. The targeted runs above are the only ones made.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
