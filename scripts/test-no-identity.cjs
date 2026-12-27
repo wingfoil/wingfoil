@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
  * `npm run test:no-identity` — the full suite with no git identity, as the CI `gate` job runs it
- * (task-219; `dl-099`; the v0.2.2 carry-over, `bug-172`). Every local run has the developer's identity,
+ * (task-219; `dl-099`; the v0.2.2 carry-over, `bug-172`). Every local run had the developer's identity then,
  * and v0.2.2 reached its tag with five tests that failed only without one
- * (`release-publishing-rel-v0.2.2-plan` S3). `release-submit.yaml`'s `pre-release-checks` declares this
- * run as `tests.no-identity`, so it runs on the release candidate before the tag.
+ * (`release-publishing-rel-v0.2.2-plan` S3). Today every jest run drops it (`test/git-isolation.cjs`, `bug-446`,
+ * `bug-616`); this run also empties `HOME`, and isolates what runs before jest. `release-submit.yaml`'s
+ * `pre-release-checks` declares this run as `tests.no-identity`, so it runs on the release candidate before the tag.
  *
  * The environment is the caller's, except:
  * - `GIT_CONFIG_GLOBAL` names a throwaway file holding only {@link ISOLATED_GLOBAL_CONFIG}, and

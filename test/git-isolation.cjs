@@ -16,9 +16,11 @@
  * - `XDG_CONFIG_HOME` naming an empty directory;
  * - none of the injection variables;
  * - none of the identity variables, `IDENTITY_VARIABLES` of `scripts/test-no-identity.cjs` (`bug-616`, task-430): they are
- *   those of the shell that starts jest, and git and `src/core/git-identity.ts` read them before any configuration. The
- *   script runner exports the agent identity to every step, no fixture's `team.members` lists it, and every
- *   membership-gated case failed there with `E_NOT_A_MEMBER`. A case that needs one sets it in the environment it builds.
+ *   those of the shell that starts jest, and git and `src/core/git-identity.ts` read the four `GIT_*` ones before any
+ *   configuration. The script runner exports the agent identity to every step, most fixtures' `team.members` do not list
+ *   it, and their membership-gated cases failed there with `E_NOT_A_MEMBER`. `EMAIL`, which git reads only when no email
+ *   is configured, goes with them so that both runs keep one list. A case that needs one of them sets it in the
+ *   environment it builds.
  *
  * `test/global-setup.cjs` applies it to jest's main process before any worker is forked, so every worker, the code
  * under test and every process it spawns inherit it; `test/global-teardown.cjs` removes the directory.
