@@ -141,7 +141,10 @@ export const E_INVALID_STATE = 'E_INVALID_STATE';
  * The CLI verbs a transition can be requested for (`memory.add` assigns `sequence[0]` directly, no
  * verb). `park` (task-180, `dl-110` P1 (a)) takes the machine's declared `returns` edge.
  */
-export type TransitionOp = 'submit' | 'approve' | 'reject' | 'deprecate' | 'park' | 'resume';
+export type TransitionOp = 'submit' | 'approve' | 'reject' | 'deprecate' | 'park';
+
+/** {@link TransitionOp} and `resume` (task-402, `dl-224`), the verb that leaves a side state: what the engine resolves. */
+export type MachineOp = TransitionOp | 'resume';
 
 /** The side state (`side`, `dl-224` (a)) whose `from` is `state`, or `undefined`. Sorted, so the answer is stable. */
 export function sideStateFrom(machine: StateMachine, state: string): string | undefined {
@@ -238,7 +241,7 @@ export function resolveStateMachine(memoryYaml: MemoryYaml, typeName: string): S
  * plain constructor, not `ValidationError.semantic(...)`. The message here is the type-agnostic
  * diagnostic; {@link resolveTypeTransition} turns it into the pinned contract message.
  */
-function illegal(currentState: string, op: TransitionOp, message: string, filePath: string): never {
+function illegal(currentState: string, op: MachineOp, message: string, filePath: string): never {
   throw new ValidationError([
     {
       code: E_INVALID_TRANSITION,
@@ -259,7 +262,7 @@ function illegal(currentState: string, op: TransitionOp, message: string, filePa
 export function resolveTransitionTarget(
   machine: StateMachine,
   currentState: string,
-  op: TransitionOp,
+  op: MachineOp,
   filePath = '',
 ): string {
   if (op === 'deprecate') {
@@ -352,7 +355,7 @@ export function resolveTransitionTarget(
  *
  * @throws whatever is not a refusal of the transition: a malformed `machine` is no answer about an edge.
  */
-export function hasTransitionEdge(machine: StateMachine, currentState: string, op: TransitionOp): boolean {
+export function hasTransitionEdge(machine: StateMachine, currentState: string, op: MachineOp): boolean {
   try {
     const target = resolveTransitionTarget(machine, currentState, op);
     return op !== 'deprecate' || target !== currentState;
@@ -399,7 +402,7 @@ export function resolveTypeTransition(
   memoryYaml: MemoryYaml,
   typeName: string,
   currentState: string,
-  op: TransitionOp,
+  op: MachineOp,
   filePath = '',
 ): string {
   const machine = resolveStateMachine(memoryYaml, typeName);

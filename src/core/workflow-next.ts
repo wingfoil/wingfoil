@@ -68,7 +68,7 @@ import { readGitIdentity } from './git-identity';
 import { loadDirectivesAtCommit, loadRolesYamlAtCommit, type DirectiveFile } from './loaders';
 import { coreErr, coreOk, type CoreResult } from './types';
 import { unknownWorkflowMessage } from './workflow-list-show';
-import { instancePlanIds, readDeductionSnapshotAtHead } from './workflow-deduction';
+import { instancePlanIds, parkedRuns, readDeductionSnapshotAtHead, type ParkedRun } from './workflow-deduction';
 
 /** `NextResult.message` when no instance is open (`spec-017` §7.3). */
 export const NO_OPEN_WORKFLOWS = 'no open workflows';
@@ -218,6 +218,10 @@ export interface NextInputs {
    * naming one that is not open is `workflow is not open` (task-281, `bug-326`). Absent: none.
    */
   readonly plans?: readonly string[];
+  /** The ids of the parked runs ({@link KnownRefs.parked}). Absent: none. */
+  readonly parked?: readonly string[];
+  /** The parked runs themselves, sorted by id (`workflow status` lists them). Absent: none. */
+  readonly parkedRuns?: readonly ParkedRun[];
   /**
    * The workflows and bindings an open instance reads when they are not the snapshot's, by instance id (`spec-017`
    * §4.8, task-396): {@link buildStep} builds a step of that instance from them. Absent: every instance reads the above.
@@ -611,16 +615,35 @@ export interface KnownRefs {
   readonly workflows: readonly Workflow[];
   /** The instance plans' ids at `HEAD`, any status (§3.1: type `plan`, `parent` empty). */
   readonly plans?: readonly string[];
+  /** The ids of the parked runs (`dl-224` D5 (a), `spec-017` §3.2, §10): a `<ref>` naming one is `workflow is parked`. Absent: none. */
+  readonly parked?: readonly string[];
+}
+
+/** What a `<ref>` may name at a snapshot: its workflows, its instance plans and its parked runs ({@link KnownRefs}). */
+export function knownRefsOf(snapshot: Pick<DeductionSnapshot, 'workflows' | 'documents' | 'memoryYaml'>): KnownRefs {
+  return { workflows: snapshot.workflows, plans: instancePlanIds(snapshot.documents), parked: parkedRuns(snapshot).map((run) => run.id) };
+}
+
+/** The `NOT_FOUND` of a `<ref>` naming a parked run (`spec-017` §10), with the command that resumes it. */
+function parkedRefusal<T>(ref: string): CoreResult<T> {
+  return coreErr({
+    code: 'NOT_FOUND',
+    message: `workflow is parked: ${ref}`,
+    hint: `resume it with: wingfoil memory resume ${ref} --reason "<why>"`,
+    details: { ref },
+  });
 }
 
 /**
  * The refusal of a `<ref>` that selects no open instance (`spec-017` §10, task-216 review fix 1, task-281
- * `bug-326`): a loaded workflow with no open instance, or an instance plan that is not open, is
+ * `bug-326`): a parked run is `workflow is parked: <ref>`, with the resume command as the hint (`dl-224` D5 (a));
+ * a loaded workflow with no open instance, or an instance plan that is not open, is
  * `workflow is not open: <ref>`; any other `<ref>` — a phase plan's id included (approver ruling D4) — names
- * nothing, `unknown workflow: <ref>`. Both `NOT_FOUND`. The one answer of `next`, `status`, `finalize`, `end`
- * and `memory add --workflow`.
+ * nothing, `unknown workflow: <ref>`. All `NOT_FOUND`. The one answer of `next`, `status`, `finalize`, `end`,
+ * `adopt`, `rekey` and `memory add --workflow`.
  */
 export function unresolvedRef<T>(known: KnownRefs, ref: string): CoreResult<T> {
+  if ((known.parked ?? []).includes(ref)) return parkedRefusal(ref);
   const named = known.workflows.some((workflow) => workflow.name === ref) || (known.plans ?? []).includes(ref);
   if (named) return coreErr({ code: 'NOT_FOUND', message: `workflow is not open: ${ref}`, details: { ref } });
   return coreErr({ code: 'NOT_FOUND', message: unknownWorkflowMessage(ref), details: { ref } });
@@ -640,12 +663,12 @@ export function unresolvedRef<T>(known: KnownRefs, ref: string): CoreResult<T> {
  */
 export function selectWorkflowInstance(
   deduction: Deduction,
-  snapshot: Pick<DeductionSnapshot, 'workflows' | 'documents'>,
+  snapshot: Pick<DeductionSnapshot, 'workflows' | 'documents' | 'memoryYaml'>,
   ref?: string,
 ): CoreResult<InstanceDeduction | null> {
   const found = resolveInstanceRef(deduction, ref);
   if (ref === undefined || found !== null) return coreOk(found);
-  return unresolvedRef({ workflows: snapshot.workflows, plans: instancePlanIds(snapshot.documents) }, ref);
+  return unresolvedRef(knownRefsOf(snapshot), ref);
 }
 
 /**
@@ -696,6 +719,7 @@ export function nextWorkflow(inputs: NextInputs, deduction: Deduction, options: 
  */
 export function readNextInputs(root: string, snapshot: DeductionSnapshot, deduction: Deduction): NextInputs {
   const hasSteps = deduction.instances.some((entry) => entry.frontier.length > 0);
+  const parked = parkedRuns(snapshot);
   return {
     workflows: snapshot.workflows,
     memoryYaml: snapshot.memoryYaml,
@@ -705,6 +729,8 @@ export function readNextInputs(root: string, snapshot: DeductionSnapshot, deduct
     rolesYaml: hasSteps ? loadRolesYamlAtCommit(root, snapshot.commit, 'HEAD') : null,
     directiveFiles: hasSteps ? loadDirectivesAtCommit(root, snapshot.commit, 'HEAD') : [],
     plans: instancePlanIds(snapshot.documents),
+    parked: parked.map((run) => run.id),
+    parkedRuns: parked,
     configurations: instanceConfigurations(snapshot, deduction),
   };
 }

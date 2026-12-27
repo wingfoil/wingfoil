@@ -45,8 +45,8 @@ import { optionalReason, requireReason } from './require-reason';
 import { renderIndentedJson } from './console-text';
 import { coreErr, coreOk, type CoreResult } from './types';
 import { UsageError } from './usage-error';
-import { instancePlanIds, readDeductionSnapshotAtHead } from './workflow-deduction';
-import { buildStep, readNextInputs, stepLines, unresolvedRef, type Step } from './workflow-next';
+import { readDeductionSnapshotAtHead } from './workflow-deduction';
+import { buildStep, knownRefsOf, readNextInputs, stepLines, unresolvedRef, type Step } from './workflow-next';
 import { ambiguousStepKey, resolveFrontierKey } from './workflow-step-key';
 
 /** `spec-017` §10: `--plan --apply` without approver authority. */
@@ -135,7 +135,7 @@ function adoptOne(
   const snapshot = readDeductionSnapshotAtHead(root);
   const deduction = deduceWorkflowState(snapshot);
   const selected = resolveInstanceRef(deduction, ref);
-  if (selected === null) return unresolvedRef({ workflows: snapshot.workflows, plans: instancePlanIds(snapshot.documents) }, ref);
+  if (selected === null) return unresolvedRef(knownRefsOf(snapshot), ref);
   const { instance, frontier } = selected;
 
   let step: DeducedStep | undefined;
@@ -273,7 +273,7 @@ export function workflowAdoptAtHead(root: string, request: AdoptRequest): CoreRe
   const snapshot = readDeductionSnapshotAtHead(root);
   const deduction = deduceWorkflowState(snapshot);
   const selected = resolveInstanceRef(deduction, ref);
-  if (selected === null) return unresolvedRef({ workflows: snapshot.workflows, plans: instancePlanIds(snapshot.documents) }, ref);
+  if (selected === null) return unresolvedRef(knownRefsOf(snapshot), ref);
   const { value, warnings } = planAt(snapshot, deduction, selected.instance);
   if (identity === null) return coreOk<AdoptResult | AdoptPlanResult>(value, undefined, warnings);
 

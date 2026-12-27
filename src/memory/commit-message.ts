@@ -25,7 +25,7 @@
  */
 import { AGENT_TRAILER_LINE_RE, WINGFOIL_VERSION_TRAILER_KEY } from '../storage';
 
-import type { TransitionOp } from './state-machine';
+import type { MachineOp } from './state-machine';
 
 /** The canonical arrow written in `[from → to]` subject brackets (U+2192); `./audit.ts`'s bracket reader (`BRACKET_ARROW_RE`) also reads the ASCII `->` (`bug-137`). */
 const ARROW = '→';
@@ -393,7 +393,7 @@ export interface MemoryCommitMessageInput {
    * `finalize` is what the `supersedes:` trigger emits for the element it moves into `superseded`
    * (task-162, `spec-008` §2).
    */
-  readonly op: TransitionOp | 'add' | 'amend' | 'finalize';
+  readonly op: MachineOp | 'add' | 'amend' | 'finalize';
   /** The element ids moved by this commit, in the order they are listed in the subject. */
   readonly ids: readonly string[];
   /** When given, appended to the subject as ` [from → to]`. Omitted for `add`/`submit` (spec-004 §4.3). */
