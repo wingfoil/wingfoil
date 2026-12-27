@@ -250,6 +250,48 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
   explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
   and explains any gap between its total and the total on the task branch's base.
 
+### red (tester, 2026-12-26)
+
+Red commit `f5cd358fd` on the task branch; tests run with `npm run test:no-identity` (`bug-616`). First run of the ten suites
+touched: `Tests: 14 failed, 106 passed, 120 total`. Classification as the design table has it.
+
+- **AC 1, red-first:** `test/cli/memory-validate-step.integration.test.ts`. The five report cases and the ten exit-`2` rows fail
+  with `unknown option '--workflow'` (the rows assert the step form's own refusal, not the parser's). The read-only and
+  `memory validate` with no operand cases pass on first run (characterization).
+- **AC 2, red-first:** `test/workflow/frontmatter-required-grammar.test.ts` (every line `frontmatter.required(fields: [...])`, no
+  `except`, each list equals its type's `required` less `title`); the six suites that asserted the old form now assert the new
+  one (`release-kind-rule`, `define-scope-sweep`, `release-waves-config`, `retrospective-notes`, `service-memory-type`,
+  `vision-change-workflow`, plus a `bindings` row). The `workflow next` placeholder fill (`{fields}`, `{step.instance}`,
+  `{step.key}`) is **not** written: no fixture of a `run` binding's printed form exists to copy, and the design leaves its
+  wording to `green`; left to the reviewer's notice.
+- **AC 3, characterization:** nothing new: `workflow list` with no `W_WORKFLOW_UNBOUND_TOKEN` is held by the existing
+  `workflow/bindings` suites, which still pass.
+- **AC 5, red-first:** `test/cli/workflow-end-retrospective.integration.test.ts`: comment alone, deleted heading, `--dry-run`
+  fail (exit `0`, the workflow ends). Characterization, passing: a prose line, `None`, and a template with no heading.
+- The AC 4 and AC 6 documents are `green`'s (`docs/cli-reference.md`, `CHANGELOG.md`, `P4.3-workflow-end.feature`, `spec-017`).
+
+### green (developer, 2026-12-26)
+
+Green commits `b12b7c884` and the one after it on the task branch; tests run with `npm run test:no-identity` (`bug-616`). Last
+targeted run of `test/lint`, both red integration suites and `test/docs`: `Tests: 4 failed, 993 passed, 997 total`. Done: the
+step form of `memory validate` (`src/core/memory-validate-step.ts`), `requireRequiredFields` takes the extra fields and a
+`null` verb, the 19 workflow lines read `frontmatter.required(fields: [...])`, `workflow end` refuses a plan with no
+Retrospective entry (`src/memory/retrospective.ts`, the rule of `scripts/check-retrospective.cjs`), the documents of AC 4 and 6
+except the `spec-017` amendment (the approver's `memory amend`).
+
+Red files that cannot pass as written, so the step is blocked for a red amendment:
+
+- `memory-validate-step.integration.test.ts`: `addBug(…, 'Blank', '""')` rewrites `severity: ""` over `severity: ""`, so
+  `commitAll` has nothing to commit and throws (`Command failed: git commit --quiet -m fill bug-002-blank`).
+- `workflow-end-retrospective.integration.test.ts`: `startAndSubmit` appends the plan's body after the template, i.e. under
+  `### Retrospective`, so the comment is not alone and the rule rightly sees an entry.
+- `memory-validate.test.ts`, `memory-validate.integration.test.ts`, `help-positional-required.integration.test.ts`,
+  `parity.test.ts` assert `<document>` as the one required positional with no option (`task-372`); D1 (a) makes it optional
+  and adds `--workflow`, `--step`, `--require` (the Resource becomes the static `wingfoil://memory/validate`).
+- `workflow-patch-line-texts.test.ts` compares `define-scope`'s checks with the text of the design's read, `except` clause included.
+
+`name-resolvability` fails on three `spec-021` findings that no file of this task touches.
+
 ### Retrospective
 
 - design: AC 3 asked for a `run` binding that the script runner could not have executed: it passes placeholders unfilled and

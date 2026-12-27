@@ -231,6 +231,102 @@ rule, the `workflow is parked: <id>` row and its hint in §10, and the `parked w
 2. A project whose own `plan` already places `parked` on the chain (`dl-224`'s variants) keeps working, but does not get
    `resume` until it moves to `side:`. The CHANGELOG line says so.
 
+### Note for red, green and refactor (orchestrator, 2026-12-26): what the design gate added
+
+The specs, as amended at the gate, are the text to follow. Where they say more than the design notes above:
+
+1. **Every command that takes a `<ref>` refuses a parked run**, not only `next` and `end`: `status <ref>`, `finalize`,
+   `adopt`, `rekey`, `tree` and `memory add --workflow` too. The refusal belongs in `unresolvedRef`
+   (`src/core/workflow-next.ts`), the one answer they share. `workflow tree` does not go through it: without a rule of its
+   own, `findEnd` (`src/core/workflow-tree.ts`) would take the park commit for the end of the run. Red has one case per
+   command, and for `tree` three more: the run read again after `memory resume`; as closed after `workflow end`; and, for
+   a run deprecated while parked, its end at the `memory deprecate` and not at the park, with the commits made in between
+   (`spec-017` §7.13).
+2. **A parked run is a plan that would be an open instance in the side state's `from`.** A phase plan (`parent` set) in a
+   side state is not one: it is in no list and no refusal. Red covers it (`spec-017` §3.2).
+3. **`workflow remove` refuses while a parked run of the workflow exists**, as for an open one (`spec-017` §7.8).
+4. **`parked` with no open run:** `workflow status` prints `no open workflows`, then the parked runs; with a `<ref>` it
+   leaves them out (`spec-017` §7.4).
+5. **Documents, all in `green`.** The design's item 10 leaves AGENTS.md to `align-agent-docs`, but
+   `test/docs/agents-md.test.ts` compares it with the code, so it changes here, with the others:
+   - AGENTS.md: 43 commands and `resume` in §1, the `release` row of §5, the verb table and the `Reason:` verbs of §5.1;
+   - `.wingfoil/WORKFLOW.md`: the Release diagram, `approve` and `reject` out of `planning`;
+   - `.wingfoil/directives/custom/git-conventions.md`: `resume` in §4's verb list and among the records of a task;
+     `.wingfoil/directives/custom/wingfoil-cli.md`: `resume` among the Memory operations of §1; each with its version;
+   - `docs/01_vision/X_cli-cmds.md`: a row for `memory resume` and its lists of verbs, which
+     `test/docs/x-cli-cmds.test.ts` compares with the program;
+   - `docs/02_requirements/`: REQ-STATE-01's list of verbs, and a scenario for the side state beside the `returns` one in
+     `P1.13-memory-element-schema.feature`;
+   - `docs/cli-reference.md`, `docs/user-guide.md`, `docs/agents.md`: the verb, the parked run and the `parked` heading;
+   - `CHANGELOG.md`: the verb, the side state, and that a release in `planning` is now approved with `memory approve`.
+6. **The allowlist rows** planned by task-402, six in `test/docs/name-resolvability.allowlist.ts` and five in
+   `test/docs/enumeration-parity.allowlist.ts`, are removed in `green`, once the names exist.
+7. **Execution Notes.** Red, green and refactor each write their own, with each document of item 5 as done or deferred and
+   the whole `Tests:` line of a run made with `npm run test:no-identity` (`bug-616`).
+
+**Known effect of AC 7, accepted at the gate:** a release that is only planned, today `minor-v1.0`, is listed by
+`workflow status` as waiting for an approval until its release-planning runs. Nobody approves it before then.
+
+### red (tester, 2026-12-27)
+
+Written black-box from the ACs, the amended specs and the gate's rulings; no `src/` file was read. Five new suites in
+`<worktree>`, in three commits on the task branch, each cited to this task:
+
+| AC | Class | Suite | Cases |
+|---|---|---|---|
+| 1 | red-first | `test/core/side-state-schema.test.ts` | the declaration loads; each D3 rule broken once is `E_INVALID_STATE_GRAPH` (7); a side state in `waiting`; a non-string `from`; both edges are machine edges |
+| 1 | characterization | same | a machine without `side`, or with a `returns` edge, loads |
+| 2 | red-first | `test/core/memory-resume.test.ts` | `park` into the side state, `resume` back (subject, `Reason:`, no `Approver:`, only `status` written); `resume` with no or blank `--reason` at exit 2; `resume` from `active`, `draft` and on a type with no side state at exit 1; `submit`, `approve`, `reject` and a second `park` refused from the side state; `deprecate` legal; `memory history`; `MEMORY_OPERATIONS` order; the governance check accepts both commits, flags a wrong hop and a missing `Reason:` |
+| 3 | red-first | `test/core/workflow-parked-run.test.ts` (fixture `test/core/helpers/parked-run-fixture.ts`) | `next`, `end`, `status <ref>`, `finalize`, `adopt`, `rekey`, `tree`, `memory add --workflow` each refuse the parked run with the resume hint; `status` JSON `parked` (sorted, empty) and the console heading; a parked phase plan is in no list and no refusal; `end` after `resume`; `tree` after resume, after end, and for a run deprecated while parked with a commit between; `workflow remove` refused |
+| 3 | characterization | same | `end` on an active plan under a machine with a side state; a workflow name with no open run is "not open" |
+| 4 | red-first | `test/core/init-side-state.test.ts` | every template's scaffolded `plan` declares `side: { parked: { from: active } }`; an `init`'d Kanban project parks and resumes a run |
+| 6 | red-first | `side-state-schema.test.ts` | `resolveWaitingTarget` refuses a `waiting` state whose next state is not the last, with D2's message and detail; a plan with a side state still closes `active → done` |
+| 7 | red-first | `test/core/release-planning-gate.test.ts` | the repository's `release` machine declares the gate and `waiting: [in-development, releasing]`; `approve` runs `planning → in-development` with `Approver:`; refused without the role and with `E_AGENT_CONTEXT`; `reject` to `draft`; `submit` from `planning` refused |
+| 7 | characterization | same | `draft → planning` is still `memory submit` |
+| 5, 8 | documentation | `release-planning-gate.test.ts` (AC 8, `commit-backlog` names `memory approve`) | AC 5 is held by the existing `cli-reference` parity test once `memory resume` is registered, and AC 8's `spec-001` half by the amended spec |
+
+**Run.** `npm run test:no-identity -- test/core test/memory test/storage`: `Test Suites: 5 failed, 410 passed, 415 total`,
+`Tests: 55 failed, 8985 passed, 9040 total`. The five failing suites are the five above, and no other suite fails. The
+characterization cases are the ones that pass on first run (`workflow-parked-run`'s two, the schema suite's loads, the
+`draft → planning` submit). Every red
+case fails because the feature is absent (an unregistered `memoryResume`, an unknown `side:` key dropped by the schema,
+`illegal transition planning -> (none)` for the release); none fails on a fixture error.
+
+**Documents (item 5 of the note for red, green and refactor).** All deferred to `green`: AGENTS.md, `WORKFLOW.md`, the two
+directives, `X_cli-cmds.md`, REQ-STATE-01 and the BDD scenario, `cli-reference`, `user-guide`, `agents.md`, `CHANGELOG.md`.
+The six and five allowlist rows are removed in `green` too.
+
+**For `green`.** The parked-run fixture parks a run with the real verbs, so its suites stay red until `memory park`
+enters a side state. The run of the tests needs `npm run test:no-identity` (`bug-616`): under `npm test` in this shell
+the git identity of the machine account makes `workflow start` refuse (`E_NOT_A_MEMBER`).
+
+### green (developer, 2026-12-27)
+
+**Done** (commits on the task branch, each citing this task): the `side` key in the schema (D3 rules, `E_INVALID_STATE_GRAPH`),
+`park` into a side state and the new `memory resume` in the engine (`MachineOp`, `TransitionOp` kept as it was),
+`resolveWaitingTarget` limited to the last `sequence` state (`bug-334`), the governance check's `resume` verb and edges,
+the parked run across the `<ref>` commands, `workflow status` (`parked`), `workflow tree` and `workflow remove`, the
+Kanban/Scrum scaffold's `plan` side state `parked`, and the `release` machine's `gates: planning` and `waiting`
+(`bug-506`, `release-planning` 2.7). The `memory-verbs` capability keeps its nine verbs; `memory resume` is in the command
+list only.
+
+**Item 5 documents:** done — `AGENTS.md`, `docs/cli-reference.md`, `docs/user-guide.md`, `docs/agents.md`,
+`X_cli-cmds.md` (3.6) and `00_index.md`, REQ-STATE-01, the P1.13 scenarios, `CHANGELOG.md`, `WORKFLOW.md`, the
+`git-conventions` and `wingfoil-cli` directives, and the allowlist rows removed (five and six). Deferred: none.
+
+**Existing tests edited** (none of red's six files or the fixture red wrote): the tool lists (`parity`, `production-tools`,
+`read-only-agent-channel`, `mcp-all-tools`, `mcp-tool-descriptions`, `production-registry`), the verb and status shapes
+(`governance-check`, `verify.integration`, `workflow-status*`, the stored `workflow-status` bytes, `memory-read-fixture`,
+`e2e-smoke`), and rows for the new verb (`agent-context-propagation`, `agent-attribution`, `dry-run`, `team-membership`,
+`attribution-fixture`, the capabilities fixture).
+
+**Not green, and not mine to fix in green (red's files):** `test/core/memory-resume.test.ts` assigns
+`exitCodeForThrow(error)`, a `ThrownOutcome`, to a number (a TS2322 that also fails `typecheck-clean`; `.exitCode` is
+meant); `workflow-parked-run.test.ts` looks for the hint with raw quotes in `JSON.stringify(result)`, which escapes
+them, calls `workflowAdopt` and `workflowRekey` without the options their usage errors come first on, and its
+`memory add --workflow` case uses a `bug` type with no `id_pattern`; `release-planning-gate.test.ts` expects
+`/approver/` where the pinned authority message is "user not authorized to approve type 'release'".
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -244,3 +340,6 @@ rule, the `workflow is parked: <id>` row and its hint in §10, and the `parked w
   edit is not read either. I needed a temporary commit on the task branch. `git reset` was refused, and the commit was
   removed with `git switch -C <branch> e5baae74f`. Proposal: a script for `pinned-build.reads` that loads a proposed file
   in a temporary worktree and removes it afterwards.
+- green: red's tests were not run against a reference implementation, so nine cases cannot pass (the three files named
+  above). Evidence: `npm run test:no-identity` over `test/core` printed `Tests: 9 failed, 8575 passed`, all in those files.
+  Proposal: red runs its own cases once against a throwaway stub of the contract before it commits.
