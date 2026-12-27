@@ -32,10 +32,10 @@ const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 
-/** The environment variables git takes an author or committer identity from. */
+/** The environment variables git takes an author or committer identity from; the jest run drops them too (`test/git-isolation.cjs`). */
 const IDENTITY_VARIABLES = Object.freeze(['GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL', 'EMAIL']);
 
-/** Whether `name` is an environment variable git reads configuration from. */
+/** The names of the environment variables git reads configuration from; `test/git-isolation.cjs` reads the same pattern. */
 const CONFIG_VARIABLE_RE = /^(?:GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_\d+|GIT_CONFIG_VALUE_\d+)$/;
 
 /** The whole of the isolated global config: no identity, and no guessing one (`user.useConfigOnly`). */
@@ -95,4 +95,4 @@ function runNoIdentity(args, options = {}) {
 /* istanbul ignore next -- the CLI entry point; runNoIdentity is the logic, tested directly. */
 if (require.main === module) process.exitCode = runNoIdentity(process.argv.slice(2));
 
-module.exports = { IDENTITY_VARIABLES, ISOLATED_GLOBAL_CONFIG, noIdentityEnv, runNoIdentity };
+module.exports = { CONFIG_VARIABLE_RE, IDENTITY_VARIABLES, ISOLATED_GLOBAL_CONFIG, noIdentityEnv, runNoIdentity };
