@@ -134,6 +134,23 @@ notes above:
 9. **Execution Notes.** Red, green and refactor each write their own, with each document of item 7 as done or deferred and
    the whole `Tests:` line of a run made with `npm run test:no-identity` (`bug-616`).
 
+**red (tester, 2026-12-27).** Black-box from the ACs and spec-021; `compare.cjs` and the engine were not read.
+
+- New `test/release-health/retrospective-type.test.ts`: AC1 (type, path, machine, template order, `memory add --set
+  version=v9.9` → `retro-v9.9`), AC2 (the three files read as `retrospective` with `version`), AC3 (capture's action,
+  typed `produces`, check `[title, version]`), AC4 (template tables; `compare.cjs` run as a process against a
+  retrospective in a folder of its own, in the decision-log folder, and with no `retrospective` type: the fallback),
+  AC5 (`explore` text, no decision-log lookup), `approve` names `retrospective.set_state`, no `decision-log`.
+- Classification: AC1, AC2, AC4 red-first; AC3 and AC5 are text ACs whose text does not exist yet, so they fail on
+  first run too (nothing already held to characterize); the two `compare.cjs` cases on the committed layout and
+  the fallback pass at HEAD (characterization, spec-021 §7).
+- Changed pins: `workflow-pack-adoption.test.ts` (eleven types), `reported-by.test.ts` (the sixth type; its
+  description must therefore carry `` `reported_by:` `` and `dl-163`).
+- Not done in red, for green: `retrospective-notes.test.ts`, `retrospective-patch-health.test.ts`,
+  `workflow-repository-conformance.test.ts` (task-413's selection is not on `main` yet; those pins change with the
+  retrospective.yaml edit), `agents-md.test.ts` (the document changes). Run: `npm run test -- test/release-health/retrospective-type.test.ts`
+  fails as intended; the full `Tests:` line was not taken (45-minute step).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
