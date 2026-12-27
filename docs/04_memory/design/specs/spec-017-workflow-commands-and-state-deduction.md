@@ -372,7 +372,8 @@ other way: files are not diffed, checks are not run (P4.12, v1.0).
 **Evidence that can be false** (`bug-295`). A typed `<T>.set_state(s)` on elements an earlier step created is not
 evidence by itself. A phase that only approves such an element declares a selection that stops matching once the
 approval is given, and lists every state before it: `retrospective.approve` selects `retro-{release.version}` in
-`draft` or `in-discussion`, so a decision-log never submitted does not complete it. A literal `produces` path proves
+`draft` or `in-discussion`, so a retrospective never submitted does not complete it (type `retrospective` from `task-406`,
+`spec-021`; `decision-log` before). A literal `produces` path proves
 that the file exists, not that the phase changed it. A phase whose files exist before it runs therefore needs another
 evidence: `user-docs.align-user-docs` and `agent-docs.align-agent-docs` declare `approval:` and complete by the
 approver's record (§5.1).
@@ -635,7 +636,7 @@ authority (§7.9): the step awaits that record once its other evidence is satisf
 those are `wave.re-plan` (since `task-230`), `user-docs.align-user-docs`, `agent-docs.align-agent-docs` (included by `user-docs` and
 `release-line-cycle`), `e2e-smoke.gate`, `release-submit.approve-release`, `release-publishing.publish`,
 `release-publishing.merge-forward` and `retrospective.additional-points` (§12); `retrospective.approve` carries its
-decision-log through its selection.
+retrospective through its selection.
 
 A **pending approval** is a frontier step with at least one awaiting carried element, or awaiting its
 approval record. It is routed per `spec-003`'s `approval`: `by_role: R` to every `dna.yaml`
@@ -2214,4 +2215,9 @@ the approver's `memory amend` at `task-416`'s design gate.
 **Revision (2026-12-26, `task-402`) —
 §3.2, §7.4, §7.8, §7.13, §8 and §10: parked runs (`dl-224`).** No evidence or completion rule changes.
 Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-402`'s
+design gate.
+
+**Revision (2026-12-26, `task-406`) —
+`retrospective.approve` selects a `retrospective` (`dl-196`, `spec-021`).** The rule and the evidence are unchanged.
+Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-406`'s
 design gate.
