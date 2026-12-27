@@ -10,9 +10,11 @@ reported_by: []        # optional — LIST of consumer feedback notes this eleme
 tmpl_version: 261227   # Orignal template version
 ---
 
-<!-- `wingfoil memory add --type retrospective --set version=<v>` copies this scaffold, setting `id`
-     (retro-<v>), `title` and `status`. Fill the required frontmatter fields and replace these
-     placeholder comments yourself; `wingfoil memory submit` then checks them and moves `status` forward. -->
+<!-- `wingfoil memory add` copies this scaffold, setting only `id`, `title` and `status` (and any
+     `--tags` or `--set` value: here `--set version=<v>`, which gives `id` retro-<v>). Fill the required
+     frontmatter fields and replace these placeholder comments yourself; `wingfoil memory submit` then
+     checks the required fields, moves `status` forward and commits the document as you left it, naming
+     in the commit body the content it carries. -->
 
 ## Context
 

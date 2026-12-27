@@ -57,7 +57,7 @@ function expectTruthfulGuidance(content: string): void {
 }
 
 describe('the scaffolds say what `memory add` and `memory submit` do (task-209, bug-146)', () => {
-  it('there are ten repository scaffolds and one built-in scaffold per scaffolded type', () => {
+  it('there are eleven repository scaffolds and one built-in scaffold per scaffolded type', () => {
     expect(repoTemplates.map(([name]) => name)).toEqual([
       'adr.md',
       'bug.md',
@@ -66,6 +66,7 @@ describe('the scaffolds say what `memory add` and `memory submit` do (task-209, 
       'plan.md',
       'release-line.md',
       'release.md',
+      'retrospective.md',
       'service.md',
       'task.md',
       'tech-spec.md',

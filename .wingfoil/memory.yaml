@@ -214,8 +214,10 @@ types:
                                           # presupposed was never implemented). deprecated stays a memory.deprecate target.
 
   retrospective:                # task-406, dl-196 (a), spec-021 §1: the release's retrospective, added by retrospective.yaml `capture`
-    path: "docs/04_memory/design/dls/{id}.md"   # the decision-log folder (spec-021 §1): the three existing records keep their path and history
-    id_pattern: "retro-{version}"               # `version` is a field token: `memory add --set version=<v>` renders retro-<v>
+    # path: the decision-log folder (spec-021 §1), so the three existing records keep their path and history;
+    # id_pattern: `version` is a field token: `memory add --set version=<v>` renders retro-<v>
+    path: "docs/04_memory/design/dls/{id}.md"
+    id_pattern: "retro-{version}"
     name: Retrospective
     description: The retrospective of one release (`retro-<version>`), added by the retrospective workflow's `capture` and approved by its `approve` phase (dl-196). Its `## Release health` section holds the disposition table `scripts/release-health/compare.cjs` reads (spec-021 §3). An optional `reported_by:` list cites the consumer feedback notes it answers, as provenance only — `<service id>/F-<nnn>@<sha>`, a note in a registered inbox (dl-163 S3c).
     tags: [ retrospective, decision-log ]
