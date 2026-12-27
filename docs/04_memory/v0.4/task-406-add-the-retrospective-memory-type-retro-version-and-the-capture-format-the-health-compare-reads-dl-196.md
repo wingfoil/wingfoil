@@ -207,6 +207,14 @@ unchanged since `861f1527e`. `npm run test:no-identity` on the four suites the t
 - (5) `npm run check:governance`, run to its end on the branch head (first run killed at the background limit, second finished): exit 1, `gated: 14 findings on 14 commits with a finding (subject 2, body 12)`, `history: 4520 findings on 3626 commits`. None of the 14 is a commit of this task or the migration commit: two are `wf(bug): assign` subjects (bug-445, bug-446) and twelve are co-author-identity findings (bug-475) on commits of task-393 and task-399, all merged in from `main`. The migration of `retro-v0.1..v0.3` has no finding. Those 14 are not this task's to fix (history on `main`); they are reported for the approver.
 - (6) Taken after the notes above were first written, once the heavy-gate lock freed: `npm run test:no-identity` on the committed branch head → `Test Suites: 882 passed, 882 total`, `Tests: 16043 passed, 16043 total`.
 
+**refactor (developer, 2026-12-27, pass after the reject of 18:36).** Read the green diff of this pass (header of `memory.yaml`,
+AGENTS.md, `.wingfoil/WORKFLOW.md`, the allowlists): documents and rows only, no code, so nothing to refactor and no code change.
+The branch merged `main` (records and notices only, no source). Items of the reject:
+
+- (1) `git diff --stat f9b411db7 HEAD -- test/release-health test/core/retrospective-approve-selection.test.ts test/docs/memory-type-restatements.test.ts` printed nothing: red's files are unchanged.
+- (2)-(6) Unchanged by this phase; resolved by green as written above (the commands and their output are there).
+- Full run on the merged head: `npm run test:no-identity` → `Test Suites: 882 passed, 882 total`, `Tests: 16043 passed, 16043 total`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
