@@ -94,6 +94,46 @@ recorded". `bug-419`: `explore` picks the patch reports to read by the commit th
   task, so `dna show` and `directives list` were not needed. `npm run check:governance` on the migration commit was
   started and stopped for time; `green` runs it (spec-021 §6 says what to do if it flags the type change).
 
+### Note for red, green and refactor (orchestrator, 2026-12-26): what the design gate added
+
+`spec-021` as approved is the text to follow; it was corrected at the gate, so read it again. Where it changes the design
+notes above:
+
+1. **The migration is one plain commit of this task** (`spec-021` §6): `type` and `version` in the three files, nothing else.
+   `memory amend` cannot make it, so there is no fallback. `check:governance` was run on that commit on a scratch clone, with
+   no finding on it; green runs it again on the real one and writes the result here.
+2. **`retrospective.approve` has a selection** (`spec-021` §5). `task-413` adds it with `type: decision-log`, and tests in
+   `test/core/workflow-repository-conformance.test.ts` pin it. Here its type becomes `retrospective`, in the action, the
+   selection and `capture` together: an approve that still selects a `decision-log` finds nothing and counts as complete
+   before the approval. Red pins it: with `retro-<v>` in `draft` or `in-discussion` the phase is not complete, with `ready` it
+   is. If `task-413` is not on `main` when red starts, this task writes the selection itself, and the merge of the second of
+   the two keeps `type: retrospective`.
+3. **`capture`'s check** lists `[title, version]`, in the grammar `task-416` gives every such check,
+   `frontmatter.required(fields: […])`; that task's test compares the list with the type's required fields.
+4. **`explore`** looks up `retrospective` documents only: no second lookup of decision-logs. The fallback on the
+   `decision-log` path stays in `compare.cjs` alone (`spec-021` §7), for trees older than the migration.
+5. **Versions.** `memory.yaml` goes from 3.9 to 4.0, not to 3.10, which the governance check reads as lower; `task-402` raises
+   it too, so take the next number above the one on `main`. The same holds for `retrospective.yaml`, which `task-413` raises
+   to 2.0.
+6. **Tests that pin what this task changes**, for red to change:
+   a trial of the whole change on a scratch clone, without `task-413` and `task-416`, broke these:
+   - `test/core/workflow-pack-adoption.test.ts`: `memory.yaml` declares ten types, now eleven;
+   - `test/core/retrospective-notes.test.ts`: the check of `capture`; `test/core/retrospective-patch-health.test.ts`: the
+     action of `approve`;
+   - `test/docs/reported-by.test.ts`: five types declare `reported_by:`, now six (three cases);
+   - `test/docs/agents-md.test.ts`: the table of AGENTS.md §5 (two cases; the document changes, not the test);
+   - `test/core/workflow-repository-conformance.test.ts`: `approve`'s action, and `task-413`'s selection (by reading, not run).
+   Their number is not a promise: the full suite of green has the last word.
+7. **Documents, in `green`:** AGENTS.md §3 and §5 (the list of types, the table, the reject targets of §5.1) and §6;
+   `.wingfoil/README.md` (the list of types, the retrospective's line); `.wingfoil/WORKFLOW.md` (the retrospective's node and
+   section); `docs/08_health/report-layout.md` (its two mentions of the `retro-<version>` decision-log, and the pointer to
+   `spec-021` §3); the header of `memory.yaml` (what produces a decision-log); `CHANGELOG.md` only if a user of the package
+   sees a change.
+8. **The allowlist rows planned by task-406** in `test/docs/enumeration-parity.allowlist.ts` (four) and
+   `test/docs/name-resolvability.allowlist.ts` (three) are removed in `green` once they are no longer findings.
+9. **Execution Notes.** Red, green and refactor each write their own, with each document of item 7 as done or deferred and
+   the whole `Tests:` line of a run made with `npm run test:no-identity` (`bug-616`).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
