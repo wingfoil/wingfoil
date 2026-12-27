@@ -338,6 +338,42 @@ unchanged (`git diff --name-only 06203c9c7 HEAD -- test` listed none of them) an
 the merge of `main` brought no `src/` or `test/` file, so that result stands. Coverage, lint, typecheck and the API-doc
 checks are left to the runner's bound checks.
 
+### review (reviewer, 2026-12-27)
+
+**Read at `f9fc4261e`** (`<worktree>`; trunk at `39867f8ce`). First review: `git log main --grep task-402` lists no
+`wf(task): reject` of this task, so there is no previous reject to re-verify.
+
+- **Tests.** `npm run test:no-identity` (`bug-616`) on `f9fc4261e`, whole line: `Test Suites: 884 passed, 884 total`,
+  `Tests:       16061 passed, 16061 total`. That matches refactor's claim.
+- **Git handoff.** Red's three commits (`d8b7d34bc`, `bffdc1527`, `b43c9db43`) come before green's first commit
+  (`8c37441a8`). Red's amendment `06203c9c7` is red's own re-entry: the record `red/2` on trunk, 10 s later. It touched
+  four of red's files, which `git diff --name-only b43c9db43 06203c9c7 -- <red's six files>` lists. Green did not touch
+  them: the same command over `b43c9db43 a3537098d` lists none. Nothing in `test/` or `src/` changed after the amendment:
+  `git diff --name-only 06203c9c7 HEAD -- test src` lists nothing. That confirms refactor's claim that the merges of
+  `main` brought no `src/` or `test/` file.
+- **ACs against the code** (`git diff main...HEAD -- src`):
+  - AC 1: `StateMachine.side` and D3's rules, in sorted key order (`src/memory/schema.ts`).
+  - AC 2: `park` falls back to `sideStateFrom`, and `resume` goes to `sideStateOrigin` (`src/memory/state-machine.ts`).
+    `memoryResume` is in `CORE_MODULES` with `requireReason`. `resume` is in `MEMORY_OPERATIONS` after `park` and in
+    `REASON_VERBS`, with its own edge rule in `checkState`. `isMachineEdge` and `isDeclaredState` know the side edges.
+    The WIP-slot exemption at `memory-transition.ts:506` names only `reject` and `park`, so `resume` takes the slot check
+    (D4 (a)).
+  - AC 3: `unresolvedRef` refuses a parked run for every `<ref>` command. `findEnd` skips a park, and a run closed while
+    parked ends at its close. `workflow remove` refuses on a parked run. `workflow status` has the `parked` list and
+    heading.
+  - AC 4: `PLAN_TYPE_YAML` (`src/storage/templates.ts`).
+  - AC 6: `resolveWaitingTarget` finalizes only into the last state, with D2's detail.
+  - AC 7: the `release` machine in `.wingfoil/memory.yaml`, version 4.0.
+  - AC 8: `commit-backlog` in `release-planning.yaml`, version 2.7.
+  - AC 5: the `memory resume` entry in `docs/cli-reference.md`.
+- **Docs.** The only touched documents that declare a version are `X_cli-cmds.md` (3.6), `git-conventions` (3.8) and
+  `wingfoil-cli` (2.3), and all three were bumped. The `CHANGELOG.md` line and the BDD scenarios match the code.
+- **Observation for the approver** (not a finding against the ACs; the code follows the spec as amended):
+  `machineStates` (`src/core/workflow-exit-state.ts:126`) still lists only `sequence`, reject and return targets and
+  `deprecated`, as `spec-003`'s `E_PHASE_CADENCE_EVENT_UNKNOWN` row enumerates them. So a cadence event on a side state,
+  for example `on: plan-parked` with the scaffolded `plan`, would get that error although `memory park` enters the
+  state. `memory search cadence --type bug` finds no element for it.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
