@@ -1,8 +1,9 @@
 ---
 id: "retro-v0.2"
-type: decision-log
+type: retrospective
 title: "Retrospective v0.2"
 status: ready
+version: "v0.2"
 context: "retrospective"
 release: "v0.2"
 contributor: ""
