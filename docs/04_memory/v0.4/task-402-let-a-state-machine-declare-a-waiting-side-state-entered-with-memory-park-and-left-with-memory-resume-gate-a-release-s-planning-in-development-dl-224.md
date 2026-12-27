@@ -300,6 +300,33 @@ The six and five allowlist rows are removed in `green` too.
 enters a side state. The run of the tests needs `npm run test:no-identity` (`bug-616`): under `npm test` in this shell
 the git identity of the machine account makes `workflow start` refuse (`E_NOT_A_MEMBER`).
 
+### green (developer, 2026-12-27)
+
+**Done** (commits on the task branch, each citing this task): the `side` key in the schema (D3 rules, `E_INVALID_STATE_GRAPH`),
+`park` into a side state and the new `memory resume` in the engine (`MachineOp`, `TransitionOp` kept as it was),
+`resolveWaitingTarget` limited to the last `sequence` state (`bug-334`), the governance check's `resume` verb and edges,
+the parked run across the `<ref>` commands, `workflow status` (`parked`), `workflow tree` and `workflow remove`, the
+Kanban/Scrum scaffold's `plan` side state `parked`, and the `release` machine's `gates: planning` and `waiting`
+(`bug-506`, `release-planning` 2.7). The `memory-verbs` capability keeps its nine verbs; `memory resume` is in the command
+list only.
+
+**Item 5 documents:** done — `AGENTS.md`, `docs/cli-reference.md`, `docs/user-guide.md`, `docs/agents.md`,
+`X_cli-cmds.md` (3.6) and `00_index.md`, REQ-STATE-01, the P1.13 scenarios, `CHANGELOG.md`, `WORKFLOW.md`, the
+`git-conventions` and `wingfoil-cli` directives, and the allowlist rows removed (five and six). Deferred: none.
+
+**Existing tests edited** (none of red's six files or the fixture red wrote): the tool lists (`parity`, `production-tools`,
+`read-only-agent-channel`, `mcp-all-tools`, `mcp-tool-descriptions`, `production-registry`), the verb and status shapes
+(`governance-check`, `verify.integration`, `workflow-status*`, the stored `workflow-status` bytes, `memory-read-fixture`,
+`e2e-smoke`), and rows for the new verb (`agent-context-propagation`, `agent-attribution`, `dry-run`, `team-membership`,
+`attribution-fixture`, the capabilities fixture).
+
+**Not green, and not mine to fix in green (red's files):** `test/core/memory-resume.test.ts` assigns
+`exitCodeForThrow(error)`, a `ThrownOutcome`, to a number (a TS2322 that also fails `typecheck-clean`; `.exitCode` is
+meant); `workflow-parked-run.test.ts` looks for the hint with raw quotes in `JSON.stringify(result)`, which escapes
+them, calls `workflowAdopt` and `workflowRekey` without the options their usage errors come first on, and its
+`memory add --workflow` case uses a `bug` type with no `id_pattern`; `release-planning-gate.test.ts` expects
+`/approver/` where the pinned authority message is "user not authorized to approve type 'release'".
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -313,3 +340,6 @@ the git identity of the machine account makes `workflow start` refuse (`E_NOT_A_
   edit is not read either. I needed a temporary commit on the task branch. `git reset` was refused, and the commit was
   removed with `git switch -C <branch> e5baae74f`. Proposal: a script for `pinned-build.reads` that loads a proposed file
   in a temporary worktree and removes it afterwards.
+- green: red's tests were not run against a reference implementation, so nine cases cannot pass (the three files named
+  above). Evidence: `npm run test:no-identity` over `test/core` printed `Tests: 9 failed, 8575 passed`, all in those files.
+  Proposal: red runs its own cases once against a throwaway stub of the contract before it commits.
