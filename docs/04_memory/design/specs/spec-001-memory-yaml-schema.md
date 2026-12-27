@@ -12,11 +12,12 @@ tmpl_version: 260703   # Orignal template version
 
 `memory.yaml` is the **Project Memory type registry** (feature **P1.13**). It declares every Memory
 element type — `release-line, release, task, adr, decision-log, tech-spec, bug, plan, service,
-change-proposal` (the eighth, `plan`, added by `dl-019-plans-as-memory-element`; the ninth, `service`, by
+change-proposal, retrospective` (the eighth, `plan`, added by `dl-019-plans-as-memory-element`; the ninth, `service`, by
 `dl-088-a-memory-type-for-state-that-lives-outside-the-repository`, in `memory.yaml` since 1.6,
 `task-124-the-service-memory-type`; the tenth, `change-proposal`, by
 `dl-132-vision-change-and-feature-ingest`, in `memory.yaml` since 2.7,
-`task-212-add-change-proposal-memory-type-startable-vision-change`) — giving each a path
+`task-212-add-change-proposal-memory-type-startable-vision-change`; the eleventh, `retrospective`, by `dl-196`, with
+`task-406`) — giving each a path
 pattern, an id pattern, human metadata, a template scaffold, and a state machine. It is consumed by
 every `wingfoil memory *` command (add/submit/approve/reject/deprecate/show/search/history), by the
 Workflow pillar (to resolve `element:` type declarations), by the ID-generation engine (reads
@@ -300,7 +301,8 @@ expands to an empty string.
 **Per-action override (`dl-107` S3 (a)).** A workflow action may give one add its own pattern, e.g.
 `memory.add(type: decision-log, id_pattern: "retro-{release.version}")`, for an id its type's pattern
 cannot express. The override is declared in the workflow file, where it is used, and is validated
-like any other `id_pattern`. A type's own `id_pattern` is checked at load by the same rule
+like any other `id_pattern`. (The example was the retrospective's own case, until `spec-021` gave it a type whose
+pattern is `retro-{version}`.) A type's own `id_pattern` is checked at load by the same rule
 (`idPatternIssues`, `spec-009` Pass 2; `task-313`, `bug-216`): literal characters outside the ID charset,
 a malformed token (`{n:0}`), a dotted token and an empty pattern are each one `E_VALIDATION` issue at
 `types.<type>.id_pattern`, `id_pattern "<pattern>": <issue>`, so a pattern no add could expand never
@@ -343,7 +345,8 @@ The `defaults` machine and the types below reproduce **exactly** the legal trans
 `service` type with `task-124`, the `amendable` keys with `task-127`); only the encoding changes (except the deliberate default-machine collapse called
 out in Consequences). The first seven were written with this spec; `plan`, `service`, the `release`
 id pattern and the two `bug` decline edges were added later (see the *Revision (2026-09-29)* note
-below), and `change-proposal` with `memory.yaml` 2.7 (*Revision (2026-10-09)*).
+below), and `change-proposal` with `memory.yaml` 2.7 (*Revision (2026-10-09)*);
+`retrospective` is defined by `spec-021` and comes with `task-406`.
 
 ```yaml
 # DEFAULT machine — was: draft→pending, pending→{approved,rejected}, rejected→draft
@@ -408,6 +411,16 @@ types:
         in-discussion: { reject: draft }  # approve: in-discussion→ready · reject: →draft
       waiting: [ ]                         # `ready` is terminal (record-with-approval, mirrors adr/tech-spec).
                                           # in-develop/done removed per dl-017 (task→DL back-reference never implemented)
+
+  retrospective:                             # dl-196, spec-021
+    path: "docs/04_memory/design/dls/{id}.md"  # the decision-log folder: a document's type is its frontmatter's
+    id_pattern: "retro-{version}"
+    amendable: true
+    states:                                  # the decision-log machine
+      sequence: [ draft, in-discussion, ready ]
+      gates:
+        in-discussion: { reject: draft }     # approve: in-discussion→ready · reject: →draft
+      waiting: [ ]
 
   tech-spec:
     path: "docs/04_memory/design/specs/{id}.md"
@@ -754,4 +767,9 @@ supersede or a state change (`dl-047`).
 side states, the finalize target and the gated release (`dl-224`, `bug-334`, `bug-506`).** The key is optional and an older
 build ignores it, so the file kind's `format` is not raised.
 Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-402`'s
+design gate.
+
+**Revision (2026-12-26, `task-406`) —
+the `retrospective` type (`dl-196`, `spec-021`).** No key of the schema changes.
+Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-406`'s
 design gate.
