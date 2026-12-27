@@ -52,6 +52,8 @@ const PREVIOUS_TMPL_VERSION: Record<string, number> = {
   adr: 261006,
   'tech-spec': 261006,
   'change-proposal': 261009,
+  // task-406 (spec-021 Consequences): the sixth type; a new scaffold, so any positive `tmpl_version` is a bump.
+  retrospective: 0,
 };
 const DECLARING_TYPES = Object.keys(PREVIOUS_TMPL_VERSION);
 

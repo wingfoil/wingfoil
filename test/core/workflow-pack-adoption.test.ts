@@ -169,7 +169,7 @@ describe('task-351 AC 2 (d) — every workflow, Memory type and state name is ke
     ]);
   });
 
-  it('characterization: memory.yaml at HEAD declares the same ten types, each with the same sequence', () => {
+  it('characterization: memory.yaml at HEAD declares the same eleven types (task-406 adds retrospective), each with the same sequence', () => {
     const memory = loadMemoryYamlAtHead(ROOT);
     if (memory === null) throw new Error('no .wingfoil/memory.yaml committed at HEAD');
     const sequences = Object.fromEntries(
@@ -186,6 +186,7 @@ describe('task-351 AC 2 (d) — every workflow, Memory type and state name is ke
       plan: ['draft', 'active', 'done'],
       service: ['draft', 'pending', 'active'],
       'change-proposal': ['draft', 'in-analysis', 'accepted', 'scheduled'],
+      retrospective: ['draft', 'in-discussion', 'ready'],
     });
   });
 });
