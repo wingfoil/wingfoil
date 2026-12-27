@@ -182,6 +182,23 @@ passed, 15994 total` (880 suites). Red's test files unchanged since `861f1527e`.
 `compare.cjs`): nothing to simplify, so no code change. The branch merged `main` (records only). Red's test files are
 unchanged since `861f1527e`. `npm run test:no-identity` on the four suites the task touches: `Tests: 103 passed`.
 
+**red (tester, 2026-12-27, pass after the reject of 18:36).** Black-box; no source read. Items 1 and 2 of the reject:
+
+- (1) `test/core/retrospective-approve-selection.test.ts` (new): the repository's own `approve` phase, lifted into a one-phase
+  main over the real `memory.yaml`/`dna.yaml`, deduced at HEAD: `retro-v0.9` in `draft` or `in-discussion` leaves
+  `retro-approve-only.approve@release:rel-v0.9` on the frontier, in `ready` the instance is complete. Characterization:
+  the selection is already in `retrospective.yaml`, so the three cases pass on first run.
+  `npm run test -- test/core/retrospective-approve-selection.test.ts` → `Tests: 3 passed`.
+- (2) `test/docs/memory-type-restatements.test.ts` (new): the header of `memory.yaml` must carry a `#   <type> —` entry per type
+  and name each `amendable: true` type in the amendable paragraph; the reject step of AGENTS.md §5.1 must name, in backticks,
+  every type whose machine has a reject target, and carry each `state → target` pair (a `/` list of states allowed). Red-first:
+  fails on `retrospective` (header entry, amendable paragraph, §5.1 name) and on `release-line` (§5.1 name, a gap of the same
+  class that predates the task: `service` is not named either); green fixes all. `npm run test -- test/docs/memory-type-restatements.test.ts`
+  fails on those cases, the rest pass; `npm run test -- test/lint/lint-clean.test.ts` → `Tests: 1 passed`.
+- Tests: no full run. `npm run test:no-identity` waited about 15 minutes for the machine-wide heavy-gate lock (held by
+  another worktree's run, pid 3250007) and was killed without running a test, so there is no `Tests:` line for this phase;
+  green takes the full run. The targeted runs above are the only ones made.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
