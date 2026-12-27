@@ -43,10 +43,10 @@ describe('task-404 AC 3 — the Tools of approver-gated operations say so (bug-5
     expect((await descriptions())[name]).toBe(expected);
   }, 60_000);
 
-  it('the other sixteen Tools keep `<module> <verb> (mutating)` (characterization)', async () => {
+  it('the other seventeen Tools keep `<module> <verb> (mutating)` (characterization)', async () => {
     const listed = await descriptions();
     const others = ALL_TOOLS.filter((name) => !(name in GATED_DESCRIPTIONS));
-    expect(others).toHaveLength(16);
+    expect(others).toHaveLength(17);
     expect(Object.fromEntries(others.map((name) => [name, listed[name]]))).toEqual(
       Object.fromEntries(others.map((name) => [name, `${name.replace('.', ' ')} (mutating)`])),
     );

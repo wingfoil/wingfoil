@@ -734,7 +734,7 @@ mcpd lists the Tools it passes on in its `.mcpd.toml`, per server (`tools`, an a
     "agent.execute",
     "directive.assign", "directive.create", "directive.remove",
     "dna.add", "dna.remove", "dna.set", "dna.update",
-    "memory.add", "memory.deprecate", "memory.park", "memory.submit",
+    "memory.add", "memory.deprecate", "memory.park", "memory.resume", "memory.submit",
     "workflow.adopt", "workflow.create", "workflow.end", "workflow.finalize",
     "workflow.remove", "workflow.start",
   ]
