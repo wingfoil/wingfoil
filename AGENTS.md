@@ -365,7 +365,7 @@ and the rule is the same whether the commit is written by `wingfoil memory <verb
 1. Fill in **all** required frontmatter fields (`template.frontmatter.required` for the type in `memory.yaml`).
 2. Write the **full body content** — replace every template placeholder comment with real text.
 3. Move `status` to the type's post-submit state — `draft → pending` for the default machine and most
-   types; `draft → planning` for `release`/`release-line`, `draft → in-discussion` for `decision-log`,
+   types; `draft → planning` for `release`/`release-line`, `draft → in-discussion` for `decision-log`/`retrospective`,
    `draft → in-analysis` for `change-proposal` (§5 table).
 4. Commit message: the subject (no bracket, `dl-054`), then — when the submit carries content — one
    `Carries content: <item>, <item>` line naming it (the frontmatter fields filled, the body), then the
@@ -413,8 +413,9 @@ Same evidentiary requirement as `memory.approve` (P1.7): approver identity + rea
 the commit message (the timestamp comes from the git commit itself).
 
 1. Change the `status` field to the type's reject target, per `memory.yaml`'s `gates` block for
-   that state — e.g. `pending → draft` for the default machine, `task`, `adr`, and `tech-spec` alike;
-   `in-discussion → draft` for `decision-log`; `in-analysis → draft` for `change-proposal`;
+   that state — e.g. `pending → draft` for the default machine, `task`, `adr`, `tech-spec` and `service` alike;
+   `planning → draft` for `release-line`; `in-discussion → draft` for `decision-log` and `retrospective`;
+   `in-analysis → draft` for `change-proposal`;
    `open/triaged/planned → closed` or `in-review/resolved → in-progress` for `bug` (§5 table). At the same
    time, set the document's `rejection_reason` frontmatter field to the `--reason` text, normalized
    identically to the `Reason:` block (the two sinks are fed from one rule, so they cannot disagree). A
@@ -507,7 +508,7 @@ non-blank (`--reason` itself stays optional, `dl-027`).
               into `main`, a minor recording it with `workflow finalize`, `git-conventions` §1 rule 6) →
               `release-health` *(dl-089: `measure` → `compare` → `propose`
               against `docs/08_health/metrics.yaml`; not a gate)* → `retrospective` (`explore` →
-              `collect-feedback` → `additional-points` → `capture` → `approve`, → decision-logs).
+              `collect-feedback` → `additional-points` → `capture` → `approve`, → the `retro-<version>` retrospective).
     - `sunset` → `end-of-life`.
 - **`bug-ingest`, `decision-log-ingest`, `adr-ingest`, `service-ingest`** — capture a single element on
   demand. If started while another workflow with an active `element` is running, the new file **inherits
