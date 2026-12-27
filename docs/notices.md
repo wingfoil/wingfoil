@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/refactor/1 -->
+### N-136 · 2026-12-27 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-27T14:54:14Z
+- **Line:** trunk
+- **Element:** trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+- **Reason:** blocked (run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/refactor/1): `tests.passing` cannot hold in this run. `npm test` reports 133 failed suites (1076 tests) on the unchanged tree, for example `test/memory/element-schema-park-limits.test.ts` and `test/core/workflow-parked-run.test.ts`. The cause looks like the machine's environment (git identity, as `task-430` describes), not this task's code, and the approver needs to rule on it. The only refactor I found, merging the `park` and `resume` bodies, conflicts with `test/core/memory-transition-preamble.test.ts`, so it was dropped.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-136 --how "<what solved it>"`
+
 <!-- key:confirm-trunk-dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 -->
 ### N-135 · 2026-12-26 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
 
