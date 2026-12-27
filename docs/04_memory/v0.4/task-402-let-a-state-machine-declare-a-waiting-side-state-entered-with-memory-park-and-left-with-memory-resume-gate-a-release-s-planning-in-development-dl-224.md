@@ -231,6 +231,42 @@ rule, the `workflow is parked: <id>` row and its hint in §10, and the `parked w
 2. A project whose own `plan` already places `parked` on the chain (`dl-224`'s variants) keeps working, but does not get
    `resume` until it moves to `side:`. The CHANGELOG line says so.
 
+### Note for red, green and refactor (orchestrator, 2026-12-26): what the design gate added
+
+The specs, as amended at the gate, are the text to follow. Where they say more than the design notes above:
+
+1. **Every command that takes a `<ref>` refuses a parked run**, not only `next` and `end`: `status <ref>`, `finalize`,
+   `adopt`, `rekey`, `tree` and `memory add --workflow` too. The refusal belongs in `unresolvedRef`
+   (`src/core/workflow-next.ts`), the one answer they share. `workflow tree` does not go through it: without a rule of its
+   own, `findEnd` (`src/core/workflow-tree.ts`) would take the park commit for the end of the run. Red has one case per
+   command, and for `tree` three more: the run read again after `memory resume`; as closed after `workflow end`; and, for
+   a run deprecated while parked, its end at the `memory deprecate` and not at the park, with the commits made in between
+   (`spec-017` §7.13).
+2. **A parked run is a plan that would be an open instance in the side state's `from`.** A phase plan (`parent` set) in a
+   side state is not one: it is in no list and no refusal. Red covers it (`spec-017` §3.2).
+3. **`workflow remove` refuses while a parked run of the workflow exists**, as for an open one (`spec-017` §7.8).
+4. **`parked` with no open run:** `workflow status` prints `no open workflows`, then the parked runs; with a `<ref>` it
+   leaves them out (`spec-017` §7.4).
+5. **Documents, all in `green`.** The design's item 10 leaves AGENTS.md to `align-agent-docs`, but
+   `test/docs/agents-md.test.ts` compares it with the code, so it changes here, with the others:
+   - AGENTS.md: 43 commands and `resume` in §1, the `release` row of §5, the verb table and the `Reason:` verbs of §5.1;
+   - `.wingfoil/WORKFLOW.md`: the Release diagram, `approve` and `reject` out of `planning`;
+   - `.wingfoil/directives/custom/git-conventions.md`: `resume` in §4's verb list and among the records of a task;
+     `.wingfoil/directives/custom/wingfoil-cli.md`: `resume` among the Memory operations of §1; each with its version;
+   - `docs/01_vision/X_cli-cmds.md`: a row for `memory resume` and its lists of verbs, which
+     `test/docs/x-cli-cmds.test.ts` compares with the program;
+   - `docs/02_requirements/`: REQ-STATE-01's list of verbs, and a scenario for the side state beside the `returns` one in
+     `P1.13-memory-element-schema.feature`;
+   - `docs/cli-reference.md`, `docs/user-guide.md`, `docs/agents.md`: the verb, the parked run and the `parked` heading;
+   - `CHANGELOG.md`: the verb, the side state, and that a release in `planning` is now approved with `memory approve`.
+6. **The allowlist rows** planned by task-402, six in `test/docs/name-resolvability.allowlist.ts` and five in
+   `test/docs/enumeration-parity.allowlist.ts`, are removed in `green`, once the names exist.
+7. **Execution Notes.** Red, green and refactor each write their own, with each document of item 5 as done or deferred and
+   the whole `Tests:` line of a run made with `npm run test:no-identity` (`bug-616`).
+
+**Known effect of AC 7, accepted at the gate:** a release that is only planned, today `minor-v1.0`, is listed by
+`workflow status` as waiting for an approval until its release-planning runs. Nobody approves it before then.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
