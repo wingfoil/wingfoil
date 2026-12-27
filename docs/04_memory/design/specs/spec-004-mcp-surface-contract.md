@@ -73,7 +73,7 @@ wingfoil://capabilities                       # the build's capabilities documen
   `error.data.details` (§4.3 item 4); a variable that is not valid percent-encoding is refused as
   `invalid argument: section must be percent-encoded`.
 - `{type}` is any type key declared in `memory.yaml` `types:` (`release-line, release, task, adr,
-  decision-log, tech-spec, bug, plan, service, change-proposal`).
+  decision-log, tech-spec, bug, plan, service, change-proposal, retrospective`).
 - `{id}` is the element's `id` frontmatter value (e.g. `task-042-foo`), not its filesystem path —
   the server resolves `id → path` via each type's `path` pattern in `memory.yaml`.
 - Listing a collection (`wingfoil://memory/{type}` with no `{id}`) returns each element's frontmatter
@@ -842,4 +842,9 @@ Edited in place without a supersede or a state change (`dl-047`).
 **Revision (2026-12-26, `task-402`) —
 §4.1 and §4.3: the Tool `memory.resume` (`dl-224`).** One row and two lists; no other Tool changes.
 Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-402`'s
+design gate.
+
+**Revision (2026-12-26, `task-406`) —
+§2.1's `{type}` enumeration gains `retrospective` (`dl-196`, `spec-021`).** The Resource itself is unchanged.
+Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-406`'s
 design gate.
