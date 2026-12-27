@@ -169,6 +169,14 @@ with its selection, explore; version 2.0), `compare.cjs` (`types.retrospective.p
   still findings until spec-001, spec-004 §2.1, spec-010 are amended). `npm run check:governance` was started and not finished
   in the step's time.
 
+**green (developer, 2026-12-27, run 3).** After red's amendment (`861f1527e`) two pins that red did not touch still
+failed: `test/core/retrospective-collect-feedback.test.ts` (capture's wording must keep "decision, the elements and the
+target release" and "Dispositions (or a `## Consumer feedback` section)": `retrospective.yaml` capture text restored to
+that, with the spec-021 §4 table named) and `test/core/retrospective-notes.test.ts` (capture's check is now
+`frontmatter.required(fields: [title, version])`). One commit, `5af0d391a`. `npm run test:no-identity`: `Tests: 15994
+passed, 15994 total` (880 suites). Red's test files unchanged since `861f1527e`. Still deferred as in run 1:
+`.wingfoil/WORKFLOW.md`, the `memory.yaml` header sentence, the seven allowlist rows, `npm run check:governance`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
