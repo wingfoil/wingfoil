@@ -417,6 +417,9 @@ Every command accepts these, except `--dry-run`, which only the commands that ch
 
 ## Revision history
 
+**Version 3.6 (2026-12-27) — `memory resume` gets its row, per `task-402` (`dl-224`; `spec-008` §2).** The row is written from
+`node dist/cli.js memory resume --help` on the task's build; the `--dry-run` row names it among the writing commands, now twenty-three.
+
 **Version 3.5 (2026-12-22) — `workflow rekey` gets `--move`, per `task-396` (`bug-388`, `US-6-E2`; `spec-017` §7.12).** The row is
 written from `node dist/cli.js workflow rekey --help` on the task's build: `--move` moves an open workflow to the workflows at
 HEAD and takes no `--from` or `--to`.

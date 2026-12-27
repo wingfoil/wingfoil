@@ -45,7 +45,7 @@ line count (`awk 'END{print NR}'`).
 | [`06_features.md`](06_features.md)                     | 1.19 | 2026-11-21 | Approved | 554   | 68 features (by pillar + by release) and the data-model / implementation notes                                          |
 | [`07_sequencer.md`](07_sequencer.md)                   | 2.3 | 2026-11-21 | Approved | 491   | Active-day budgets, actuals and calendar forecast; the original 5-week plan; per-release Definition of Done, risks      |
 | [`08_mvp-canvas.md`](08_mvp-canvas.md)                 | 1.14 | 2026-11-19 | Approved | 222   | MVP canvas: problem/solution/value, target users, metrics, success criteria                                             |
-| [`X_cli-cmds.md`](X_cli-cmds.md)                       | 3.5 | 2026-12-22 | Approved | 598   | CLI command reference: signatures, parameters, release timeline, per-persona usage                                      |
+| [`X_cli-cmds.md`](X_cli-cmds.md)                       | 3.6 | 2026-12-27 | Approved | 602   | CLI command reference: signatures, parameters, release timeline, per-persona usage                                      |
 | [`X_lean-inception-plan.md`](X_lean-inception-plan.md) | —   | 2026-06-11 | —        | 42    | Workshop plan: sessions, key decisions, output list                                                                     |
 
 ---
@@ -172,17 +172,17 @@ line count (`awk 'END{print NR}'`).
 
 ### `X_cli-cmds.md`
 
-- Pillar 1 — Memory commands + parameters (params L44) — L17–65
-- Pillar 2 — DNA commands + parameters (params L98) — L66–112
-- Pillar 3 — Directives commands + parameters (params L137) — L113–147
-- Pillar 4 — Workflow commands + parameters (params L193) — L148–211
-- Pillar 5 — Initialization commands + parameters (params L230) — L212–239
-- Agent Execution commands + parameters (params L248) — L240–263
-- Global Options — L264–283
-- Command-Line Syntax Conventions — L284–323
-- Release Timeline by Command — L324–367
-- Command Reference by Persona (Alex L370, Morgan L379, Casey L389, Jordan L398, Sam L407) — L368–416
-- Revision history — L417–598
+- Pillar 1 — Memory commands + parameters (params L45) — L17–66
+- Pillar 2 — DNA commands + parameters (params L99) — L67–113
+- Pillar 3 — Directives commands + parameters (params L138) — L114–148
+- Pillar 4 — Workflow commands + parameters (params L194) — L149–212
+- Pillar 5 — Initialization commands + parameters (params L231) — L213–240
+- Agent Execution commands + parameters (params L249) — L241–264
+- Global Options — L265–284
+- Command-Line Syntax Conventions — L285–324
+- Release Timeline by Command — L325–368
+- Command Reference by Persona (Alex L371, Morgan L380, Casey L390, Jordan L399, Sam L408) — L369–417
+- Revision history — L418–602
 
 ### `X_lean-inception-plan.md`
 
