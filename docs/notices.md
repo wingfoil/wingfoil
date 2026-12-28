@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 -->
+### N-145 · 2026-12-28 · trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-28T12:37:47Z
+- **Line:** trunk
+- **Element:** trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
+- **Reason:** dev-loop.design@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 waits for the approver
+- **Ready:** no: open notices: N-024
+- **Head:** 5b57b90e
+- **Evidence:** run task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-145 --reason 'Approved dev-loop.design@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 at 5b57b90e: run task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
 <!-- key:confirm-trunk-dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 -->
 ### N-135 · 2026-12-26 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
 
