@@ -129,6 +129,40 @@ also empties `HOME`, which the jest run does not.
 - `git -c user.name=Probe var GIT_AUTHOR_IDENT` (git 2.43.0) with `user.useConfigOnly = true` and `EMAIL` set refuses, "no
   email was given", as it does without `EMAIL`. `src/core/git-identity.ts` does not read `EMAIL` either.
 
+### red (tester, 2026-12-27)
+
+- The approver had ruled the design in chat that day, before red: D1 (a), D2 (a), D3 (b).
+- Commit `7edd81df6`, `test/storage/jest-git-isolation.test.ts` only. Written by the session that drafted the design, which had read
+  `test/git-isolation.cjs`, `test/global-setup.cjs` and `scripts/test-no-identity.cjs`: no separate tester was named.
+- With the four variables set to the agent identity: `Tests:       6 failed, 6 passed, 12 total`; the reviewer's run with no identity
+  gave 5 failed, since one case can only fail when the shell sets a variable.
+- **AC 1** is red-first, by a run: the two suites it names gave 39 failed of 46 on `main` at `5b8951175` with the agent identity.
+  **AC 2** and **AC 4** are red-first, in that file. **AC 3** is a characterization, by the existing suites. **AC 5** is red-first, by
+  the full run under refactor.
+- **One existing case changed**, "drops the injection variables … and keeps the rest": it expected `GIT_AUTHOR_NAME` and
+  `GIT_AUTHOR_EMAIL` to be kept, the rule AC 2 reverses, and now expects them dropped, with `PATH` and `HOME` as the rest. The hostile
+  environment it starts from sets the two variables as before: the case needs them there to see them dropped. AC 3's "pass
+  unchanged" is about the suites that set the variables themselves, and none of those changed.
+
+### green (developer, 2026-12-27)
+
+- Commit `c83b34d08`: `isolatedGitEnv` leaves out `IDENTITY_VARIABLES`, imported from `scripts/test-no-identity.cjs` (AC 2), and that
+  script exports its pattern of the configuration variables, which `test/git-isolation.cjs` now reads in place of its own (D3 (b)).
+  The headers of the two files, of `test/global-setup.cjs` and of `test/git-isolation.d.cts` say so (AC 4). Red's file is unchanged.
+- **AC 1**, after the change, in a run of the nine suites the change touches, the two among them, with the agent identity and
+  `EMAIL` set: `Tests:       121 passed, 121 total`. No `src/` change, so no changelog entry.
+
+### refactor (developer, 2026-12-27)
+
+- No refactor of the code: the change is two imports and one condition. After the review, `2cda96f05` corrects two comments (F1, F2).
+- **AC 5**, with the agent identity and `EMAIL` set, `npm run test:coverage -- --maxWorkers=2` at `c83b34d08`:
+  `Test Suites: 879 passed, 879 total`, `Tests:       15972 passed, 15972 total`. Coverage: statements 98.93 %, branches 96.7 %,
+  functions 98.83 %, lines 99.49 %. `2cda96f05` changes comments only.
+- **AC 5**, with no identity, `npm run test:no-identity -- --maxWorkers=2` at `2cda96f05`:
+  `Test Suites: 879 passed, 879 total`, `Tests:       15972 passed, 15972 total`.
+- `npm run lint`, `npm run docs:api` and `node scripts/check-governance.cjs --base origin/main` exit 0 at `c83b34d08`, the last with
+  0 findings; `npx eslint` on the two files and `npm run typecheck` exit 0 at `2cda96f05`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -136,3 +170,8 @@ also empties `HOME`, which the jest run does not.
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- `bug-616` blocked steps of other tasks at least five times before this fix (`docs/notices.md`: N-072, N-073, N-074, N-128, N-136).
+  A note that names `npm run test:no-identity` does not make a step run it: `task-402`'s refactor had the note and ran `npm test`.
+  Proposal: a workaround an agent must use is named in the step's own prompt or binding, not in the task's notes alone.
+- The two full runs AC 5 asks for took 69 and 34 minutes beside the running line, and were most of this task's time.
