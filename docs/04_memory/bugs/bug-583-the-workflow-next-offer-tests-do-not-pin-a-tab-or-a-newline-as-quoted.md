@@ -53,3 +53,6 @@ change to the allow list that admits either character survives the suite.
   `grep -rli 'shellWord' docs/04_memory/bugs docs/04_memory/design/dls` finds nothing.
 
 ### Retrospective
+
+- fix: a tab and a newline are pinned as quoted, and read back byte for byte by a real shell (`3427d93d7`). The fix direction above
+  did not work for a newline, as the task's notes measure. Reviewed head `036631601`, merged by `a3cdeaec2`.
