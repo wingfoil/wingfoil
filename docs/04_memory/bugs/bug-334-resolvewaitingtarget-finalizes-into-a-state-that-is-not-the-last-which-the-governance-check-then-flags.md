@@ -52,4 +52,5 @@ Captured on 2026-10-11 by `bug-ingest-rel-v0.3-w3b5-review-findings-plan` (item 
 
 ### Retrospective
 
-None.
+- fix: `workflow end` finalizes only into the last state of the machine's `sequence`, and refuses any other with the state
+  it found (`8c37441a8`). Reviewed head `f9fc4261e`, merged by `2229520ca`.
