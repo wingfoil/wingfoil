@@ -72,3 +72,5 @@ shell reserved word (`'A=1' emit x`, `'if' x`).
   `grep -rli 'shellWord' docs/04_memory/bugs docs/04_memory/design/dls` and `grep -rli 'A=1' …` find nothing.
 
 ### Retrospective
+
+- fix: the first word of a command is quoted when it holds `=` or is a word a shell reserves (`b7e422d24`). Reviewed head `036631601`, merged by `a3cdeaec2`.
