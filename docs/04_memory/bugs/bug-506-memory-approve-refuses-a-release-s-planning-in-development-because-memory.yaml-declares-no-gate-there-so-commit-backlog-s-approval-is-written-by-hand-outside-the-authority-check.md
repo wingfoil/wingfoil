@@ -74,3 +74,10 @@ check, as `release-submit`'s `approve-release` does.
   - (c) Wait for the step executor (v1.0), which runs `release.set_state` under the phase's approval.
 - **Found by** the release-planning session of `v0.4`. The approver asked for the bug at
   `release-planning-rel-v0.4-plan` S8.
+
+## Triage & Execution Notes
+
+### Retrospective
+
+- fix: the `release` machine gates `planning`, so `memory approve` runs `planning → in-development` with its authority
+  and reason checks (`d601cce7a`, option (a)). Reviewed head `f9fc4261e`, merged by `2229520ca`.
