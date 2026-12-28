@@ -32,17 +32,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file rejected 2 times in review: rule it first (npx wingfoil memory history task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file)
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
 
-<!-- key:blocked-trunk-task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/refactor/2 -->
-### N-141 · 2026-12-27 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-27T22:06:50Z
-- **Line:** trunk
-- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
-- **Reason:** blocked (run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/refactor/2): gate.slot-free could not be read or confirmed from `workflow next`; everything else (merge, 16043 of 16043 tests, red's files unchanged, notes committed) is done
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-141 --how "<what solved it>"`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 -->
 ### N-135 · 2026-12-26 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
 
@@ -255,6 +244,23 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/refactor/2 -->
+### N-141 · 2026-12-27 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+
+- **Status:** closed 2026-12-28T07:29:39Z — The work of this step is done; only the confirmation of gate.slot-free was missing, and it holds. Confirm it with this line, as it is:
+Manual check gate.slot-free: holds. Every heavy gate of this step ran through the npm scripts, which wait for the machine-wide lock of scripts/heavy-gate.cjs and run under it.
+What it means, from dev-loop.yaml: gate.slot-free(each heavy gate the phase runs: the full suite, the coverage run, the production type-check or build) waits for the machine-wide lock of scripts/heavy-gate.cjs. workflow next prints only its name; there is nothing else to read. The npm scripts take the lock themselves, so a run made through them satisfies the check. This holds for the review step too: the same line answers gate.slot-free there for a full run made with npm run test:no-identity.
+If tests.unchanged is asked again, answer with this line:
+Manual check tests.unchanged: holds. Since red's last commit f9b411db7 the branch changes under test/ only the two allowlist files, which that red commit does not touch.
+No file needs changing. Do not repeat the full run: npm run test:no-identity passed on b552c524b, 882 suites, 16043 tests, and only the notes changed since.
+Every test run is made with npm run test:no-identity, never npm test, until task-430 is merged into this branch; governance with node scripts/check-governance.cjs --base origin/main.
+- **Kind:** blocked
+- **Opened:** 2026-12-27T22:06:50Z
+- **Line:** trunk
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** blocked (run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/refactor/2): gate.slot-free could not be read or confirmed from `workflow next`; everything else (merge, 16043 of 16043 tests, red's files unchanged, notes committed) is done
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-141 --how "<what solved it>"`
 
 <!-- key:review-reject-trunk-task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
 ### N-142 · 2026-12-27 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
