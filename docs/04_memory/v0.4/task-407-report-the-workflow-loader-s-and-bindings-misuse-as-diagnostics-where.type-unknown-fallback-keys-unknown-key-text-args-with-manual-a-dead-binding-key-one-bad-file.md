@@ -289,6 +289,29 @@ documents list (item 6) was not done in that pass: the reject of 2026-12-26 name
   that moved because the docs commit was made while the run was going; re-run alone with `npm run test:no-identity --
   test/cli/build-info.test.ts`: `Tests:       24 passed, 24 total`. No code or test was changed because of it.
 
+**Third pass (2026-12-28, after the reject at `c2886b5ca`; documents only, commit `452e82ab9`).** No code or test changed;
+red committed no test, the behaviour being pinned already.
+- Item 1, `CHANGELOG.md`: the five refused shapes are the design's, each with what it did and what to correct: a `where.type`
+  other than the iterated type, and an empty `where.type` list, under a Memory `iterate_over` (matched nothing, phase counted
+  complete, bug-293; name the iterated type, or delete the key knowing the phase then runs on the elements it skipped); an
+  empty `type` list in a selection (selected nothing, bug-293); an unknown key under `fallback` (ignored, bug-305); an action
+  binding with `manual` and `args` (`args` ignored, bug-421). An unknown key in `produces`, `approval` or `awaits` is said, in
+  a sentence of its own, not to be one of them: refused before, only the message changed (bug-441).
+- Item 2, `docs/cli-reference.md`: "only one error leaves `workflow list` answering; every other error fails it, exit `1`",
+  and the list is "the five shapes `CHANGELOG.md` lists", named, with the unknown-key sentence.
+- Item 3, same mistake elsewhere: `git diff origin/main...HEAD -- src .wingfoil docs CHANGELOG.md | grep -E '^\+' | grep -v
+  '^+++' | grep -iE 'refus|new |now |no-op|until|silent|before'` printed the CHANGELOG and cli-reference lines corrected
+  above, the `bindings.yaml` comment ("`args` does not apply to a manual action either ...: the loader refuses the pair": true,
+  the pair is item 5 of the design), the `schema.ts` comments (`Produces`: "Any other key is refused with WingFoil's own
+  message": true, it says own message, not new refusal), and code lines about the tolerant read (`blocksLoad`). Nothing else
+  calls a refusal new or omits a shape.
+- `Tests:` of `npm run test:no-identity`, the whole suite, at the head `452e82ab9`: `Tests:       16036 passed, 16036 total`
+  (`Test Suites: 884 passed, 884 total`).
+- Manual check gate.slot-free: the heavy run was `npm run test:no-identity`, the npm script that takes the lock itself; an
+  earlier attempt was killed at the background limit and restarted the same way; the result above.
+- Manual check tests.unchanged: `git diff --name-only f275867bb HEAD -- test` printed only
+  `test/docs/enumeration-parity.allowlist.ts` and `test/docs/name-resolvability.allowlist.ts`, which came in with main.
+
 ### refactor (developer)
 
 No refactor in this pass: the second pass's code is one parameter passed down one function and a comment move. Nothing else was
