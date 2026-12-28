@@ -333,6 +333,22 @@ same mistake, starting with `docs/cli-reference.md`'s "refuses the shapes `CHANG
 sentence, "one error does not fail `workflow list`, and no other error does", would also read more clearly as "only one error
 leaves `workflow list` answering".
 
+### red, after the reject of 2026-12-28 (tester)
+
+Red writes no test and changes no file of the branch: the finding is the text of documents (`CHANGELOG.md` `[Unreleased]`,
+`docs/cli-reference.md`, the comments of `.wingfoil/workflows/bindings.yaml`), and the behaviour those documents describe is
+already pinned by the tests red committed. Classification per AC is unchanged. No test was run: nothing changed.
+
+- Manual check tests.exist: the three test files red committed stay in place at the reviewed head `c2886b5ca`.
+- Manual check tests.failing: nothing new to fail; the earlier red and green records stand, and the full suite passed at the
+  reviewed head (`Tests:       16036 passed, 16036 total`, from the review note above).
+- `git diff --stat f275867bb HEAD -- test` printed only `test/docs/enumeration-parity.allowlist.ts` and
+  `test/docs/name-resolvability.allowlist.ts` (9 insertions each), both from main.
+- `git.merge(from: main)` was tried (main is 74 commits ahead) and conflicts in `CHANGELOG.md` and
+  `src/core/workflow-tree.ts`. Red does not resolve source conflicts and does not read the implementation (dl-134 §1), so the
+  merge was aborted (`git merge --abort`); the branch stays at `c2886b5ca`. Green merges main and resolves the `CHANGELOG.md`
+  conflict together with its item 1.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
