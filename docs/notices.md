@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument -->
+### N-148 · 2026-12-28 · trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-28T16:03:46Z
+- **Line:** trunk
+- **Element:** trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
+- **Reason:** dev-loop.review@task:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument waits for the approver
+- **Ready:** yes
+- **Head:** 96a64ae2
+- **Evidence:** run task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-148 --reason 'Approved dev-loop.review@task:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument at 96a64ae2: run task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
 <!-- key:blocked-trunk-task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/refactor/4 -->
 ### N-147 · 2026-12-28 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
 
