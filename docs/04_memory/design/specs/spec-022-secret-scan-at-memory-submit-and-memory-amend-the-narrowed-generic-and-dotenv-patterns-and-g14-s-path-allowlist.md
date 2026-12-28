@@ -26,8 +26,8 @@ tmpl_version: 261010   # Orignal template version
    §4 step 5 names a "future `memory.submit` pre-commit gate" but no command runs one.
 
 `spec-007` §2 is the pattern set's single source (`test/validation/secret-patterns-spec.test.ts`, `bug-247`, pins it
-to `SECRET_PATTERNS`), so the narrowed regexes land there, as an in-place revision made by this task (AC 2), the
-precedent of its four earlier revisions. This spec is the design the approver rules on before `red`: the exact
+to `SECRET_PATTERNS`), so the narrowed regexes land there (AC 2), by the approver's `memory amend` at this task's design
+gate (§5). This spec is the design the approver rules on before `red`: the exact
 regexes, the G14 rule AC 3 leaves to "the design gate", and the contract of the submit/amend scan.
 
 ## Specification
@@ -37,12 +37,20 @@ regexes, the G14 rule AC 3 leaves to "the design gate", and the contract of the 
 A blocking finding of either pattern is a plausible credential. A value is **not** a credential, and the pattern
 does not match, when it is:
 
-- **a call or a member access**: the value's run of name characters is followed by `(`, or by `.` then a letter or
-  `_` (generic pattern), or the value starts with an identifier followed by `(` (dotenv pattern);
-- **the key's own name** (generic pattern): the value, after an optional quote, equals the whole identifier the key
-  word sits in, compared case-sensitively;
-- **a command substitution** (dotenv pattern): the value starts with `$(`;
+- **a call or a member access**: the value is not quoted and starts with an identifier followed by `(` or, in the generic
+  pattern, by `.` then a letter or `_`. A quoted value is a string, never a call, so a dotted or parenthesised credential
+  inside quotes still matches;
+- **the key's own name**: the value, with or without quotes, equals the whole identifier the key word sits in. The generic
+  pattern compares case-sensitively; the dotenv pattern ignores case, because its `i` flag covers the backreference, and
+  takes the name as the whole value, up to a space, the end of the line or a final `;` or `,`;
+- **a command substitution** (dotenv pattern): the value starts with `$(`, or with `"$(`, the usual shell form;
 - **an object or array literal** (dotenv pattern): the value starts with `{` or `[`.
+
+**A departure from AC 1, ruled by the approval of this spec.** AC 1 also lists "an identifier". A bare identifier stays
+blocking: 16 characters or more after a key word (generic pattern), or any value on a line that starts with the key (dotenv
+pattern), as in `token = value`. Its shape cannot be told from an unquoted `.env` or YAML literal, and releasing it would
+release those. A document that must show such a line puts it in an `<!-- example -->` fence; in code that the scan reads, the
+value is renamed or the file is listed (§3).
 
 The regexes `spec-007` §2 will carry (shown in an example fence so this document is not itself a finding under the
 patterns in force today):
@@ -50,10 +58,10 @@ patterns in force today):
 <!-- example -->
 ```yaml
   - id: generic-api-key-assignment
-    regex: '(?i)(?<![A-Za-z0-9_])([A-Za-z0-9_]*)(api[_-]?key|secret|token|passwd|password)\s*[:=]\s*["'']?(?-i:(?![a-z]+(?:-[a-z]+)+(?![A-Za-z0-9_\-\/+=]))(?!\1\2(?![A-Za-z0-9_\-\/+=]))(?![A-Za-z0-9_\-\/+=]*(?:\(|\.[A-Za-z_])))[A-Za-z0-9_\-\/+=]{16,}["'']?'
+    regex: '(?i)(?<![A-Za-z0-9_])([A-Za-z0-9_]*)(api[_-]?key|secret|token|passwd|password)\s*[:=]\s*(?-i:(?![A-Za-z_][A-Za-z0-9_]*(?:\(|\.[A-Za-z_]))["'']?(?![a-z]+(?:-[a-z]+)+(?![A-Za-z0-9_\-\/+=]))(?!\1\2(?![A-Za-z0-9_\-\/+=]))[A-Za-z0-9_\-\/+=]{16,}["'']?)'
 
   - id: dotenv-style-secret-line
-    regex: '(?im)^\s*(?:#+\s*)?(?:[-*]\s+)?(?:(?:export|readonly|declare)(?:\s+-[A-Za-z]+)*\s+)?(?:\$env:)?[A-Z0-9_]*(SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY)[A-Z0-9_]*\s*=\s*(?!\$\(|[{\[]|[A-Za-z_][A-Za-z0-9_.]*\()\S+'
+    regex: '(?im)^\s*(?:#+\s*)?(?:[-*]\s+)?(?:(?:export|readonly|declare)(?:\s+-[A-Za-z]+)*\s+)?(?:\$env:)?([A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY)[A-Z0-9_]*)\s*=\s*(?!"?\$\(|[{\[]|[A-Za-z_][A-Za-z0-9_.]*\(|["'']?\1["'']?[;,]?(?!\S))\S+'
 ```
 
 Notes for the implementation:
@@ -61,19 +69,24 @@ Notes for the implementation:
 - The generic pattern gains two capture groups before the key word: the identifier prefix `([A-Za-z0-9_]*)`, anchored
   by the lookbehind `(?<![A-Za-z0-9_])` so it always spans back to the start of the identifier. The key word stays
   adjacent to the separator, as today, so the set of lines the pattern can match before the new lookaheads is
-  unchanged: no line that matches today stops matching except through the three new refusals. The new lookaheads sit
-  inside the existing case-sensitive `(?-i:…)` group, so `SECRET_PATTERNS` keeps its translation (key words
+  unchanged: no line that matches today stops matching except through the refusals above. The call refusal comes before
+  the optional quote, and the own-name one after it; both sit inside the case-sensitive `(?-i:…)` group, which now opens
+  before the quote, so `SECRET_PATTERNS` keeps its translation (key words
   case-folded with `caseless`, no `i` flag), and the backreference compares case-sensitively on both sides.
 - `extractCandidateValue` (the §3 placeholder exclusion) reads the match text only; the new groups do not change it.
-- The `secret-patterns-spec` pin test's translator must accept a lookbehind and a backreference; if it refuses them,
-  extending it is part of AC 2.
+- The dotenv pattern's one capture group now holds the whole name, for the backreference; no caller reads the group.
+- The `secret-patterns-spec` pin test's translator accepts both regexes as they are (run at the gate); it does not change.
+- Both regexes were run at the gate over every tracked file: only lines of the shapes above stop matching, and no line
+  starts to.
 - The known false-positive shapes `spec-007` §2's notes list change: an indented assignment from a call is no longer
   one; a numeric setting whose name holds a credential word (a `max_tokens` value) and a bare unquoted identifier of
   16 or more characters still are, because neither is distinguishable from an unquoted `.env` or YAML literal. The
   `security-secrets` S1 tests that pin the old shapes as blocking (`test/validation/secret-scan.test.ts`, the
   "known false-positive shape" table) are rewritten by `red` to the new contract.
-- Known false negatives added: a credential whose first characters form a call shape, and a credential equal to the
-  name of the variable it is assigned to. Both are recorded in `spec-007` §2's notes.
+- Known false negatives added, recorded in `spec-007` §2's notes: an unquoted value that starts like a call; an unquoted
+  value of the generic pattern with a `.` inside, when what precedes the `.` is an identifier (an unquoted dotted token
+  after `token:`; a JSON Web Token is still caught by `jwt-like`); a dotenv value that starts with `{`, `[`, `$(` or `"$(`; a
+  credential equal to the name of the variable it is assigned to.
 
 Vectors the tests take (each line is scanned alone):
 
@@ -88,6 +101,8 @@ not blocking (bug-402):
   tokens = { input: count('input'), output: count('output') };
   token = getToken()
   const token = someLongerObjectName.value
+  W_UNRESOLVED_TOKEN = 'W_UNRESOLVED_TOKEN'
+  export GITHUB_TOKEN="$(gh auth token)"
 still blocking:
   api_key: AbCdEf1234567890xyz
   export const MY_TOKEN = 'aB3dE5fG7hJ9kL1mN3pQ'
@@ -96,7 +111,12 @@ still blocking:
   $env:API_TOKEN="abcdef123"
   declare -x DB_PASSWORD=abcdef123
   max_tokens = 4096
+  const token = 'aB3dE5fG7hJ9kL1mN3pQ.Cl2FMQ.x9Yz1234'
+  password: "aB3dE5fG7hJ9kL1mN3pQ(x"
+  const token = someLongerIdentifierName;
 ```
+
+The vectors that still block are secret-shaped: in a test file they are built at runtime (`security-secrets` S1).
 
 ### 2. `memory submit` and `memory amend` scan the committed document (`dl-194` (a))
 
@@ -121,8 +141,11 @@ still blocking:
   (the task's Implementation Notes), so the build that ships the scan refuses: there is no warn-only mode and no flag.
 - **Out of scope**: `memory add` (a scaffold), and the verbs that change only `status` (`approve`, `reject`,
   `deprecate`, `park`, `resume`); `dl-194` names `submit` and `amend`.
-- `spec-007` §4 step 5's "future `memory.submit` pre-commit gate" bullet is revised in place to name the two verbs
-  and point here.
+- `spec-007` §4 step 5's "future `memory.submit` pre-commit gate" bullet is amended to name the two verbs and point here
+  (§5).
+- **User documentation.** The refusal is new behaviour of two released commands: `green` states it, with the example
+  fence as the way out, in `docs/cli-reference.md` (`memory submit`, `memory amend`) and under `CHANGELOG.md`
+  `[Unreleased]`. A finding in the frontmatter has no fence: the value is reworded.
 
 ### 3. G14 reads a committed `.wingfoil/security-ignore` (`bug-363`; AC 3's ruling)
 
@@ -148,7 +171,7 @@ AC 3 offers two rules; this spec recommends **(A)** and the approver's approval 
 - **The S1 check keeps every test file.** The `security-secrets` S1 test (`dl-122`, the scan of the tracked files
   under `test/`) is the check that keeps a literal fixture out of those very files (`bug-055`), so the ignore list
   must not switch it off there. `ScanProjectOptions.ignoreFilePath` accepts `null`, meaning no ignore list; the S1
-  test passes `null`. `spec-007` §1's sentence that S1 "uses §2 and §3 unchanged" is revised in place: S1 uses §2 and
+  test passes `null`. `spec-007` §1's sentence that S1 "uses §2 and §3 unchanged" is amended (§5): S1 uses §2 and
   §3's fence and placeholder exclusions, without the ignore list.
 - **Documented literals** in Memory and plans are not ignored by path: they are described rather than quoted (as
   `bug-402` does), or quoted inside an `<!-- example -->` fence; from this task, `memory submit` and `memory amend`
@@ -163,16 +186,33 @@ AC 3 offers two rules; this spec recommends **(A)** and the approver's approval 
 | AC | Covered by | Class |
 |----|------------|-------|
 | 1 | §1 vectors, through `scanText` | red-first |
-| 2 | `spec-007` §2 table equals `SECRET_PATTERNS` (existing pin test) | documentation |
+| 2 | §5: `spec-007` amended at the gate; the pin test, its two "amended ahead" rows removed by `red` | red-first |
 | 3 | §3: G14 over a window whose added lines sit in a listed file counts 0; S1 with `null` still scans them | red-first |
 | 4 | §2: a blocking finding refuses, exit 1, the line named, nothing committed | red-first |
 | 5 | §2: a warning finding is reported, the commit made | red-first |
 
+### 5. Who writes `spec-007`, and when
+
+`spec-007` is approved: its text changes only by the approver's `memory amend`, on the integration branch at the task's design
+gate, and the task branch takes the integration branch before `red` (`dl-252` (a)). The pin test requires §2 and
+`SECRET_PATTERNS` to agree in every tree, and the code follows only with this task's merge. So:
+
+1. at the gate, once this spec is approved, the approver amends `spec-007`: §1 (S1), §2 (the two regexes and the notes), §4
+   step 5, and a Revision paragraph that says the code follows with `task-405`;
+2. right after it, a commit on the integration branch gives the pin test
+   (`test/validation/secret-patterns-spec.test.ts`) a list of the two ids amended ahead of the code. For an id on the list the
+   test requires the spec and the code to **differ**, so the integration branch and every other task branch stay green, and
+   the list cannot outlive the change;
+3. `red` empties the list: the two rows then fail, which is AC 2's genuine red;
+4. `green` changes `SECRET_PATTERNS` and touches neither the spec nor the pin test. Spec, code and test reach the integration
+   branch in agreement with the task's merge.
+
+No step of `dev-loop` runs `memory amend`.
+
 ## Consequences
 
-- `task-405`'s `green` implements §1 to §3 and revises `spec-007` §1, §2 (regexes and notes) and §4 step 5 in place,
-  with a Revision paragraph citing this spec; `test/validation/secret-patterns-spec.test.ts` then holds §2 and the
-  code together.
+- `task-405`'s `green` implements §1 to §3; `spec-007` is amended by the approver before `red` (§5). Between the amend and
+  the task's merge, `spec-007` §2 states two regexes the code does not have yet, and its Revision paragraph says so.
 - Every later `memory submit` and `memory amend` in this repository runs the scan with the code build; the pinned
   build gains it at the pin advance that reads it. A Memory document that quotes a blocking line now fails at the
   commit instead of at the REQ-SEC-08 test or the pre-push sweep.
