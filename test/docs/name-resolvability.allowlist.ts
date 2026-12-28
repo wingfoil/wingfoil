@@ -273,4 +273,5 @@ export const NAME_ALLOWLIST: readonly AllowlistEntry[] = [
   { document: 'docs/04_memory/design/specs/spec-021-the-retrospective-memory-type-retro-version-its-template-and-the-disposition-table-the-health-compare-reads.md', nameClass: 'config', name: 'types.retrospective.path', reason: PLANNED, plannedBy: ['task-406'] },
   { document: 'docs/04_memory/design/specs/spec-021-the-retrospective-memory-type-retro-version-its-template-and-the-disposition-table-the-health-compare-reads.md', nameClass: 'path', name: '.wingfoil/memory/templates/retrospective.md', reason: PLANNED, plannedBy: ['task-406'] },
   { document: 'docs/04_memory/design/specs/spec-021-the-retrospective-memory-type-retro-version-its-template-and-the-disposition-table-the-health-compare-reads.md', nameClass: 'path', name: 'docs/04_memory/design/dls/retro-v0.9.md', reason: PLANNED, plannedBy: ['task-406'] },
+  { document: 'docs/04_memory/design/specs/spec-022-secret-scan-at-memory-submit-and-memory-amend-the-narrowed-generic-and-dotenv-patterns-and-g14-s-path-allowlist.md', nameClass: 'path', name: '.wingfoil/security-ignore', reason: UNTRIAGED },
 ];
