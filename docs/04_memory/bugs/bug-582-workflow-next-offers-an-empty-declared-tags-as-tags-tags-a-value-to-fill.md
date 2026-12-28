@@ -53,3 +53,6 @@ The offer reads `--tags <tags>`, as if a value were missing.
   `grep -rli 'tags: \[\]' docs/04_memory/bugs docs/04_memory/design/dls` finds nothing.
 
 ### Retrospective
+
+- fix: an action that declares an empty `tags` adds no `--tags` operand, in the console and in the JSON `argv` (`b7e422d24`).
+  Reviewed head `036631601`, merged by `a3cdeaec2`.
