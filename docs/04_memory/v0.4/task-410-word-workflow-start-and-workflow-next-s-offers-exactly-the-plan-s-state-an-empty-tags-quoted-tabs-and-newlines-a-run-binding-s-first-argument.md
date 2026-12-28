@@ -230,6 +230,9 @@ diff `git diff main...HEAD` (10 files).
   design's file list as done or deferred.
 - Red and refactor left no section in these notes, although the `bug-616` note asks every step for its `Tests:` line.
   Refactor's line is only in the runner's record (`refactor/2`, `tests.passing:pass`).
+- done: the merge conflicted in the name-resolvability allowlist: this branch and main had each added a row for the same path of
+  `spec-022`, a spec that reached both through main before any row for it did. Main's row was kept. The changelog entry was added
+  at done. Proposal: a spec that names a file not built yet lands together with its allowlist row. Reviewed head `036631601`, merged by `a3cdeaec2`.
 
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
