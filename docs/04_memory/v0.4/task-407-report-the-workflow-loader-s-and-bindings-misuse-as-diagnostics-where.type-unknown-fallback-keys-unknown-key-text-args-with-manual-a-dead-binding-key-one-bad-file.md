@@ -16,7 +16,7 @@ bug: [bug-293, bug-305, bug-441, bug-421, bug-436, bug-482]                # opt
 wave: "w2"               # optional — the release wave this task runs in, one of its release's `waves:` keys (dl-100 §1 (a)); set at build-backlog or when the task is admitted
 depends_on: []         # optional — ids of tasks whose Execution Notes constrain this one (dl-015); authored at planning time, may be appended during design
 tmpl_version: 261012   # Original template version
-rejection_reason: "Back to red, then green, at the reviewed head 5c60bebd7. The code follows the design and the full suite passed, 16009 of 16009; what is missing is around it. No accepted decision changes and no existing test of red is wrong.\n(1) Tests, red: AC 7 pins only workflow start among the writes. Add one table-driven suite over the whole table of design item 5, one row per command: the reads tree, MCP /-/next and /-/status answer with the file's diagnostic, as list, show, next, status and agent list already do; the writes end, finalize, adopt (--plan too), rekey, create, remove, memory add --workflow and agent execute, and the Resources wingfoil://workflows and /{name}, refuse with today's message and write no commit. Add the two missing cases of AC 6: a key used only by a file of AC 7 does not warn, and this repository's registry has no diagnostic. These are characterization and may pass on the first run. AC 5's half on a check is already pinned in test/core/workflow-evidence.test.ts (task-298 AC 1): cite it in the notes, add no second test.\n(2) Documents, green: design item 6 is not done. CHANGELOG.md names the five new refusals, W_BINDING_KEY_UNUSED and D6, with the shapes an upgrading project must delete (Risk 1); docs/cli-reference.md states the diagnostics of workflow list; .wingfoil/workflows/bindings.yaml says in its comments that args does not apply to a manual action either and that a dead key warns, with its version raised.\n(3) Execution Notes: red, green and refactor each write theirs, for the first pass too as far as the commits show it: what was done, each item of the design's documents list as done or deferred, and the whole Tests: line of a run made with npm run test:no-identity.\n(4) src/workflow/schema.ts: the comment that describes a produces entry (dl-104 D3) now sits on PRODUCES_SHAPE_MESSAGE. Put it back on Produces, in place of the shorter one, and give the constant its own line.\n(5) Risk 3 of the design, now that task-396 is merged: readConfigurations in src/core/workflow-deduction.ts loads an open instance's own workflows at its configuration commit without the option of item 5. Red writes the case, with one file neither startable nor includable at that commit: the reads deduce the instance against its own workflows, not HEAD's, with no W_INSTANCE_CONFIGURATION_UNREADABLE. Green passes the option there for the reads only; the writes stay strict."
+rejection_reason: "Back to green at the reviewed head c2886b5ca, for documents only. The code follows the design, the earlier reject is resolved, and the full suite passed in review, 16036 of 16036. No accepted decision changes and no code or test changes. Class: a false description in a user-facing document written in this pass.\nRed writes nothing: its tests stay as they are, because the finding is in the text of documents and the behaviour they describe is already pinned. Red confirms this in its notes, with that reason, and commits no test.\nGreen does items 1 to 3, refactor item 4.\n(1) CHANGELOG.md, [Unreleased]: the five refused shapes are the design's, each an item of its own: a where.type other than the iterated type under a Memory iterate_over; an empty where.type list under a Memory iterate_over; an empty type list in a selection; an unknown key under fallback; an action binding with manual and args. An unknown key in produces, approval or awaits is not one of them: those keys were already refused, and only the message changed. Say that in a sentence of its own.\nIn the same paragraph, check \"each one a no-op until now, so a project that upgrades deletes it\" for each of the five. By bug-293, the three where shapes matched nothing and the phase counted as complete; and deleting a wrong where.type makes the phase run on elements it skipped before. Say what each shape did and what the project should correct.\n(2) docs/cli-reference.md: check \"refuses the shapes CHANGELOG.md lists for 0.4\" against the corrected list, and rewrite \"one error does not fail workflow list, and no other error does\": only one error leaves workflow list answering.\n(3) Look for the same mistake, a refusal called new that was not, or a shape missing from the list, in every document and code comment this branch changed, the comments of .wingfoil/workflows/bindings.yaml included. Write the command and its result in the notes. Correct what is wrong.\n(4) Refactor's notes quote the whole Tests: line of a full run on the final head; this time they had none.\nEvery test run is made with npm run test:no-identity, never npm test, until task-430 is merged into this branch. Governance runs with node scripts/check-governance.cjs --base origin/main.\nThe two manual checks, whose definitions workflow next does not print. gate.slot-free: each heavy gate the phase runs (the full suite, the coverage run, the production type-check or build) waits for the machine-wide lock of scripts/heavy-gate.cjs; the npm scripts take it themselves. tests.unchanged(since: red): the test files red committed are not modified afterwards. When they hold, confirm each with a line of its own, in this form:\nManual check gate.slot-free: holds. <the heavy runs made, through which npm scripts, and their result>\nManual check tests.unchanged: holds. <the git command since f275867bb, red's last commit, and what it printed>\nSince f275867bb only the two allowlist files under test/docs/ have changed, and they came in with main."
 ---
 
 ## Description
@@ -289,11 +289,88 @@ documents list (item 6) was not done in that pass: the reject of 2026-12-26 name
   that moved because the docs commit was made while the run was going; re-run alone with `npm run test:no-identity --
   test/cli/build-info.test.ts`: `Tests:       24 passed, 24 total`. No code or test was changed because of it.
 
+**Third pass (2026-12-28, after the reject at `c2886b5ca`; documents only, commit `452e82ab9`).** No code or test changed;
+red committed no test, the behaviour being pinned already.
+- Item 1, `CHANGELOG.md`: the five refused shapes are the design's, each with what it did and what to correct: a `where.type`
+  other than the iterated type, and an empty `where.type` list, under a Memory `iterate_over` (matched nothing, phase counted
+  complete, bug-293; name the iterated type, or delete the key knowing the phase then runs on the elements it skipped); an
+  empty `type` list in a selection (selected nothing, bug-293); an unknown key under `fallback` (ignored, bug-305); an action
+  binding with `manual` and `args` (`args` ignored, bug-421). An unknown key in `produces`, `approval` or `awaits` is said, in
+  a sentence of its own, not to be one of them: refused before, only the message changed (bug-441).
+- Item 2, `docs/cli-reference.md`: "only one error leaves `workflow list` answering; every other error fails it, exit `1`",
+  and the list is "the five shapes `CHANGELOG.md` lists", named, with the unknown-key sentence.
+- Item 3, same mistake elsewhere: `git diff origin/main...HEAD -- src .wingfoil docs CHANGELOG.md | grep -E '^\+' | grep -v
+  '^+++' | grep -iE 'refus|new |now |no-op|until|silent|before'` printed the CHANGELOG and cli-reference lines corrected
+  above, the `bindings.yaml` comment ("`args` does not apply to a manual action either ...: the loader refuses the pair": true,
+  the pair is item 5 of the design), the `schema.ts` comments (`Produces`: "Any other key is refused with WingFoil's own
+  message": true, it says own message, not new refusal), and code lines about the tolerant read (`blocksLoad`). Nothing else
+  calls a refusal new or omits a shape.
+- `Tests:` of `npm run test:no-identity`, the whole suite, at the head `452e82ab9`: `Tests:       16036 passed, 16036 total`
+  (`Test Suites: 884 passed, 884 total`).
+- Manual check gate.slot-free: the heavy run was `npm run test:no-identity`, the npm script that takes the lock itself; an
+  earlier attempt was killed at the background limit and restarted the same way; the result above.
+- Manual check tests.unchanged: `git diff --name-only f275867bb HEAD -- test` printed only
+  `test/docs/enumeration-parity.allowlist.ts` and `test/docs/name-resolvability.allowlist.ts`, which came in with main.
+
 ### refactor (developer)
 
 No refactor in this pass: the second pass's code is one parameter passed down one function and a comment move. Nothing else was
 touched in `refactor`; the first pass's refactor is `4058aea2d` (one helper for the four unknown-key refusals) and `4fe87b48b`
 (documents the `Produces` export). Items of the design's documents list: all three **done** in `green` (above), none deferred.
+
+### review (reviewer, 2026-12-27, head `c2886b5ca`) — rejected
+
+The previous reject (the approver's, at `5c60bebd7`), item by item, each re-run in `<worktree>`:
+- (1) Resolved. `test/cli/workflow-bad-file-table.integration.test.ts` has one row per command of design item 5 (`tree`, and the
+  writes `end`, `finalize`, `adopt`, `adopt --plan`, `rekey`, `create`, `remove`, `memory add --workflow`, `agent execute`, each
+  checking exit 1, the code, `draft.yaml`, the commit count and a clean tree), the two cases of AC 6, and the citation of
+  `test/core/workflow-evidence.test.ts`; `test/mcp/workflow-bad-file-resources.test.ts` has the four Resources.
+- (2) Resolved as to presence (`git show f68470fa0`: `CHANGELOG.md`, `docs/cli-reference.md`, `bindings.yaml` comments, `version:`
+  3.5 to 3.6), but the new `CHANGELOG.md` text holds a false sentence: finding below.
+- (3) Resolved for red and green (both passes; green quotes `Tests:       1 failed, 16035 passed, 16036 total` and explains the
+  failure). Refactor's section has no `Tests:` line. The runner's `tests.passing` passed on the head refactor left (run record
+  `4865fbddb`, `head=c2886b5ca`, `checks=tests.passing:pass`), so this is a gap in the notes, not in the code.
+- (4) Resolved. `git show 3dc3dcfeb -- src/workflow/schema.ts`: the `dl-104` D3 comment is on `Produces`, and
+  `PRODUCES_SHAPE_MESSAGE` has its own one-line comment.
+- (5) Resolved. `readConfigurations` passes `tolerateBadFile` to `loadWorkflowRegistryAtCommit`. Every writer calls
+  `readDeductionSnapshotAtHead(root)` with no option (finalize, adopt, rekey, create/remove, start/end, memory-add-link), and so
+  does `workflowNextAtHead` when `agent execute` calls it. The reads pass `true`: list/show, status, tree, agent-list, MCP and
+  `deduceWorkflowStateAtHead`. The other loads at an older commit are `workflow tree`'s two, which are tolerant reads, and the
+  governance check's, which is not a read command of the table. `test/core/workflow-open-instance-bad-file.test.ts` passes.
+
+Git handoff: red's files are unchanged since `f275867bb` (`git log f275867bb..HEAD -- test/` lists only main's allowlist commits,
+which came in through the merge), and red's first-pass files are unchanged since `0bdb8ade2` (`git log` on them prints nothing).
+Full suite, `npm run test:no-identity` at `c2886b5ca`: `Tests:       16036 passed, 16036 total` (`Test Suites: 884 passed, 884
+total`). That is 27 more than the 16009 at `5c60bebd7`: red's three new files account for 18 (`Tests: 2 failed, 16 passed, 18 total`
+in red's note), and the other 9 came in with main's merges (the only other test files changed since `5c60bebd7` are main's two
+allowlists).
+
+**Finding (class: a false description in a user-facing document written by this pass).** `CHANGELOG.md` `[Unreleased]` says "**Five
+shapes are now refused**, each one a no-op until now, so a project that upgrades deletes it", and its item (5) is "an unknown key in a
+`produces` entry, an `approval` or an `awaits` now reports WingFoil's own message". Item (5) is not a new refusal and was never a
+no-op: those keys already failed the load, only with zod's text (design notes, "An unknown key in `awaits` has the defect of
+`bug-441` too"; `bug-441`). The five refused shapes are the design's: a `where.type` other than the iterated type, an empty list
+under an `iterate_over`, an empty `type` list in a selection, an unknown `fallback` key, and `manual` with `args`. The fix: list those
+five as the refusals and give the message change a sentence of its own. Then check every sentence that leans on that list for the
+same mistake, starting with `docs/cli-reference.md`'s "refuses the shapes `CHANGELOG.md` lists for 0.4". That paragraph's first
+sentence, "one error does not fail `workflow list`, and no other error does", would also read more clearly as "only one error
+leaves `workflow list` answering".
+
+### red, after the reject of 2026-12-28 (tester)
+
+Red writes no test and changes no file of the branch: the finding is the text of documents (`CHANGELOG.md` `[Unreleased]`,
+`docs/cli-reference.md`, the comments of `.wingfoil/workflows/bindings.yaml`), and the behaviour those documents describe is
+already pinned by the tests red committed. Classification per AC is unchanged. No test was run: nothing changed.
+
+- Manual check tests.exist: the three test files red committed stay in place at the reviewed head `c2886b5ca`.
+- Manual check tests.failing: nothing new to fail; the earlier red and green records stand, and the full suite passed at the
+  reviewed head (`Tests:       16036 passed, 16036 total`, from the review note above).
+- `git diff --stat f275867bb HEAD -- test` printed only `test/docs/enumeration-parity.allowlist.ts` and
+  `test/docs/name-resolvability.allowlist.ts` (9 insertions each), both from main.
+- `git.merge(from: main)` was tried (main is 74 commits ahead) and conflicts in `CHANGELOG.md` and
+  `src/core/workflow-tree.ts`. Red does not resolve source conflicts and does not read the implementation (dl-134 §1), so the
+  merge was aborted (`git merge --abort`); the branch stays at `c2886b5ca`. Green merges main and resolves the `CHANGELOG.md`
+  conflict together with its item 1.
 
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 

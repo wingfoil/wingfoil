@@ -42,7 +42,7 @@ import { renderIndentedJson } from './console-text';
 import { coreErr, coreOk, type CoreResult } from './types';
 import { UsageError } from './usage-error';
 import { verifyCommittedPaths, requireUnmodifiedTarget } from './write-guard';
-import { readDeductionSnapshotAtHead } from './workflow-deduction';
+import { parkedRuns, readDeductionSnapshotAtHead } from './workflow-deduction';
 import { unknownWorkflowMessage } from './workflow-list-show';
 import { loadWorkflowRegistryAtRev } from './workflow-registry';
 
@@ -288,6 +288,14 @@ export async function workflowRemove(params: WorkflowRemoveParams): Promise<Core
   if (instances.length > 0) {
     const issues = instances.map((id) => ({ detail: `open instance ${id}` }));
     return coreErr({ code: 'CONFLICT', message: `cannot remove '${name}': open instance ${instances[0]}`, details: { instances, issues } });
+  }
+  // A parked run is no open instance, but it comes back with `memory resume` and needs its workflow (`dl-224`, §7.8).
+  const parked = parkedRuns(snapshot)
+    .filter((run) => run.workflow === name)
+    .map((run) => run.id);
+  if (parked.length > 0) {
+    const issues = parked.map((id) => ({ detail: `parked run ${id}` }));
+    return coreErr({ code: 'CONFLICT', message: `cannot remove '${name}': parked run ${parked[0]}`, details: { parked, issues } });
   }
 
   const confined = requireConfinedTarget(root, file, 'remove');

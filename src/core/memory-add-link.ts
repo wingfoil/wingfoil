@@ -15,8 +15,8 @@ import { memoryAddType, tokenName } from '../workflow/bindings';
 import { deduceWorkflowState, resolveInstanceRef, type DeducedStep } from '../workflow/deduce';
 
 import { coreErr, coreOk, type CoreResult } from './types';
-import { instancePlanIds, readDeductionSnapshotAtHead } from './workflow-deduction';
-import { unresolvedRef } from './workflow-next';
+import { readDeductionSnapshotAtHead } from './workflow-deduction';
+import { knownRefsOf, unresolvedRef } from './workflow-next';
 import { ambiguousStepKey, resolveFrontierKey } from './workflow-step-key';
 
 /** The step an added element is linked to: the values of its two trailers. */
@@ -60,7 +60,7 @@ export function resolveAddLink(root: string, ref: string, stepKey: string | unde
   const snapshot = readDeductionSnapshotAtHead(root);
   const selected = resolveInstanceRef(deduceWorkflowState(snapshot), ref);
   if (selected === null) {
-    return unresolvedRef({ workflows: snapshot.workflows, plans: instancePlanIds(snapshot.documents) }, ref);
+    return unresolvedRef(knownRefsOf(snapshot), ref);
   }
   const instance = selected.instance.id;
   let named: DeducedStep | undefined;

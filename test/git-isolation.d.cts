@@ -9,8 +9,9 @@ export interface GitIsolation {
 }
 
 /**
- * `base` without `GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_<n>` and `GIT_CONFIG_VALUE_<n>`, plus
- * `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_NOSYSTEM=1` and `XDG_CONFIG_HOME`; every other variable kept. Pure.
+ * `base` without `GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_<n>`, `GIT_CONFIG_VALUE_<n>` and the
+ * identity variables (`IDENTITY_VARIABLES` of `scripts/test-no-identity.cjs`), plus `GIT_CONFIG_GLOBAL`,
+ * `GIT_CONFIG_NOSYSTEM=1` and `XDG_CONFIG_HOME`; every other variable kept. Pure.
  */
 export function isolatedGitEnv(
   base: Readonly<Record<string, string | undefined>>,

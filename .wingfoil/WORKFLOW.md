@@ -687,7 +687,8 @@ stateDiagram-v2
     direction LR
     [*] --> draft
     draft --> planning : workflow.set_state
-    planning --> in_development : workflow.set_state
+    planning --> in_development : memory.approve (release-planning's commit-backlog, bug-506)
+    planning --> draft : memory.reject
     in_development --> releasing : workflow.set_state
     releasing --> released : workflow.set_state
     draft --> deprecated : memory.deprecate

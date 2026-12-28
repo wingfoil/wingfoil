@@ -57,6 +57,8 @@ export const StateMachine = z
     waiting: z.array(z.string()).optional(),
     returns: z.record(z.string(), z.string()).optional(),
     limits: z.record(z.string(), z.number().int().positive()).optional(),
+    // task-402, `dl-224` (a): a side state outside `sequence`, entered from `from` by `memory park`, left by `memory resume`.
+    side: z.record(z.string(), z.object({ from: z.string() }).passthrough()).optional(),
   })
   .passthrough()
   .superRefine((value, rawCtx) => {
@@ -146,6 +148,35 @@ export const StateMachine = z
           path: ['returns', state],
         });
       }
+    }
+
+    // ---- task-402: `side` (dl-224 (a), D3 (a)), in sorted key order (REQ-SYS-07) ----------------------
+    const gateRejects = new Set(Object.values(value.gates ?? {}).map((gate) => gate.reject));
+    const lastState = value.sequence[value.sequence.length - 1];
+    const fromsSeen = new Set<string>();
+    for (const state of Object.keys(value.side ?? {}).sort()) {
+      const from = value.side![state]!.from;
+      const at = ['side', state];
+      const refuse = (message: string, path: (string | number)[] = at): void =>
+        ctx.addIssue({ code: 'custom', message, path });
+      if (state === RESERVED_STATE) {
+        refuse(`"${RESERVED_STATE}" is a reserved implicit state and may not be declared as a \`side\` key`);
+      } else if (sequenceSet.has(state)) {
+        refuse(`\`side\` state "${state}" may not be a member of \`sequence\``);
+      } else if (gateRejects.has(state)) {
+        refuse(`\`side\` state "${state}" may not be a \`gates.<state>.reject\` target: \`memory park\` is the only way in`);
+      }
+      if (!sequenceSet.has(from)) {
+        refuse(`\`side.${state}.from\` "${from}" must be a member of \`sequence\``, [...at, 'from']);
+      } else if (from === lastState) {
+        refuse(`\`side.${state}.from\` "${from}" may not be the last state of \`sequence\``, [...at, 'from']);
+      } else if (Object.prototype.hasOwnProperty.call(value.returns ?? {}, from)) {
+        refuse(`\`side.${state}.from\` "${from}" is also a \`returns\` key: \`memory park\` would have two targets`, [...at, 'from']);
+      }
+      if (fromsSeen.has(from)) {
+        refuse(`two \`side\` states share the \`from\` state "${from}"`, [...at, 'from']);
+      }
+      fromsSeen.add(from);
     }
   });
 export type StateMachine = z.infer<typeof StateMachine>;

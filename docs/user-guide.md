@@ -637,6 +637,20 @@ is needed. A state may also declare a `limits:` count: entering a full state wit
 `approve` is refused, naming the documents that hold it; `reject` and `park` are never refused by a
 limit.
 
+**Resume** (new in 0.4) is the way back out of a **side state**: a state a machine declares outside its `sequence`,
+`side: { parked: { from: active } }`, which `memory park` enters from its `from` state. The scaffolded `plan` declares
+`parked`, so a started workflow run can be suspended and later taken up again:
+
+```bash
+wingfoil memory park report-bug-1-plan --reason "Waiting for the approver."
+wingfoil memory resume report-bug-1-plan --reason "The approver answered."
+```
+
+The commits are `wf(plan): park report-bug-1-plan [active → parked]` and `wf(plan): resume report-bug-1-plan [parked →
+active]`, each with its reason. While the run is parked, `workflow next`, `end`, `finalize`, `adopt`, `rekey`, `tree` and
+`memory add --workflow` refuse it with `workflow is parked: <id>` and the command above, and `workflow status` lists it
+under `parked workflows`. After the resume, `workflow end` still closes it `active → done`.
+
 **Amend** records a correction to a document whose state should not change — an `approved` tech-spec,
 for example. Edit the file (not its `status`, `id`, `type`, `release`, `rejection_reason` or
 `supersedes`), then:
@@ -734,7 +748,7 @@ mcpd lists the Tools it passes on in its `.mcpd.toml`, per server (`tools`, an a
     "agent.execute",
     "directive.assign", "directive.create", "directive.remove",
     "dna.add", "dna.remove", "dna.set", "dna.update",
-    "memory.add", "memory.deprecate", "memory.park", "memory.submit",
+    "memory.add", "memory.deprecate", "memory.park", "memory.resume", "memory.submit",
     "workflow.adopt", "workflow.create", "workflow.end", "workflow.finalize",
     "workflow.remove", "workflow.start",
   ]

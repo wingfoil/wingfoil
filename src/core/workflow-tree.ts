@@ -61,8 +61,9 @@ import { missingLine } from './workflow-adopt';
 import { coreErr, coreOk, type CoreResult } from './types';
 import { UsageError } from './usage-error';
 import { DEFAULT_PHASE, NO_ELEMENT, NO_PLAN_TYPE_MESSAGE, planTokens, resolveStartElement, type GivenElement } from './workflow-start-end';
-import { frontmatterStatus, instancePlanIds, readDeductionSnapshotAtCommit, readDeductionSnapshotAtHead, readPathCommits } from './workflow-deduction';
-import { activeWorkflows, approvalDiagnostics, buildStep, readNextInputs, type Step } from './workflow-next';
+import { frontmatterStatus, instancePlanIds, parkedRuns, readDeductionSnapshotAtCommit, readDeductionSnapshotAtHead, readPathCommits } from './workflow-deduction';
+import { activeWorkflows, approvalDiagnostics, buildStep, knownRefsOf, readNextInputs, unresolvedRef, type Step } from './workflow-next';
+import { resolveStateMachine } from '../memory/state-machine';
 import { unknownWorkflowMessage } from './workflow-list-show';
 
 /** The usage error of `--element` without `--preview` (`spec-008` §12, `spec-017` §7.13). */
@@ -115,7 +116,14 @@ export interface TreeRequest {
 }
 
 /** The end commit of a closed run and its first parent (§7.13), or `null` when the plan never closed an open run. */
-function findEnd(root: string, path: string, id: string, dirty: readonly string[], rev = 'HEAD'): { end: string; parent: string } | null {
+function findEnd(
+  root: string,
+  path: string,
+  id: string,
+  dirty: readonly string[],
+  sides: ReadonlySet<string>,
+  rev = 'HEAD',
+): { end: string; parent: string } | null {
   // Whether plan `id` is an open instance as the commit `at` holds it (§3.2): an end is accepted only from such a commit.
   const instanceAt = (at: string): boolean =>
     deduceWorkflowState(readDeductionSnapshotAtCommit(root, at, at, { dirty, tolerateBadFile: true })).instances.some((entry) => entry.instance.id === id);
@@ -130,9 +138,22 @@ function findEnd(root: string, path: string, id: string, dirty: readonly string[
       { rev: row.parent, path },
     ]),
   );
-  const open = (raw: string | null, rev: string): boolean => OPEN_PLAN_STATUSES.includes(frontmatterStatus(raw, `${rev}:${path}`) ?? '');
+  const statusOf = (raw: string | null, rev: string): string => frontmatterStatus(raw, `${rev}:${path}`) ?? '';
+  const open = (raw: string | null, rev: string): boolean => OPEN_PLAN_STATUSES.includes(statusOf(raw, rev));
   for (const [index, row] of rows.entries()) {
-    if (!open(contents[2 * index]!, row.commit) && open(contents[2 * index + 1]!, row.parent) && instanceAt(row.parent)) return { end: row.commit, parent: row.parent };
+    const after = statusOf(contents[2 * index]!, row.commit);
+    // A park into a side state suspends the run, it does not end it (`dl-224` D5 (a), §7.13): the end is a move out of
+    // an open or a side state into a state that is neither.
+    if (OPEN_PLAN_STATUSES.includes(after) || sides.has(after)) continue;
+    if (open(contents[2 * index + 1]!, row.parent) && instanceAt(row.parent)) return { end: row.commit, parent: row.parent };
+    if (!sides.has(statusOf(contents[2 * index + 1]!, row.parent))) continue;
+    // Closed while parked: the tree is the one the run had when it was last an instance, before the park that suspended it.
+    for (let older = index + 1; older < rows.length; older++) {
+      const entered = sides.has(statusOf(contents[2 * older]!, rows[older]!.commit));
+      if (entered && open(contents[2 * older + 1]!, rows[older]!.parent) && instanceAt(rows[older]!.parent)) {
+        return { end: row.commit, parent: rows[older]!.parent };
+      }
+    }
   }
   // No end at this path: the plan is followed by its `id` (§7.13, `bug-555`, D6 (a)). The oldest commit listed added
   // the file at this path; the plan may have come from a path that commit deleted, and a move that also closed it ends the run.
@@ -158,7 +179,7 @@ function findEnd(root: string, path: string, id: string, dirty: readonly string[
     ) {
       return { end: added.commit, parent: added.parent };
     }
-    return findEnd(root, old, id, dirty, added.parent);
+    return findEnd(root, old, id, dirty, sides, added.parent);
   }
   return null;
 }
@@ -235,8 +256,11 @@ export function workflowTreeAtHead(root: string, request: TreeRequest): CoreResu
     return coreOk(treeResult(root, snapshot, deduction, open, { open: true, planStatus: open.instance.planStatus, startCommit: open.instance.startCommit, endCommit: null }, deduction.baseline));
   }
 
+  // A parked run is no instance and not a closed run (`dl-224` D5 (a)): its `<ref>` is refused with the resume command.
+  if (parkedRuns(snapshot).some((run) => run.id === ref)) return unresolvedRef(knownRefsOf(snapshot), ref);
   if (instancePlanIds(snapshot.documents).includes(ref) && plan !== null) {
-    const ended = findEnd(root, plan.path, ref, snapshot.dirty);
+    const sides = new Set(snapshot.memoryYaml === null || snapshot.memoryYaml.types[PLAN_TYPE] === undefined ? [] : Object.keys(resolveStateMachine(snapshot.memoryYaml, PLAN_TYPE).side ?? {}));
+    const ended = findEnd(root, plan.path, ref, snapshot.dirty, sides);
     const before = ended === null ? null : deduceWorkflowState(readDeductionSnapshotAtCommit(root, ended.parent, ended.parent, { dirty: snapshot.dirty, tolerateBadFile: true }), { tree: true });
     const entry = before?.instances.find((candidate) => candidate.instance.id === ref) ?? null;
     if (ended === null || before === null || entry === null) return coreErr({ code: 'NOT_FOUND', message: `workflow run never opened: ${ref}`, details: { ref } });

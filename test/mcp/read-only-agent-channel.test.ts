@@ -114,6 +114,8 @@ describe('REQ-SEC-05 — the operation-derived surface over the real CORE_MODULE
       // task-180 (`dl-110` P1 (a)) — `memory park`, a Tool like `memoryDeprecate`.
       'memoryPark',
       'memoryReject',
+      // task-402 (`dl-224` (a)) — `memory resume`, the way back out of a side state, a Tool like `memoryPark`.
+      'memoryResume',
       'memorySubmit',
       // task-217 — `workflow start` / `workflow end`, mutating (each writes its plan's commits).
       // task-226 — `workflow finalize` (`spec-017` §7.9): a Tool only through the mechanical registrar; the
@@ -145,6 +147,7 @@ describe('REQ-SEC-05 — the operation-derived surface over the real CORE_MODULE
       'memory.deprecate',
       'memory.park',
       'memory.reject',
+      'memory.resume',
       'memory.submit',
       // task-217 (`spec-017` §9): v0.4 Tools of the production server; here through the mechanical registrar.
       // task-211 (`spec-017` §9): `workflow.create` / `workflow.remove`, v0.4 Tools of the production server too.

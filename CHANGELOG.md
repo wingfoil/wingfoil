@@ -38,6 +38,15 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
   and the Resources `wingfoil://workflows` and `wingfoil://workflows/{name}` still refuse, naming the file. An open
   instance's own workflows at its start commit are read the same way. (task-407, bug-293, bug-305, bug-441, bug-421,
   bug-436, bug-482)
+- A state machine may declare a **side state** outside its `sequence`, `side: { parked: { from: active } }`: `memory
+  park` enters it from its `from` state and the new `memory resume <id> --reason` (CLI command 43, MCP Tool
+  `memory.resume`) leaves it back, committing `wf(<type>): resume <id> [parked → active]`. The scaffolded `plan` declares
+  `parked`. A run whose plan is parked is not open: `workflow next`, `end`, `finalize`, `adopt`, `rekey`, `tree` and
+  `memory add --workflow` refuse it with `workflow is parked: <id>` and the resume command, `workflow status` lists it under
+  `parked workflows`, and `workflow end` still closes `active → done` after the resume. A project whose own `plan` places
+  `parked` on its `sequence` keeps working but gets `resume` only once it moves to `side:`. `workflow end` finalizes only
+  into the last `sequence` state (`bug-334`). A release in `planning` is now approved with `memory approve`, with the
+  approver-role check and the `Reason:` contract (`bug-506`). (task-402, dl-224, bug-334, bug-506)
 - `workflow rekey --from <workflow> --to <workflow>` follows a renamed workflow: the instance is deduced against the new
   name and its earlier records read under it. `workflow adopt --plan` lists every step that lacks its creation, whatever
   its `produces` shape, and a candidate an adoption alone would not complete is listed with `missing` and the

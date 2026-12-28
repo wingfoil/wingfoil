@@ -403,7 +403,7 @@ describe('task-225 AC 1 — BDD P4.5: two open workflows, one pending approval (
   it('StatusResult carries exactly spec-017 §8 fields, plus ungatedRoutedTo (§5.3: an ungated line names its routed members)', async () => {
     const value = JSON.parse(JSON.stringify(await status(repo))) as Record<string, unknown>;
     // task-374 (bug-341, spec-017 §7.4, §8): ungatedByType counts the ungated elements per type.
-    expect(Object.keys(value).sort()).toEqual(['active', 'baseline', 'diagnostics', 'open', 'pendingApprovals', 'ungated', 'ungatedByType', 'ungatedRoutedTo']);
+    expect(Object.keys(value).sort()).toEqual(['active', 'baseline', 'diagnostics', 'open', 'parked', 'pendingApprovals', 'ungated', 'ungatedByType', 'ungatedRoutedTo']);
     expect(value['ungatedByType']).toEqual([{ type: 'task', count: 1 }]);
     expect(value['ungatedRoutedTo']).toEqual([MORGAN]);
     for (const entry of value['open'] as Record<string, unknown>[]) expect(Object.keys(entry).sort()).toEqual(['complete', 'frontier', 'instance', 'late', 'phases']);

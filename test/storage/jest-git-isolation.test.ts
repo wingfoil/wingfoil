@@ -13,6 +13,10 @@
  *   file is seen again by `git status`.
  *
  * All red-first: no isolation exists before this task.
+ *
+ * task-430 (`bug-616`): the run also drops the identity variables of the shell that starts it, `IDENTITY_VARIABLES` of
+ * `scripts/test-no-identity.cjs`, the one list both runs read. Its cases are the last block, red-first except where a
+ * case says otherwise; the case above that expected `GIT_AUTHOR_*` to be kept now expects them dropped.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -22,7 +26,10 @@ import { isolatedGitEnv } from '../git-isolation.cjs';
 import { fixtureDirPrefix, makeTempGitRepo, removeTempDir } from './helpers/git-fixture';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { ISOLATED_GLOBAL_CONFIG } = require('../../scripts/test-no-identity.cjs') as { ISOLATED_GLOBAL_CONFIG: string };
+const { IDENTITY_VARIABLES, ISOLATED_GLOBAL_CONFIG } = require('../../scripts/test-no-identity.cjs') as {
+  IDENTITY_VARIABLES: readonly string[];
+  ISOLATED_GLOBAL_CONFIG: string;
+};
 
 type Env = Record<string, string | undefined>;
 
@@ -104,11 +111,11 @@ describe('task-349 AC 6 (bug-446) — isolatedGitEnv neutralises a hostile git c
 
   const status = (env: Env): string => execFileSync('git', ['status', '--porcelain'], { cwd: repo, encoding: 'utf-8', env });
 
-  it('drops the injection variables, sets the isolated global config, no system config and the empty XDG_CONFIG_HOME, and keeps the rest', () => {
+  it('drops the injection and identity variables, sets the isolated global config, no system config and the empty XDG_CONFIG_HOME, and keeps the rest', () => {
     const before = { ...hostile };
     const env = isolatedGitEnv(hostile, clean) as Env;
     expect(hostile).toEqual(before); // pure: the base is not changed
-    for (const key of ['GIT_CONFIG_COUNT', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_VALUE_0', 'GIT_CONFIG_PARAMETERS']) {
+    for (const key of ['GIT_CONFIG_COUNT', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_VALUE_0', 'GIT_CONFIG_PARAMETERS', 'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL']) {
       expect({ key, present: key in env }).toEqual({ key, present: false });
     }
     expect(env).toMatchObject({
@@ -116,8 +123,7 @@ describe('task-349 AC 6 (bug-446) — isolatedGitEnv neutralises a hostile git c
       GIT_CONFIG_NOSYSTEM: '1',
       XDG_CONFIG_HOME: clean.xdgConfigHome,
       PATH: process.env.PATH,
-      GIT_AUTHOR_NAME: 'Kept Identity',
-      GIT_AUTHOR_EMAIL: 'kept@example.invalid',
+      HOME: process.env.HOME,
     });
   });
 
@@ -125,5 +131,64 @@ describe('task-349 AC 6 (bug-446) — isolatedGitEnv neutralises a hostile git c
     expect(existsSync(join(repo, 'a.txt'))).toBe(true);
     expect(status(hostile)).toBe('');
     expect(status(isolatedGitEnv(hostile, clean) as Env)).toBe('?? a.txt\n');
+  });
+});
+
+describe('task-430 (bug-616) — the run drops the git identity of the shell that starts it', () => {
+  const repoRoot = join(__dirname, '..', '..');
+  const present = (env: Env): string[] => IDENTITY_VARIABLES.filter((name) => env[name] !== undefined);
+  const shellIdentity = (): Env => Object.fromEntries(IDENTITY_VARIABLES.map((name) => [name, `shell-${name}`]));
+  let scratch: string;
+
+  beforeEach(() => {
+    scratch = mkdtempSync(fixtureDirPrefix());
+  });
+  afterEach(() => removeTempDir(scratch));
+
+  it('the list names the four GIT_* variables and EMAIL (characterization; design D1 (a))', () => {
+    expect([...IDENTITY_VARIABLES].sort()).toEqual(['EMAIL', 'GIT_AUTHOR_EMAIL', 'GIT_AUTHOR_NAME', 'GIT_COMMITTER_EMAIL', 'GIT_COMMITTER_NAME']);
+  });
+
+  it('no identity variable reaches the worker (red-first when the shell that starts jest sets one)', () => {
+    expect(present(process.env)).toEqual([]);
+  });
+
+  it('isolatedGitEnv drops every variable of the list, and leaves the commit dates (design D2 (a))', () => {
+    const dates = { GIT_AUTHOR_DATE: '2026-12-27T10:00:00Z', GIT_COMMITTER_DATE: '2026-12-27T10:00:00Z' };
+    const env = isolatedGitEnv(
+      { ...shellIdentity(), ...dates, KEPT: 'yes' },
+      { globalConfig: join(scratch, 'gitconfig'), xdgConfigHome: join(scratch, 'xdg') },
+    ) as Env;
+    expect(present(env)).toEqual([]);
+    expect(env).toMatchObject({ ...dates, KEPT: 'yes' });
+  });
+
+  it('test/global-setup.cjs leaves none of them in the environment the workers inherit', () => {
+    // A process of its own, started as a shell with an identity would start jest: applyGitIsolation changes the
+    // process it runs in, and its isolation directory goes under this case's scratch directory (TMPDIR).
+    const script = `require('./test/global-setup.cjs').applyGitIsolation(); process.stdout.write(JSON.stringify(process.env));`;
+    const out = execFileSync(process.execPath, ['-e', script], {
+      cwd: repoRoot,
+      encoding: 'utf-8',
+      env: { ...process.env, ...shellIdentity(), TMPDIR: scratch },
+    });
+    const inherited = JSON.parse(out) as Env;
+    expect(present(inherited)).toEqual([]);
+    expect(inherited.PATH).toBe(process.env.PATH);
+    expect(inherited.WF_GIT_ISOLATION_DIR?.startsWith(scratch)).toBe(true);
+  });
+
+  it('the header of test/git-isolation.cjs says the identity variables are dropped, and why', () => {
+    const [header] = readFileSync(join(repoRoot, 'test', 'git-isolation.cjs'), 'utf-8').split('*/');
+    expect(header).not.toMatch(/Identity variables[^.]*\bare kept\b/);
+    expect(header).toContain('IDENTITY_VARIABLES');
+    expect(header).toContain('bug-616');
+  });
+
+  it('the pattern of the configuration variables is written once, in scripts/test-no-identity.cjs (design D3 (b))', () => {
+    const source = (path: string): string => readFileSync(join(repoRoot, path), 'utf-8');
+    const pattern = /PARAMETERS\|/;
+    expect(source('scripts/test-no-identity.cjs')).toMatch(pattern);
+    expect(source('test/git-isolation.cjs')).not.toMatch(pattern);
   });
 });
