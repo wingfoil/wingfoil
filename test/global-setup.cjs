@@ -24,7 +24,8 @@
  *
  * Git isolation (`bug-446`, task-349 AC 6): before anything runs, this main process takes an isolated git
  * configuration (`test/git-isolation.cjs`: an identity-free global config, no system config, an empty
- * `XDG_CONFIG_HOME`, no `GIT_CONFIG_*` injection variable) and records its directory as `WF_GIT_ISOLATION_DIR`;
+ * `XDG_CONFIG_HOME`, no `GIT_CONFIG_*` injection variable), without the identity variables of the shell that started it
+ * (`bug-616`, task-430), and records its directory as `WF_GIT_ISOLATION_DIR`;
  * every worker forked after it, and every process they spawn, inherits it. `test/global-teardown.cjs` removes the
  * directory. The setup takes no heavy-gate lock (`dl-170`, `scripts/heavy-gate.cjs`): inside `npm test` its build is
  * nested in run-tests' hold, and a targeted run is not a heavy gate.
