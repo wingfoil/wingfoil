@@ -163,6 +163,34 @@ also empties `HOME`, which the jest run does not.
 - `npm run lint`, `npm run docs:api` and `node scripts/check-governance.cjs --base origin/main` exit 0 at `c83b34d08`, the last with
   0 findings; `npx eslint` on the two files and `npm run typecheck` exit 0 at `2cda96f05`.
 
+### review (reviewer, 2026-12-27)
+
+By a fresh agent that wrote none of the change: first at `c83b34d08`, then `2cda96f05`, which answers it. Verdict: approval
+recommended at `2cda96f05`, on two conditions: the full suite passes with no identity too, as refactor records, and these notes are
+written; the agent did not review the notes. The approver decides.
+
+- **AC 1:** the two suites pass 46 of 46 with the agent identity and with none. With the filter removed, those two and
+  `jest-git-isolation` fail 43 of 58 under the identity.
+- **AC 2:** four mutations of the change, each on red's file alone and with no identity in the shell, make it fail: the filter
+  removed, only `EMAIL` kept, the delete loop of `test/global-setup.cjs` disabled, the shared list replaced by a copy.
+- **AC 3:** 54 suites, the three isolation ones and most of the files that name an author or committer variable, pass 837 of 837
+  with the agent identity; the rest were left to the full run. The change of the one existing case is legitimate: it pinned the rule
+  AC 2 reverses, and its assertion is reversed, not dropped.
+- **AC 4:** restoring the old sentence makes the test fail. The test checks words, not whether the reason given is true.
+- **AC 5:** the reviewer read the log of the run with the identity and did not run the full suite.
+- **The merged pattern** gives the same answer as the old one on 42 probe names. No suite was found that relied on the shell's
+  identity.
+- **Not proven here:** a run inside a real step of the script runner, whose variables were only simulated, and coverage against
+  `main`'s figures.
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| F1: the header of `test/git-isolation.cjs` said git reads `EMAIL` before any configuration, and that no fixture lists the agent identity; three do | low, blocking | fixed in `2cda96f05` |
+| F2: `scripts/test-no-identity.cjs` said every local run has the developer's identity, false after this change | low, blocking | fixed in `2cda96f05` |
+| F3: "no identity variable reaches the worker" passes without testing anything when the shell sets none | info | kept: its title says so, and the child-process case covers it |
+| F4: the "written once" case looks for one spelling of the pattern | info | kept |
+| F5: the Execution Notes were missing from this file | process | written above |
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
