@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/refactor/4 -->
+### N-147 · 2026-12-28 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-28T14:42:29Z
+- **Line:** trunk
+- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+- **Reason:** blocked (run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/refactor/4): the merged head fails `test/docs/name-resolvability.test.ts` on `spec-022-secret-scan-at-memory-submit-and-memory-amend-the-narrowed-generic-and-dotenv-patterns-and-g14-s-path-allowlist.md|path|.wingfoil/security-ignore`, a name main's spec-022 (task-405) introduced and no allowlist lists; the governance check was not run; this branch's own changes pass
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-147 --how "<what solved it>"`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
 ### N-146 · 2026-12-28 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
 
