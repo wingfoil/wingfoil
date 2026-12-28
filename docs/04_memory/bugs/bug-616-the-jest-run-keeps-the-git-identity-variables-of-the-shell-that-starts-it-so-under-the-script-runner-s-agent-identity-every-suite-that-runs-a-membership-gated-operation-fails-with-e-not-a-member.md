@@ -90,3 +90,6 @@ The result depends on the shell's identity variables. Under the script runner ev
      An item met while fixing goes in the fix task's own subsection; this one holds what belongs to
      the bug itself (its finding, its triage, why it took more than one task). The retrospective's
      `explore` reads this subsection first. -->
+
+- fix: a jest run drops the identity variables of the shell that starts it, from the one list of `scripts/test-no-identity.cjs`
+  (`c83b34d08`). Reviewed head `2cda96f05`, merged by `5ba643417`.
