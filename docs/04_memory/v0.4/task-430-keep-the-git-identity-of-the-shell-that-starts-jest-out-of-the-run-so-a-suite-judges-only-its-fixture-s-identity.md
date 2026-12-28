@@ -70,6 +70,65 @@ the agent markers. Then every suite judges only the identity its fixture sets.
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-27)
+
+Design of the fix of `bug-616`, for this task's five acceptance criteria (`bug-446`, `task-349` AC 6; `task-333`;
+`task-429`). Drafted on 2026-12-27 beside the running line, on `main` at `5b8951175`. No `src/` change and no new
+tech-spec: the change is in the test harness only, so nothing reaches the package and `CHANGELOG.md` has no entry.
+
+#### The rule
+
+`isolatedGitEnv` (`test/git-isolation.cjs`) drops the variables of `IDENTITY_VARIABLES`, imported from
+`scripts/test-no-identity.cjs`, beside the injection variables it already drops. `applyGitIsolation` in
+`test/global-setup.cjs` deletes from jest's main process every key the function leaves out, before any worker is forked,
+so no change is needed there except its header.
+
+- One list, in one place: a name added to `IDENTITY_VARIABLES` is dropped by both runs.
+- A case that needs an identity variable sets it in the environment it builds, as today.
+- `git-identity.test.ts` and the other suites that set or delete these variables in the worker are not touched (AC 3).
+
+#### What `red` pins (black-box)
+
+| AC | Class | Where |
+|---|---|---|
+| 1 | red-first | the two suites the AC names, run with the agent identity in the environment: a run, recorded in the notes |
+| 2 | red-first | `test/storage/jest-git-isolation.test.ts`: `isolatedGitEnv` drops every name of `IDENTITY_VARIABLES`, iterated, not listed; a child jest run or `applyGitIsolation` in a child process started with the five set leaves none |
+| 3 | characterization | the existing suites, unchanged, except the one case below |
+| 4 | red-first | the same suite: the header no longer says the variables are kept and names `bug-616` |
+| 5 | red-first | the full suite under the agent identity: a run, recorded in the notes |
+
+One existing case pins the old rule and changes in `red`: "drops the injection variables, sets the isolated global config
+… and keeps the rest" in `jest-git-isolation.test.ts` expects `GIT_AUTHOR_NAME` and `GIT_AUTHOR_EMAIL` to be kept. It then
+expects them dropped, and keeps `PATH` and `HOME` as the witnesses of "the rest".
+
+#### Decisions for the approver
+
+- **D1 — `EMAIL`.** (a) Drop it with the four, so both runs keep one list, as AC 2 assumes. (b) Keep it: git ignores it
+  under `user.useConfigOnly = true`, which the run's global config sets (measured below), so today it changes nothing; but
+  the list would need an exception, and a fixture that turns the key off would read the shell's address.
+  **Recommendation: (a).**
+- **D2 — the dates.** `GIT_AUTHOR_DATE` and `GIT_COMMITTER_DATE` are not an identity. (a) Leave them: no step exports them,
+  and no failure is recorded. (b) Drop them too: it widens the bug and `test:no-identity`. **Recommendation: (a).**
+- **D3 — the second list.** The pattern of the configuration variables is written twice, in `test/git-isolation.cjs` and in
+  `scripts/test-no-identity.cjs`. The two agree today. (a) Leave both and say so here. (b) Export one from the script and
+  import it, three lines in files this task edits anyway, with no change of behaviour. **Recommendation: (b)**, since AC 2
+  asks for one list for the same reason.
+
+#### Documents, in `green`
+
+The headers of `test/git-isolation.cjs`, `test/git-isolation.d.cts` ("every other variable kept") and
+`test/global-setup.cjs`. `npm run test:no-identity` stays the command of `release-submit` and of the CI `gate` job: it
+also empties `HOME`, which the jest run does not.
+
+#### Measured, with a throwaway change on a scratch clone
+
+- The two suites of AC 1 with the agent identity set: 39 failed, 7 passed of 46 before the change; 46 passed of 46 after it,
+  with `EMAIL` set too. With no identity they pass 46 of 46 before the change.
+- The full suite after the change, under the agent identity and `EMAIL`: `Tests: 1 failed, 15965 passed, 15966 total`
+  (879 suites). The one failure is the case named above, which pins the old rule. D3 was not part of the trial.
+- `git -c user.name=Probe var GIT_AUTHOR_IDENT` (git 2.43.0) with `user.useConfigOnly = true` and `EMAIL` set refuses, "no
+  email was given", as it does without `EMAIL`. `src/core/git-identity.ts` does not read `EMAIL` either.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
