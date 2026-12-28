@@ -240,7 +240,7 @@ describe('task-340 AC 2 — through the registry at HEAD, `workflow list` and th
 
   // task-370 AC 3 (red-first; `spec-008` §2 "The console rendering", rules 6 and 8, as amended at `dd9e79a63`): the
   // console is the generic rendering of the json payload, each diagnostic a table row after `⚠ ` (`\u26a0`).
-  it('(h) `workflow list --format console`: exit 0, the generic rendering of the json payload, the two warnings as `⚠ ` rows, empty stderr', () => {
+  it('(h) `workflow list --format console`: exit 0, the generic rendering of the json payload, the two warnings as `⚠ ` rows, one `warning: ` line on stderr per payload diagnostic', () => {
     const asJson = runCliEntry(repo, ['workflow', 'list', '--format', 'json']);
     const run = runCliEntry(repo, ['workflow', 'list', '--format', 'console']);
     const payload = (JSON.parse(asJson.stdout) as { diagnostics: Diag[] }).diagnostics;
