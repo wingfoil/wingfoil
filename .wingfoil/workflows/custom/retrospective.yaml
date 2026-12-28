@@ -6,7 +6,7 @@ description: >-
   Close the release loop: EXPLORE the release's Execution Notes for friction, let the approver add
   points, capture what went well / what to improve as Memory, and feed adjustments into the next
   release planning.
-version: 1.9                     # dl-019/retro-v0.1 — added explore + additional-points phases; 1.2 dl-104 D3/Action 2: explore produces a path (task-175); 1.3 dl-104 Action 2 (task-199): approve declares the Memory transition it stands for, explore's agent.mine_execution_notes becomes agent.execute (dl-090 Q6); 1.4 dl-115 Q1 (A) + Q3 (x), dl-163 (task-213): explore reads the ### Retrospective subsections first and lists every secondary source it was given; additional-points gains a checks.pre that every proposal and every consumer feedback note has one outcome (four, six for a consumer feedback note); 1.5 dl-089 §1 (task-222): explore reads the release-health report, additional-points presents its proposals, capture writes the retro's ## Release health section; the friction inventory moves to docs/09_retrospectives/ (bug-299); 1.6 dl-163 S3d (task-272): a read-only collect-feedback phase between explore and additional-points reads the registered consumer inboxes and writes a read record the approver rules on, capture records the ruling; 1.7 dl-167 (a) (task-300): explore reads the release-health reports of the patches released since the previous retrospective (dl-092 Q2 (ii)); additional-points and capture name every report explore read; 1.8 task-303 (dl-186 Q6, dl-172 (a)), comments only: the three checks the facilitator and the approver confirm are bound manual: true in workflows/bindings.yaml, no longer unbound; 1.9 task-358 (bug-435 item 4, bug-469): collect-feedback's and additional-points' checks are split into the half a command could decide (feedback-notes.recorded, proposals.disposed: completeness and the closed outcome set, bound manual: true until a command) and the half a human reads (feedback-notes.restated, proposals.outcome-chosen, manual on purpose); no phase, step or action changes
+version: 2.0                     # 2.0 task-406 (dl-196 (a), spec-021, bug-362, bug-419): capture adds the retrospective type retro-{version} and declares the disposition table, approve acts on it, explore defines the case with no previous retrospective; dl-019/retro-v0.1 — added explore + additional-points phases; 1.2 dl-104 D3/Action 2: explore produces a path (task-175); 1.3 dl-104 Action 2 (task-199): approve declares the Memory transition it stands for, explore's agent.mine_execution_notes becomes agent.execute (dl-090 Q6); 1.4 dl-115 Q1 (A) + Q3 (x), dl-163 (task-213): explore reads the ### Retrospective subsections first and lists every secondary source it was given; additional-points gains a checks.pre that every proposal and every consumer feedback note has one outcome (four, six for a consumer feedback note); 1.5 dl-089 §1 (task-222): explore reads the release-health report, additional-points presents its proposals, capture writes the retro's ## Release health section; the friction inventory moves to docs/09_retrospectives/ (bug-299); 1.6 dl-163 S3d (task-272): a read-only collect-feedback phase between explore and additional-points reads the registered consumer inboxes and writes a read record the approver rules on, capture records the ruling; 1.7 dl-167 (a) (task-300): explore reads the release-health reports of the patches released since the previous retrospective (dl-092 Q2 (ii)); additional-points and capture name every report explore read; 1.8 task-303 (dl-186 Q6, dl-172 (a)), comments only: the three checks the facilitator and the approver confirm are bound manual: true in workflows/bindings.yaml, no longer unbound; 1.9 task-358 (bug-435 item 4, bug-469): collect-feedback's and additional-points' checks are split into the half a command could decide (feedback-notes.recorded, proposals.disposed: completeness and the closed outcome set, bound manual: true until a command) and the half a human reads (feedback-notes.restated, proposals.outcome-chosen, manual on purpose); no phase, step or action changes
 element: release
 
 phases:
@@ -26,7 +26,10 @@ phases:
       retrospective: a patch skips the retrospective (dl-092 Q2 (ii)), so its proposals are disposed of
       here (dl-167 (a)). A patch's report is read once, by the first retrospective whose tree holds it:
       the report of a release of `kind: patch` absent from the tree at the commit that approved the
-      previous `retro-<version>`. Each report's comparison is read as measurement, and each of its
+      previous `retro-<version>` (the `approve` entry of `memory history retro-<version>`). When there
+      is no previous retrospective (no `retrospective` document in `ready` at HEAD), there is no such
+      commit: every patch report in the tree is read, so each patch's proposals are still disposed of
+      exactly once (bug-419). Each report's comparison is read as measurement, and each of its
       `RH-<version>-NN` proposals is carried as a proposal. The inventory lists each secondary source
       it was given, with the commit or sha read, and carries each item of a source that is a proposal
       as a proposal, never as a finding (dl-115 Q3 (x)): a proposal cannot emerge from mining the
@@ -119,27 +122,32 @@ phases:
 
   - name: capture
     description: >-
-      Record retrospective learnings as a Memory decision-log. Its `## Release health` section holds the
-      comparison table of every release-health report explore read and the disposition of every RH proposal
-      (dl-089 §1, dl-167). For every
-      consumer feedback note ruled at additional-points, the decision, the elements and the target
-      release go into its Dispositions (or a `## Consumer feedback` section), and this phase runs the
-      ingests the ruling names (dl-163 S3d).
+      Record retrospective learnings as a Memory `retrospective` element, `retro-{release.version}`
+      (dl-196, spec-021). Its `## Release health` section holds the comparison table of every
+      release-health report explore read and the disposition table of every RH proposal: one row per
+      proposal, `| Proposal | Outcome | Element |`, the proposal id, one outcome of covered | element |
+      restated | superseded | declined, and the linked element id (required for `element`) — the format
+      `scripts/release-health/compare.cjs` reads, defined in spec-021 §3 and settled by the rules of
+      `docs/08_health/report-layout.md` (the template carries the header row). For every consumer
+      feedback note ruled at additional-points, the decision, the elements and the target release go
+      into its Dispositions (or a `## Consumer feedback` section), the table of spec-021 §4, and this
+      phase runs the ingests the ruling names (dl-163 S3d).
     role: facilitator
     actions:
-      - 'memory.add(type: decision-log, title: "Retrospective {release.version}")'
+      - 'memory.add(type: retrospective, version: "{release.version}", title: "Retrospective {release.version}")'
       - memory.submit
     produces:
-      - "docs/04_memory/design/dls/retro-{release.version}.md"
+      - { type: retrospective, path: "docs/04_memory/design/dls/{retrospective.id}.md" }
     checks:
-      post: ["frontmatter.required: [title]"]   # title always set by action above
+      post: ["frontmatter.required(fields: [title, version])"]   # the type's required fields (spec-021 §5)
 
   - name: approve
     description: "Approve the retrospective so its actions are committed."
     role: approver
     actions:
-      # dl-104 Context §1: the approval IS a Memory transition, `wf(decision-log): approve retro-{version}`.
-      # The typed set_state acts on the decision-log `capture` created (spec-017 §4.2) and, under
+      # dl-104 Context §1: the approval IS a Memory transition, `wf(retrospective): approve retro-{version}`.
+      # The typed set_state acts on the retrospective `capture` created (spec-017 §4.2) and, under
       # `approval:`, emits `approve` (spec-003's verb rule).
-      - decision-log.set_state(ready)          # retro-{version}: in-discussion -> ready
+      - retrospective.set_state(ready)         # retro-{version}: in-discussion -> ready
+    where: { type: retrospective, id: "retro-{release.version}", status: [draft, in-discussion] }   # spec-021 §5: type changes with the action and capture
     approval: { by_role: approver }

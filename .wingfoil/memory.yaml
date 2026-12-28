@@ -6,7 +6,7 @@
 # element.set_state actions are validated against the type's graph.
 # `amendable` (dl-108 A3, spec-001, task-127) says whether `memory amend` may record a content
 # correction on a type's documents without a state change; absent means false. Values:
-# true for tech-spec, decision-log, service, task, bug and plan; false for release and release-line
+# true for tech-spec, decision-log, retrospective (task-406, dl-196: the decision-log machine), service, task, bug and plan; false for release and release-line
 # (approver ruling, task-127 review, 2026-10-01). true for adr since the approver ruling of 2026-10-02
 # (task-158): dated correction and Revision notes only, since a change to the decision is a new ADR
 # (dl-108 A3). true for change-proposal from its introduction (task-212, dl-132). true for release since the
@@ -43,7 +43,9 @@
 #   task         — produced by release-planning (memory.add type: task); iterated by dev-loop.
 #   adr          — created (optional) by initial-design & release-planning; created on demand via the
 #                  `adr-ingest` main during dev-loop and other phases.
-#   decision-log — produced by retrospective / end-of-life; created on demand via the `decision-log-ingest` main.
+#   decision-log — produced by end-of-life; created on demand via the `decision-log-ingest` main.
+#   retrospective — one per minor release, `retro-{version}` (dl-196, spec-021); produced by the retrospective
+#                  workflow's `capture`, which `compare.cjs` reads back for the next release's dispositions.
 #   bug          — created on demand via the `bug-ingest` main (e.g. raised during dev-loop).
 #   tech-spec    — produced by initial-design's `seed-specs` (per release-line, project-wide within it) and
 #                  release-planning's `identify-specs` (proactive, per release scope);
@@ -62,7 +64,7 @@
 # and `decision-log` content recorded by initial-design (under design/adrs/ and design/dls/).
 # The per-type `template.file:` scaffolds live alongside the config under .wingfoil/memory/templates/.
 # `version:` is a NUMBER, compared numerically (spec-001): after 1.9 comes 2.0, never 1.10, which YAML reads as 1.1.
-version: 4.0                    # [AUTHORING] content revision (WingFoil convention, dl-047): every wingfoil write raises it by one tenth in its own commit (dl-174), a hand edit once per branch (doc-versioning); its history is the file's git log, never this comment (bug-543); the file's FORMAT is the separate `format:` key [SPEC: spec-001, dl-149], absent here and so read as 1
+version: 4.1                    # [AUTHORING] content revision (WingFoil convention, dl-047): every wingfoil write raises it by one tenth in its own commit (dl-174), a hand edit once per branch (doc-versioning); its history is the file's git log, never this comment (bug-543); the file's FORMAT is the separate `format:` key [SPEC: spec-001, dl-149], absent here and so read as 1
 
 # Default machine used by any type that does not declare its own `states` block.
 # [SPEC: REQ-STATE-08] default machine: draft -> pending -> approved, reject from pending back to draft,
@@ -201,7 +203,7 @@ types:
     path: "docs/04_memory/design/dls/{id}.md"
     id_pattern: "dl-{n}-{slug}"           # [AUTHORING] e.g. dl-001-keyword-search; exact numbering format (padding) is an ID-generation-engine detail, not fixed here
     name: Decision Log
-    description: A product/process decision record (DL). Workflow — produced by retrospective / end-of-life, and on demand via the `decision-log-ingest` main. An optional `reported_by:` list cites the consumer feedback notes it answers, as provenance only — `<service id>/F-<nnn>@<sha>`, a note in a registered inbox (dl-163 S3c).
+    description: A product/process decision record (DL). Workflow — produced by end-of-life, and on demand via the `decision-log-ingest` main. An optional `reported_by:` list cites the consumer feedback notes it answers, as provenance only — `<service id>/F-<nnn>@<sha>`, a note in a registered inbox (dl-163 S3c).
     tags: [ decision-log, decision, product ]
     template:                   # [AUTHORING]
       frontmatter:
@@ -215,6 +217,25 @@ types:
       waiting: [ ]                         # `ready` is terminal — a decision is settled once accepted (mirrors adr/tech-spec).
                                           # in-develop/done removed per dl-017 (the task->DL back-reference they
                                           # presupposed was never implemented). deprecated stays a memory.deprecate target.
+
+  retrospective:                # task-406, dl-196 (a), spec-021 §1: the release's retrospective, added by retrospective.yaml `capture`
+    # path: the decision-log folder (spec-021 §1), so the three existing records keep their path and history;
+    # id_pattern: `version` is a field token: `memory add --set version=<v>` renders retro-<v>
+    path: "docs/04_memory/design/dls/{id}.md"
+    id_pattern: "retro-{version}"
+    name: Retrospective
+    description: The retrospective of one release (`retro-<version>`), added by the retrospective workflow's `capture` and approved by its `approve` phase (dl-196). Its `## Release health` section holds the disposition table `scripts/release-health/compare.cjs` reads (spec-021 §3). An optional `reported_by:` list cites the consumer feedback notes it answers, as provenance only — `<service id>/F-<nnn>@<sha>`, a note in a registered inbox (dl-163 S3c).
+    tags: [ retrospective, decision-log ]
+    template:
+      frontmatter:
+        required: [ title, version ]
+      file: "memory/templates/retrospective.md"
+    amendable: true
+    states:                     # the decision-log machine, verbatim (dl-196 (a))
+      sequence: [ draft, in-discussion, ready ]
+      gates:
+        in-discussion: { reject: draft }
+      waiting: [ ]
 
   tech-spec:
     path: "docs/04_memory/design/specs/{id}.md"

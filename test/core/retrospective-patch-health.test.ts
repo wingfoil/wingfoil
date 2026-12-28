@@ -91,7 +91,7 @@ describe('AC 1c — token-neutral: no actions/checks token and no explore produc
       ['collect-feedback', ['agent.execute'], [], ['feedback-notes.recorded', 'feedback-notes.restated']],
       ['additional-points', [], ['proposals.disposed', 'proposals.outcome-chosen'], []],
       ['capture', ['memory.add', 'memory.submit'], [], ['frontmatter.required']],
-      ['approve', ['decision-log.set_state'], [], []],
+      ['approve', ['retrospective.set_state'], [], []],
     ]);
   });
 
