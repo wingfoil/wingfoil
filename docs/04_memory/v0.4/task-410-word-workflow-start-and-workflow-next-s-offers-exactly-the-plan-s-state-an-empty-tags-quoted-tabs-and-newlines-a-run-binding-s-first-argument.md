@@ -180,6 +180,16 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
   explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
   and explains any gap between its total and the total on the task branch's base.
 
+### green (developer, 2026-12-28)
+
+Code and docs of green are on the task branch in `b7e422d24` (`src/core/workflow-start-end.ts`, `src/core/workflow-next.ts`,
+`src/workflow/bindings.ts`, `docs/cli-reference.md`); `3cbb9e3bc` is red's amendment of one regex. This step changed no code and no
+test. Run with `npm run test:no-identity -- --maxWorkers=2` on the six suites of the task (`test/cli/journey-0a.integration.test.ts`,
+`test/cli/workflow-next-offers-first-word.integration.test.ts`, `test/cli/workflow-start-end.integration.test.ts`,
+`test/core/workflow-start-end-arms.test.ts`, `test/core/workflow-start-end-coverage.test.ts`,
+`test/cli/workflow-next-offers-shell-bytes.integration.test.ts`), per the note above (`bug-616`). Its whole line:
+`Tests:       79 passed, 79 total` (0 failed, 0 skipped; `Test Suites: 6 passed, 6 total`).
+
 ### Retrospective
 
 - `bug-583`'s fix direction, "add the values to `NAMED`", does not work for a newline, because the suite reads one command per line.
