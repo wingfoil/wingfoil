@@ -106,17 +106,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 of line trunk, each launches once)
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-120 --reason "<what you checked>" [--reject]`
 
-<!-- key:confirm-trunk-dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 -->
-### N-107 · 2026-12-24 · trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-24T05:24:54Z
-- **Line:** trunk
-- **Element:** trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
-- **Reason:** dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 of line trunk, each launches once)
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-107 --reason "<what you checked>" [--reject]`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 -->
 ### N-104 · 2026-12-24 · trunk:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214
 
@@ -230,6 +219,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 -->
+### N-107 · 2026-12-24 · trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
+
+- **Status:** closed 2026-12-28T10:57:47Z — confirmed by the approver: Checked on main at e6a8a808e, 2026-12-28. Stop-the-line is clear: 5 open fix tasks of 22 open tasks, 22.7 percent, the limit being strictly more than 30. Growth is clear: 101 tasks against a backlog_committed of 101, the limit being 126.25. No unmet dependency.
+- **Kind:** confirm
+- **Opened:** 2026-12-24T05:24:54Z
+- **Line:** trunk
+- **Element:** trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
+- **Reason:** dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-107 --reason "<what you checked>" [--reject]`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
 ### N-144 · 2026-12-27 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
