@@ -54,3 +54,5 @@ The first line says "(active)" while the second says "draft", about the same pla
   closed bugs; none is about the wording.
 
 ### Retrospective
+
+- fix: the `started` line names no state; the next line alone says that the plan is draft (`b7e422d24`). Reviewed head `036631601`, merged by `a3cdeaec2`.
