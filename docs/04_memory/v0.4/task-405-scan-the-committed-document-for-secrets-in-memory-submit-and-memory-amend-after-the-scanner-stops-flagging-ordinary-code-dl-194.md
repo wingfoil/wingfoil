@@ -84,6 +84,29 @@ is breached by construction on every window that touches the scanner's tests.
   working tree, `npm run -s wingfoil -- workflow list`, `dna show` and `directives list` printed no new diagnostic and
   `npm run check:mcp` passed; the copy was removed. No break, no `pinned-build` bug.
 
+### Note for red, green and refactor (orchestrator, 2026-12-28): what the design gate added
+
+`spec-022` was corrected at the gate, so read it again; where it differs from the design notes above, it is right.
+
+1. **The regexes changed** (`spec-022` §1). The call refusal applies to an unquoted value only; the dotenv pattern also
+   refuses its own name and `"$(`. They were run at the gate on the spec's vectors and on every tracked file.
+2. **A bare identifier stays blocking**, a declared departure from AC 1's word "identifier" that the approval of
+   `spec-022` rules.
+3. **`spec-007` is already amended** on `main` (`spec-022` §5): green does not edit it. The branch takes `main` before red.
+4. **AC 2 is red-first.** Red empties `AMENDED_AHEAD` in `test/validation/secret-patterns-spec.test.ts`: the two rows then
+   compare the spec with the code and fail until green changes `SECRET_PATTERNS`. Nothing else in that file changes.
+5. **Red also rewrites** the "known false-positive shape" rows of `test/validation/secret-scan.test.ts`, and passes `null` as
+   the ignore list in the S1 block, whose comment names `.wingfoil/security-ignore` as a way out: no longer there.
+   Vectors that still block are built at runtime (S1).
+6. **Green writes the user documentation** (`spec-022` §2): `docs/cli-reference.md` and `CHANGELOG.md`. It adds
+   `.wingfoil/security-ignore` with the five files of §3, removes the row of `test/docs/name-resolvability.allowlist.ts` that
+   lists that file as planned by this task, and reruns the pinned-build read check.
+7. **The two manual checks.** `workflow next` prints only their names. `gate.slot-free`: each heavy gate the phase runs (the full suite,
+   the coverage run, the production type-check or build) waits for the machine-wide lock of `scripts/heavy-gate.cjs`, and
+   for the machine's load; the npm scripts do both. `tests.unchanged(since: red)`: the test files red committed are not
+   modified afterwards. When they hold, confirm each with a line of its own, `Manual check gate.slot-free: holds.` followed by the runs
+   made and their results, and `Manual check tests.unchanged: holds.` followed by the git command and what it printed.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
