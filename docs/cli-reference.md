@@ -237,6 +237,19 @@ belong to a `team.members` entry holding the `approver` role in the committed `d
 use that one author identity for the approver check, the `Approver:` line and the commit's author,
 so the three never disagree.
 
+### The configuration `version:` raise
+
+Seven commands change a configuration file and raise its `version:` by 0.1 in the same commit: `dna set`, `dna add`,
+`dna update` and `dna remove` (`dna.yaml`), `directive assign` (`roles.yaml`), `workflow create` and `workflow remove`
+(`workflows.yaml`). The raise reads the number YAML reads, whatever its spelling, and writes the result in place:
+`1.9` becomes `2.0`, and `1e1` becomes `10.1`.
+
+A `version:` the raise cannot make in place (a tag, an anchor used elsewhere, a flow mapping, an indented root, a merge
+key) refuses the command with exit `1`, and nothing is written:
+`<file>: the version cannot be raised as it is written ('<line>'): write 'version:' at the start of a line with a plain number, commit it, then retry. Nothing has been written.`
+The file is named from the project root (for example `.wingfoil/dna.yaml`). Write `version:` as the message says,
+commit it, and run the command again.
+
 ---
 
 ## Setup
@@ -384,7 +397,7 @@ same one commit, and a warning on stderr names what was not kept:
 
 ### `wingfoil dna show`
 
-Print dna.yaml, or the value at one dotted path in it.
+Print dna.yaml, or the value at one dotted path in it; a key the schema does not declare reads back as written.
 
 ```
 wingfoil dna show [<path>]
@@ -395,7 +408,9 @@ wingfoil dna show [<path>]
 (`stacks.technologies`), an entry or one of its fields (`'stacks.technologies."Node.js".version'`). Double-quote
 a segment that holds a dot or is made of digits alone; a bare segment of digits alone is an index and is refused.
 The value is printed whatever its kind: a section or an entry as a mapping, a collection or a list as a list, a
-single value as itself. A key `dna.yaml` carries but the schema does not declare is readable too. The first segment
+single value as itself. A key `dna.yaml` carries but the schema does not declare is readable too, as the document
+holds it; the load's warning says so: `<file>: unknown field(s) kept but not used: <paths>` (a script that searched
+stderr for `unknown field(s) ignored` looks for the new text). A write of such a key is refused. The first segment
 `tech_stack` reads `stacks`. Omit `<path>` for the whole file.
 
 ```console
@@ -427,7 +442,7 @@ $ wingfoil dna set project.name --value "My Project"
 }
 ```
 
-- **Commit:** `wf(dna): set <path>`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit.
+- **Commit:** `wf(dna): set <path>`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit. A `version:` that cannot be raised in place refuses the command, exit `1`, nothing written ([the `version:` raise](#the-configuration-version-raise)).
 - **Errors:** `<path>` names a collection or list → exit `1`, pointing you to `dna add|remove|update`;
   a change that cannot be made in place → exit `1` unless `--force` (see above).
 - **`--force`** — allow the whole-file rewrite of `dna.yaml` when the in-place edit cannot apply; the
@@ -469,7 +484,7 @@ $ wingfoil dna add paths.sources --value src
 }
 ```
 
-- **Commit:** `wf(dna): add <path> <value>`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit.
+- **Commit:** `wf(dna): add <path> <value>`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit. A `version:` that cannot be raised in place refuses the command, exit `1`, nothing written ([the `version:` raise](#the-configuration-version-raise)).
 - **Errors:** a field the collection does not declare → exit `1`
   (`error: '--entry-executes_as' is not a field of 'team.members' entries; they carry --entry-email, --entry-roles`);
   a required field missing → exit `1` (`error: an entry of 'stacks.technologies' requires --entry-category`);
@@ -501,7 +516,7 @@ $ wingfoil dna update modules.api --entry-description "Public HTTP API"
 }
 ```
 
-- **Commit:** `wf(dna): update <path>`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit.
+- **Commit:** `wf(dna): update <path>`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit. A `version:` that cannot be raised in place refuses the command, exit `1`, nothing written ([the `version:` raise](#the-configuration-version-raise)).
 - **Errors:** no entry with that name → exit `1` (`error: no entry named 'x' in 'modules'`).
 - **`--force`** — allow the whole-file rewrite of `dna.yaml` when the in-place edit cannot apply (see above).
 
@@ -526,7 +541,7 @@ $ wingfoil dna remove paths.docs --value README.md
 }
 ```
 
-- **Commit:** `wf(dna): remove <path>[ <value>]`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit.
+- **Commit:** `wf(dna): remove <path>[ <value>]`. The commit raises `dna.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1); a write that changes nothing makes no commit. A `version:` that cannot be raised in place refuses the command, exit `1`, nothing written ([the `version:` raise](#the-configuration-version-raise)).
 - **Errors:** no such entry → exit `1`.
 - **`--force`** — allow the whole-file rewrite of `dna.yaml` when the in-place edit cannot apply (see above).
 
@@ -541,12 +556,15 @@ wingfoil paths [<category>] [--list]
 `<category>` is `sources`, `tests`, `docs`, `config`, `governance`, `runs` or `health`. Without it the whole
 map is printed. New in 0.3.2: a category of your own, declared by hand in `dna.yaml` `paths:` as a list of paths
 and committed, is answered too (`wingfoil paths extras`); a value that is not a list is refused
-(`E_VALIDATION paths.extras`). `--list` is accepted for a planned drill-down view, but in this release it does not
+(`E_INVALID_DNA_YAML_SCHEMA paths.extras`). `--list` is accepted for a planned drill-down view, but in this release it does not
 change the output.
 
 `runs` is the directory of the agent run log, and it holds exactly one entry: a `dna.yaml` that
 declares none or two is refused, naming `paths.runs`. `wingfoil init` scaffolds it as `docs/runs/`;
-change it with `wingfoil dna update paths.runs --value <dir>`.
+change it with `wingfoil dna update paths.runs --value <dir>`. A directory in `.git/`, a `built-in/` directory or
+`.wingfoil/run/` is refused when a run log is written (`agent execute`), at exit `1`, naming `dna.yaml paths.runs`
+and writing nothing; `memory add` and the transition verbs refuse a Memory type `path` there the same way, naming
+`memory.yaml types.<type>.path`.
 
 `health` is the directory of the release-health metric catalogue and reports, and it also holds exactly
 one entry; `wingfoil init` does not scaffold it, since only a project that runs a release-health workflow
@@ -567,6 +585,13 @@ paths: src
 A Memory document is a Markdown file with YAML frontmatter. Its **type** (declared in `memory.yaml`)
 fixes its path, its id pattern, its template and its state machine; its **state** is the `status:` field
 of its frontmatter. The verbs below are the only supported way to change a state.
+
+New in 0.4: the transition verbs refuse an id that two or more files committed at `HEAD` declare
+(exit `1`, naming every file), and look the id up by the files whose text holds it rather than by reading
+every committed document. A committed document whose frontmatter does not parse is therefore reported only
+when its text holds the id. A transition also refuses an edit `git status` does not show (a file marked
+`assume-unchanged` or `skip-worktree`, or `core.ignoreStat`), and when its own commit carries more than the
+change it declares (a hook's edit) it undoes that commit before it exits `1`.
 
 New in 0.3: the transition verbs (`submit`, `approve`, `reject`, `deprecate`, `park`, `amend`) look an
 id up among the documents committed at `HEAD`. A committed document whose frontmatter is not valid
@@ -609,6 +634,17 @@ $ wingfoil memory add --type task --title "My first task" --tags demo,quickstart
 The id comes from the type's `id_pattern`. For `task-{n}-{slug}` that is a per-type counter plus a
 slug of the title. The slug keeps a `.` between two letters or digits (`v0.2` stays `v0.2`); every
 other run of non-alphanumeric characters becomes one `-`.
+
+New in 0.4: the slug holds at most 40 characters. A longer one keeps its leading whole words that fit, and the
+whole title stays in `title`; an id already written never changes. A title whose first word is longer than 40
+characters is refused with exit `2` (`invalid flag value: --title starts with a word of <N> characters once
+slugged; the {slug} token holds at most 40`), only for a type whose `id_pattern` holds `{slug}`; `workflow start
+--title` is refused the same way. A file or folder name over 255 bytes for another reason, such as a long
+`--set` value, is refused before anything is written, at exit `1`. The `{n}` counter holds at most 9999999 and
+ignores a larger number in the folder, such as the 8-digit date an earlier `{date}` pattern wrote. A type that
+declares `references` in `memory.yaml` (`release` declares `release-line`) accepts a `--set` value for that field
+only when it names a committed, not-deprecated element of the referenced type; otherwise the add exits `1`
+(`--set release-line: no committed release-line has version "v9" (known: v1)`) before it writes.
 
 Any other token in the pattern names a frontmatter field, and you give its value with `--set`. A
 `release` type with `id_pattern: "{kind}-{version}"` and `path: "docs/04_memory/planning/rl-{release-line}/{id}.md"`
@@ -742,7 +778,11 @@ $ wingfoil memory submit task-001-my-first-task
   field is empty → exit `1` (`error: missing required field on submit: <fields>`). New in 0.3:
   a required field holds `n/a` but the type does not list it, holds it with no reason, or separates
   the reason with anything but an em dash → exit `1`, naming the field
-  (`error: not-applicable value on submit: <field> …`).
+  (`error: not-applicable value on submit: <field> …`). New in 0.4: a field whose type declares
+  `template.frontmatter.values` for it holds a value outside the set → exit `1`, naming the field, the
+  refused value as JSON and the allowed values (`error: value not allowed on submit: kind "bogus" (allowed:
+  feature, fix)`); a list is checked entry by entry, an absent or blank value and an accepted
+  `n/a — <reason>` are not checked, and several fields are joined by `, `.
 
 ### `wingfoil memory approve`
 
@@ -833,7 +873,7 @@ refused every time. Reject the element back to `draft`, fix or empty `supersedes
 approve it again.
 
 One exit-`1` case does leave a commit behind: the approve commit lands, and then git fails on the
-second commit (a commit hook refuses it, the disk is full). The error says so and names the approve
+second commit (a commit hook refuses it, the disk is full, or its scope check undoes it). The error says so and names the approve
 commit. The superseded element's new `status` is left in the working tree. The error ends with the
 command that completes the pair, ready to paste:
 
@@ -942,6 +982,44 @@ $ wingfoil memory park task-001-my-first-task --reason "Blocked on the schema de
 - **Errors:** missing or blank `--reason` → exit `2`; the document's state declares no `returns` edge →
   exit `1` (`error: illegal transition in-review -> (none) for type 'task'`).
 
+### `wingfoil memory resume`
+
+Leave a side state back to the state it was entered from (for a `plan`, `parked → active`).
+
+**New in 0.4.**
+
+```
+wingfoil memory resume <id> --reason <text>
+```
+
+A type's state machine in `memory.yaml` may declare a **side state** outside its `sequence`:
+`side: { parked: { from: active } }`. `memory park` enters it from its `from` state, and `memory resume` leaves it back
+to that state. A suspension is not a step of the work, so the forward chain does not hold it: a run parked in the middle
+of its `plan` is closed later by `workflow end`, still `active → done`. `--reason` is required. No approver role is
+required: `resume` has the authority of `park`, so an agent may run it. `<id>` is a full id or a short reference, as for
+[`memory park`](#wingfoil-memory-park).
+
+A document in a side state accepts `memory resume` and `memory deprecate` only: `submit`, `approve`, `reject` and
+`park` are refused there. A run whose plan is in a side state is a *parked run*: `workflow next`, `end`, `finalize`,
+`adopt`, `rekey`, `tree` and `memory add --workflow` refuse it with `workflow is parked: <id>` and the hint to resume it,
+and `workflow status` lists it under `parked workflows`.
+
+```console
+$ wingfoil memory resume report-bug-1-plan --reason "The approver answered; the run goes on."
+{
+  "id": "report-bug-1-plan",
+  "path": "docs/memory/plan/report-bug/report-bug-1-plan.md",
+  "from": "parked",
+  "to": "active",
+  "reason": "The approver answered; the run goes on."
+}
+```
+
+- **Commit:** `wf(<type>): resume <id> [<from> → <to>]` with a `Reason:` body line; `wingfoil memory history` reports it
+  as `"operation": "resume"`. The state it enters takes the WIP limit check of any forward move.
+- **Errors:** missing or blank `--reason` → exit `2`; the document is not in a side state → exit `1`
+  (`error: illegal transition active -> (none) for type 'plan'`).
+
 ### `wingfoil memory amend`
 
 Record an uncommitted correction to a document as an amendment, leaving its state unchanged.
@@ -994,7 +1072,9 @@ Other modified or staged files are left as they are and are not committed.
   committed at all → exit `1`; the edit changes one of those six fields → exit `1`, naming the field;
   past `draft`, the edit empties `title` or a required field → exit `1`
   (`error: missing required field on amend: <fields>`), or (new in 0.3) sets a not-applicable
-  value the type does not allow on that field → exit `1` (`error: not-applicable value on amend: <field> …`);
+  value the type does not allow on that field → exit `1` (`error: not-applicable value on amend: <field> …`),
+  or (new in 0.4) gives a field a value outside its declared set → exit `1`, naming the field, the value
+  and the allowed values (`error: value not allowed on amend: kind "bogus" (allowed: feature, fix)`);
   the type is not amendable → exit `1` (`error: type 'release-line' is not amendable: …`); not an approver →
   exit `1` (`error: user not authorized to approve type 'tech-spec'`): the message names `approve` because
   `approve`, `reject` and `amend` share one authority check and one message (REQ-SEC-03, `dl-063` clause B); run in
@@ -1466,7 +1546,10 @@ $ wingfoil directive assign --directive api-style --role developer
 ```
 
 - **Commit:** `wf(directive): assign <name> to <role>`. It raises `roles.yaml`'s `version:` by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1), in place or under `--force`; a `roles.yaml` written for the first time starts at `version: 1.0`.
-- **Errors:** missing option → exit `2`; role not in the committed `dna.yaml` → exit `1`.
+- **Errors:** missing option → exit `2`; role not in the committed `dna.yaml` → exit `1`. A `roles.yaml` that exists and
+  cannot be read → exit `1`, `.wingfoil/roles.yaml cannot be read: permission denied` (or `is a directory, not a file`,
+  or `cannot be read (<code>)`), the file named from the project root, nothing written.
+  A `version:` that cannot be raised in place → exit `1`, nothing written ([the `version:` raise](#the-configuration-version-raise)).
 - **`--force`** — New in 0.3. `directive assign` edits `roles.yaml` in place, keeping its
   comments and layout. When it cannot — for example, the role's list is written inline as
   `developer: [code-quality]` — it refuses with exit `1`, writes nothing, and says
@@ -2067,7 +2150,9 @@ created workflow arch-review (.wingfoil/workflows/custom/arch-review.yaml) in 4f
   workflow files, or a file already at the path; `workflow '<name>' would not load: …` (for example an
   `--element` type `memory.yaml` does not declare); `workflows.yaml cannot be edited in place: …` (an
   `include:` written inline as `[ … ]`: write it as one `- <file>` per line); an uncommitted change to
-  `workflows.yaml`.
+  `workflows.yaml`; a `workflows.yaml` that exists and cannot be read (`.wingfoil/workflows.yaml cannot be read:
+  permission denied`, the file named from the project root, nothing written); a `version:` that cannot be raised in place
+  (nothing written; [the `version:` raise](#the-configuration-version-raise)).
 - **Errors (exit `2`):** no `<name>`, or more than one positional; a name outside `[a-z][a-z0-9-]*`
   (`invalid workflow name '<name>' (allowed: [a-z][a-z0-9-]*)`); `--kind` other than `main` or `sub`;
   `--kind` together with `--startable` or `--includable`; none of the three.
@@ -2097,7 +2182,8 @@ Otherwise it deletes the file and its `include:` entry, keeping the rest of `wor
 
 - **Errors (exit `1`):** the four refusals above; `unknown workflow: <name>`; `workflows.yaml cannot be
   edited in place: …` (an `include:` written inline as `[ … ]`: write it as one `- <file>` per line); an
-  uncommitted change to the workflow file or to `workflows.yaml`.
+  uncommitted change to the workflow file or to `workflows.yaml`; a `workflows.yaml` that cannot be read or whose
+  `version:` cannot be raised in place ([the `version:` raise](#the-configuration-version-raise)), with the messages of `workflow create`.
 - **Errors (exit `2`):** no `<ref>`, or more than one positional.
 - **Commit:** `wf(workflow): remove <name>`, holding the deletion and `workflows.yaml`, whose `version:` it raises by 0.1, read as a number (`1.9` → `2.0`; new in 0.3.1).
 
@@ -2135,10 +2221,14 @@ the step's declared rules — the values the phase's `memory.add(type: T, …)` 
 the path of a `{ type, path }` entry. Never by title or similarity. Candidates are listed by id.
 
 **`--plan`** lists, first, the adoptions the instance already records (`recorded: true`), then every frontier
-step blocked on a creation — a step whose only evidence is the element it creates — with its candidates. A step
-with exactly one candidate counts as adopted, and the walk continues to the steps after it; a step with zero or
-several candidates is listed and stops there, and so does a gate: an adoption proves creation only, never an
-approval. It also lists the **orphans**: records naming a step key the workflows no longer declare (after a phase
+step whose phase adds a type it created none of, with its candidates, whatever other evidence the phase declares
+(new in 0.4). A step with exactly one candidate that an adoption alone completes counts as adopted, and the walk
+continues to the steps after it; a step with zero or several candidates is listed and stops there, and so does a
+gate: an adoption proves creation only, never an approval. When adopting the first candidate would leave other
+evidence missing (a bug still owing its `memory submit`, a `produces` file), the entry carries those kinds in
+`missing`, in `workflow tree`'s `adoptions` too, and the console prints `step <key>: 1 candidate <type>:<id>, not
+applied: <kinds> would still be missing; adopt it with --step <key> --element <type>:<id>`; `--apply` skips it, and
+the single form adopts it. It also lists the **orphans**: records naming a step key the workflows no longer declare (after a phase
 was renamed), whose elements can be adopted again. The output is the same, byte for byte, on two runs on one
 commit. An uncommitted change to what it reads is a warning; the answer is computed from `HEAD`.
 
@@ -2220,6 +2310,13 @@ selects the open instance, as for `workflow next`.
 | `--to <key>` | The new step key, `<workflow>.<phase>`: a step the workflows declare, in the instance's workflow or in a workflow it includes, directly or through another one. |
 | `--reason <text>` | Why. Required; recorded with an `Approver:` line. Same shape rules as every `--reason`. |
 
+**A renamed workflow** (new in 0.4). When `--from` and `--to` are both a bare workflow name
+(`--from sw-life-cycle --to product-life-cycle`), the record maps every `<from>.<phase>` of the instance to
+`<to>.<phase>` and the instance is deduced against `<to>` from then on: no `W_INSTANCE_WORKFLOW_UNKNOWN`, and `workflow
+next` prints its next step. `<ref>` may also be the id of an open plan whose workflow is not loaded. The workflows must
+no longer declare `<from>` and must declare `<to>`; a phase renamed as well is rekeyed afterwards with the step form.
+`remapped` may be `0` with a commit.
+
 Only a member with the `approver` role may run it; the check comes first, before the workflow is read. Run again
 with the same `--from` and `--to`, it writes nothing and exits `0` (`commit: null`) — unless a record naming `--from`
 has appeared since (a branch merged in after the first rekey), which it then remaps with a new record. Rekeys chain: after
@@ -2265,6 +2362,29 @@ adoption).
   a key that is not `<workflow>.<phase>` → `invalid flag value: --from must be <workflow>.<phase>` (or `--to`);
   a missing or blank `--reason`.
 - **Commit:** `workflow: rekey <instance> <from> <to>`, no file changed.
+
+#### `--move`
+
+New in 0.4. A workflow started with `workflow start` keeps reading the workflows it started with, `workflows.yaml`,
+the files it includes and `bindings.yaml` at the commit of its newest `rekey` record, or else its start: a commit that
+renames a workflow, inserts a phase or adds evidence changes the progress of no workflow already open, and
+`workflow status` prints, under such an instance, `workflows: as of <commit>, not HEAD's`. `--move` moves it to the
+workflows at `HEAD`:
+
+```
+wingfoil workflow rekey <ref> --move --reason <text>
+```
+
+`--move` takes no `--from` or `--to`. The record is an empty commit, `workflow: rekey <instance>`, with the `Approver:`
+and `Reason:` lines and the trailers `WingFoil-Instance: <instance>` and `WingFoil-Move: <workflow>`. From it on the
+instance reads the workflows `HEAD` holds, until a later change to them; one that already reads `HEAD`'s writes nothing
+and exits `0` (`commit: null`). `--format json|yaml` prints the result as above, with `"move": true` and an empty
+`from` and `to`. To adapt in-flight work to a restructured workflow while the old one stays in use, make the
+restructuring and these records on a branch and merge it.
+
+- **Errors, exit `1`:** `HEAD` does not load the instance's workflow as startable →
+  `cannot move <instance>: HEAD does not load workflow '<workflow>' as startable`; the other refusals above.
+- **Errors, exit `2`:** `--move` with `--from` or `--to` → `invalid flag value: --move takes no --from or --to`.
 
 ## Governance — checking committed history
 

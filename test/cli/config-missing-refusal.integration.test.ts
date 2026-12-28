@@ -71,7 +71,7 @@ describe('a read on an absent, incomplete or invalid configuration names no host
       const result = runCliEntry(repo, [...args]);
 
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain('E_VALIDATION modules (.wingfoil/dna.yaml)');
+      expect(result.stderr).toContain('E_INVALID_DNA_YAML_SCHEMA modules (.wingfoil/dna.yaml)');
       expectNoHostPath(repo, result.stderr);
     });
 

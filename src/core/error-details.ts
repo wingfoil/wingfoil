@@ -54,6 +54,8 @@ export const DETAIL_KEYS: Readonly<Record<string, 'entry' | 'labelled' | 'stated
   markers: 'stated',
   missing: 'stated',
   name: 'stated',
+  // task-402 (`dl-224` D5): the parked runs that keep a workflow from being removed.
+  parked: 'stated',
   pid: 'stated',
   record: 'stated',
   ref: 'stated',

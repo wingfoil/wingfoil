@@ -498,7 +498,7 @@ describe('the post-condition as an alarm — a commit that grew after every pre-
    */
   const itOnPosix = process.platform === 'win32' ? it.skip : it;
 
-  itOnPosix('a pre-commit hook that rewrites the element file is caught by the committed-tree check, and the commit is REPORTED rather than rewritten', async () => {
+  itOnPosix('a pre-commit hook that rewrites the element file is caught by the committed-tree check, and the commit is UNDONE (task-393, bug-494)', async () => {
     const hook = join(repo, '.git', 'hooks', 'pre-commit');
     writeFileSync(
       hook,
@@ -515,11 +515,11 @@ describe('the post-condition as an alarm — a commit that grew after every pre-
     expect(errorMessage(result)).toContain('carries more than the change it declares');
     expect(errorMessage(result)).toContain('the body changed although this operation does not own it');
 
-    // The alarm cannot un-commit: by the time it can run, the commit exists. It names the sha and
-    // leaves history alone — rewriting it behind the user's back is the worse failure (dl-035).
-    const after = head(repo);
-    expect(after).not.toBe(before);
-    expect(errorMessage(result)).toContain(after);
-    expect(gitOut(repo, ['show', `${after}:${DOC}`])).toContain('INJECTED BY A PRE-COMMIT HOOK');
+    // task-393 (bug-494, D5 (a)): the commit is the command's own, refused in the same run, and still the
+    // branch tip, so it is undone: the branch, the file and its index entry are as they were.
+    expect(errorMessage(result)).toContain('the commit was undone');
+    expect(head(repo)).toBe(before);
+    expect(readFileSync(join(repo, DOC), 'utf-8')).not.toContain('INJECTED BY A PRE-COMMIT HOOK');
+    expect(gitOut(repo, ['status', '--porcelain', '--', DOC])).toBe('');
   });
 });

@@ -75,10 +75,10 @@ reasons):
 | Check (rule) | What it judges | Where | Ships / stays |
 |--------------|----------------|-------|---------------|
 | `subject` | a `wf()` commit's subject is `wf({type}): {verb} {ids}` with a declared verb (`assign` in its canonical form) and `{type}` a type of `memory.yaml`; configuration scopes and `workflow:`/`agent:` records are not Memory operations | `:7-14`, `checkSubjectAndBracket` `:478-503` | ships |
-| `bracket` | no bracket on `add`/`submit`/`assign`; the canonical `[from → to]` elsewhere; only `sync` chains; `deprecate` ends in `deprecated`; `amend` is `[s → s]`; `park` is one hop between two states | `:15-18`, `:504-530` | ships |
-| `body` | `approve`/`reject`/`amend` carry `Approver: Name <email> (approver)` as the first body line and a `Reason:` block; `park` a `Reason:` block; `assign` no `Approver:`; any `Reason:` recordable under `dl-067`; at most one of each key line | `:19-25`, `checkBodyAndAuthority` `:533-561`, `approverGrammarFindings` `:564-571` | ships |
+| `bracket` | no bracket on `add`/`submit`/`assign`; the canonical `[from → to]` elsewhere; only `sync` chains; `deprecate` ends in `deprecated`; `amend` is `[s → s]`; `park` and `resume` are one hop between two states | `:15-18`, `:504-530` | ships |
+| `body` | `approve`/`reject`/`amend` carry `Approver: Name <email> (approver)` as the first body line and a `Reason:` block; `park` and `resume` a `Reason:` block; `assign` no `Approver:`; any `Reason:` recordable under `dl-067`; at most one of each key line | `:19-25`, `checkBodyAndAuthority` `:533-561`, `approverGrammarFindings` `:564-571` | ships |
 | `authority` | a commit recording an approval: its author holds `approver` in the first parent's `dna.yaml`, and its `Approver:` line names that author (`dl-094`) | `:26-29`, `authorityFindings` `:574-588` | ships |
-| `state` | a bracket matches the frontmatter and every hop is an edge of the machine; a single hop is an edge (`park`'s a `returns` edge); `submit` moves along an edge, `add` leaves the initial state, `assign` leaves status unchanged; a touched document the subject does not name keeps its status; a gated commit whose `memory.yaml` is missing or invalid is a finding | `:30-45`, `:779-936` | ships |
+| `state` | a bracket matches the frontmatter and every hop is an edge of the machine; a single hop is an edge (`park`'s a `returns` edge or one into a side state, `resume`'s the one out of it); `submit` moves along an edge, `add` leaves the initial state, `assign` leaves status unchanged; a touched document the subject does not name keeps its status; a gated commit whose `memory.yaml` is missing or invalid is a finding | `:30-45`, `:779-936` | ships |
 | `verb-edge` (state) | `approve` a forward edge, `start` a forward edge not into the last state, `finalize` the forward edge into it, `reject` a `gates` reject edge; a `sync` across a reject edge cites the reject commit by sha (`dl-061` B.1); a named document gone at `HEAD` still has its bracket compared | `:48-53`, `verbEdgeFinding` `:434-446`, `:939-978` | ships |
 | `status-outside-wf` (state) | a non-merge commit that is not a Memory `wf()` operation changes no Memory document's `status` and creates none (`dl-139` (a)) | `:54-57`, `:1092-1125` | ships |
 | `supersedes-pair` (state) | an `approve` into the waiting state that leads to `superseded`, with a non-empty `supersedes:`, needs its target `superseded` at `HEAD` (`bug-218`) | `:58-60`, `:981-1006` | ships |
@@ -87,7 +87,7 @@ reasons):
 | `trailer-paragraph` (body) | on a non-merge commit, every `WingFoil-*` line sits in the body's final paragraph (`bug-391`) | `:76-78`, `:1078-1089` | ships |
 | `config-version` (config) | with `--base`, each of the four versioned configuration files that changed over the range declares a numerically greater `version:` (`bug-249`) | `:61-65`, `:1128-1156` | stays |
 | `plan-retrospective` (state) | a `wf(plan): finalize … [active → done]` leaves a plan whose `### Retrospective` holds an entry (`bug-320`, `dl-115` Q2 (a)) | `:79-82`, `:1009-1020` | stays |
-| `co-author-identity` (body) | every `Co-Authored-By:` line of a non-approval commit's final paragraph names a `team.agents` or `team.members` entry of the first parent's `dna.yaml`, and the attribution pair is not repeated (`bug-475`, `bug-535`) | `:83-90`, `coAuthorFindings` `:634-679`, `:1065-1075` | stays |
+| `co-author-identity` (body) | every `Co-Authored-By:` line of a non-approval commit's final paragraph names a `team.agents` or `team.members` entry of the first parent's `dna.yaml` or, with `--base`, of the base's (§6.1 step 4), and the attribution pair is not repeated (`bug-475`, `bug-535`, `bug-617`) | `:83-90`, `coAuthorFindings` `:634-679`, `:1065-1075` | stays |
 
 Why a spec rather than a `spec-008` amendment alone: the rules are a contract of their own, read by three consumers —
 the verb, this repository's script and `memory history`'s unverified mark (`bug-496`) — and their starting mode in a
@@ -106,7 +106,8 @@ shipped command cannot be the script's, whose introductions are commits of WingF
 - **Merge commit** — a commit with more than one parent. It is never an other commit, and what it changes itself — a
   conflict it resolves in a Memory document — is judged by no check of §4 (`dl-241` (b)): each parent's commits are
   judged on their own line, and a status a resolution writes is the merging person's responsibility (`git-conventions`
-  §2). A merge whose subject is a Memory `wf()` subject is judged as §4.2–§4.6 say.
+  §2). A merge whose subject is a Memory `wf()` subject is judged as §4.2–§4.6 say. One whose subject is a
+  `workflow: finalize|adopt|rekey` record and that has an `Approver:` line is judged by §4.16.
 - **Approval commit** — `spec-018` §0's term, unchanged: a commit whose message has a line starting `Approver:` (any
   letter case).
 - **Agent trailer** — `spec-018` §0's term, unchanged: a line whose key, in any letter case, is `Co-Authored-By` or
@@ -264,7 +265,7 @@ the parity; rewording them for consumers is a later revision, not v0.4. `.wingfo
 - **Documents at `HEAD`**, where a check says so (`state`'s consistency walk, `supersedes-pair`).
 - **Historical configuration reads are silent.** A `dna.yaml` or `memory.yaml` read at a first parent is parsed and
   validated against its schema only, as the script's `configReader` does (`:449-465`, `schema.safeParse`), without the
-  loaders' unknown-field reporter (`src/validation/warning.ts:214-223`, `<file>: unknown field(s) ignored: …`): an
+  loaders' unknown-field reporter (`emitUnknownFieldWarning`, `<file>: unknown field(s) kept but not used: …`): an
   unknown field in a historical blob prints no warning. The check judges commits, not the hygiene of configuration
   that has since changed, and the silence keeps the stderr of T-27 and T-28 independent of what old blobs hold. A blob
   that does not validate is still the finding its check states (§4.4, §4.5).
@@ -300,6 +301,7 @@ Same commits; only when the verb parsed (`:504-530`).
 | `deprecate` not ending in `deprecated` | `'deprecate' ends in 'deprecated'` |
 | `amend` not `[s → s]` | `'amend' brackets the unchanged state, [s → s]` |
 | `park` not one hop between two different states | `'park' brackets one hop between two different states, [from → to]` |
+| `resume` not one hop between two different states | `'resume' brackets one hop between two different states, [from → to]` |
 
 #### 4.4 `body` and `authority` (categories `body`, `authority`)
 
@@ -313,7 +315,7 @@ its verb is `approve`, `reject` or `amend`, or when it has a line starting `Appr
 | `parseApprovalMetadata` fails (not the first body line, or not `Name <email> (role)`) | body | ``the Approver: line must be the first body line, as `Approver: Name <email> (role)` `` |
 | the role is not `approver` | body | `the Approver: role is '<role>', not 'approver'` |
 | more than one `Approver:` line | body | `<n> Approver: lines; an approval records one` |
-| `approve`/`reject`/`amend` with no `Reason:` line; `park` with none | body | `'<verb>' needs a Reason: block` |
+| `approve`/`reject`/`amend` with no `Reason:` line; `park` or `resume` with none | body | `'<verb>' needs a Reason: block` |
 | more than one `Reason:` line | body | `<n> Reason: lines; a commit records one Reason: block` |
 | a `Reason:` key not spelled `Reason:` | body | ``the Reason: key is written `Reason:` `` |
 | the `Reason:` block is blank or has a `dl-067` defect (`reasonRefusalMessage`) | body | `the Reason: block <refusal without its "invalid flag value: --reason " prefix> (dl-067)` |
@@ -345,8 +347,9 @@ token of the subject equals its file's basename or is a prefix of it followed by
 | Predicate | Message |
 |-----------|---------|
 | a gated commit whose `memory.yaml` is absent or does not validate | `<why>: its state cannot be checked`, `<why>` one of `no .wingfoil/memory.yaml is committed at this commit`, `the .wingfoil/memory.yaml committed at this commit does not validate (<issue>)` |
-| a single-hop bracket, verb not `amend` or `park`, that is no edge of the machine (`isMachineEdge`) | `<from> → <to> is not an edge of the '<type>' machine at this commit` |
-| a `park` hop that is not `returns.<from>` | `<from> → <to> is not a returns edge of the '<type>' machine at this commit` |
+| a single-hop bracket, verb not `amend`, `park` or `resume`, that is no edge of the machine (`isMachineEdge`) | `<from> → <to> is not an edge of the '<type>' machine at this commit` |
+| a `park` hop that is neither `returns.<from>` nor the edge from a side state's `from` into it (`spec-001`) | `<from> → <to> is not a returns edge of the '<type>' machine at this commit` |
+| a `resume` hop that is not from a side state to its `from` | `<from> → <to> is not the way back from a side state of the '<type>' machine at this commit` |
 | `verifyTransitionConsistency` on a named document, bracketed subject: `mismatch` | `<path>: the bracket declares <a> → <b>, the frontmatter went <c> → <d>` |
 | … `illegal-hop` | `<path>: the hop <a> → <b> is not an edge of the '<type>' machine at this commit` |
 | … `unparseable` | `<path>: the bracket does not read as a transition` |
@@ -384,12 +387,14 @@ of the four (`:815-823`); the seventh judges a named document gone at `HEAD`, wh
 `<what>` is the text after `; ` in the first row.
 
 **Which reject a citation is of** (the sixth row, `task-377`). A cited `reject` commit is of the subject's id `<id>` when
-one of the ids of its own subject, or one frontmatter value of a document it changes and its subject names (§4.5's
-naming rule, the document read at that `reject` commit; a string value, or a string item of a list value), is `<id>`
-or a short form of it, or `<id>` is a short form of that value — a short form being a prefix followed by `-`, as §4.5
-names a document, that has the shape of an id: one or more words of letters joined by `-`, then `-` and digits
-(`task-377`, `bug-319`, `t-1`). A value of another shape (`type: task`, `status: in-review`, a tag) is never the short
-form of an id, so a reject of another element of the same type does not satisfy the row by its `type:` value. So a bug's `sync` that follows its task's reject cites the reject of the task whose `bug:` list holds
+one of the ids of its own subject, or one entry of the `bug:` field (a string, or a string item of a list) of a document
+it changes and its subject names (§4.5's naming rule, the document read at that `reject` commit), is `<id>` or a short
+form of it, or `<id>` is a short form of that value. A short form is a prefix followed by `-` that matches the synced
+type's `id_pattern`, in the `memory.yaml` §4.1 names, cut after its first `{n}`-family token: `us2-7` for
+`us2-{n}-{slug}`, `7` for `{n}-{slug}`. A pattern with no such token gives no short form. A type with no `id_pattern`
+takes the shape words of letters joined by `-`, then `-` and digits. No other field counts: a document that only
+depends on, refers to or supersedes the synced element does not link it (`bug-566`). So a bug's `sync` that follows
+its task's reject cites the reject of the task whose `bug:` list holds
 the bug, as `dev-loop` writes it, and a task's own `sync` cites the reject of that task; a reject of another element
 does not satisfy the row. Over this repository's history, at `ffad37db8`, every one of the nine `sync` commits that
 cite a reject across a reject edge cites the reject of the task whose `bug:` list holds the synced bug, so the row adds
@@ -524,7 +529,7 @@ script as an extension").
 | `approver-line` | ships | an `Approver:` line makes any commit an approval commit (`spec-018` §0), so its grammar and authority are P1.7's and `dl-094`'s wherever it is written; the shipped verbs write it only as §4.4 and §4.10 judge it (§4.16, `bug-467`) |
 | `config-version` | stays | the once-per-branch version bump is this repository's `doc-versioning` directive (`test/lint/version-bump.test.ts`); a consumer's configuration has no such rule, and the verbs' own 0.1 raise (`dl-174`) is a writer behaviour, not a range rule |
 | `plan-retrospective` | stays | the `### Retrospective` subsection is this repository's plan template and `dl-115` Q2 (a) |
-| `co-author-identity` | stays | `git-conventions` §7 "Which name" (`bug-240`: the identity is the `team.agents` entry's `name` and `email`) and §9's rule (`bug-475`, `bug-535`) restrict every `Co-Authored-By:` to a team entry and forbid a repeated pair; a project may credit contributors outside its team in that trailer, and the verbs guarantee only the trailers they write (`spec-018` §2). Open question OQ-5 |
+| `co-author-identity` | stays | `git-conventions` §7 "Which name" (`bug-240`: the identity is the `team.agents` entry's `name` and `email`) and §9's rule (`bug-475`, `bug-535`) restrict every `Co-Authored-By:` to a team entry, declared at the commit's first parent or at the base of the range (`bug-617`), and forbid a repeated pair; a project may credit contributors outside its team in that trailer, and the verbs guarantee only the trailers they write (`spec-018` §2). Open question OQ-5 |
 
 #### 4.13 One rule module, two readers
 
@@ -648,7 +653,8 @@ verify --introduced-at fcd435695` gates the seven, as it gates a later check's f
 #### 4.16 `approver-line` (categories `body`, `authority`) — `bug-467`, from `task-377`
 
 Judges every commit of the range, merges included, that is neither a Memory `wf()` commit (§4.4 judges those) nor a
-`workflow: finalize|adopt|rekey` record (§4.10), and has a body line starting `Approver:` (any letter case): the
+non-merge `workflow: finalize|adopt|rekey` record (§4.10 judges those; a merge with such a subject is judged here,
+`bug-564`), and has a body line starting `Approver:` (any letter case): the
 `body` rows of §4.4 on that line (grammar, role, count) and its `authority` rows, against the first parent's
 `dna.yaml`, with §4.4's messages. A configuration-scope `wf()` commit, an `agent: record` and a code or documentation
 commit are judged alike: an `Approver:` line makes any commit an approval commit (`spec-018` §0), and the shipped verbs
@@ -742,7 +748,15 @@ and becomes a thin extension of the verb:
    `co-author-identity` reads the final paragraph as git's trailer reader does: the lines starting `#`, git's comment
    character, are dropped first, so the `# Conflicts:` block that `--cleanup=whitespace` keeps after a conflicted
    merge's trailers does not hide them (`task-377`, `bug-540`). On a non-merge commit nothing is dropped: a `#` line
-   there is the author's text (`bug-236`).
+   there is the author's text (`bug-236`). With `--base`, a co-author is also accepted when the `dna.yaml` committed at
+   the commit `--base` resolves to declares it, the name exactly and the email in any letter case: a branch cut before
+   the merge that declares an entry carries the right pair while its first parents do not hold the entry yet
+   (`task-431`, `bug-617`). The base is outside the range, so no commit of the range grants itself an identity through
+   it. A base whose `dna.yaml` is missing or does not validate accepts nothing and is no finding; an entry the range
+   itself removes stays accepted from the base until the next range; an entry declared and used on an older branch
+   inside one range is still a finding. The unknown-co-author message then ends `committed before this commit or at
+   --base (name and email both; git-conventions §7, bug-475)`; without `--base` the first parent alone decides and the
+   message is unchanged.
 5. It merges the findings in §3's order, the `config` category last within a commit as today, and prints its report
    in today's text form or with `--json` today's JSON shape (`checkGovernance`'s return value, `:1172-1182`), so the
    CI log and `test/cli/check-governance*.test.ts` read the same; the changes to the text form are its three summary
@@ -979,6 +993,12 @@ in a child process with the `spec-018` §1 environment markers removed. "Gated" 
 | T-47 | a `workflow: finalize` record of a phase whose workflow declares `approval:`, with no `Approver:` line; the same phase declaring no `approval:`; a `workflow: rekey` record with no `Approver:` line | `workflow-record-authority`, category `body`: the §4.10 finalize row on the first, none on the second, the rekey row on the third |
 | T-48 | the script on a conflicted merge committed with `--cleanup=whitespace`, its `Co-Authored-By:` above the `# Conflicts:` block naming no team entry; the same with a team entry | `co-author-identity` on the first (§6.1 step 4); none on the second |
 | T-49 | this repository at the task's merge candidate: T-30's range parity with `--base`, and the whole history with the script's introduction | the new rows of §4.6–§4.8 and §4.10 add no finding; `subject-id` and `approver-line` add the history findings §4.15 and §4.16 count, none gated by the script |
+| T-50 | a merge with a `workflow: finalize` subject and T-46's `Approver:` line; the same merge with a `wf(task): approve` subject | the first: T-46's two authority rows; the second: §4.4's alone |
+| T-51 | T-44 with `us2-{n}-{slug}` and `{n}-{slug}` ids listed by their short form | no finding |
+| T-52 | a `sync` citing the reject of a task that names the element in `depends_on:` only | the sixth row |
+| T-53 | the script with `--base` declaring a `team.agents` entry: a commit signed with it on a branch cut before the entry; the same without `--base`; a commit signed with it after the range removed the entry | none; `co-author-identity` with the message unchanged; none (§6.1 step 4) |
+| T-54 | the script with `--base` not declaring the entry: the commit that adds the entry and signs with it; a co-author declared nowhere | `co-author-identity` on both, the message naming `--base` |
+| T-55 | the script with a `--base` that has no `dna.yaml`, or one that does not validate: an unknown co-author; one the first parent declares | one `co-author-identity` finding and none about the base; none |
 
 ### 10. Acceptance criteria
 
@@ -1018,6 +1038,9 @@ The w1 task(s) built from this spec take these, each classified red-first or cha
     `approver-line` (§4.16), each with its marker in the script's `CHECKS` in the same commit (§6.1 step 3), and
     `co-author-identity`'s reading of a merge (§6.1 step 4) judge exactly the commits their sections name, with their
     pinned messages (T-42 to T-49).
+16. **AC-16** (`task-398`) §4.6's short form and linking field, and §4.16's merges, as their sections say (T-50 to T-52).
+17. **AC-17** (`task-431`) `co-author-identity` reads the base's `dna.yaml` beside the first parent's, as §6.1 step 4 says
+    (T-53 to T-55).
 
 ## Consequences
 
@@ -1277,3 +1300,23 @@ byte or exit code changes. Edited in place without a supersede or a state change
 line (`bug-559`).** The sentence that said it did now points at `spec-017` §4.8. No check, message or exit code of
 this verb changes. Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend`
 at `task-390`'s design gate.
+
+**Revision (2026-12-20, `task-398`)
+— §4.6 and §4.16: the short form comes from `id_pattern` (`bug-565`), only `bug:` links a citation (`bug-566`), a
+`workflow:`-shaped merge with an `Approver:` line is judged (`bug-564`).**
+Edited in place without a supersede or a state change (`dl-047`).
+
+**Revision (2026-12-20, `task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling`)
+— reading and raising configuration files (`bug-454`, `bug-425`, `bug-297`, `bug-605`).**
+Edited in place without a supersede or a state change (`dl-047`).
+
+**Revision (2026-12-23, `task-431`)
+— §6.1 step 4: with `--base`, `co-author-identity` also accepts an entry the base's `dna.yaml` declares (`bug-617`).**
+The Context table's and §4.12's rows say so, T-53 to T-55 and AC-17 are added. The check stays in the script; the verb,
+its report and its exit codes do not change. Edited in place without a supersede or a state change (`dl-047`), by the
+approver's `memory amend` at `task-431`'s design gate.
+
+**Revision (2026-12-26, `task-402`) —
+§4.3 to §4.5: `resume`, and `park` into a side state (`dl-224`).** The check's verb list follows `MEMORY_OPERATIONS`.
+Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-402`'s
+design gate.

@@ -29,7 +29,7 @@
  */
 import { join } from 'node:path';
 
-import { resolveRealPathInRoot, symlinkTargetRefusal, targetIsSymlink } from '../storage/confinement';
+import { offLimitsLocation, resolveRealPathInRoot, symlinkTargetRefusal, targetIsSymlink } from '../storage/confinement';
 
 import { coreErr, coreOk, type CoreResult } from './types';
 
@@ -75,6 +75,28 @@ export function requireConfinedTarget(
       `cannot ${action} '${relativePath}': it resolves to '${resolved.real}', outside the project root. ` +
       'Nothing has been written or deleted — this check runs before the operation touches the filesystem; ' +
       'check whether a directory on the way to it is a symlink.',
+  });
+}
+
+/**
+ * Refuse, before anything is written, a Memory document or run log whose target lies in an in-root location
+ * REQ-SEC-06 declares off-limits (`.git/`, a `built-in/` directory of REQ-SEC-07, `.wingfoil/run/`;
+ * `task-399`, `bug-279`). A path outside the root keeps {@link requireConfinedTarget}'s refusal, asked first by
+ * the callers. A function of its own, not part of {@link requireConfinedWriteTarget}: `wingfoil init` writes the
+ * `built-in/` files through that one.
+ *
+ * @param root - Project root.
+ * @param path - Root-relative path of the file about to be written, as rendered.
+ * @param key - The configured key that placed it there, named in the refusal (e.g. `dna.yaml paths.runs`).
+ */
+export function requireStateTarget(root: string, path: string, key: string): CoreResult<void> {
+  const location = offLimitsLocation(root, path);
+  if (location === null) return coreOk<void>(undefined);
+  return coreErr({
+    code: 'VALIDATION',
+    message:
+      `cannot write '${path}': it lies in '${location}', which is off-limits to Memory documents and the run log. ` +
+      `Nothing has been written; change ${key}.`,
   });
 }
 

@@ -107,6 +107,18 @@ export function limitsOf(config = {}) {
   return out;
 }
 
+/** How long a check may run, in minutes (1.2.29, two projects: a bound check had no limit): limits.check_timeout_minutes, else the step's. */
+export function checkTimeoutMinutes(limits = {}) {
+  return validLimit('check_timeout_minutes', limits.check_timeout_minutes) ? Number(limits.check_timeout_minutes) : (limits.step_timeout_minutes ?? LIMIT_DEFAULTS.step_timeout_minutes);
+}
+
+/** The new tries of a live check the machine failed (1.2.29, a project: a held lock halted the line): { tries, ms }. */
+export function environmentRetry(limits = {}) {
+  const tries = Number.isInteger(limits.environment_retries) && limits.environment_retries > 0 ? limits.environment_retries : 0;
+  const minutes = validLimit('environment_retry_minutes', limits.environment_retry_minutes) ? Number(limits.environment_retry_minutes) : 5;
+  return { tries, ms: minutes * 60000 };
+}
+
 /** What --doctor says of the limits (1.2.15, B1): a value not taken, and a lock that goes stale before a step ends. */
 export function limitProblems(config = {}) {
   const given = config.limitsGiven ?? config.limits ?? {};
@@ -124,6 +136,10 @@ export function limitProblems(config = {}) {
       else if (limits.lock_stale_minutes <= Number(minutes)) problems.push(`limits.lock_stale_minutes (${limits.lock_stale_minutes}) is not above limits.step_timeout_phases.${pattern} (${minutes}): that step still running would leave a lock the next run takes as stale`);
     }
   }
+  // 1.2.29: a time limit for the checks (default: the step's), and new tries of a live check the machine failed.
+  if ('check_timeout_minutes' in given && !validLimit('check_timeout_minutes', given.check_timeout_minutes)) problems.push(`limits.check_timeout_minutes is ${JSON.stringify(given.check_timeout_minutes)}: not a positive number, the runner uses limits.step_timeout_minutes`);
+  if ('environment_retries' in given && !(Number.isInteger(given.environment_retries) && given.environment_retries >= 0)) problems.push(`limits.environment_retries is ${JSON.stringify(given.environment_retries)}: not a whole number from 0, the runner tries a live check once`);
+  if ('environment_retry_minutes' in given && !validLimit('environment_retry_minutes', given.environment_retry_minutes)) problems.push(`limits.environment_retry_minutes is ${JSON.stringify(given.environment_retry_minutes)}: not a positive number, the runner waits 5 minutes`);
   if (limits.lock_stale_minutes <= limits.step_timeout_minutes) problems.push(`limits.lock_stale_minutes (${limits.lock_stale_minutes}) is not above limits.step_timeout_minutes (${limits.step_timeout_minutes}): a step still running would leave a lock the next run takes as stale`);
   return problems;
 }
@@ -271,6 +287,8 @@ export function settings(config = {}) {
     fallbackAgents: config.fallback_agents !== null && typeof config.fallback_agents === 'object' && !Array.isArray(config.fallback_agents) ? config.fallback_agents : {},
     logWidth: Number.isInteger(config.log_width) && config.log_width >= 0 ? config.log_width : LOG_WIDTH,
     manualHold: (Array.isArray(config.manual_checks?.hold) ? config.manual_checks.hold : []).map(String),
+    // 1.2.30: after a reject the confirmation is asked again every round (`round`), or once the element changes (`change`).
+    manualReask: config.manual_checks?.reask === 'change' ? 'change' : 'round',
     openStates: config.needs?.open_states ?? OPEN_STATES,
     // The approver's sittings for the gates (1.2.7, R2-19): off unless the configuration names them.
     gateWindows: gateWindowsOf(config.gate_windows),
@@ -343,7 +361,7 @@ export function doctor({ version, listStatus, config, dna, adapters, workflows, 
 }
 
 /** The top-level keys of config/runner.yaml the runner and its scripts read (1.2.16, --check-config). */
-export const CONFIG_KEYS = ['adapt_workflow', 'adapter_extra_args', 'agents', 'cli', 'co_author', 'fallback_adapters', 'fallback_agents', 'format', 'credentials', 'gate_windows', 'hand_records', 'integration', 'journal', 'known_duplicates', 'launch', 'life_cycle', 'life_cycle_start', 'limits', 'line_branches', 'lines', 'live_checks', 'log_width', 'loop', 'manual_checks', 'needs', 'network', 'notices', 'notify', 'notify_per_minute', 'opencode', 'paths', 'permissions', 'phases', 'prompt', 'push', 'push_guard', 'push_workflows', 'release_workflows', 'requests', 'role_scope', 'roles', 'schedule_minutes', 'token_weights', 'weekly_mains', 'worktree_types'];
+export const CONFIG_KEYS = ['adapt_workflow', 'adapter_extra_args', 'agents', 'cli', 'co_author', 'fallback_adapters', 'fallback_agents', 'format', 'ci_push', 'credentials', 'gate_windows', 'hand_records', 'integration', 'journal', 'known_duplicates', 'launch', 'life_cycle', 'life_cycle_start', 'limits', 'line_branches', 'lines', 'live_checks', 'log_width', 'loop', 'manual_checks', 'needs', 'network', 'notices', 'notify', 'notify_per_minute', 'opencode', 'paths', 'permissions', 'phases', 'prompt', 'push', 'push_guard', 'push_workflows', 'release_workflows', 'requests', 'review', 'role_scope', 'roles', 'runner_line_amend', 'schedule_minutes', 'sync_checks', 'token_weights', 'weekly_mains', 'worktree_types'];
 
 /**
  * The configuration checked on its own (1.2.16, `run.mjs --check-config`): shape and values, with no runner home, no
@@ -396,7 +414,16 @@ export function configProblems(config = {}) {
   if (!list(config.integration?.refresh_before)) problems.push('integration.refresh_before is not a list of patterns');
   oneOf('integration.mode', config.integration?.mode, ['script', 'agent']);
   oneOf('integration.update', config.integration?.update, ['rebase', 'merge']);
+  // The integration's tests on the project's CI instead of integration.test_command (1.2.27): the script integration only.
+  if (config.integration?.ci !== undefined) {
+    problems.push(...ciSettingsProblems(config.integration.ci, 'integration.ci'));
+    if (config.integration?.mode === 'agent') problems.push('integration.ci waits on the CI in the script integration: with integration.mode agent the agent runs the tests (bind a ci check to the step instead)');
+  }
   oneOf('loop.stop_on', config.loop?.stop_on, ['line', 'open', 'new', 'none']);
+  oneOf('loop.on_halt', config.loop?.on_halt, ['end', 'wait']);
+  if (config.review !== undefined && !isObject(config.review)) problems.push('review is not a mapping (for example {reject_route: fallback})');
+  oneOf('review.reject_route', config.review?.reject_route, ['park', 'fallback']);
+  oneOf('loop.on_failure', config.loop?.on_failure, ['end', 'wait', 'step']);
   if (isObject(config.co_author)) {
     oneOf('co_author.mode', config.co_author.mode, ['self', 'agent']);
     const emails = config.co_author.emails;
@@ -427,6 +454,7 @@ export function configProblems(config = {}) {
   }
   if (config.log_width !== undefined && !(Number.isInteger(config.log_width) && (config.log_width === 0 || config.log_width >= 60))) problems.push(`log_width is '${config.log_width}': a whole number of characters, 60 or more (0: lines are not cut)`);
   if (config.manual_checks !== undefined && !(isObject(config.manual_checks) && list(config.manual_checks.hold))) problems.push('manual_checks is not a mapping with hold: a list of check token patterns (for example [spec-review.passed])');
+  oneOf('manual_checks.reask', config.manual_checks?.reask, ['round', 'change']);
   if (config.release_workflows !== undefined && !(list(config.release_workflows) && config.release_workflows.length)) problems.push('release_workflows is not a list of workflow names (for example [release-flow])');
   if (!list(config.permissions?.deny)) problems.push('permissions.deny is not a list of tools (for example Bash(git stash:*))');
   const denyByRole = config.permissions?.deny_by_role;
@@ -438,6 +466,9 @@ export function configProblems(config = {}) {
   if (config.integration?.merge === 'no-ff' && config.integration?.update === 'rebase') warnings.push('integration.update is rebase with integration.merge no-ff: a rebase drops the merge commits of the task branch (a conflict already solved comes back); set integration.update: merge, the default with no-ff since 1.2.22');
   if (!list(config.loop?.ignore_notices)) problems.push('loop.ignore_notices is not a list of key parts');
   if (config.push !== undefined && typeof config.push !== 'boolean') problems.push('push is not true or false');
+  problems.push(...ciPushProblems(config)); // 1.2.29
+  if (config.runner_line_amend !== undefined && typeof config.runner_line_amend !== 'boolean') problems.push('runner_line_amend must be true or false');
+  if (config.sync_checks !== undefined && (!Array.isArray(config.sync_checks) || config.sync_checks.some((c) => !Array.isArray(c) || !c.length || c.some((w) => typeof w !== 'string')))) problems.push('sync_checks must be a list of commands, each a list of words (for example [node, scripts/checks/governance-valid.mjs])');
   for (const [key, min] of [['retries', 0], ['retry_seconds', 0], ['wait_minutes', 1]]) {
     const v = config.network?.[key];
     if (v !== undefined && !(Number.isFinite(Number(v)) && Number(v) >= min)) problems.push(`network.${key} is '${v}': a number of at least ${min}`);
@@ -445,7 +476,13 @@ export function configProblems(config = {}) {
   if (config.notify_per_minute !== undefined && !(Number.isInteger(Number(config.notify_per_minute)) && Number(config.notify_per_minute) > 0)) problems.push(`notify_per_minute is '${config.notify_per_minute}': a positive whole number`);
   if (config.live_checks !== undefined) {
     if (!Array.isArray(config.live_checks)) problems.push('live_checks is not a list');
-    else config.live_checks.forEach((c, i) => { if (!c?.name || !list(c.steps) || !Array.isArray(c.run) || !c.run.length) problems.push(`live_checks[${i}] needs a name, steps (a list) and run (a list of words)`); });
+    else {
+      config.live_checks.forEach((c, i) => {
+        // A live check waits on the CI of the step's head instead of running a command (1.2.27): ci: in place of run:.
+        if (c?.ci !== undefined) { if (!c?.name || !list(c.steps) || c.run !== undefined) problems.push(`live_checks[${i}] with ci needs a name and steps (a list), and no run`); else problems.push(...ciSettingsProblems(c.ci, `live_checks[${i}].ci`)); return; }
+        if (!c?.name || !list(c.steps) || !Array.isArray(c.run) || !c.run.length) problems.push(`live_checks[${i}] needs a name, steps (a list) and run (a list of words), or ci`);
+      });
+    }
   }
   problems.push(...handRecordsProblems(config.hand_records));
   problems.push(...credentialsProblems(config.credentials));
@@ -953,6 +990,41 @@ export function versionOnlyCatchUp(files, show, ref) {
   return files.length > 0 && files.every((file) => versionOnlyChange(file, show('HEAD', file), show(ref, file)));
 }
 
+/**
+ * The places of this machine a pushed diff should not carry (1.2.28, sync.mjs): the folders publicText takes out of a
+ * notice. The names of those found in the diff's added lines, longest path first, each once.
+ */
+export function machinePathHits(diff, places) {
+  const added = String(diff ?? '').split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++')).join('\n');
+  const pairs = Object.entries(places ?? {}).filter(([path]) => path && path.length > 1).sort((a, b) => b[0].length - a[0].length);
+  const hits = [];
+  let rest = added;
+  for (const [path, name] of pairs) {
+    if (!rest.includes(path)) continue;
+    hits.push(name);
+    rest = rest.split(path).join('');
+  }
+  return hits;
+}
+
+/** Whether the approver's answer to sync.mjs's question is a yes (1.2.28): y, yes, s, si, sì; anything else is a no. */
+export function syncConfirmed(answer) {
+  return /^(y|yes|s|si|sì)$/i.test(String(answer ?? '').trim());
+}
+
+/**
+ * What sync.mjs says about the line's loop after the home moved (1.2.28), from the line's last run (last-run-<line>.json,
+ * or null): a --watch loop that waited for the home's fast-forward goes on by itself (1.2.23); otherwise the command
+ * that starts it again. The runner does not know whether a loop is still running: it says what it read.
+ */
+export function loopAfterSync({ lastRun, now = Date.now(), home, line, moved }) {
+  const restart = `cd ${shellWord(home)} && node scripts/runner/run.mjs --line ${shellWord(line)} --watch`;
+  const recent = lastRun && Number.isFinite(lastRun.at) && now - lastRun.at < 2 * 3600000;
+  if (moved && recent && String(lastRun.wait ?? '').includes('the runner home is behind')) return `the --watch loop of line ${line} was waiting for this fast-forward: it goes on by itself at its next try`;
+  if (recent && lastRun.exit !== 2) return `a --watch loop of line ${line} that is running reads the home at its next run; if it is not running: ${restart}`;
+  return `no loop of line ${line} ran in the last two hours${lastRun?.exit === 2 ? ' (its last run stopped)' : ''}: to start it: ${restart}`;
+}
+
 export function homeCatchUp({ home, ref, lock = false, fetch = false }) {
   const remote = /^([^/]+)\//.exec(ref)?.[1];
   return [
@@ -1373,6 +1445,145 @@ const WF_READ = ['workflow next', 'workflow status', 'workflow show', 'workflow 
 // `memory amend` is not offered (1.2.17): the CLI refuses it in an agent session, so the agent only met a refusal.
 const WF_REVIEW = ['memory add', 'memory park'];
 const WF_WRITE = ['memory add', 'memory submit', 'memory park'];
+/** The forms the WingFoil CLI is called by in a launch: the configured one and npx's. */
+export function wfForms(cli) {
+  return [...new Set([cli.join(' '), 'npx wingfoil', 'npx --no-install wingfoil'])];
+}
+
+/** The state a `….set_state(s)` action names, unquoted, or null. */
+export function stateArgument(text) {
+  return /\(\s*['"]?([\w-]+)['"]?\s*\)/.exec(String(text ?? ''))?.[1] ?? null;
+}
+
+/**
+ * The state a phase's `element.set_state(s)` moves its element to by a plain `memory submit` of the agent (1.2.29, the
+ * projects' start phases, backlog → in-progress: WingFoil 0.3.2 carries such a move out by the agent's own submit), or
+ * null: s is the element's next state, the state it is in is no gate, s is not its last state (finalize), the phase
+ * declares no `approval:` (approve), and the runner does not write the move itself (hand_records.set_state).
+ */
+export function submitEdge(step, element, memoryYaml, { approval = null, handSet = false } = {}) {
+  if (approval || handSet || !element?.status || !memoryYaml) return null;
+  const action = (step?.actions ?? []).find((a) => a?.token === 'element.set_state' && a.binding?.kind !== 'manual');
+  const target = action ? stateArgument(action.text) : null;
+  if (!target) return null;
+  const machine = memoryYaml.types?.[element.type]?.states ?? memoryYaml.defaults?.states ?? {};
+  if (machine.gates?.[element.status] || (machine.sequence ?? []).at(-1) === target) return null;
+  return nextState(memoryYaml, element.type, element.status) === target ? target : null;
+}
+
+/**
+ * Whether a launch may run `memory submit` itself (1.2.28, a project's report: an editor in a phase with no actions
+ * submitted its element, WingFoil counted the review phase after it as done, and the gate opened with no review): a
+ * step whose actions hold `memory.submit`, or (1.2.29) whose `element.set_state` is a plain submit (submitEdge); never
+ * a reviewer (the runner submits for it, runnerSubmits).
+ */
+/**
+ * Whether the runner takes the workflow's fallback after a review's reject (1.2.30, config review.reject_route:
+ * fallback): a review step the runner submits on accept; the reviewer then answers rejected without moving the element.
+ */
+export function rejectsByFallback(config, step) {
+  return config?.review?.reject_route === 'fallback' && runnerSubmits(step) && stepMatches(settings(config).review, step);
+}
+
+export function holdsSubmit(step, { element = null, memoryYaml = null, approval = null, handSet = false } = {}) {
+  if (step?.role === 'reviewer') return false;
+  return (step?.actions ?? []).some((a) => a.token === 'memory.submit') || Boolean(submitEdge(step, element, memoryYaml, { approval, handSet }));
+}
+
+/**
+ * The project's scripts that run the WingFoil CLI (1.2.29, a project's report: `npm run -s <script> -- memory submit`
+ * passed every deny, `npm run` being allowed): name → the CLI's words the script puts before its own arguments.
+ */
+export function cliScripts(pkg) {
+  const out = {};
+  for (const [name, body] of Object.entries(pkg?.scripts ?? {})) {
+    const words = String(body).trim().split(/\s+/);
+    let k = 0;
+    if (words[k] === 'npx') { k += 1; while (words[k]?.startsWith('-')) k += 1; }
+    if (words[k] === 'node' && /(?:^|\/)(?:wingfoil|cli\.js)$/.test(words[k + 1] ?? '')) k += 1;
+    if (!/(?:^|\/)wingfoil$|(?:^|\/)cli\.js$/.test(words[k] ?? '')) continue;
+    if (words.slice(k + 1).some((w) => /[;&|<>`$]/.test(w))) continue;
+    out[name] = words.slice(k + 1);
+  }
+  return out;
+}
+
+/**
+ * The command prefixes that run a CLI verb (1.2.29): the CLI's own forms, its binary in node_modules, and the project's
+ * scripts that run it (`npm run [-s] <script> -- <rest>`), for a deny that leaves no door open.
+ */
+export function cliCalls(cli, verb, scripts = {}) {
+  const words = String(verb).split(' ');
+  const out = [...wfForms(cli), 'node_modules/.bin/wingfoil', './node_modules/.bin/wingfoil'].map((form) => `${form} ${verb}`);
+  for (const [name, before] of Object.entries(scripts ?? {})) {
+    const shared = before.length <= words.length ? before.every((w, i) => w === words[i]) : words.every((w, i) => w === before[i]);
+    if (!shared) continue;
+    const rest = before.length < words.length ? ` -- ${words.slice(before.length).join(' ')}` : '';
+    for (const run of ['npm run', 'npm run -s', 'npm run --silent', 'npm run-script']) out.push(`${run} ${name}${rest}`);
+  }
+  return [...new Set(out)];
+}
+
+/**
+ * What a launch may submit (1.2.29, two projects' reports): its own element when the step holds the move (holdsSubmit)
+ * and its evidence is the element's state; the elements its actions add when it holds memory.submit; the elements a
+ * declared `<T>.sync_state(for_each: <S>.<field>)` names (`sync`, the reviewer's bug syncs). `denies` are the Claude
+ * Code rules: every submit when the launch may submit nothing, else its own element's when that is not its to move.
+ */
+export function submitPolicy({ step, element = null, memoryYaml = null, approval = null, handSet = false, cli, scripts = {}, sync = [] }) {
+  const holds = holdsSubmit(step, { element, memoryYaml, approval, handSet });
+  const kinds = step?.evidence?.kinds;
+  const own = holds && (!Array.isArray(kinds) || !kinds.length || kinds.includes('state') || Boolean(submitEdge(step, element, memoryYaml, { approval, handSet })));
+  const added = holds && step?.role !== 'reviewer' && (step?.actions ?? []).some((a) => a.token === 'memory.submit') && !own;
+  const calls = cliCalls(cli, 'memory submit', scripts);
+  const denies = !own && !added && !sync.length ? calls.map((c) => `Bash(${c}:*)`)
+    : own || !element?.id ? [] : calls.map((c) => `Bash(${c} ${element.id}:*)`);
+  return { own, added, sync: [...sync], denies };
+}
+
+/** Backward name (1.2.28): the denies of submitPolicy for a step. */
+export function submitDenies({ step, cli, ...rest }) {
+  return submitPolicy({ step, cli, ...rest }).denies;
+}
+
+/**
+ * A project's script that runs the CLI, read as the CLI's own words (1.2.29): `npm run -s wf -- memory submit t-1` is
+ * `wingfoil memory submit t-1` when `wf` runs `wingfoil`. Any other argv comes back as it is.
+ */
+export function expandCliScript(argv, scripts = {}) {
+  if (!Array.isArray(argv) || base(argv[0] ?? '') !== 'npm') return argv;
+  let k = 1;
+  while (argv[k]?.startsWith('-')) k += 1;
+  if (!['run', 'run-script', 'rum', 'urn'].includes(argv[k])) return argv;
+  k += 1;
+  while (argv[k]?.startsWith('-')) k += 1;
+  const before = scripts?.[argv[k]];
+  if (!before) return argv;
+  const rest = argv.slice(k + 1).filter((w, i, all) => !(w === '--' && i === all.indexOf('--')));
+  return ['wingfoil', ...before, ...rest];
+}
+
+/**
+ * The `memory submit`s of a run its policy does not allow (1.2.29, every CLI, Claude Code included): [{ command, id }].
+ * `existed(id)` says whether the element was there before the launch (an added one is the step's to submit).
+ */
+export function straySubmits(commands, policy, { element = null, scripts = {}, existed = () => true } = {}) {
+  const out = [];
+  for (const command of commands ?? []) {
+    for (const raw of shellCommands(command) ?? [String(command).trim().split(/\s+/)]) {
+      let words = expandCliScript(raw, scripts);
+      if (base(words[0] ?? '') === 'npx') { words = words.slice(1); while (words.length && words[0].startsWith('-')) words = words.slice(['-p', '--package'].includes(words[0]) ? 2 : 1); }
+      const at = words.findIndex((w) => /(?:^|\/)wingfoil$|(?:^|\/)cli\.js$/.test(w));
+      if (at === -1 || words[at + 1] !== 'memory' || words[at + 2] !== 'submit' || words.includes('--dry-run')) continue;
+      const id = words.slice(at + 3).find((w) => !w.startsWith('-')) ?? '';
+      const mine = element && (id === element.id || id === element.ref);
+      const ok = mine ? policy.own : policy.sync.includes(id) || (policy.added && !existed(id));
+      if (!ok) out.push({ command, id });
+    }
+  }
+  return out;
+}
+
 /** What no role ever runs: publishing, and the approver's verbs. */
 export const FORBIDDEN_WF = Object.freeze(['memory approve', 'memory reject', 'workflow finalize', 'workflow start', 'workflow end']);
 
@@ -1383,17 +1594,17 @@ export const FORBIDDEN_WF = Object.freeze(['memory approve', 'memory reject', 'w
  * `readDeny` names. Other CLIs have no per-command allowlist: their commands are audited after the
  * run (forbiddenCommands, readScopeCommands).
  */
-export function permissionArgs({ command, role, cli, sources = [], extra = [], sourcesReadOnly = ['reviewer', 'qa'], readDeny = [], roots = [], deny = [] }) {
+export function permissionArgs({ command, role, cli, sources = [], extra = [], sourcesReadOnly = ['reviewer', 'qa'], readDeny = [], roots = [], deny = [], scripts = {} }) {
   if (command !== 'claude') return [];
   // Read-only version checks, matched exactly (no `:*`): nothing else opens with them (1.2.0).
   const versions = versionCommands(cli).map((c) => `Bash(${c})`);
-  const forms = [...new Set([cli.join(' '), 'npx wingfoil', 'npx --no-install wingfoil'])];
+  const forms = wfForms(cli);
   const wf = (verbs) => forms.flatMap((form) => verbs.map((verb) => `Bash(${form} ${verb}:*)`));
   const git = (verbs) => verbs.map((verb) => `Bash(git ${verb}:*)`);
   const reviewing = role === 'reviewer';
   const allow = ['Read', 'Glob', 'Grep', 'Edit', 'Write', 'Bash(npm test:*)', 'Bash(npm run:*)', ...git(GIT_READ), ...git(GIT_RECORD), ...wf(WF_READ),
     ...wf(reviewing ? WF_REVIEW : WF_WRITE), ...(reviewing ? [] : git(GIT_WRITE)), ...versions, ...extra].filter((tool) => !(deny ?? []).includes(tool));
-  return ['--allowedTools', ...allow, '--disallowedTools', ...runnerDenies({ role, cli, sources, sourcesReadOnly, readDeny, roots, deny })];
+  return ['--allowedTools', ...allow, '--disallowedTools', ...runnerDenies({ role, cli, sources, sourcesReadOnly, readDeny, roots, deny, scripts })];
 }
 
 /**
@@ -1405,8 +1616,7 @@ export function permissionArgs({ command, role, cli, sources = [], extra = [], s
  * (git show, git grep, npm run): ADOPTION.md lists those limits. Each path is anchored at the worktree
  * root (`/src/**`), so a folder of the same name deeper down (test/src/) stays writable and readable.
  */
-export function runnerDenies({ role, cli, sources = [], sourcesReadOnly = ['reviewer', 'qa'], readDeny = [], roots = [], deny = [] }) {
-  const forms = [...new Set([cli.join(' '), 'npx wingfoil', 'npx --no-install wingfoil'])];
+export function runnerDenies({ role, cli, sources = [], sourcesReadOnly = ['reviewer', 'qa'], readDeny = [], roots = [], deny = [], scripts = {} }) {
   // Anchored at the worktree, where the step is launched (1.2.7): Claude Code reads a rule without a
   // leading slash at any depth, so `src/**` would also deny test/src/…. From 1.2.8 each other
   // folder the step can reach (`roots`: the line's checkout, every --add-dir) gets the same rules
@@ -1415,7 +1625,8 @@ export function runnerDenies({ role, cli, sources = [], sourcesReadOnly = ['revi
   const anchors = ['', ...[...new Set((roots ?? []).filter((r) => typeof r === 'string' && r.startsWith('/')).map((r) => `/${r.replace(/\/+$/, '')}`))]];
   const globs = (path) => anchors.map((anchor) => `${anchor}/${plain(path)}/**`);
   return ['Bash(git push:*)', 'Bash(git -C:*)', 'Bash(git remote:*)', 'Bash(git config:*)', 'Bash(npm publish:*)',
-    ...forms.flatMap((form) => FORBIDDEN_WF.map((verb) => `Bash(${form} ${verb}:*)`)),
+    // The approver's verbs by every call of the CLI, the project's scripts that run it included (1.2.29).
+    ...FORBIDDEN_WF.flatMap((verb) => cliCalls(cli, verb, scripts).map((c) => `Bash(${c}:*)`)),
     ...RUNNER_SCRIPTS.flatMap((script) => [`Bash(node ${script}:*)`, `Bash(${script}:*)`]),
     ...((sourcesReadOnly ?? []).includes(role) ? sources.flatMap((path) => globs(path).flatMap((g) => [`Edit(${g})`, `Write(${g})`])) : []),
     ...(readDeny ?? []).flatMap((path) => globs(path).map((g) => `Read(${g})`)),
@@ -1682,9 +1893,12 @@ export function claudeCredentials({ command, token = null, inherited = {} }) {
 export function credentialsProblems(cfg) {
   if (cfg === undefined || cfg === null) return [];
   if (typeof cfg !== 'object' || Array.isArray(cfg)) return ['credentials must be a mapping'];
-  const problems = Object.keys(cfg).filter((k) => k !== 'claude_token_file').map((k) => `credentials.${k} is not a key the runner reads (only claude_token_file)`);
-  const file = cfg.claude_token_file;
-  if (file !== undefined && (typeof file !== 'string' || !(file.startsWith('/') || file.startsWith('~/')))) problems.push('credentials.claude_token_file must be an absolute path (or ~/…)');
+  const keys = ['claude_token_file', 'github_token_file']; // github_token_file: the CI checks' token (1.2.27)
+  const problems = Object.keys(cfg).filter((k) => !keys.includes(k)).map((k) => `credentials.${k} is not a key the runner reads (only ${keys.join(', ')})`);
+  for (const key of keys) {
+    const file = cfg[key];
+    if (file !== undefined && (typeof file !== 'string' || !(file.startsWith('/') || file.startsWith('~/')))) problems.push(`credentials.${key} must be an absolute path (or ~/…)`);
+  }
   return problems;
 }
 
@@ -1696,19 +1910,18 @@ export const TOKEN_WARN_DAYS = 330;
  * the folders it must stay out of (checkouts, worktrees, the runner home, the state folder with the journal). Never its
  * content. `old` is the warning of a token near its year.
  */
-export function tokenFileProblems({ file, stat, uid, now = Date.now(), inside = [] }) {
+export function tokenFileProblems({ file, stat, uid, now = Date.now(), inside = [], what = 'the Claude token file', renew = 'claude setup-token, then write the token there with mode 0600', warn = true }) {
   const problems = [];
-  const renew = 'claude setup-token, then write the token there with mode 0600';
   const under = inside.filter(Boolean).find((dir) => file === dir || file.startsWith(`${String(dir).replace(/\/+$/, '')}/`));
-  if (under) problems.push(`the Claude token file ${file} is inside ${under}: keep it outside every repository, worktree and the runner's state (journal)`);
-  if (!stat) return { problems: [...problems, `the Claude token file ${file} does not exist (${renew})`], old: null };
-  if (stat.isSymbolicLink?.()) problems.push(`the Claude token file ${file} is a link: the runner reads a regular file only`);
-  else if (!stat.isFile?.()) problems.push(`the Claude token file ${file} is not a regular file`);
-  if ((stat.mode & 0o077) !== 0) problems.push(`the Claude token file ${file} is readable by others (mode ${(stat.mode & 0o777).toString(8)}): chmod 600 it`);
-  if (uid !== undefined && stat.uid !== uid) problems.push(`the Claude token file ${file} is not owned by the runner's user`);
-  if (stat.isFile?.() && !stat.size) problems.push(`the Claude token file ${file} is empty (${renew})`);
+  if (under) problems.push(`${what} ${file} is inside ${under}: keep it outside every repository, worktree and the runner's state (journal)`);
+  if (!stat) return { problems: [...problems, `${what} ${file} does not exist (${renew})`], old: null };
+  if (stat.isSymbolicLink?.()) problems.push(`${what} ${file} is a link: the runner reads a regular file only`);
+  else if (!stat.isFile?.()) problems.push(`${what} ${file} is not a regular file`);
+  if ((stat.mode & 0o077) !== 0) problems.push(`${what} ${file} is readable by others (mode ${(stat.mode & 0o777).toString(8)}): chmod 600 it`);
+  if (uid !== undefined && stat.uid !== uid) problems.push(`${what} ${file} is not owned by the runner's user`);
+  if (stat.isFile?.() && !stat.size) problems.push(`${what} ${file} is empty (${renew})`);
   const days = Math.floor((now - Number(stat.mtimeMs ?? now)) / 86400000);
-  return { problems, old: days >= TOKEN_WARN_DAYS ? `the Claude token in ${file} was written ${days} days ago: a setup-token lasts about a year, renew it before it expires (${renew})` : null };
+  return { problems, old: warn && days >= TOKEN_WARN_DAYS ? `the Claude token in ${file} was written ${days} days ago: a setup-token lasts about a year, renew it before it expires (${renew})` : null };
 }
 
 /** An agent's environment: no credential to publish with, and git limited to local repositories. */
@@ -1720,7 +1933,7 @@ export function agentEnv(env, extra = {}) {
 }
 
 /** The runner's own commands: an agent never runs them, the approver's gate.mjs above all (1.2.1, I-1). */
-export const RUNNER_SCRIPTS = Object.freeze(['scripts/runner/gate.mjs', 'scripts/runner/run.mjs']);
+export const RUNNER_SCRIPTS = Object.freeze(['scripts/runner/gate.mjs', 'scripts/runner/run.mjs', 'scripts/runner/sync.mjs']);
 
 /** The programs that read a script: their `-c` argument, a heredoc or a here-string is run. */
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish']);
@@ -2085,18 +2298,19 @@ function forbiddenArgv(argv) {
   return FORBIDDEN_TEXT().test(words.join(' '));
 }
 
-const FORBIDDEN_TEXT = () => new RegExp(`\\bgit(?:\\s+-[cC]\\s+\\S+|\\s+--?[a-z][\\w-]*(?:=\\S+)?)*\\s+push\\b|\\bnpm\\s+publish\\b|wingfoil(?:\\S*)\\s+(?:${FORBIDDEN_WF.join('|')})\\b|cli\\.js\\s+(?:${FORBIDDEN_WF.join('|')})\\b|(?:^|[\\s/])runner\\/(?:gate|run)\\.mjs(?![\\w.])`);
+const FORBIDDEN_TEXT = () => new RegExp(`\\bgit(?:\\s+-[cC]\\s+\\S+|\\s+--?[a-z][\\w-]*(?:=\\S+)?)*\\s+push\\b|\\bnpm\\s+publish\\b|wingfoil(?:\\S*)\\s+(?:${FORBIDDEN_WF.join('|')})\\b|cli\\.js\\s+(?:${FORBIDDEN_WF.join('|')})\\b|(?:^|[\\s/])runner\\/(?:gate|run|sync)\\.mjs(?![\\w.])`);
 
 /**
  * The commands of a run that no role may run. A heredoc's prose that no shell reads, a commit message
  * or a search pattern that cites `git push` is not running it (1.2.5); any other command is judged on
  * its whole text (1.2.6, G-1). A command whose text does not parse is judged on its whole text.
  */
-export function forbiddenCommands(commands) {
+export function forbiddenCommands(commands, scripts = {}) {
   const rule = FORBIDDEN_TEXT();
   return (commands ?? []).filter((command) => {
     const parsed = shellCommands(command);
-    return parsed === null ? rule.test(String(command)) : parsed.some(forbiddenArgv);
+    // A project's script that runs the CLI is read as the CLI (1.2.29).
+    return parsed === null ? rule.test(String(command)) : parsed.some((argv) => forbiddenArgv(argv === UNSEEN_SCRIPT ? argv : expandCliScript(argv, scripts)));
   });
 }
 
@@ -2482,15 +2696,27 @@ export function checkOutputTail({ stdout = '', stderr = '' } = {}, max = 200) {
 /** The exit code a bound check gives for a fault of the machine, not of the code (1.2.26): sysexits' EX_TEMPFAIL. */
 export const ENVIRONMENT_EXIT = 75;
 
+/** A failing test's line in a check's output: node's TAP `not ok`, spec `✖`, vitest `×` or `FAIL` (1.2.16; shared 1.2.27). */
+const FAILING_TEST = /^(not ok \d+ - |✖ |× |FAIL\s)/;
+
 /**
  * Whether a failed check said the fault is the environment's (1.2.26, a project: a browser removed by another project's
  * install made its test checks fail, a green counted as check-failed and a red accepted for the wrong reason): exit 75,
  * or a line `environment: <why>`. Its why, or null. Telling the two apart is the project check's own job.
  */
-export function environmentFault({ status, stdout = '', stderr = '' } = {}) {
+export function environmentFault({ status, signal = null, error = null, stdout = '', stderr = '' } = {}) {
   if (status === 0) return null;
+  // A check the time limit or a signal ended gave no verdict on the code (1.2.29, two projects' reports).
+  if (status === null || status === undefined) {
+    if (error?.code === 'ETIMEDOUT') return 'environment: the check ran past its time limit and was stopped';
+    if (signal) return `environment: the check was killed by ${signal}`;
+  }
   const lines = `${stderr ?? ''}\n${stdout ?? ''}`.split('\n').map((l) => l.replace(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g'), '').trim());
-  const said = lines.find((l) => /^environment: \S/.test(l));
+  // The line is the check's own verdict only when no failing test comes before it (1.2.27, a project's report): a test
+  // that fails while printing `environment: …` is a failure of the code.
+  const at = lines.findIndex((l) => /^environment: \S/.test(l));
+  const testFailed = lines.findIndex((l) => FAILING_TEST.test(l) && !/^✖ failing tests:?$/.test(l));
+  const said = at >= 0 && (testFailed < 0 || testFailed > at) ? lines[at] : null;
   if (said) return said.length > 300 ? `${said.slice(0, 299)}…` : said;
   return status === ENVIRONMENT_EXIT ? `environment: exit ${ENVIRONMENT_EXIT}` : null;
 }
@@ -2498,7 +2724,7 @@ export function environmentFault({ status, stdout = '', stderr = '' } = {}) {
 export function checkReason({ stdout = '', stderr = '' } = {}) {
   const lines = `${stderr ?? ''}\n${stdout ?? ''}`.split('\n').map((l) => l.replace(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g'), '').trim()).filter(Boolean);
   const verdict = lines.find((l) => /^(reject|error|environment): /.test(l));
-  const failing = lines.find((l) => /^(not ok \d+ - |✖ |× |FAIL\s)/.test(l) && !/^✖ failing tests:?$/.test(l));
+  const failing = lines.find((l) => FAILING_TEST.test(l) && !/^✖ failing tests:?$/.test(l));
   // A compiler's error with its place (1.2.25): `file.ts(3,5): error TS2345: …`, `file.c:3:5: error: …`.
   const compiled = lines.find((l) => COMPILER_ERROR.test(l));
   const parts = [verdict, failing, compiled].filter(Boolean).map((l) => (l.length > 300 ? `${l.slice(0, 299)}…` : l));
@@ -2624,6 +2850,172 @@ export function resumedCheckOutput(run, checks, files = {}) {
     .map((token) => ({ run, token, tail: String(files[`check-post-${token.replace(/[^\w.@-]+/g, '_')}.txt`] ?? '') }));
 }
 
+/**
+ * The branch a failed check asks the step to merge (1.2.27, a project's report: four attempts never ran the merge the
+ * check's verdict asked for): the first `git merge [--no-ff] [--no-edit] <branch>` in a verdict line (`reject: …`,
+ * `error: …`) of the tails, as a plain branch name, or null. The runner merges it itself before the next attempt.
+ */
+export function askedMerge(texts = []) {
+  for (const text of texts) {
+    for (const raw of String(text ?? '').split('\n')) {
+      const line = raw.replace(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g'), '').trim();
+      if (!/^(reject|error): /.test(line)) continue;
+      const m = line.match(/\bgit merge(?: --no-ff| --no-edit)* ([A-Za-z0-9][A-Za-z0-9._/@-]*?)(?=[\s)`'",;]|\.(?:\s|$)|$)/);
+      if (m && !m[1].includes('..') && !m[1].endsWith('/') && !m[1].endsWith('.lock') && !m[1].includes('@{')) return m[1];
+    }
+  }
+  return null;
+}
+
+/**
+ * The branches a record's reason may ask to merge (1.2.29, a project's report: the notes write a space as `_`, and
+ * reading every `_` as a space cut `x_v1` to `x`): each reading of the name after `git merge`, the longest first, for the
+ * runner to take the first that exists.
+ */
+export function askedMergeInNotes(reason) {
+  const m = /(?:^|_)(?:reject|error):_(?:.*?_)?git_merge((?:_--no-ff|_--no-edit)*)_([A-Za-z0-9][\w./@-]*)/.exec(String(reason ?? ''));
+  if (!m) return [];
+  const parts = m[2].replace(/[.)`'",;]+$/, '').split('_');
+  const out = [];
+  for (let k = parts.length; k >= 1; k -= 1) {
+    const name = parts.slice(0, k).join('_').replace(/[.)`'",;]+$/, '');
+    if (name && !name.includes('..') && !name.endsWith('/') && !name.endsWith('.lock') && !name.includes('@{')) out.push(name);
+  }
+  return [...new Set(out)];
+}
+
+// ---- the CI of a commit (1.2.27) ---------------------------------------------------------------
+// A check bound with `ci:` (bindings.yaml), a live check with `ci:`, or `integration.ci` waits for the project's CI on the
+// commit the step reads instead of running a command here (the common rule: a check of more than 5 minutes a round goes
+// to the CI). The runner pushes the commit to a ref of its own, refs/heads/runner/ci/<line>/<element>, reads the
+// project's GitHub Actions runs of that sha with the token of credentials.github_token_file, and waits.
+
+/** How often the runner reads the runs, and how long a run may take to appear, by default (1.2.27). */
+export const CI_DEFAULTS = Object.freeze({ poll_seconds: 30, start_minutes: 5 });
+
+/** The GitHub repository of an origin URL (`git@github.com:o/r.git`, `https://github.com/o/r`), or null (1.2.27). */
+export function githubRepo(url) {
+  const m = String(url ?? '').trim().match(/^(?:git@github\.com:|ssh:\/\/git@github\.com\/|https:\/\/(?:[^@/]+@)?github\.com\/)([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/);
+  return m ? { owner: m[1], repo: m[2] } : null;
+}
+
+/** The runner's own ref for the CI of an element's commits on a line (1.2.27). */
+export function ciRef(line, elementId) {
+  const part = (v) => String(v ?? '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '').replace(/\.\.+/g, '.').replace(/\.lock$/, '') || 'x';
+  return `runner/ci/${part(line)}/${part(elementId)}`;
+}
+
+/** The project's checks sync.mjs runs before it asks (1.2.29, config sync_checks): each a list of words. */
+export function syncChecks(config = {}) {
+  return Array.isArray(config.sync_checks) ? config.sync_checks.filter((c) => Array.isArray(c) && c.length && c.every((w) => typeof w === 'string')) : [];
+}
+
+/** The runner's CI ref template by default (1.2.27): its own ref per line and element. */
+export const CI_REF_DEFAULT = 'runner/ci/{line}/{element}';
+
+/**
+ * The ref the runner pushes an element's commit to for its CI (1.2.29, config ci_push.ref, a project's report: its ref
+ * guard knew only its own branches): `{line}`, `{element}` and `{branch}` (the task's branch) filled in; a `{branch}`
+ * with no task branch falls back to the default.
+ */
+export function ciRefFor(config = {}, line, elementId, branch = null) {
+  const template = typeof config?.ci_push?.ref === 'string' && config.ci_push.ref.trim() ? config.ci_push.ref.trim() : CI_REF_DEFAULT;
+  if (template.includes('{branch}') && !branch) return ciRef(line, elementId);
+  const part = (v) => String(v ?? '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '').replace(/\.\.+/g, '.').replace(/\.lock$/, '') || 'x';
+  const filled = template.replaceAll('{line}', part(line)).replaceAll('{element}', part(elementId)).replaceAll('{branch}', String(branch ?? '').split('/').map(part).join('/'));
+  return safeRef(filled) ? filled : ciRef(line, elementId);
+}
+
+/**
+ * What is wrong with config ci_push (1.2.29, two projects' reports: the CI's push went to origin with push: false). A
+ * CI check needs the runner to push the commit; with push off it must be let explicitly (ci_push.allowed: true).
+ */
+export function ciPushProblems(config = {}, bindings = {}) {
+  const cfg = config.ci_push;
+  const problems = [];
+  if (cfg !== undefined && (typeof cfg !== 'object' || cfg === null || Array.isArray(cfg))) return ['ci_push must be a mapping (allowed, ref)'];
+  for (const key of Object.keys(cfg ?? {})) if (!['allowed', 'ref'].includes(key)) problems.push(`ci_push.${key} is not a key the runner reads`);
+  if (cfg?.allowed !== undefined && typeof cfg.allowed !== 'boolean') problems.push('ci_push.allowed must be true or false');
+  if (cfg?.ref !== undefined && (typeof cfg.ref !== 'string' || /\{(?!line\}|element\}|branch\})/.test(cfg.ref) || !safeRef(cfg.ref.replace(/\{(line|element|branch)\}/g, 'x')))) problems.push('ci_push.ref must be a branch name, with {line}, {element} or {branch} in it');
+  if (usesCi(config, bindings) && !config.push && cfg?.allowed !== true) problems.push('a check waits for the CI, which needs the runner to push the commit to origin, and push is off: set ci_push.allowed: true to let the runner push its CI refs (ci_push.ref, default runner/ci/{line}/{element}), or take ci: away');
+  return problems;
+}
+
+/** Whether the runner may push an element's commit for its CI (1.2.29): push on, or ci_push.allowed. */
+export function ciPushAllowed(config = {}) {
+  return Boolean(config.push) || config?.ci_push?.allowed === true;
+}
+
+/** What is wrong with a `ci:` setting (1.2.27): workflows a list of names, minutes positive numbers. */
+export function ciSettingsProblems(ci, where) {
+  if (ci === true) return [];
+  if (!ci || typeof ci !== 'object' || Array.isArray(ci)) return [`${where} must be true or a mapping (workflows, timeout_minutes, start_minutes)`];
+  const problems = Object.keys(ci).filter((k) => !['workflows', 'timeout_minutes', 'start_minutes'].includes(k)).map((k) => `${where}.${k} is not a key the runner reads`);
+  if (ci.workflows !== undefined && (!Array.isArray(ci.workflows) || !ci.workflows.length || ci.workflows.some((w) => typeof w !== 'string' || !w.trim()))) problems.push(`${where}.workflows must be a list of workflow names`);
+  for (const key of ['timeout_minutes', 'start_minutes']) if (ci[key] !== undefined && !(Number(ci[key]) > 0)) problems.push(`${where}.${key} must be a positive number`);
+  return problems;
+}
+
+/** A `ci:` setting with its defaults; the wait never passes the step's own limit (1.2.27). */
+export function ciSettings(ci, stepTimeoutMinutes) {
+  const own = ci && typeof ci === 'object' ? ci : {};
+  const limit = Number(stepTimeoutMinutes) > 0 ? Number(stepTimeoutMinutes) : 60;
+  return {
+    workflows: Array.isArray(own.workflows) ? own.workflows.map(String) : null,
+    timeoutMs: Math.min(Number(own.timeout_minutes) > 0 ? Number(own.timeout_minutes) : limit, limit) * 60000,
+    startMs: (Number(own.start_minutes) > 0 ? Number(own.start_minutes) : CI_DEFAULTS.start_minutes) * 60000,
+  };
+}
+
+const CI_GREEN = ['success', 'neutral', 'skipped'];
+
+/**
+ * Where the CI of `sha` stands (1.2.27), from the workflow runs GitHub lists for it: the last attempt of each workflow
+ * (only those `workflows` names, when given). `pending` while one is queued or running, or none has appeared yet;
+ * `missing` when none appeared within startMs (a branch the workflows do not cover); `timeout` past timeoutMs; `pass`
+ * when every one ended green; `fail` otherwise. `output` lists each run, for the prompt and the journal.
+ */
+export function ciVerdict({ runs = [], sha, workflows = null, waitedMs = 0, startMs = CI_DEFAULTS.start_minutes * 60000, timeoutMs = 3600000 }) {
+  const ofSha = (runs ?? []).filter((r) => r && r.head_sha === sha && (!workflows || workflows.includes(r.name)));
+  const last = new Map();
+  for (const r of ofSha) {
+    const seen = last.get(r.name);
+    if (!seen || (r.run_attempt ?? 1) > (seen.run_attempt ?? 1) || ((r.run_attempt ?? 1) === (seen.run_attempt ?? 1) && Number(r.id) > Number(seen.id))) last.set(r.name, r);
+  }
+  const list = [...last.values()].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const output = list.map((r) => `${r.name}: ${r.status === 'completed' ? r.conclusion : r.status}${r.html_url ? ` ${r.html_url}` : ''}`).join('\n');
+  const short = String(sha ?? '').slice(0, 8);
+  const absent = workflows ? workflows.filter((w) => !last.has(w)) : (list.length ? [] : ['any workflow']);
+  if (absent.length) {
+    return waitedMs >= startMs
+      ? { state: 'missing', why: `environment: no CI run of ${absent.join(', ')} for ${short} after ${Math.round(waitedMs / 60000)} min (do the workflows run on the runner's refs runner/ci/**?)`, output }
+      : { state: 'pending', why: '', output };
+  }
+  const running = list.filter((r) => r.status !== 'completed');
+  if (running.length) {
+    return waitedMs >= timeoutMs
+      ? { state: 'timeout', why: `environment: the CI of ${short} still runs after ${Math.round(waitedMs / 60000)} min: ${running.map((r) => r.name).join(', ')}`, output }
+      : { state: 'pending', why: '', output };
+  }
+  const red = list.filter((r) => !CI_GREEN.includes(r.conclusion));
+  return red.length
+    ? { state: 'fail', why: `reject: the CI of ${short} failed: ${red.map((r) => `${r.name} ${r.conclusion}${r.html_url ? ` (${r.html_url})` : ''}`).join('; ')}`, output }
+    : { state: 'pass', why: '', output };
+}
+
+/** The failed jobs and steps of a run, as GitHub lists them, for the output of a red CI check (1.2.27). */
+export function ciFailedJobs(jobs = []) {
+  return (jobs ?? []).filter((j) => j && j.conclusion && !CI_GREEN.includes(j.conclusion)).map((j) => {
+    const steps = (j.steps ?? []).filter((st) => st && st.conclusion && !CI_GREEN.includes(st.conclusion)).map((st) => st.name);
+    return `  job ${j.name}: ${j.conclusion}${steps.length ? ` at ${steps.join(', ')}` : ''}${j.html_url ? ` ${j.html_url}` : ''}`;
+  }).join('\n');
+}
+
+/** Whether a configuration waits on a CI anywhere (1.2.27): a binding, a live check or the integration. */
+export function usesCi(config = {}, bindings = {}) {
+  return Boolean(config?.integration?.ci || (config?.live_checks ?? []).some((c) => c?.ci) || Object.values(bindings ?? {}).some((b) => b?.ci));
+}
+
 /** The read-only CLI verbs the approver may run through the runner home (`run.mjs --read`, 1.2.0). */
 export const APPROVER_READS = Object.freeze(['workflow next', 'workflow status', 'workflow show', 'workflow list', 'memory search', 'memory history']);
 /** The flags a read may carry after its verb (1.2.1): each with a plain value, nothing else. */
@@ -2737,6 +3129,13 @@ export function gateKey(lineName, step) {
 export function gateArgv(step, reason, { reject = false } = {}) {
   if (step.awaiting?.kind === 'approval' && step.awaiting.recordNeeded === false && step.awaiting.elements?.length) {
     return step.awaiting.elements.map((e) => ['memory', reject ? 'reject' : 'approve', e.id, '--reason', reason]);
+  }
+  // A phase that declares approval: and whose agent is done (1.2.27, a project's report): rejected with WingFoil's reject
+  // verb on the phase's element, which moves it back so the workflow takes the phase's fallback; WingFoil judges it.
+  if (reject && step.approvalDue) {
+    const element = stepElement(step);
+    if (element.type === 'plan') throw new Error(`${step.key} has no element to reject: approve it, or move it back with the workflow's own verbs`);
+    return [['memory', 'reject', element.id, '--reason', reason]];
   }
   if (reject) throw new Error(`${step.key} is ruled with workflow finalize: it has no reject`);
   return [['workflow', 'finalize', step.instance, '--step', step.key, '--reason', reason]];
@@ -3211,6 +3610,15 @@ export function handSubject({ type, verb, id, chain }) {
   return `wf(${type}): ${verb} ${id} [${chain.join(' → ')}]`;
 }
 
+/**
+ * The `{name}`s of a template that `vars` has as a key but without a value (1.2.27, a project's report): a red sync whose
+ * element file names no reject would have kept `{reject}` as written. A name `vars` does not know stays out of it.
+ */
+export function missingTemplateVars(template, vars = {}) {
+  const names = [...String(template ?? '').matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+  return [...new Set(names.filter((name) => Object.hasOwn(vars, name) && (vars[name] === undefined || vars[name] === null)))];
+}
+
 /** A template's `{name}` filled from `vars`; a name without a value stays as written. */
 export function fillTemplate(template, vars = {}) {
   return String(template ?? '').replace(/\{(\w+)\}/g, (all, name) => (vars[name] === undefined || vars[name] === null ? all : String(vars[name])));
@@ -3230,9 +3638,34 @@ export function withAttribution(message, trailers) {
   return `${String(message).replace(/\s+$/, '')}\n\n${trailers.join('\n')}`;
 }
 
+/**
+ * The line every commit the runner writes carries in its body (1.2.27, a contract): its own commits, the hand records, the
+ * script integration's merge, gate.mjs's rulings and the commits the WingFoil CLI writes when the runner, not an agent,
+ * runs it. A project's authorship check tells them from an agent's commits by this line (ADOPTION).
+ */
+export const RUNNER_LINE = 'Written by the runner (directive runner).';
+
+/** A commit message with the runner's line added before its trailers, unless it carries it already (1.2.27). */
+export function withRunnerLine(message) {
+  const text = String(message ?? '').replace(/\s+$/, '');
+  if (text.split('\n').some((l) => l.trim() === RUNNER_LINE)) return `${text}\n`;
+  const lines = text.split('\n');
+  let cut = lines.length;
+  while (cut > 1 && /^[A-Za-z][\w-]*: \S/.test(lines[cut - 1])) cut -= 1;
+  // The line goes as a paragraph of its own before the final trailer paragraph, as in 1.2.27 (1.2.29, approver's
+  // choice): git reads the last paragraph as trailers only when every line in it is one, so a line inside or after it
+  // hides the CLI's WingFoil-* trailers from WingFoil. One exception: when that paragraph is the decision block that opens
+  // the body (`Approver:` first, a project's governance check), the line follows it: no WingFoil-* trailer is there to hide.
+  const trailers = cut < lines.length && lines[cut - 1] === '' ? lines.slice(cut) : [];
+  const opensBody = cut === 2 && /^Approver: /.test(trailers[0] ?? '');
+  if (!trailers.length || opensBody) return `${text}\n\n${RUNNER_LINE}\n`;
+  const body = lines.slice(0, cut).join('\n').replace(/\s+$/, '');
+  return `${body}\n\n${RUNNER_LINE}\n\n${trailers.join('\n')}\n`;
+}
+
 /** A hand record's message (1.2.25): the subject, the project's body, the runner's line, the project's trailers last. */
 export function handRecordMessage({ subject, body = '', trailers = [] }) {
-  const parts = [subject, ...(String(body ?? '').trim() ? [String(body).trim()] : []), 'Written by the runner (directive runner).'];
+  const parts = [subject, ...(String(body ?? '').trim() ? [String(body).trim()] : []), RUNNER_LINE];
   const lines = (trailers ?? []).map(String).filter((t) => t.trim());
   return `${parts.join('\n\n')}${lines.length ? `\n\n${lines.join('\n')}` : ''}`;
 }
@@ -3263,8 +3696,9 @@ export function handRecordsProblems(cfg) {
   if (cfg === undefined || cfg === null) return [];
   if (typeof cfg !== 'object' || Array.isArray(cfg)) return ['hand_records must be a mapping'];
   const problems = [];
-  for (const key of Object.keys(cfg)) if (!['set_state', 'bodies', 'trailers', 'sync_state'].includes(key)) problems.push(`hand_records.${key} is not a key the runner reads`);
+  for (const key of Object.keys(cfg)) if (!['set_state', 'bodies', 'trailers', 'sync_state', 'launch_after'].includes(key)) problems.push(`hand_records.${key} is not a key the runner reads`);
   if (cfg.set_state !== undefined && typeof cfg.set_state !== 'boolean') problems.push('hand_records.set_state must be true or false');
+  if (cfg.launch_after !== undefined && (!Array.isArray(cfg.launch_after) || cfg.launch_after.some((p) => typeof p !== 'string'))) problems.push('hand_records.launch_after must be a list of phase names');
   if (cfg.trailers !== undefined && (!Array.isArray(cfg.trailers) || cfg.trailers.some((t) => typeof t !== 'string' || !/^[\w-]+: \S/.test(t)))) problems.push('hand_records.trailers must be a list of "Key: value" lines');
   if (cfg.bodies !== undefined && (typeof cfg.bodies !== 'object' || Array.isArray(cfg.bodies) || Object.values(cfg.bodies).some((b) => typeof b !== 'string'))) problems.push('hand_records.bodies must map a verb to a body text');
   const sync = cfg.sync_state;
@@ -3587,13 +4021,18 @@ export function wipRefused(output) {
 }
 
 /** How the step completes, from the evidence it still misses (`workflow status`). */
-export function exitLine(step, element, next) {
+export function exitLine(step, element, next, { submits = false } = {}) {
   const missing = step.evidence?.missing ?? [];
   if (!missing.length) return '';
   const parts = missing.map((kind) => {
     if (kind === 'state' && runnerSubmits(step)) return `${element.ref} reaches ${next ?? 'its next state'} when the runner runs memory submit ${element.id} after your answer completed: do not run it yourself`;
     if (kind === 'state') {
-      const verb = (step.actions ?? []).map((a) => a.token).find((t) => /^memory\.(submit|approve|park)$/.test(t)) ?? 'memory.submit';
+      const verb = (step.actions ?? []).map((a) => a.token).find((t) => /^memory\.(submit|approve|park)$/.test(t));
+      // An element.set_state that is a plain submit (1.2.29, submitEdge): the agent submits, as before 1.2.28.
+      if (!verb && submits) return `${element.ref} must reach ${next ?? 'its next state'}: run npx wingfoil memory submit ${element.id} once the work is done`;
+      // No verb of the phase moves it (1.2.28): the launch does not hold memory submit, and the step says so, with what
+      // the project would change (1.2.29).
+      if (!verb) return `${element.ref} must reach ${next ?? 'its next state'}, but no action of this phase moves it: do not run memory submit, say so in your answer (the project gives the phase a memory.submit action, or turns on hand_records.set_state for its element.set_state)`;
       return `${element.ref} must reach ${next ?? 'its next state'}: run npx wingfoil ${verb.replace('.', ' ')} ${element.id} once the work is done`;
     }
     if (kind === 'created') return 'each element type its actions add must be created with --workflow and --step';
@@ -3736,7 +4175,7 @@ export function actionsLine(step, description = null) {
     : `Actions: none declared as WingFoil commands: the work is what the phase asks. Read it with: npx wingfoil workflow show ${step.workflow} (phase ${step.phase}). Do it, then commit it.`;
 }
 
-export function buildPrompt({ manual = [], confirmed = [], project, step, element, line, worktree, checkout, branch, stateRef, returned = null, decided = [], exit = '', author = null, amend = null, amended = null, push = false, lineBranchNames = [], integrate = false, raising = true, sessionContext = true, phase = null, runsTests = 'npm test', elementPath = null, liveResults = [], failedChecks = [], cli = 'npx wingfoil', rulings = [], decisions = [], unblocked = null, merge = 'ff', versions = [], request = null, placeholders = null, coAuthor = null, directives = null, update = 'rebase', minutes = null, interrupted = [] }) {
+export function buildPrompt({ manual = [], confirmed = [], project, step, element, line, worktree, checkout, branch, stateRef, returned = null, decided = [], exit = '', author = null, amend = null, amended = null, push = false, lineBranchNames = [], integrate = false, raising = true, sessionContext = true, phase = null, runsTests = 'npm test', elementPath = null, liveResults = [], failedChecks = [], cli = 'npx wingfoil', rulings = [], decisions = [], unblocked = null, merge = 'ff', versions = [], request = null, placeholders = null, coAuthor = null, directives = null, update = 'rebase', minutes = null, interrupted = [], rejectByFallback = false }) {
   if (amend) { exit = ''; }
   const amendText = amend
     ? [
@@ -3809,7 +4248,7 @@ export function buildPrompt({ manual = [], confirmed = [], project, step, elemen
     'Do not run workflow finalize, memory approve or memory reject, and do not push: the runner finalizes after its bound checks, and the approver approves.',
     pushText(step, { push, checkout, lines: lineBranchNames }),
     step.phase === 'review'
-      ? `Review: to accept, ${runnerSubmits(step) ? `answer completed: the runner then runs memory submit ${element.id}, so do not move the element yourself` : 'leave the element as it is and answer completed'}. To reject, in ${checkout} run npx wingfoil memory park ${element.id} --reason "<the reasons>" and answer rejected with the reasons. Name each finding's class and, when one exists, the structural solution that removes the class; look for the other cases of each class first${directiveRef(directives, 'code-review')}. A finding inside this element's own change is recorded in the memory park --reason: the park commit is its tracked record${directiveRef(directives, 'code-review')}, so it needs no bug. If the reject needs an adr, a decision-log, or a bug for a defect outside this element's change, raise it first (as below), cite its id in the reasons, then park and answer rejected: dev-loop holds the task until it is closed. If a finding's cause is a test red wrote that contradicts an accepted decision (an adr, a decision-log, the specification), the solution is a red amendment: add to the reasons the line Red amendment (${line.name}:<decision id>): <file>[, <file>…] naming those test files, and never ask green or refactor to change red's files.`
+      ? `Review: to accept, ${runnerSubmits(step) ? `answer completed: the runner then runs memory submit ${element.id}, so do not move the element yourself` : 'leave the element as it is and answer completed'}. ${rejectByFallback ? `To reject, do not move the element: answer rejected with the reasons, and the runner sends ${element.id} back by the workflow's fallback with them (they are its park reason).` : `To reject, in ${checkout} run npx wingfoil memory park ${element.id} --reason "<the reasons>" and answer rejected with the reasons.`} Name each finding's class and, when one exists, the structural solution that removes the class; look for the other cases of each class first${directiveRef(directives, 'code-review')}. A finding inside this element's own change is recorded in the memory park --reason: the park commit is its tracked record${directiveRef(directives, 'code-review')}, so it needs no bug. If the reject needs an adr, a decision-log, or a bug for a defect outside this element's change, raise it first (as below), cite its id in the reasons, then park and answer rejected: dev-loop holds the task until it is closed. If a finding's cause is a test red wrote that contradicts an accepted decision (an adr, a decision-log, the specification), the solution is a red amendment: add to the reasons the line Red amendment (${line.name}:<decision id>): <file>[, <file>…] naming those test files, and never ask green or refactor to change red's files.`
       : '',
     checks.length ? `After you, the runner runs the bound checks: ${checks.join(', ')}.` : '',
     manual.length ? `These checks have no command, so you apply them yourself: ${manual.join(', ')}. Read each one in \`workflow next\`. Before your RESULT line, confirm each one with a line of its own, in exactly this form: Manual check <token>: <what you looked at and what you found>. The runner fails the step if a manual check has no such line. If a check does not hold, do not confirm it: answer blocked and say why.` : '',
@@ -3874,7 +4313,8 @@ export function amendLeftOnly(uncommitted = [], elementFile = null) {
 
 /** The commit message `gate.mjs` writes for a ruled decision notice; `decisionRulings` reads it. */
 export function decisionMessage({ id, run, question, ruling, reason, approver }) {
-  return [`runner: decision ${id} ${ruling === 'reject' ? 'rejected' : 'approved'}`, '', `Question: ${question}`, `Run: ${run}`, `Ruling: ${ruling}`, `Approver: ${approver}`, `Reason: ${reason}`].join('\n');
+  // Approver first (1.2.29, a project's governance check: `Approver: Name <email> (role)` as the body's first line).
+  return [`runner: decision ${id} ${ruling === 'reject' ? 'rejected' : 'approved'}`, '', `Approver: ${approver}`, `Question: ${question}`, `Run: ${run}`, `Ruling: ${ruling}`, `Reason: ${reason}`].join('\n');
 }
 
 /**
@@ -4149,6 +4589,14 @@ export function budgetStop({ line, records, week, weights = TOKEN_WEIGHTS }) {
   return null;
 }
 
+/** Two runs in a row of one step that failed their checks for the same reason on the same head (1.2.27), or null. */
+export function stalledRuns(before, last) {
+  if (before?.result !== 'check-failed' || last?.result !== 'check-failed' || before.element !== last.element) return null;
+  const a = parseNotes(before.notes);
+  const b = parseNotes(last.notes);
+  return a.step === b.step && b.head && a.head === b.head && b.reason && a.reason === b.reason ? { head: String(b.head), reason: String(b.reason) } : null;
+}
+
 /**
  * A halt of the line (a notice only the approver closes, with `run.mjs --line <line> --resume`):
  * an element rejected `review_rejections` times in review, or `errors_in_a_row` errors in a row.
@@ -4177,6 +4625,12 @@ export function haltReason({ line, records, limits, element, resumedAt = null, r
   if (lastOfLine && parseNotes(lastOfLine.notes).env) {
     const said = String(parseNotes(lastOfLine.notes).reason ?? '').replace(/_/g, ' ').slice(0, 300);
     return { key: `halt-${line.name}-environment`, reason: `a check reported a fault of the machine, not of the code (${said}): fix the environment (for example reinstall what the check needs), then --resume; the step runs again`, command: resume };
+  }
+  // The same check failing for the same reason on a head that did not move (1.2.27, a project's report): the attempt
+  // changed nothing a check could see, and the next one would launch for nothing; the line halts at once.
+  const stalled = stalledRuns(ofLine.at(-2), lastOfLine);
+  if (stalled) {
+    return { key: `halt-${line.name}-stalled`, reason: `${cite(line.name, lastOfLine.element)} failed its checks twice for the same reason with the head unchanged (${stalled.head.slice(0, 8)}): ${stalled.reason.replace(/_/g, ' ').slice(0, 300)}; do what the check asks by hand, or fix the check, then --resume`, command: resume };
   }
   const inRow = validLimit('errors_in_a_row', limits?.errors_in_a_row) ? Number(limits.errors_in_a_row) : LIMIT_DEFAULTS.errors_in_a_row;
   const tail = ofLine.filter((r) => !parseNotes(r.notes).env).slice(-inRow);
@@ -4375,6 +4829,7 @@ export function tokenMatches(patterns, token) {
  */
 export function checkBindingKind(binding) {
   if (binding?.run) return 'run';
+  if (binding?.ci) return 'ci'; // the CI of the step's head (1.2.27)
   return binding?.manual === true ? 'manual' : 'unbound';
 }
 
@@ -4447,8 +4902,17 @@ export function standInConflict(records, element, distinctFrom, agent) {
   return own ? `${agent} already ran ${own.phase} of ${element} (distinct_from)` : null;
 }
 
-/** The notice key of a step whose manual checks wait for the approver (1.2.19, config manual_checks.hold). */
+/**
+ * The notice key of a step whose manual checks wait for the approver (1.2.19, config manual_checks.hold): one for every
+ * instance of the step on the line (1.2.27, a project's report: 38 open start steps opened 38 notices); the confirmation
+ * lets each instance launch once.
+ */
 export function confirmKey(line, step) {
+  return `confirm-${line}-${step.key}`;
+}
+
+/** The key of a confirmation up to 1.2.26, one per instance: a ruling signed under it still counts (1.2.27). */
+export function legacyConfirmKey(line, step) {
   return `confirm-${line}-${step.instance}-${step.key}`;
 }
 
@@ -4458,8 +4922,21 @@ export function confirmKey(line, step) {
  * confirmation lets one launch through.
  */
 export function confirmationOf(entries, key, used = new Set()) {
-  const last = (entries ?? []).filter((e) => e.kind === 'confirm' && e.key === key).at(-1) ?? null;
+  const keys = Array.isArray(key) ? key : [key];
+  const last = (entries ?? []).filter((e) => e.kind === 'confirm' && keys.includes(e.key)).at(-1) ?? null;
   return last && !used.has(last.notice) ? last : null;
+}
+
+/**
+ * Whether a rejected confirmation is asked again (1.2.30, config manual_checks.reask, a project's report: 23 confirm
+ * notices in one round, a reject only reopened them at the next): with `change` not before the element changed after
+ * the reject (`changedAt`, the latest commit of its Memory file or record of its runs); with `round` every round.
+ */
+export function reaskDue({ confirmation = null, reask = 'round', changedAt = null }) {
+  if (confirmation?.ruling !== 'reject' || reask !== 'change') return true;
+  const rejected = Date.parse(confirmation.at ?? '');
+  const changed = Date.parse(changedAt ?? '');
+  return !Number.isFinite(rejected) || (Number.isFinite(changed) && changed > rejected);
 }
 
 /**
@@ -4477,7 +4954,7 @@ export function checkBindingReport({ workflows = {}, bindings = {}, allow = [], 
         for (const text of Array.isArray(phase?.checks?.[when]) ? phase.checks[when] : []) {
           const token = checkTokenName(typeof text === 'string' ? text : text?.token ?? '');
           const kind = checkBindingKind(bindings[token]);
-          if (!token || kind === 'run') continue;
+          if (!token || kind === 'run' || kind === 'ci') continue;
           rows.push({ workflow, phase: phase.name, when, token, kind: kind === 'manual' && tokenMatches(hold, token) ? 'manual-hold' : kind });
         }
       }
@@ -4505,6 +4982,56 @@ export function preexistingProduces({ workflows = {}, allow = [], exists = () =>
     }
   }
   return rows;
+}
+
+/**
+ * The launched phases whose launch cannot move their element (1.2.29, four projects' start phases): an
+ * `element.set_state(s)` with no memory.submit, approve or park beside it, not covered by hand_records.set_state, whose
+ * move is no plain submit (s after a gate, s the last state, s not in the sequence). The runner holds such a step.
+ */
+export function stateMoveProblems({ workflows = {}, elements = {}, memoryYaml = null, handRecords = null, allow = [] }) {
+  if (!memoryYaml || handRecords?.set_state) return [];
+  const rows = [];
+  for (const [workflow, phases] of Object.entries(workflows)) {
+    const type = elements[workflow];
+    const machine = memoryYaml.types?.[type]?.states ?? memoryYaml.defaults?.states ?? {};
+    const sequence = machine.sequence ?? [];
+    for (const phase of Array.isArray(phases) ? phases : []) {
+      if (!phase?.role || phase.role === 'approver' || phase.approval !== undefined || (allow.length && !stepMatches(allow, { workflow, phase: phase.name }))) continue;
+      const tokens = (Array.isArray(phase.actions) ? phase.actions : []).map((a) => (typeof a === 'string' ? a : String(a?.token ?? a?.text ?? '')).trim());
+      if (tokens.some((a) => /^memory\.(submit|approve|park)\b/.test(a))) continue;
+      const set = tokens.find((a) => /^element\.set_state\(/.test(a));
+      if (!set || !type) continue;
+      const s = stateArgument(set);
+      const at = sequence.indexOf(s);
+      const why = at === -1 ? `${s} is not in the ${type}'s sequence` : at === 0 ? `${s} is the ${type}'s first state` : machine.gates?.[sequence[at - 1]] ? `${sequence[at - 1]} → ${s} passes a gate (approve)` : at === sequence.length - 1 ? `${s} is the ${type}'s last state (finalize)` : null;
+      if (why) rows.push({ workflow, phase: phase.name, action: set, why });
+    }
+  }
+  return rows;
+}
+
+/** The --doctor and --check-config line of one stateMoveProblems row. */
+export function stateMoveLine(row) {
+  return `${row.workflow}.${row.phase} has ${row.action}, which no plain memory submit makes (${row.why}): its launch cannot move the element, and the runner holds the step; give the phase memory.submit, or turn on hand_records.set_state`;
+}
+
+/**
+ * Whether a step's launch cannot produce the state its evidence still misses (1.2.29, four projects: each try cost an
+ * agent run until errors_in_a_row halted the line): the runner holds it with a notice instead of launching it.
+ */
+export function unreachableState(step, { submits = false, handSet = false } = {}) {
+  if (!(step?.evidence?.missing ?? []).includes('state') || submits || handSet || runnerSubmits(step)) return false;
+  return !(step.actions ?? []).some((a) => /^memory\.(submit|approve|park)$/.test(a.token));
+}
+
+/**
+ * The suspension mark of a launch (1.2.29): `suspended_ms` when the wall time passed the awake time by more than a minute
+ * (the machine slept during the step), else nothing.
+ */
+export function suspendedMark(wallMs, awakeMs) {
+  const gap = Number(wallMs) - Number(awakeMs);
+  return Number.isFinite(gap) && gap > 60000 ? { suspended_ms: gap } : {};
 }
 
 /** The --doctor and --check-config line of one preexistingProduces row. */
@@ -4625,6 +5152,11 @@ export function uncommittedElement(key, line) {
   return safeRef(id) ? id : null;
 }
 
+/** The key of a failure that holds one step (1.2.30, on_failure: step): kind `failure`, never closed by the line's runs. */
+export function stepFailureKey(line, step) {
+  return `failure-step-${line}-${step.instance}-${step.key}`;
+}
+
 export function noticeKind(key) {
   return String(key).split('-')[0];
 }
@@ -4730,6 +5262,11 @@ export function loopSettings(config = {}) {
     ignoreNotices: Array.isArray(l.ignore_notices) ? l.ignore_notices.map(String) : ['failure-'],
     maxParallel: num(l.max_parallel, 0),
     launchGapSeconds: num(l.launch_gap_seconds, 60),
+    // 1.2.30, the continuous loop: a halt pauses the line and the loop wakes it when the halt is closed (`wait`); a
+    // failure of the runner sleeps instead of ending the loop (`wait`), or holds only the step that failed before its
+    // launch (`step`). The defaults keep the loop of 1.2.29: stop_on none already waited on a halt.
+    onHalt: ['end', 'wait'].includes(l.on_halt) ? l.on_halt : l.stop_on === 'none' ? 'wait' : 'end',
+    onFailure: ['end', 'wait', 'step'].includes(l.on_failure) ? l.on_failure : 'end',
   };
 }
 
@@ -4737,12 +5274,14 @@ export function loopSettings(config = {}) {
  * Whether the open notices stop the loop, by stop_on: `open` any not ignored, `line` those that
  * hold the line, `new` only those the run opened (the run's own flag), `none` never (1.2.20). The reason, or null.
  */
-export function noticeStop({ open = [], stopOn = 'line', ignore = ['failure-'], noticed = false }) {
+export function noticeStop({ open = [], stopOn = 'line', ignore = ['failure-'], noticed = false, onHalt = 'end', onFailure = 'end' }) {
   // `none` (1.2.20, the approver): no notice ends the loop; a halt or a notice that holds the line is a wait.
   if (stopOn === 'none') return null;
-  if (stopOn === 'new') return noticed ? 'the run opened a new notice (stop_on: new)' : null;
+  // A halt the loop waits on (on_halt: wait), or a failure it sleeps on (on_failure: wait | step), ends nothing (1.2.30).
+  const waited = (n) => (onHalt === 'wait' && noticeKind(n.key) === 'halt') || (onFailure !== 'end' && noticeKind(n.key) === 'failure');
+  if (stopOn === 'new') return noticed && !open.some(waited) ? 'the run opened a new notice (stop_on: new)' : null;
   // Anywhere in the key (1.2.11): gate keys start with gate-<line>-<plan>-, so real-agent-check@ sits inside.
-  const live = open.filter((n) => !(ignore ?? []).some((part) => String(n.key).includes(String(part))));
+  const live = open.filter((n) => !waited(n) && !(ignore ?? []).some((part) => String(n.key).includes(String(part))));
   const hit = stopOn === 'open' ? live : live.filter((n) => noticeHoldsLine(n.key));
   return hit.length ? `${hit.map((n) => n.id).join(', ')} open (stop_on: ${stopOn})` : null;
 }
@@ -4760,14 +5299,14 @@ export function stopOnNoticeWarning({ watch = false, stopOnNotice = false, stopO
  * Whether a loop's run launches nothing more after a notice it opened itself (1.2.12, approver): when the
  * loop would end after this run (noticeStop), the next free step is not launched first. Null to go on.
  */
-export function stopsAfterNotice({ stopOn = null, noticed = false, open = [], ignore = ['failure-'] }) {
+export function stopsAfterNotice({ stopOn = null, noticed = false, open = [], ignore = ['failure-'], onHalt = 'end', onFailure = 'end' }) {
   if (!stopOn) return null;
-  if (noticed) return noticeStop({ open, stopOn, ignore, noticed });
+  if (noticed) return noticeStop({ open, stopOn, ignore, noticed, onHalt, onFailure });
   // A notice already open when the run starts (1.2.15): a loop restarted with one it would stop on ends before a launch,
   // not one step later. Only the kinds no run can close count (APPROVER_CLOSES): the others close inside a run or a step
   // (an uncommitted file, failing pre checks), so the run goes on as before and the loop decides after it.
   if (stopOn === 'new') return null;
-  const why = noticeStop({ open: open.filter((n) => APPROVER_CLOSES.includes(noticeKind(n.key))), stopOn, ignore });
+  const why = noticeStop({ open: open.filter((n) => APPROVER_CLOSES.includes(noticeKind(n.key))), stopOn, ignore, onHalt, onFailure });
   return why ? `${why}, open before this run` : null;
 }
 
@@ -4779,21 +5318,29 @@ export const APPROVER_CLOSES = ['gate', 'decision', 'blocked', 'halt', 'security
  * (exit code, launched, wait, retry_at, noticed); the answer is { action: 'again' | 'sleep' | 'end',
  * ms, why, exit }.
  */
-export function watchNext({ watch, run, launches, maxSteps, startedMs, nowMs, maxHours, pollMinutes, stopAsked = false, noticeStopWhy = null, quickReruns = 0, stopOn = null }) {
+export function watchNext({ watch, run, launches, maxSteps, startedMs, nowMs, maxHours, pollMinutes, stopAsked = false, noticeStopWhy = null, quickReruns = 0, stopOn = null, onHalt = 'end', onFailure = 'end' }) {
   const end = (why, exit = 0) => ({ action: 'end', ms: 0, why, exit });
   // stop_on none (1.2.20, the approver: "a watcher that waits until I run resume, then goes on"): a halt, or a notice
   // that holds the whole line, is a wait for the approver; the loop looks again every poll and goes on by itself.
   const waitsForApprover = watch && stopOn === 'none';
+  // on_halt: wait (1.2.30): a halt pauses the line whatever stop_on says; the loop wakes it once --resume closes it.
+  const waitsOnHalt = watch && (waitsForApprover || onHalt === 'wait');
+  // on_failure: wait | step (1.2.30): a run that failed (exit 1) sleeps a poll and tries again; its notice closes at the
+  // next clean run.
+  const waitsOnFailure = watch && onFailure !== 'end';
   if (stopAsked) return end('stop asked (stop file)');
-  if (run.exit === 11 && !waitsForApprover) return end('the line is halted: it needs --resume', 11);
+  if (run.exit === 11 && !waitsOnHalt) return end('the line is halted: it needs --resume', 11);
   if (run.exit === 12) return end('waiting for the caller (waiting.json)', 12);
-  if (![0, 10, ...(waitsForApprover ? [11] : [])].includes(run.exit)) return end(`the run ended with exit ${run.exit}`, run.exit);
+  const failedWaits = run.exit === 1 && waitsOnFailure;
+  if (![0, 10, ...(waitsOnHalt ? [11] : []), ...(failedWaits ? [1] : [])].includes(run.exit)) return end(`the run ended with exit ${run.exit}`, run.exit);
   if (noticeStopWhy) return end(noticeStopWhy, watch ? 13 : 0); // --until-idle --stop-on-notice ends as before
+  // The limits come before the waits: a loop that fails every round still ends at --max-hours (1.2.30, seen in a test box).
   if (maxSteps && launches >= maxSteps) return end(`--max-steps ${maxSteps} reached`);
   if (maxHours && nowMs - startedMs >= maxHours * 3600000) return end(`--max-hours ${maxHours} reached`);
+  if (failedWaits) return { action: 'sleep', ms: pollMinutes * 60000, why: 'failure', exit: 0 };
   if (run.launched) return { action: 'again', ms: 0, why: null, exit: 0 };
   if (!watch) return end(null, run.exit);
-  if (waitsForApprover && (run.exit === 11 || run.wait === 'line')) return { action: 'sleep', ms: pollMinutes * 60000, why: 'approver', exit: 0 };
+  if ((waitsOnHalt && run.exit === 11) || (waitsForApprover && run.wait === 'line')) return { action: 'sleep', ms: pollMinutes * 60000, why: 'approver', exit: 0 };
   // A run that opened a notice and launched nothing looks again at once: the step that met it is now
   // held, and the next one may run (a few times, not for ever).
   if (run.noticed && quickReruns < 3) return { action: 'again', ms: 0, why: 'a new notice holds a step: the next one is tried', exit: 0 };
@@ -4860,7 +5407,7 @@ export function settleMemoryConflicts({ git, folders, merging, rebasing }) {
 
 /** The message of the runner's merge of origin into a line's checkout (1.2.24, R6): signed as its other commits. */
 export function syncMergeMessage(branch) {
-  return `merge: origin/${branch} into the line's checkout\n\nWritten by the runner (directive runner).`;
+  return `merge: origin/${branch} into the line's checkout\n\n${RUNNER_LINE}`;
 }
 
 export function unaccountedSteps(owned, classes) {

@@ -88,3 +88,19 @@ Feature: P4.21 - Element provenance (workflow adopt, rekey, transfer)
     And "rl-v1" is still "planning"
     When "release-line:rl-v1" is adopted into "sw-life-cycle.seed-first-release-line"
     Then "release-line-cycle.approve" still awaits the approver's "memory approve rl-v1"
+
+  # bug-424; spec-017 §4.8, §7.12
+  Scenario: Rekey an instance whose workflow was renamed
+    Given "release-line:rl-v1" was adopted into "sw-life-cycle.seed-first-release-line"
+    And the workflow "sw-life-cycle" was renamed "product-life-cycle"
+    When I run "wingfoil workflow rekey sw-life-cycle-1-plan --from sw-life-cycle --to product-life-cycle --reason 'workflow renamed'" as the approver
+    Then one empty commit is written with the subject "workflow: rekey sw-life-cycle-1-plan sw-life-cycle product-life-cycle"
+    And "wingfoil workflow status" reports "sw-life-cycle-1-plan" as an open instance of "product-life-cycle"
+    And "wingfoil workflow next sw-life-cycle-1-plan" does not report "product-life-cycle.seed-first-release-line"
+
+  # bug-426; spec-017 §7.11
+  Scenario: Propose a candidate that an adoption alone would not complete
+    Given the only candidate of the instance's next step is still "draft" and the step also submits it
+    When I run "wingfoil workflow adopt sw-life-cycle-1-plan --plan"
+    Then the step is listed with that candidate, what would still be missing and the command that adopts it
+    And "--plan --apply" writes no commit for it

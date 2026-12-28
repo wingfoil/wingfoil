@@ -435,17 +435,15 @@ describe('task-345 AC 2 — an open plan naming an unloaded workflow is no insta
     expect((await status(repo)).open.map((entry) => entry.instance.id)).toEqual(['checklist-1-plan']);
   });
 
-  it('a marked plan whose workflow the registry stops loading: no instance, the same warning', async () => {
+  it('a marked plan whose workflow the registry stops loading stays an instance of the workflow it started under (task-396, spec-017 §4.8), with no unknown-workflow warning', async () => {
     await start(repo, 'checklist');
     writeFixtureFile(repo, '.wingfoil/workflows.yaml', workflowsYaml(WORKFLOWS.filter((name) => name !== 'checklist')));
     commitAll(repo, 'stop loading checklist');
 
     const deduction = deduceWorkflowStateAtHead(repo);
-    expect(deduction.instances).toEqual([]);
-    expect(deduction.active).toBeNull();
-    expect(deduction.diagnostics.filter((d) => d.code === 'W_INSTANCE_WORKFLOW_UNKNOWN')).toEqual([
-      unknownWorkflowEntry('checklist-1-plan', 'docs/plans/checklist/checklist-1-plan.md', 'checklist'),
-    ]);
+    expect(deduction.instances.map((entry) => entry.instance.id)).toEqual(['checklist-1-plan']);
+    expect(deduction.active).toBe('checklist-1-plan');
+    expect(deduction.diagnostics.filter((d) => d.code === 'W_INSTANCE_WORKFLOW_UNKNOWN')).toEqual([]);
   });
 });
 

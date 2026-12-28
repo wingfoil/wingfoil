@@ -185,6 +185,7 @@ describe('REQ-SYS-05 parity — production registry (src/core/index.ts CORE_MODU
       'memory deprecate',
       'memory park',
       'memory reject',
+      'memory resume',
       'memory submit',
       // task-217 (`spec-017` §7.1–§7.2), task-226 (§7.9), task-211 (§7.7–§7.8), task-294 (§7.11) and task-295
       // (§7.12): the workflow verbs, Tools of the production server from task-368 (`spec-017` §9).
@@ -283,6 +284,7 @@ describe('REQ-SYS-05 parity — production registry (src/core/index.ts CORE_MODU
       'memory.deprecate',
       'memory.park',
       'memory.reject',
+      'memory.resume',
       'memory.submit',
       // task-217 (`spec-017` §9): v0.4 Tools of the production server; here through the mechanical registrar.
       // task-211 (`spec-017` §9): `workflow.create` / `workflow.remove`, v0.4 Tools of the production server too.

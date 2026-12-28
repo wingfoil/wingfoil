@@ -45,6 +45,8 @@ import {
   reasonRefusalMessage,
   reconstructMemoryTransitions,
   resolveStateMachine,
+  sideStateFrom,
+  sideStateOrigin,
   SUPERSEDED_STATE,
   supersedesEdgeFrom,
   transitionConsistencyFindings,
@@ -52,7 +54,7 @@ import {
 } from '../memory';
 import type { MemoryYaml as MemoryYamlValue, StateMachine } from '../memory/schema';
 import { AGENT_TRAILER_LINE_RE, APPROVER_LINE_RE, readBlobs, readRevisionPaths, requireCommitName, runGitRead, splitFrontmatter } from '../storage';
-import { isNewerFormatError, MEMORY_TEMPLATE_FORMAT, newerFormatIssue, parseYaml, ValidationError } from '../validation';
+import { isNewerFormatError, isNumericToken, MEMORY_TEMPLATE_FORMAT, newerFormatIssue, parseYaml, patternToRegExp, ValidationError } from '../validation';
 
 import { approverGrammarMessages, authorityMessages, type ConfigRead } from './approval-authority';
 import { escapeControls } from './console-text';
@@ -280,8 +282,8 @@ const SHA_TOKEN_RE = /\b[0-9a-f]{7,64}\b/g;
 const APPROVAL_VERBS: ReadonlySet<string> = new Set(['approve', 'reject', 'amend']);
 /** The verbs whose subject carries no bracket (`spec-008` §2). */
 const BRACKETLESS_VERBS: ReadonlySet<string> = new Set(['add', 'submit', 'assign']);
-/** The verbs that record a reason but no approval: `park`. */
-const REASON_VERBS: ReadonlySet<string> = new Set(['park']);
+/** The verbs that record a reason but no approval: `park` and `resume`. */
+const REASON_VERBS: ReadonlySet<string> = new Set(['park', 'resume']);
 /** The verbs whose single hop `verb-edge` pairs with a kind of edge (`spec-008` §2). */
 const PAIRED_VERBS: ReadonlySet<string> = new Set(['approve', 'start', 'finalize', 'reject']);
 /** The verb whose fixed bracket the bracket rule pins, so the machine does not judge its hop. */
@@ -302,20 +304,34 @@ function isMemoryCommit(commit: HistoryCommit): boolean {
 }
 
 /**
- * The shape a short form must have to name an element (§4.6's sixth row, `task-377`): one or more words of letters
- * joined by `-`, then `-` and digits — `task-377`, `bug-319`, `t-1` — so a frontmatter value such as `type: task` or
- * `status: in-review` is never read as the short form of an id.
+ * The shape a short form has when the synced type declares no `id_pattern` (§4.6's sixth row, `task-377`): one or more
+ * words of letters joined by `-`, then `-` and digits — `task-377`, `bug-319`, `t-1` — so a frontmatter value such as
+ * `type: task` or `status: in-review` is never read as the short form of an id.
  */
 const SHORT_FORM_RE = /^[A-Za-z]+(?:-[A-Za-z]+)*-\d+$/;
 
 /**
- * Whether two ids name the same element (§4.6's sixth row): equal, or the shorter is a short form of the longer — a
- * prefix of it followed by `-`, with the id shape of `SHORT_FORM_RE`.
+ * The shape of a short form of an id of `idPattern` (§4.6, `task-398`, `bug-565`): the pattern cut after its first
+ * `{n}`-family token (`us2-{n}` for `us2-{n}-{slug}`, `{n}` for `{n}-{slug}`), matched whole; `null` for a pattern with
+ * no such token, whose ids have no short form. With no pattern, the fixed shape {@link SHORT_FORM_RE}.
  */
-function sameElement(a: string, b: string): boolean {
+function shortFormShape(idPattern: string | undefined): RegExp | null {
+  if (idPattern === undefined) return SHORT_FORM_RE;
+  for (const match of idPattern.matchAll(/\{([^{}]*)\}/g)) {
+    if (isNumericToken(match[1] as string)) return patternToRegExp(idPattern.slice(0, (match.index as number) + match[0].length));
+  }
+  return null;
+}
+
+/**
+ * Whether two ids name the same element (§4.6's sixth row): equal, or the shorter is a short form of the longer — a
+ * prefix of it followed by `-`, with the shape {@link shortFormShape} gives for the synced type's `idPattern`.
+ */
+function sameElement(a: string, b: string, idPattern: string | undefined): boolean {
   if (a === b) return true;
   const [short, long] = a.length < b.length ? [a, b] : [b, a];
-  return long.startsWith(`${short}-`) && SHORT_FORM_RE.test(short);
+  const shape = shortFormShape(idPattern);
+  return shape !== null && long.startsWith(`${short}-`) && shape.test(short);
 }
 
 /** Whether `commit` is an other commit (§0): not a merge and not a Memory `wf()` commit. */
@@ -382,7 +398,9 @@ function readSubject(commit: HistoryCommit, memoryYaml: ConfigRead<MemoryYamlVal
   if (states.length > 2 && op !== 'sync') add('bracket', `only 'sync' may chain states; '${op}' brackets one hop`);
   if (op === 'deprecate' && states[states.length - 1] !== DEPRECATED_STATE) add('bracket', "'deprecate' ends in 'deprecated'");
   if (op === 'amend' && (states.length !== 2 || states[0] !== states[1])) add('bracket', "'amend' brackets the unchanged state, [s → s]");
-  if (op === 'park' && (states.length !== 2 || states[0] === states[1])) add('bracket', "'park' brackets one hop between two different states, [from → to]");
+  if ((op === 'park' || op === 'resume') && (states.length !== 2 || states[0] === states[1])) {
+    add('bracket', `'${op}' brackets one hop between two different states, [from → to]`);
+  }
   return { findings, op, ids };
 }
 
@@ -426,8 +444,8 @@ function readFrontmatterFields(text: string | null, label: string): FrontmatterF
   return { status: field('status'), type: field('type'), supersedes: field('supersedes'), id: field('id') };
 }
 
-/** Every string value and string list item of a document's frontmatter, in the order written; none when it does not parse (§4.6's sixth row). */
-function frontmatterStrings(text: string | null): string[] {
+/** The string value or string list items of one frontmatter field of a document (§4.6's sixth row, `bug:` only, `bug-566`); none when it does not parse. */
+function frontmatterStrings(text: string | null, field: string): string[] {
   if (text === null) return [];
   const { frontmatter } = splitFrontmatter(text);
   if (!frontmatter) return [];
@@ -439,9 +457,12 @@ function frontmatterStrings(text: string | null): string[] {
   }
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return [];
   const values: string[] = [];
-  for (const value of Object.values(parsed as Record<string, unknown>)) {
-    if (typeof value === 'string') values.push(value);
-    else if (Array.isArray(value)) for (const item of value) if (typeof item === 'string') values.push(item);
+  const value = (parsed as Record<string, unknown>)[field];
+  // A bare counter id (`7` for `{n}-{slug}`) is a YAML number, so an integer counts as its digits.
+  const asId = (item: unknown): string | null => (typeof item === 'string' ? item : typeof item === 'number' && Number.isInteger(item) && item >= 0 ? String(item) : null);
+  for (const item of Array.isArray(value) ? value : [value]) {
+    const read = asId(item);
+    if (read !== null) values.push(read);
   }
   return values;
 }
@@ -458,6 +479,7 @@ function edgeKinds(machine: StateMachine, from: string, to: string): string[] {
   if (index !== -1 && machine.sequence[index + 1] === to) kinds.push('forward');
   if ((machine.gates ?? {})[from]?.reject === to) kinds.push('reject');
   if ((machine.returns ?? {})[from] === to) kinds.push('returns');
+  if (sideStateFrom(machine, from) === to || sideStateOrigin(machine, from) === to) kinds.push('side');
   if (to === DEPRECATED_STATE) kinds.push('deprecate');
   return kinds;
 }
@@ -643,7 +665,12 @@ export const checkState: GovernanceCheckFn = (commit, reader, context) => {
   if (op !== null && machine !== undefined && hops !== null && hops.length === 1 && op !== EDGE_EXEMPT_VERB) {
     const { from, to } = hops[0] as { from: string; to: string };
     if (op === 'park') {
-      if ((machine.returns ?? {})[from] !== to) add(`${from} → ${to} is not a returns edge of the '${type}' machine at this commit`);
+      if ((machine.returns ?? {})[from] !== to && sideStateFrom(machine, from) !== to) {
+        const sides = Object.keys(machine.side ?? {}).length > 0;
+        add(`${from} → ${to} is not a returns edge${sides ? ' or a side-state edge' : ''} of the '${type}' machine at this commit`);
+      }
+    } else if (op === 'resume') {
+      if (sideStateOrigin(machine, from) !== to) add(`${from} → ${to} is not the way back out of a side state of the '${type}' machine at this commit`);
     } else if (!isMachineEdge(machine, from, to)) {
       add(`${from} → ${to} is not an edge of the '${type}' machine at this commit`);
     }
@@ -742,10 +769,11 @@ export const checkVerbEdge: GovernanceCheckFn = (commit, reader) => {
       const tokens = [...new Set(commit.body.match(SHA_TOKEN_RE) ?? [])];
       const cited = tokens.map((token) => reader.rejectCitation(token)).filter((citation): citation is RejectCitation => citation !== null);
       const what = `${crossing.from} → ${crossing.to} is a reject edge of the '${type}' machine`;
+      const idPattern = reading.memoryYaml !== null && reading.memoryYaml.ok ? reading.memoryYaml.value.types[type]?.id_pattern : undefined;
       if (cited.length === 0) {
         add(`${what}: the body must cite the approver's reject commit by sha (dl-061 B.1)`);
       } else {
-        const unlinked = reading.ids.find((id) => !cited.some((citation) => [...citation.ids, ...citation.values].some((value) => sameElement(id, value))));
+        const unlinked = reading.ids.find((id) => !cited.some((citation) => [...citation.ids, ...citation.values].some((value) => sameElement(id, value, idPattern))));
         if (unlinked !== undefined) add(`${what}: no reject commit the body cites is of ${unlinked} or of an element that lists it (dl-061 B.1, bug-319)`);
       }
     }
@@ -1054,11 +1082,12 @@ export const checkSubjectId: GovernanceCheckFn = (commit, reader, context) => {
 
 /**
  * `approver-line` (`spec-020` §4.16, `bug-467`, categories `body` and `authority`): a commit, merges included, that is
- * neither a Memory `wf()` commit nor a `workflow: finalize|adopt|rekey` record and has an `Approver:` line is held to
+ * neither a Memory `wf()` commit nor a non-merge `workflow: finalize|adopt|rekey` record (a merge with such a subject is
+ * judged here, `bug-564`) and has an `Approver:` line is held to
  * §4.4's grammar and authority, against the first parent's `dna.yaml`, as an approval commit (`spec-018` §0).
  */
 export const checkApproverLine: GovernanceCheckFn = (commit, reader) => {
-  if (isMemoryCommit(commit) || WORKFLOW_RECORD_RE.test(commit.subject)) return EMPTY;
+  if (isMemoryCommit(commit) || (!isMerge(commit) && WORKFLOW_RECORD_RE.test(commit.subject))) return EMPTY;
   const approverLines = approverLinesOf(commit.body);
   if (approverLines.length === 0) return EMPTY;
   const check = 'approver-line';
@@ -1359,7 +1388,7 @@ export function createGitHistoryReader(root: string, range: GitHistoryRange): Gi
             .filter((path) => path.endsWith('.md') && isNamed(path))
             .sort();
           const values: string[] = [];
-          for (const path of paths) values.push(...frontmatterStrings(blob(sha.trim(), path)));
+          for (const path of paths) values.push(...frontmatterStrings(blob(sha.trim(), path), 'bug'));
           citation = { ids, values };
         }
       }

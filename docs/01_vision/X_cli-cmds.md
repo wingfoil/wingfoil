@@ -1,7 +1,7 @@
 # CLI Commands Reference — WingFoil
 
-**Version:** 3.4
-**Date:** 2026-12-10  
+**Version:** 3.6
+**Date:** 2026-12-27  
 **Status:** Approved
 
 ---
@@ -34,6 +34,7 @@ level.
 | `wingfoil memory reject <id> --reason <text>` | Reject Memory document (advances per the type's "reject" edge) | Morgan, Casey, Sam | 2, 4, 5 | Moves the document to its gate's reject target (default machine: pending → draft). Needs the approver role. Reason stored in frontmatter (`rejection_reason`) and in the commit |
 | `wingfoil memory deprecate <id> [--reason <text>]` | Mark Memory document as deprecated (any state → deprecated) | Morgan, Casey | 2, 3, 5 | Document remains in repo (not deleted) but marked as obsolete. Reason recorded. Agents ignore deprecated docs in context loading |
 | `wingfoil memory park <id> --reason <text>` | Return a started document to an earlier state along its type's declared `returns` edge | Morgan, Alex, Jordan | 2, 4 | For a task, in-progress → backlog (`dl-110`). The reason is recorded in the commit (`task-180`) |
+| `wingfoil memory resume <id> --reason <text>` | Leave a side state back to the state it was entered from | Morgan, Alex, Jordan | 2, 4 | For a plan, parked → active (`dl-224`). A side state is declared in `memory.yaml` (`side`), entered with `memory park`; the reason is recorded in the commit (`task-402`) |
 | `wingfoil memory amend <id> --reason <text>` | Record an uncommitted correction to a document as an amendment, leaving its state unchanged | Morgan | 2, 4 | For types `memory.yaml` declares `amendable`. Needs the approver role; the reason is recorded in the commit (`task-127`) |
 | `wingfoil memory history <id>` | View audit trail of Memory document (commits, approvals, state changes) | Morgan, Casey | 2, 3, 5 | Shows full git history + state transitions from frontmatter; each entry carries the content its submit declared, and an entry the checks of `wingfoil verify` flag is marked `unverified` (`spec-020` §4.13) |
 | `wingfoil memory show <id>` | Show one Memory document whole: its id, type, status, title, path and text | Morgan, Casey, Jordan, Agents | 1, 3, 5 | Read-only, the working tree: what the MCP Resource `wingfoil://memory/{type}/{id}` serves, archived documents included; an unknown id is refused, exit `1` (`dl-200`, `spec-008` §12) |
@@ -188,7 +189,7 @@ instance and makes the previous one active. The Memory verbs take a document `<i
 | `wingfoil workflow create <name> (--kind main\|sub \| [--startable] [--includable]) [--element <type>] [--description <text>]` | Create new custom workflow file | Morgan, Alex | 2, 4, 6 | Creates `.wingfoil/workflows/custom/<name>.yaml` with one phase and includes it in `workflows.yaml`. Flag-based; interactive creation is post-v0.3 (P4.8). Not auto-removed on DNA change |
 | `wingfoil workflow remove <ref>` | Remove custom workflow after verifying it's not included elsewhere | Morgan, Alex | 2, 4, 6 | Only removes custom workflows (built-in ones cannot be removed). The check always runs: refused while another workflow includes it or an open instance runs it (`spec-017` §7.8) |
 | `wingfoil workflow adopt <ref> [--step <key>] [--element <type:id>] [--plan] [--apply] [--reason <text>]` | Record which step an existing element counts as created by (`--plan` proposes every adoption, `--plan --apply` writes them) | Morgan | 2, 4 | One empty commit per adoption with the provenance trailers; the single form needs `--reason` and any role, `--plan --apply` needs the approver role (`spec-017` §7.11, `dl-187`; new in 0.3.1) |
-| `wingfoil workflow rekey <ref> --from <key> --to <key> --reason <text>` | Remap an open workflow's records from a renamed step key to its new one | Morgan | 2, 4, 6 | One empty commit with the rekey trailers (`WingFoil-Rekey-From`/`-To`); needs the approver role and `--reason`; the same mapping again writes nothing while no record still names the old key (`spec-017` §7.12; new in 0.3.1) |
+| `wingfoil workflow rekey <ref> (--from <key> --to <key> \| --move) --reason <text>` | Remap an open workflow's records from a renamed step key to its new one, or with `--move` (no `--from` or `--to`) move it to the workflows at HEAD | Morgan | 2, 4, 6 | One empty commit with the rekey trailers (`WingFoil-Rekey-From`/`-To`); needs the approver role and `--reason`; the same mapping again writes nothing while no record still names the old key (`spec-017` §7.12; new in 0.3.1) |
 
 ### Parameters for Pillar 4 Commands
 
@@ -277,7 +278,7 @@ Every command accepts these, except `--dry-run`, which only the commands that ch
 | `--verbose` | flag | Show detailed execution logs on stderr (useful for debugging) |
 | `--no-color` | flag | Disable ANSI colours (accepted; no output is coloured yet) |
 | `--no-interactive` | flag | Fail on a missing argument instead of prompting for it (only init prompts) |
-| `--dry-run` | flag | Simulate the command without making changes: print the commit it would make (`{dryRun: true, subject, message, paths, diff}`) and write nothing. Taken by the twenty-two commands whose operation writes — `memory add`, `memory submit`, `memory approve`, `memory reject`, `memory deprecate`, `memory park`, `memory amend`, `dna set`, `dna add`, `dna update`, `dna remove`, `directive create`, `directive assign`, `directive remove`, `workflow start`, `workflow end`, `workflow finalize`, `workflow create`, `workflow remove`, `workflow adopt`, `workflow rekey`, `agent execute` — and placed after the verb, like the command's own options. It is not a root flag: the read commands, init and mcp refuse it as an unknown option, exit `2` (`spec-008` §2, `task-210`). A refused command is refused the same way in a dry run; agent execute prints the launch plan instead of a commit |
+| `--dry-run` | flag | Simulate the command without making changes: print the commit it would make (`{dryRun: true, subject, message, paths, diff}`) and write nothing. Taken by the twenty-three commands whose operation writes — `memory add`, `memory submit`, `memory approve`, `memory reject`, `memory deprecate`, `memory park`, `memory resume`, `memory amend`, `dna set`, `dna add`, `dna update`, `dna remove`, `directive create`, `directive assign`, `directive remove`, `workflow start`, `workflow end`, `workflow finalize`, `workflow create`, `workflow remove`, `workflow adopt`, `workflow rekey`, `agent execute` — and placed after the verb, like the command's own options. It is not a root flag: the read commands, init and mcp refuse it as an unknown option, exit `2` (`spec-008` §2, `task-210`). A refused command is refused the same way in a dry run; agent execute prints the launch plan instead of a commit |
 
 ---
 
@@ -415,6 +416,13 @@ Every command accepts these, except `--dry-run`, which only the commands that ch
 ---
 
 ## Revision history
+
+**Version 3.6 (2026-12-27) — `memory resume` gets its row, per `task-402` (`dl-224`; `spec-008` §2).** The row is written from
+`node dist/cli.js memory resume --help` on the task's build; the `--dry-run` row names it among the writing commands, now twenty-three.
+
+**Version 3.5 (2026-12-22) — `workflow rekey` gets `--move`, per `task-396` (`bug-388`, `US-6-E2`; `spec-017` §7.12).** The row is
+written from `node dist/cli.js workflow rekey --help` on the task's build: `--move` moves an open workflow to the workflows at
+HEAD and takes no `--from` or `--to`.
 
 **Version 3.4 (2026-12-10) — dna show reads a dotted path, per task-382 (bug-111, D2; spec-008 §9).** Three
 rows change: Pillar 2's `dna show` row is respelled `dna show [<path>]` and reads the value at one dotted path; the

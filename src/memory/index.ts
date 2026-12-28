@@ -51,16 +51,19 @@ export {
   resolveTransitionTarget,
   resolveTypeTransition,
   resolveWaitingTarget,
+  sideStateFrom,
+  sideStateOrigin,
   SUPERSEDED_STATE,
   supersedesEdgeFrom,
   validateFrontmatterState,
 } from './state-machine';
-export type { TransitionOp } from './state-machine';
+export type { MachineOp, TransitionOp } from './state-machine';
 export {
   computeMemoryContentRoots,
   E_EMPTY_SEARCH_QUERY,
   findMemoryDocumentById,
   findMemoryDocumentByIdAtRev,
+  findMemoryDocumentsByIdAtCommit,
   findMemoryDocumentByTypeAndId,
   findMemoryDocumentByTypeAndIdAtCommit,
   findMemoryDocumentByTypeAndIdAtRev,
@@ -76,6 +79,7 @@ export {
   loadMemoryDocumentSummaryAtRev,
   memoryLeftOutDiagnostic,
   memoryUnreadableDiagnostic,
+  refuseNewerElement,
   searchMemoryDocuments,
   validateSearchQuery,
   W_MEMORY_UNREADABLE,
@@ -98,12 +102,17 @@ export { writeMemoryEntry } from './entry';
 export type { MemoryEntryWrite } from './entry';
 export {
   expandFieldTokens,
+  boundedSlug,
   formatIdDate,
   hasNumericToken,
   highestSequenceNumber,
   identDate,
   idOccupancy,
+  MAX_NAME_BYTES,
+  MAX_SEQUENCE_NUMBER,
+  MAX_SLUG_LENGTH,
   nextSequenceNumber,
+  overlongName,
   parseSetOptions,
   parseTags,
   readAuthorDate,
@@ -145,9 +154,10 @@ export {
   orderCarriesItems,
   REJECTION_REASON_FIELD,
   renderSubmitDocument,
+  valueRefusals,
   withLineEndingsOf,
 } from './submit';
-export type { NotApplicableProblem, NotApplicableRefusal } from './submit';
+export type { NotApplicableProblem, NotApplicableRefusal, ValueRefusal } from './submit';
 export { renderRejectDocument } from './reject';
 export {
   auditAttribution,

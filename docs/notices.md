@@ -7,145 +7,143 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
-### N-063 · 2026-12-20 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+<!-- key:blocked-trunk-task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/refactor/4 -->
+### N-147 · 2026-12-28 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
 
 - **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-20T08:12:19Z
+- **Kind:** blocked
+- **Opened:** 2026-12-28T14:42:29Z
 - **Line:** trunk
 - **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
-- **Reason:** dev-loop.design@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file waits for the approver
-- **Ready:** yes
-- **Head:** fa2898a4
-- **Evidence:** run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-063 --reason 'Approved dev-loop.design@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file at fa2898a4: run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+- **Reason:** blocked (run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/refactor/4): the merged head fails `test/docs/name-resolvability.test.ts` on `spec-022-secret-scan-at-memory-submit-and-memory-amend-the-narrowed-generic-and-dotenv-patterns-and-g14-s-path-allowlist.md|path|.wingfoil/security-ignore`, a name main's spec-022 (task-405) introduced and no allowlist lists; the governance check was not run; this branch's own changes pass
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-147 --how "<what solved it>"`
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping -->
-### N-062 · 2026-12-20 · trunk:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
+### N-146 · 2026-12-28 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
 
 - **Status:** open
 - **Kind:** gate
-- **Opened:** 2026-12-20T08:07:37Z
+- **Opened:** 2026-12-28T13:24:44Z
 - **Line:** trunk
-- **Element:** trunk:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping
-- **Reason:** dev-loop.design@task:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping waits for the approver
-- **Ready:** yes
-- **Head:** 71a40137
-- **Evidence:** run task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-062 --reason 'Approved dev-loop.design@task:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping at 71a40137: run task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 waits for the approver
+- **Ready:** no: open notices: N-025
+- **Head:** 18d314de
+- **Evidence:** run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-146 --reason 'Approved dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 at 18d314de: run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
-### N-061 · 2026-12-20 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 -->
+### N-145 · 2026-12-28 · trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
 
 - **Status:** open
 - **Kind:** gate
-- **Opened:** 2026-12-20T08:03:43Z
+- **Opened:** 2026-12-28T12:37:47Z
 - **Line:** trunk
-- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
-- **Reason:** dev-loop.design@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling waits for the approver
-- **Ready:** yes
-- **Head:** 658f1c19
-- **Evidence:** run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-061 --reason 'Approved dev-loop.design@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling at 658f1c19: run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+- **Element:** trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
+- **Reason:** dev-loop.design@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 waits for the approver
+- **Ready:** no: open notices: N-024
+- **Head:** 5b57b90e
+- **Evidence:** run task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-145 --reason 'Approved dev-loop.design@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 at 5b57b90e: run task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure -->
-### N-060 · 2026-12-20 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
+<!-- key:confirm-trunk-dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 -->
+### N-135 · 2026-12-26 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
 
 - **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-20T07:58:51Z
+- **Kind:** confirm
+- **Opened:** 2026-12-26T20:21:03Z
 - **Line:** trunk
-- **Element:** trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
-- **Reason:** dev-loop.design@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure waits for the approver
-- **Ready:** yes
-- **Head:** d40a0d58
-- **Evidence:** run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-060 --reason 'Approved dev-loop.design@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure at d40a0d58: run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+- **Element:** trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
+- **Reason:** dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-135 --reason "<what you checked>" [--reject]`
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow -->
-### N-059 · 2026-12-20 · trunk:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow
+<!-- key:confirm-trunk-dev-loop.start@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 -->
+### N-133 · 2026-12-26 · trunk:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216
 
 - **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-20T07:51:16Z
+- **Kind:** confirm
+- **Opened:** 2026-12-26T19:19:10Z
 - **Line:** trunk
-- **Element:** trunk:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow
-- **Reason:** dev-loop.design@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow waits for the approver
-- **Ready:** yes
-- **Head:** e5e97dac
-- **Evidence:** run task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-059 --reason 'Approved dev-loop.design@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow at e5e97dac: run task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+- **Element:** trunk:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216
+- **Reason:** dev-loop.start@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-133 --reason "<what you checked>" [--reject]`
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate -->
-### N-058 · 2026-12-20 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+<!-- key:confirm-trunk-dev-loop.start@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 -->
+### N-132 · 2026-12-26 · trunk:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218
 
 - **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-20T07:43:09Z
+- **Kind:** confirm
+- **Opened:** 2026-12-26T19:19:09Z
 - **Line:** trunk
-- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
-- **Reason:** dev-loop.design@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate waits for the approver
-- **Ready:** yes
-- **Head:** d40e7f99
-- **Evidence:** run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-058 --reason 'Approved dev-loop.design@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate at d40e7f99: run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+- **Element:** trunk:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218
+- **Reason:** dev-loop.start@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-132 --reason "<what you checked>" [--reject]`
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario -->
-### N-057 · 2026-12-20 · trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+<!-- key:confirm-trunk-dev-loop.start@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 -->
+### N-130 · 2026-12-26 · trunk:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160
 
 - **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-20T07:38:07Z
+- **Kind:** confirm
+- **Opened:** 2026-12-26T18:49:34Z
 - **Line:** trunk
-- **Element:** trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
-- **Reason:** dev-loop.design@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario waits for the approver
-- **Ready:** yes
-- **Head:** e0e70506
-- **Evidence:** run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-057 --reason 'Approved dev-loop.design@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario at e0e70506: run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+- **Element:** trunk:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160
+- **Reason:** dev-loop.start@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-130 --reason "<what you checked>" [--reject]`
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits -->
-### N-056 · 2026-12-20 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+<!-- key:confirm-trunk-dev-loop.start@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 -->
+### N-129 · 2026-12-26 · trunk:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221
 
 - **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-20T07:34:03Z
+- **Kind:** confirm
+- **Opened:** 2026-12-26T18:49:33Z
 - **Line:** trunk
-- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
-- **Reason:** dev-loop.design@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits waits for the approver
-- **Ready:** yes
-- **Head:** d070b060
-- **Evidence:** run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-056 --reason 'Approved dev-loop.design@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits at d070b060: run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+- **Element:** trunk:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221
+- **Reason:** dev-loop.start@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-129 --reason "<what you checked>" [--reject]`
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
-### N-055 · 2026-12-20 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+<!-- key:confirm-trunk-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
+### N-127 · 2026-12-26 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
 
 - **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-20T07:29:26Z
+- **Kind:** confirm
+- **Opened:** 2026-12-26T18:43:01Z
 - **Line:** trunk
-- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
-- **Reason:** dev-loop.design@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes waits for the approver
-- **Ready:** yes
-- **Head:** dbf72cf7
-- **Evidence:** run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-055 --reason 'Approved dev-loop.design@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes at dbf72cf7: run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+- **Element:** trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
+- **Reason:** dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-127 --reason "<what you checked>" [--reject]`
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
-### N-054 · 2026-12-20 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+<!-- key:confirm-trunk-dev-loop.start@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 -->
+### N-126 · 2026-12-26 · trunk:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219
 
 - **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-20T07:24:14Z
+- **Kind:** confirm
+- **Opened:** 2026-12-26T18:43:01Z
 - **Line:** trunk
-- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
-- **Reason:** dev-loop.design@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses waits for the approver
-- **Ready:** yes
-- **Head:** 905251f8
-- **Evidence:** run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-054 --reason 'Approved dev-loop.design@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses at 905251f8: run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+- **Element:** trunk:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219
+- **Reason:** dev-loop.start@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-126 --reason "<what you checked>" [--reject]`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 -->
+### N-120 · 2026-12-26 · trunk:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184
+
+- **Status:** open
+- **Kind:** confirm
+- **Opened:** 2026-12-26T08:24:58Z
+- **Line:** trunk
+- **Element:** trunk:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184
+- **Reason:** dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-120 --reason "<what you checked>" [--reject]`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 -->
+### N-104 · 2026-12-24 · trunk:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214
+
+- **Status:** open
+- **Kind:** confirm
+- **Opened:** 2026-12-24T04:13:02Z
+- **Line:** trunk
+- **Element:** trunk:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214
+- **Reason:** dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-104 --reason "<what you checked>" [--reject]`
 
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-050 · 2026-12-19 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
@@ -249,6 +247,1037 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:halt-trunk-rejected-task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
+### N-143 · 2026-12-27 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+
+- **Status:** closed 2026-12-28T10:57:59Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-27T22:33:52Z
+- **Line:** trunk
+- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+- **Reason:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file rejected 2 times in review: rule it first (npx wingfoil memory history task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 -->
+### N-107 · 2026-12-24 · trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
+
+- **Status:** closed 2026-12-28T10:57:47Z — confirmed by the approver: Checked on main at e6a8a808e, 2026-12-28. Stop-the-line is clear: 5 open fix tasks of 22 open tasks, 22.7 percent, the limit being strictly more than 30. Growth is clear: 101 tasks against a backlog_committed of 101, the limit being 126.25. No unmet dependency.
+- **Kind:** confirm
+- **Opened:** 2026-12-24T05:24:54Z
+- **Line:** trunk
+- **Element:** trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
+- **Reason:** dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-107 --reason "<what you checked>" [--reject]`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
+### N-144 · 2026-12-27 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+
+- **Status:** closed 2026-12-28T07:29:58Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-27T22:33:59Z
+- **Line:** trunk
+- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+- **Reason:** dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file waits for the approver
+- **Ready:** no: the last run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/review/2 ended rejected; open notices: N-143, N-142
+- **Head:** 2dc64fff
+- **Evidence:** run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/review/2 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-144 --reason 'Approved dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file at 2dc64fff: run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/review/2 rejected'`
+
+<!-- key:blocked-trunk-task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/refactor/2 -->
+### N-141 · 2026-12-27 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+
+- **Status:** closed 2026-12-28T07:29:39Z — The work of this step is done; only the confirmation of gate.slot-free was missing, and it holds. Confirm it with this line, as it is:
+Manual check gate.slot-free: holds. Every heavy gate of this step ran through the npm scripts, which wait for the machine-wide lock of scripts/heavy-gate.cjs and run under it.
+What it means, from dev-loop.yaml: gate.slot-free(each heavy gate the phase runs: the full suite, the coverage run, the production type-check or build) waits for the machine-wide lock of scripts/heavy-gate.cjs. workflow next prints only its name; there is nothing else to read. The npm scripts take the lock themselves, so a run made through them satisfies the check. This holds for the review step too: the same line answers gate.slot-free there for a full run made with npm run test:no-identity.
+If tests.unchanged is asked again, answer with this line:
+Manual check tests.unchanged: holds. Since red's last commit f9b411db7 the branch changes under test/ only the two allowlist files, which that red commit does not touch.
+No file needs changing. Do not repeat the full run: npm run test:no-identity passed on b552c524b, 882 suites, 16043 tests, and only the notes changed since.
+Every test run is made with npm run test:no-identity, never npm test, until task-430 is merged into this branch; governance with node scripts/check-governance.cjs --base origin/main.
+- **Kind:** blocked
+- **Opened:** 2026-12-27T22:06:50Z
+- **Line:** trunk
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** blocked (run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/refactor/2): gate.slot-free could not be read or confirmed from `workflow next`; everything else (merge, 16043 of 16043 tests, red's files unchanged, notes committed) is done
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-141 --how "<what solved it>"`
+
+<!-- key:review-reject-trunk-task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
+### N-142 · 2026-12-27 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+
+- **Status:** closed 2026-12-28T07:29:31Z — Rejected by the approver in 8411d7c69; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-27T22:33:51Z
+- **Line:** trunk
+- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+- **Reason:** dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file rejected task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Back to green at head c2886b5ca; red's tests stay as they are. Class: a false description in a user-facing document written in this pass. CHANGELOG.md [Unreleased] says "Five shapes are now refused, each one a no-op until now", but its item (5), an unknown key in a produces entry, an approval or an 
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file --reject --reason 'Back to green at head c2886b5ca; red'\''s tests stay as they are. Class: a false description in a user-facing document written in this pass. CHANGELOG.md [Unreleased] says "Five shapes are now refused, e'`
+
+<!-- key:blocked-trunk-task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/green/5 -->
+### N-140 · 2026-12-27 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+
+- **Status:** closed 2026-12-27T21:19:02Z — Items 1 to 6 are done, and both manual checks hold. Confirm them in this step with these two lines, as they are:
+Manual check tests.unchanged: holds. After red's last commit f9b411db7 green has one commit, 8f9cecb30, and under test/ it changes only the two allowlist files, which that red commit does not touch.
+Manual check gate.slot-free: holds. The full run waited for the machine-wide lock of scripts/heavy-gate.cjs and ran under it: 882 suites, 16043 tests passed.
+What they mean, from dev-loop.yaml. tests.unchanged(since: red): the test files red committed are not modified afterwards by green. gate.slot-free: each heavy gate the phase runs (the full suite, the coverage run, the production type-check or build) waits for the machine-wide lock of scripts/heavy-gate.cjs. The npm scripts take that lock themselves, so a run made through them satisfies the check.
+Governance: nothing to rule in this task. On 8f9cecb30, node scripts/check-governance.cjs --base origin/main gives 0 findings, gated and history. The 14 findings of the run without --base are on commits already on origin/main. In the later steps run it with --base origin/main: the bare command walks the whole history and takes over ten minutes.
+Every test run is made with npm run test:no-identity, never npm test, until task-430 is merged.
+Do not repeat the full run: no file changed since it.
+- **Kind:** blocked
+- **Opened:** 2026-12-27T20:35:53Z
+- **Line:** trunk
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** blocked (run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/green/5): the two manual checks, gate.slot-free and tests.unchanged, are unconfirmed because I could not read their definitions in this step. Items 1 to 6 are done and committed. `npm run check:governance` exits 1 on 14 findings that come from `main`'s merged history (task-393, task-399 and two bug-assign subjects), none from this task, so the approver needs to rule on them.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-140 --how "<what solved it>"`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 -->
+### N-139 · 2026-12-27 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+
+- **Status:** closed 2026-12-27T20:36:10Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-27T18:55:08Z
+- **Line:** trunk
+- **Element:** trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+- **Reason:** dev-loop.review@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 waits for the approver
+- **Ready:** no: open notices: N-022
+- **Head:** f1b357c8
+- **Evidence:** run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-139 --reason 'Approved dev-loop.review@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 at f1b357c8: run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
+### N-138 · 2026-12-27 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+
+- **Status:** closed 2026-12-27T17:36:40Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-27T16:57:24Z
+- **Line:** trunk
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 waits for the approver
+- **Ready:** no: the last run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/review/1 ended rejected; open notices: N-137, N-025
+- **Head:** a2ad4390
+- **Evidence:** run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-138 --reason 'Approved dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 at a2ad4390: run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/review/1 rejected'`
+
+<!-- key:review-reject-trunk-task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
+### N-137 · 2026-12-27 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+
+- **Status:** closed 2026-12-27T17:36:29Z — Rejected by the approver in e852f967a; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-27T16:57:12Z
+- **Line:** trunk
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 rejected task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: F1 (stale descriptions of the type change, code-review same-class rule): .wingfoil/WORKFLOW.md line 205 still says approve: decision-log.set_state(ready) and P4.12: [title], and spec-021 Consequences put WORKFLOW.md in this task; AGENTS.md §6 (line 510) still says "→ decision-logs"; AGENTS.md §5.1 (
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 --reject --reason 'F1 (stale descriptions of the type change, code-review same-class rule): .wingfoil/WORKFLOW.md line 205 still says approve: decision-log.set_state(ready) and P4.12: [title], and spec-021 Consequences '`
+
+<!-- key:blocked-trunk-task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/refactor/1 -->
+### N-136 · 2026-12-27 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+
+- **Status:** closed 2026-12-27T16:57:14Z — bug-616: the failures come from the git identity in the agent's environment, not from this task's code. On fd824f2c7 the two suites the run names pass with npm run test:no-identity (28 of 28) and fail under npm test with an identity set (26 of 28); the check tests.passing held for green on 06203c9c7, and since then the branch took only the task's own notes and run log. Run the refactor step again: use npm run test:no-identity, never npm test, for every test run, and quote its whole Tests: line in the notes. Dropping the merge of the park and resume bodies is right, since test/core/memory-transition-preamble.test.ts pins them apart; if no other refactor is found, the step writes that in its notes, runs the other checks of the step and completes.
+- **Kind:** blocked
+- **Opened:** 2026-12-27T14:54:14Z
+- **Line:** trunk
+- **Element:** trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+- **Reason:** blocked (run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/refactor/1): `tests.passing` cannot hold in this run. `npm test` reports 133 failed suites (1076 tests) on the unchanged tree, for example `test/memory/element-schema-park-limits.test.ts` and `test/core/workflow-parked-run.test.ts`. The cause looks like the machine's environment (git identity, as `task-430` describes), not this task's code, and the approver needs to rule on it. The only refactor I found, merging the `park` and `resume` bodies, conflicts with `test/core/memory-transition-preamble.test.ts`, so it was dropped.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-136 --how "<what solved it>"`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
+### N-125 · 2026-12-26 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+
+- **Status:** closed 2026-12-27T07:37:37Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-26T18:42:56Z
+- **Line:** trunk
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** dev-loop.design@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 waits for the approver
+- **Ready:** no: open notices: N-025
+- **Head:** 14468d1b
+- **Evidence:** run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-125 --reason 'Approved dev-loop.design@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 at 14468d1b: run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 -->
+### N-124 · 2026-12-26 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+
+- **Status:** closed 2026-12-27T07:37:37Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-26T18:33:48Z
+- **Line:** trunk
+- **Element:** trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+- **Reason:** dev-loop.design@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 waits for the approver
+- **Ready:** no: open notices: N-022
+- **Head:** 36ea63da
+- **Evidence:** run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-124 --reason 'Approved dev-loop.design@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 at 36ea63da: run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:decision-trunk-task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list/green/1 -->
+### N-131 · 2026-12-26 · trunk:task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list
+
+- **Status:** closed 2026-12-26T22:09:53Z — approved by the approver: Accepted as part of green: testing T4 freezes only the files red's commit touched, and none of them changed; the others are older tests and fixtures that the approved AC 7 makes out of date, and they are listed in the Execution Notes. Commit nothing for this ruling beyond two corrections to them. In test/cli/workflow-list-show.integration.test.ts the two assertions hold with an empty stderr too: compare the number of warning lines with the number of diagnostics in the payload, and let no other line pass. In test/core/workflow-agent-role-check.test.ts the title of the console case still says empty stderr: say what it asserts. The one failure of the full run, name-resolvability on spec-021, is on main and is corrected there, not by this task. The WORKFLOW.md node stays for refactor. Run the tests with npm run test:no-identity only.
+- **Kind:** decision
+- **Opened:** 2026-12-26T19:18:59Z
+- **Line:** trunk
+- **Element:** trunk:task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list
+- **Reason:** decision (run task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list/green/1): Does the `tests.unchanged` check allow the edits to `workflow-list-show.integration`, `workflow-agent-role-check`, `console-read-commands.integration` and the four `format-bytes` stderr fixtures that the new `workflow list`/`workflow show` stderr rule (AC 7) requires? Approve to accept them as part of green, or reject to hand them back to red.
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-131 --reason "<ruling>" [--reject]`
+
+<!-- key:blocked-trunk-task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/green/3 -->
+### N-134 · 2026-12-26 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
+
+- **Status:** closed 2026-12-26T22:08:12Z — Both checks hold; confirm them. tests.unchanged means testing T4: the files red's commits touched (f5cd358fd and its amendment 000951b72) are not modified afterwards by green. No later commit on the branch touches them; a02981cb2 changes only test/docs/name-resolvability.allowlist.ts, which is not one of them. gate.slot-free means testing T5: a full suite or coverage run is made attached, under the machine's gate lock, never beside another one of the same slot; the full run of this step was made by the script runner, one at a time. The full run before a02981cb2 failed only on name-resolvability, 1 of 16002, and that suite passes now, 11 of 11. Write in the Execution Notes the whole Tests: line and the allowlist rows as a change outside the design. Every test run is made with npm run test:no-identity.
+- **Kind:** blocked
+- **Opened:** 2026-12-26T20:20:40Z
+- **Line:** trunk
+- **Element:** trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
+- **Reason:** blocked (run task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/green/3): I could not read the definitions of the manual checks gate.slot-free and tests.unchanged, so I cannot confirm them; the tests.passing fix is committed as a02981cb2.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-134 --how "<what solved it>"`
+
+<!-- key:blocked-trunk-task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/green/2 -->
+### N-128 · 2026-12-26 · trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
+
+- **Status:** closed 2026-12-26T22:07:35Z — The code is right: on 3cbb9e3bc the suites of this task passed 236 of 236 (16 suites) with npm run test:no-identity. The 41 failures are bug-616, the git identity of the script runner inherited by jest, not this task. Make every test run with npm run test:no-identity -- --maxWorkers=2 <suites>, never npm test nor npm run test, as the note in the task file asks (Note for every step until task-430 is merged). Change no code and no test for those failures. Complete green with the whole Tests: line of that run in the Execution Notes.
+- **Kind:** blocked
+- **Opened:** 2026-12-26T18:49:22Z
+- **Line:** trunk
+- **Element:** trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
+- **Reason:** blocked (run task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/green/2): the 41 failing tests in the five suites I ran stop at E_NOT_A_MEMBER (the runner's git identity "Claude Code" is not a dna.yaml team member), so I could not confirm tests.passing or gate.slot-free; the green code is already committed at b7e422d24 and the worktree is clean
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-128 --how "<what solved it>"`
+
+<!-- key:review-reject-trunk-task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
+### N-122 · 2026-12-26 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+
+- **Status:** closed 2026-12-26T22:03:21Z — Rejected by the approver in f54a51d84; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-26T18:27:25Z
+- **Line:** trunk
+- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+- **Reason:** dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file rejected task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) documentation: green left out design item 6, with no CHANGELOG.md entry for the five new refusals, W_BINDING_KEY_UNUSED and D6, no workflow list diagnostics in docs/cli-reference.md, and no bindings.yaml comment and version change (git diff 133c34181 HEAD --stat -- CHANGELOG.md docs/ .wingfoil/ 
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file --reject --reason '(1) documentation: green left out design item 6, with no CHANGELOG.md entry for the five new refusals, W_BINDING_KEY_UNUSED and D6, no workflow list diagnostics in docs/cli-reference.md, and no bindin'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
+### N-123 · 2026-12-26 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+
+- **Status:** closed 2026-12-26T21:35:40Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-26T18:27:33Z
+- **Line:** trunk
+- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+- **Reason:** dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file waits for the approver
+- **Ready:** no: the last run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/review/1 ended rejected; open notices: N-122
+- **Head:** 270d1c3a
+- **Evidence:** run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-123 --reason 'Approved dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file at 270d1c3a: run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/review/1 rejected'`
+
+<!-- key:pre-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
+### N-121 · 2026-12-26 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+
+- **Status:** closed 2026-12-26T18:16:12Z — the pre checks pass
+- **Kind:** pre
+- **Opened:** 2026-12-26T08:40:20Z
+- **Line:** trunk
+- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+- **Reason:** pre checks of dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file fail: tests.bdd.passing: error: gpg.ssh.allowedSignersFile needs to be configured and exist for ssh signature verification; FAIL test/cli/mcp-registration.test.ts (105.594 s)
+- **Unblock:** `fix the cause, then the next run launches dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
+### N-119 · 2026-12-26 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+
+- **Status:** closed 2026-12-26T18:06:47Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-26T08:24:53Z
+- **Line:** trunk
+- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+- **Reason:** dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling waits for the approver
+- **Ready:** yes
+- **Head:** 2ce94173
+- **Evidence:** run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/3 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-119 --reason 'Approved dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling at 2ce94173: run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/3 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
+### N-108 · 2026-12-24 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+
+- **Status:** closed 2026-12-26T18:06:22Z — confirmed by the approver: Checked on main at 133c34181, 2026-12-26. Stop-the-line is clear: 6 open fix tasks of 24 open tasks, 25.0 percent, the limit being strictly more than 30. Growth is clear: 101 tasks against a backlog_committed of 101, the limit being 126.25. No unmet dependency.
+- **Kind:** confirm
+- **Opened:** 2026-12-24T05:24:56Z
+- **Line:** trunk
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** dev-loop.start@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-108 --reason "<what you checked>" [--reject]`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 -->
+### N-105 · 2026-12-24 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+
+- **Status:** closed 2026-12-26T18:06:12Z — confirmed by the approver: Checked on main at 133c34181, 2026-12-26. Stop-the-line is clear: 6 open fix tasks of 24 open tasks, 25.0 percent, the limit being strictly more than 30. Growth is clear: 101 tasks against a backlog_committed of 101, the limit being 126.25. No unmet dependency.
+- **Kind:** confirm
+- **Opened:** 2026-12-24T04:13:03Z
+- **Line:** trunk
+- **Element:** trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+- **Reason:** dev-loop.start@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-105 --reason "<what you checked>" [--reject]`
+
+<!-- key:review-reject-trunk-task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
+### N-116 · 2026-12-25 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+
+- **Status:** closed 2026-12-26T06:41:38Z — Rejected by the approver in 9184dd56ba6b79bd9e49167c78d2bdb64eb8db44; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-25T23:53:06Z
+- **Line:** trunk
+- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+- **Reason:** dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling rejected task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) Class: a second mapping of a loader's failures to a CoreError, which task-404 (bug-575) removed so the copies cannot drift; the reject of 2026-12-24 said coreErrorOf stays the one mapping. Case: readConfigFileResult in src/core/loaders.ts:258-259 maps ConfigFileUnreadableError to IO and ConfigFi
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling --reject --reason '(1) Class: a second mapping of a loader'\''s failures to a CoreError, which task-404 (bug-575) removed so the copies cannot drift; the reject of 2026-12-24 said coreErrorOf stays the one mapping. Case: r'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
+### N-118 · 2026-12-25 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+
+- **Status:** closed 2026-12-26T06:39:47Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-25T23:53:15Z
+- **Line:** trunk
+- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+- **Reason:** dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling waits for the approver
+- **Ready:** no: the last run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/2 ended rejected; open notices: N-117, N-116
+- **Head:** dccabf17
+- **Evidence:** run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/2 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-118 --reason 'Approved dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling at dccabf17: run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/2 rejected'`
+
+<!-- key:halt-trunk-rejected-task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
+### N-117 · 2026-12-25 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+
+- **Status:** closed 2026-12-26T06:39:27Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-25T23:53:07Z
+- **Line:** trunk
+- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+- **Reason:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling rejected 2 times in review: rule it first (npx wingfoil memory history task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate -->
+### N-113 · 2026-12-25 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+
+- **Status:** closed 2026-12-25T21:28:27Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-25T13:26:58Z
+- **Line:** trunk
+- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+- **Reason:** dev-loop.review@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate waits for the approver
+- **Ready:** yes
+- **Head:** a209ab75
+- **Evidence:** run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-113 --reason 'Approved dev-loop.review@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate at a209ab75: run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure -->
+### N-114 · 2026-12-25 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
+
+- **Status:** closed 2026-12-25T21:28:27Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-25T14:03:03Z
+- **Line:** trunk
+- **Element:** trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
+- **Reason:** dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure waits for the approver
+- **Ready:** yes
+- **Head:** 40a23ceb
+- **Evidence:** run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-114 --reason 'Approved dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure at 40a23ceb: run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:budget-trunk-2026-W52 -->
+### N-115 · 2026-12-25 · trunk:runner
+
+- **Status:** closed 2026-12-25T21:28:17Z — the budget allows the line again
+- **Kind:** budget
+- **Opened:** 2026-12-25T14:53:19Z
+- **Line:** trunk
+- **Element:** trunk:runner
+- **Reason:** the weekly token budget is spent (50669241 of 50000000 weighted tokens, 2026-W52)
+- **Unblock:** `wait for the next week, or raise lines.trunk.weekly_token_budget in config/runner.yaml (governance-evolution, on the trunk)`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate -->
+### N-112 · 2026-12-25 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+
+- **Status:** closed 2026-12-25T12:16:39Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-25T08:30:30Z
+- **Line:** trunk
+- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+- **Reason:** dev-loop.review@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate waits for the approver
+- **Ready:** no: the last run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/review/1 ended rejected; open notices: N-111
+- **Head:** 071c9d57
+- **Evidence:** run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-112 --reason 'Approved dev-loop.review@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate at 071c9d57: run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/review/1 rejected'`
+
+<!-- key:review-reject-trunk-task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate -->
+### N-111 · 2026-12-25 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+
+- **Status:** closed 2026-12-25T09:49:07Z — Rejected by the approver in 861d9a972; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-25T08:30:23Z
+- **Line:** trunk
+- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+- **Reason:** dev-loop.review@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate rejected task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Several acceptance-criteria cases have no test (testing directive T1; fix: a return to red, where the tester adds them; to stop the class, a parity test binding every feature Scenario to a test). (1) AC 6: the console text from `missingLine` in `src/core/workflow-adopt.ts` and `workflow-tree.ts` is 
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate --reject --reason 'Several acceptance-criteria cases have no test (testing directive T1; fix: a return to red, where the tester adds them; to stop the class, a parity test binding every feature Scenario to a test). (1) '`
+
+<!-- key:blocked-trunk-task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/6 -->
+### N-110 · 2026-12-24 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+
+- **Status:** closed 2026-12-25T07:00:48Z — No red amendment is needed. The two commits after red's first one, ad1137fd9 and 702b558a0, are the tester's own amendments, made by the steps red/3 and red/4 that green had asked for (their run records are in docs/06_runs). tests.unchanged therefore holds when green itself has changed no file under test/ since 702b558a0: compare with that commit, not with 41dfe1ac6. The script runner's full suite at 702b558a0 failed on 7 tests alone, all of the two mcp-registration files, 15712 of 15719 passed; that is bug-601's 20 s limit under load, and task-433, now on main, makes it 60 s: merge main first. The failures of dry-run.integration, workflow-next-offers and publish-staging in green/6 came from npm test in an agent's session (bug-616): use npm run test:no-identity, never npm test. Do not run a full suite of your own: the script runner's check runs it. Correct the green notes, whose "Held back" paragraph takes ad1137fd9 for an edit of green.
+- **Kind:** blocked
+- **Opened:** 2026-12-24T11:06:29Z
+- **Line:** trunk
+- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+- **Reason:** blocked (run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/6): amend Red amendment: test/core/workflow-rekey-workflow-form.test.ts
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-110 --how "<what solved it>"`
+
+<!-- key:blocked-trunk-task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/3 -->
+### N-109 · 2026-12-24 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+
+- **Status:** closed 2026-12-24T10:35:17Z — Not this task's code. At head ad1137fd9, on a clone with little load, test/cli/mcp-registration.test.ts passes with the task's own two test files, 81 of 81, and dry-run.integration.test.ts passes when it is run with npm run test:no-identity. The 20000 ms limit under load is bug-601, which task-433 fixes: do not change that limit or its test here. The git identity failure comes from running npm test in an agent's session (bug-616): always run npm run test:no-identity. Do not run a full suite of your own to look for this failure again: run the files the change touches, record the green notes in the task's file, and let the script runner's own check run the full suite.
+- **Kind:** blocked
+- **Opened:** 2026-12-24T09:58:35Z
+- **Line:** trunk
+- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+- **Reason:** blocked (run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/green/3): `tests.passing` fails only on the MCP registration timeouts (20000 ms with the machine's load average at about 11), and the full-suite output I read also showed `dry-run.integration` failing on this session's git identity. Rerun the suite on a quiet machine, or have red raise the 20 s limit if it still fails then.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-109 --how "<what solved it>"`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure -->
+### N-101 · 2026-12-24 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
+
+- **Status:** closed 2026-12-24T08:55:44Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-24T02:26:37Z
+- **Line:** trunk
+- **Element:** trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
+- **Reason:** dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure waits for the approver
+- **Ready:** no: the last run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/1 ended rejected; open notices: N-100
+- **Head:** ef641dac
+- **Evidence:** run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-101 --reason 'Approved dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure at ef641dac: run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/review/1 rejected'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
+### N-103 · 2026-12-24 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+
+- **Status:** closed 2026-12-24T08:55:44Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-24T04:13:00Z
+- **Line:** trunk
+- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+- **Reason:** dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling waits for the approver
+- **Ready:** no: the last run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/1 ended rejected; open notices: N-102
+- **Head:** 50ec9381
+- **Evidence:** run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-103 --reason 'Approved dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling at 50ec9381: run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/review/1 rejected'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits -->
+### N-097 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-24T08:55:44Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-23T23:28:35Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits waits for the approver
+- **Ready:** yes
+- **Head:** f3fc8357
+- **Evidence:** run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-097 --reason 'Approved dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits at f3fc8357: run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario -->
+### N-098 · 2026-12-24 · trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+
+- **Status:** closed 2026-12-24T08:55:44Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-24T00:17:28Z
+- **Line:** trunk
+- **Element:** trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+- **Reason:** dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario waits for the approver
+- **Ready:** yes
+- **Head:** d7468b8a
+- **Evidence:** run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-098 --reason 'Approved dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario at d7468b8a: run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow -->
+### N-099 · 2026-12-24 · trunk:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow
+
+- **Status:** closed 2026-12-24T08:55:44Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-24T01:24:38Z
+- **Line:** trunk
+- **Element:** trunk:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow
+- **Reason:** dev-loop.review@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow waits for the approver
+- **Ready:** yes
+- **Head:** 9da8d1c1
+- **Evidence:** run task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-099 --reason 'Approved dev-loop.review@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow at 9da8d1c1: run task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping -->
+### N-106 · 2026-12-24 · trunk:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping
+
+- **Status:** closed 2026-12-24T08:55:44Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-24T05:24:50Z
+- **Line:** trunk
+- **Element:** trunk:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping
+- **Reason:** dev-loop.review@task:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping waits for the approver
+- **Ready:** yes
+- **Head:** 776ca617
+- **Evidence:** run task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-106 --reason 'Approved dev-loop.review@task:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping at 776ca617: run task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:review-reject-trunk-task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
+### N-102 · 2026-12-24 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+
+- **Status:** closed 2026-12-24T08:55:01Z — Rejected by the approver in 807afb721; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-24T04:12:52Z
+- **Line:** trunk
+- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+- **Reason:** dev-loop.review@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling rejected task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Documentation finding in this task's change, class "a refusal added in a shared helper but documented on only some of its callers". docs/cli-reference.md does not document the VALIDATION refusal "<file>: the version cannot be raised as it is written ('<line>'): …" or the spelling rule (1e1 becomes 1
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling --reject --reason 'Documentation finding in this task'\''s change, class "a refusal added in a shared helper but documented on only some of its callers". docs/cli-reference.md does not document the VALIDATION refusal "<fil'`
+
+<!-- key:review-reject-trunk-task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure -->
+### N-100 · 2026-12-24 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
+
+- **Status:** closed 2026-12-24T08:54:39Z — Rejected by the approver in 3cbfe8f38; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-24T02:26:30Z
+- **Line:** trunk
+- **Element:** trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
+- **Reason:** dev-loop.review@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure rejected task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) test-coverage: the new refusal in checkMemoryTransition (src/core/memory-transition.ts:840, used by memory submit, every transition verb, memory amend and workflow end) has no test, nor do three rows of the design's case table: memory submit of a document under a built-in/ directory, a {scope} v
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure --reject --reason '(1) test-coverage: the new refusal in checkMemoryTransition (src/core/memory-transition.ts:840, used by memory submit, every transition verb, memory amend and workflow end) has no test, nor do three r'`
+
+<!-- key:blocked-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/7 -->
+### N-096 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-23T22:19:38Z — The gate was not held by task-431 for the whole step. The trace shows this step's own first full suite holding the slot from 17:48 until the step stopped it at 17:59, task-431's suite from 17:59 to 18:27, and this step's second suite from 18:27; the machine was suspended from 18:36 to 21:23, so that suite did not hang: it was cut when the step ended at the resume. The slot is free for this step now or after a normal wait. How to run the full suite this time: start it once, in the background, with no pipe (no tail, no grep: they hide the output until the end) and no redirect; it takes 10 to 30 minutes, plus any wait for the slot. An empty output file, or a line saying it waits for the slot, is not a reason to stop it. Do not start a second copy, and do not give the RESULT line while it runs: wait for its completion notice. If it is still running 60 minutes after it got the slot, stop it, and report blocked with the last lines it printed. The rest is as ruled when N-095 was closed: Both manual checks have a definition, and here is the evidence that closing this notice accepts for them. The name-resolvability failure was a fault of spec-020's text on main, not of this task: spec-020 is repaired on main (amend 05a45e924), and the allowlist entry da65432ec is reverted on this branch (0d9648237). Do not add it again, do not touch test/docs/name-resolvability.allowlist.ts or its scanner, and ask for no red amendment. What is left for this step: merge main into the branch if it moved; run the full suite with coverage, npm run test:no-identity -- --coverage --maxWorkers=2 (plain npm test fails with E_NOT_A_MEMBER here, bug-616), then the other checks of refactor. gate.slot-free means that every heavy gate ran through scripts/heavy-gate.cjs: do not run ps, it is not allowed here; quote what the heavy gate printed. tests.unchanged means that no test file red wrote changed after the last red commit, ec9400355: git log --no-merges --format=%h --name-only ec9400355..HEAD --not main -- test may list only da65432ec and 0d9648237, which cancel each other, and git diff main -- test/docs/name-resolvability.allowlist.ts must print nothing. Before the RESULT line, answer with these two lines, each starting exactly so and completed with what you found: Manual check gate.slot-free: <the commands run and what the heavy gate printed> and, on a line of its own, Manual check tests.unchanged: <the two git commands and what they printed>. Write a refactor entry in this task's Execution Notes on main: the whole Tests: line, the coverage figures, the commit 881f76ed6 (user guide), and that the red amendment da65432ec cited task-431 as its deciding element wrongly, since task-431 decides nothing about that test, and was reverted. If a test fails, find the cause before completing.
+- **Kind:** blocked
+- **Opened:** 2026-12-23T20:23:59Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** blocked (run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/7): the heavy gate's machine-wide lock stayed held by the task-431 run (pid 3945961) for the whole step, so the full suite with coverage never ran to completion and gate.slot-free cannot be confirmed
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-096 --how "<what solved it>"`
+
+<!-- key:blocked-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/6 -->
+### N-095 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-23T16:47:58Z — Both manual checks have a definition, and here is the evidence that closing this notice accepts for them. The name-resolvability failure was a fault of spec-020's text on main, not of this task: spec-020 is repaired on main (amend 05a45e924), and the allowlist entry da65432ec is reverted on this branch (0d9648237). Do not add it again, do not touch test/docs/name-resolvability.allowlist.ts or its scanner, and ask for no red amendment. What is left for this step: merge main into the branch if it moved; run the full suite with coverage, npm run test:no-identity -- --coverage --maxWorkers=2 (plain npm test fails with E_NOT_A_MEMBER here, bug-616), then the other checks of refactor. gate.slot-free means that every heavy gate ran through scripts/heavy-gate.cjs: do not run ps, it is not allowed here; quote what the heavy gate printed. tests.unchanged means that no test file red wrote changed after the last red commit, ec9400355: git log --no-merges --format=%h --name-only ec9400355..HEAD --not main -- test may list only da65432ec and 0d9648237, which cancel each other, and git diff main -- test/docs/name-resolvability.allowlist.ts must print nothing. Before the RESULT line, answer with these two lines, each starting exactly so and completed with what you found: Manual check gate.slot-free: <the commands run and what the heavy gate printed> and, on a line of its own, Manual check tests.unchanged: <the two git commands and what they printed>. Write a refactor entry in this task's Execution Notes on main: the whole Tests: line, the coverage figures, the commit 881f76ed6 (user guide), and that the red amendment da65432ec cited task-431 as its deciding element wrongly, since task-431 decides nothing about that test, and was reverted. If a test fails, find the cause before completing.
+- **Kind:** blocked
+- **Opened:** 2026-12-23T16:14:54Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** blocked (run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/6): cannot confirm manual checks gate.slot-free and tests.unchanged: workflow next showed no text for them in this headless session
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-095 --how "<what solved it>"`
+
+<!-- key:blocked-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/green/4 -->
+### N-094 · 2026-12-23 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-23T14:51:47Z — The slot check is settled, as for task-393 (approver, 2026-12-23): do not run ps, it is not allowed here. The evidence accepted for gate.slot-free is that every heavy command ran through scripts/heavy-gate.cjs, quoting what it printed. The fix is committed at 3b5b08429 and stays. What is left for this step: run the full suite with npm run test:no-identity (plain npm run test fails with E_NOT_A_MEMBER here, bug-616) and quote its whole Tests: line in a green entry of this task's Execution Notes, which names the reject a3d7340a0 it answers and the red test at ec9400355. If a test fails, find the cause before completing.
+- **Kind:** blocked
+- **Opened:** 2026-12-23T14:33:08Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** blocked (run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/green/4): gate.slot-free could not be confirmed: the `ps` check for a live gate process on the worktree was refused in this headless run. The work is complete and committed, and `tests.unchanged` holds.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-094 --how "<what solved it>"`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
+### N-093 · 2026-12-23 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+
+- **Status:** closed 2026-12-23T14:30:51Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-23T13:24:12Z
+- **Line:** trunk
+- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+- **Reason:** dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes waits for the approver
+- **Ready:** no: the last run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/2 ended rejected; open notices: N-092
+- **Head:** d523ff72
+- **Evidence:** run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/2 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-093 --reason 'Approved dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes at d523ff72: run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/2 rejected'`
+
+<!-- key:review-reject-trunk-task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
+### N-092 · 2026-12-23 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+
+- **Status:** closed 2026-12-23T14:08:03Z — The approver approved task-394 despite the review's one finding; the CHANGELOG entry is completed right after the merge.
+- **Kind:** review
+- **Opened:** 2026-12-23T13:24:03Z
+- **Line:** trunk
+- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+- **Reason:** dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes rejected task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: The previous reject's four items are all fixed: (1) `test/docs/name-resolvability.allowlist.ts` lists no `E_INVALID_*` code; (2) both documents give `E_INVALID_DNA_YAML_SCHEMA` for `paths.extras`, `docs/cli-reference.md` gives the refused value for submit and amend, and the TSDoc and the helper head
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes --reject --reason 'The previous reject'\''s four items are all fixed: (1) `test/docs/name-resolvability.allowlist.ts` lists no `E_INVALID_*` code; (2) both documents give `E_INVALID_DNA_YAML_SCHEMA` for `paths.extras`, `do'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-091 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T13:03:14Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-23T12:16:53Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses waits for the approver
+- **Ready:** yes
+- **Head:** d2deadf7
+- **Evidence:** run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/4 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-091 --reason 'Approved dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses at d2deadf7: run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/4 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:review-reject-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-089 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T10:45:39Z — Rejected by the approver in 0dbda2eb5; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-23T10:34:09Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses rejected task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Third review, four findings of the class the second reject named (a failure path whose report says something other than what happened); items 1 and 2 of that reject are fixed, item 3 (the table of every way out) is not. (1) src/core/index.ts:1861 (and :1853): memoryApproveFn rewrites the superseded 
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses --reject --reason 'Third review, four findings of the class the second reject named (a failure path whose report says something other than what happened); items 1 and 2 of that reject are fixed, item 3 (the table of eve'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-090 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T10:44:50Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-23T10:34:16Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses waits for the approver
+- **Ready:** no: the last run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/3 ended rejected; open notices: N-089
+- **Head:** e87316d3
+- **Evidence:** run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/3 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-090 --reason 'Approved dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses at e87316d3: run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/3 rejected'`
+
+<!-- key:pre-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-088 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T10:22:20Z — the pre checks pass
+- **Kind:** pre
+- **Opened:** 2026-12-23T10:11:49Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** pre checks of dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses fail: tests.bdd.passing: error: gpg.ssh.allowedSignersFile needs to be configured and exist for ssh signature verification; FAIL test/cli/mcp-registration.test.ts (118.814 s)
+- **Unblock:** `fix the cause, then the next run launches dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-087 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T09:17:35Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-23T09:00:50Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses waits for the approver
+- **Ready:** no: the last run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/2 ended rejected; open notices: N-086, N-085
+- **Head:** 0f270f03
+- **Evidence:** run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/2 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-087 --reason 'Approved dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses at 0f270f03: run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/2 rejected'`
+
+<!-- key:halt-trunk-rejected-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-086 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T09:17:28Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-23T09:00:44Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses rejected 2 times in review: rule it first (npx wingfoil memory history task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:review-reject-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-085 · 2026-12-23 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T09:17:07Z — Rejected by the approver in 1f192c61b; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-23T09:00:43Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses rejected task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Previous reject re-verified: (1) the failed index restore after the undo is now carried in CheckedCommit.indexProblem and named in the message, and red's restore-failure test passes (resolved); (2) memoryApproveFn reads the typed outcome.undone, with no regular expression left on the message (resolv
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses --reject --reason 'Previous reject re-verified: (1) the failed index restore after the undo is now carried in CheckedCommit.indexProblem and named in the message, and red'\''s restore-failure test passes (resolved); (2) me'`
+
+<!-- key:review-reject-trunk-task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario -->
+### N-083 · 2026-12-22 · trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+
+- **Status:** closed 2026-12-23T08:22:41Z — Rejected by the approver in b1bb0d492; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-22T19:27:14Z
+- **Line:** trunk
+- **Element:** trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+- **Reason:** dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario rejected task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) [part of an approved design item not implemented] src/core/workflow-deduction.ts:829 checks for uncommitted files only against HEAD's workflows, so the produces patterns of an instance's older version are missed, against design item 2 ("The files its produces patterns name join the dirty check")
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario --reject --reason '(1) [part of an approved design item not implemented] src/core/workflow-deduction.ts:829 checks for uncommitted files only against HEAD'\''s workflows, so the produces patterns of an instance'\''s older ver'`
+
+<!-- key:review-reject-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits -->
+### N-081 · 2026-12-22 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-23T08:22:39Z — Rejected by the approver in a3d7340a0; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-22T18:13:55Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits rejected task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Stale or false description (class: a document column tied to the live catalogue next to figures measured under an older catalogue version). docs/case-study.md now gives G02 the catalogue-v3 definition (subject-only wf() commits left out) next to the v0.1–v0.3.1 figures measured under catalogue v2, w
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits --reject --reason 'Stale or false description (class: a document column tied to the live catalogue next to figures measured under an older catalogue version). docs/case-study.md now gives G02 the catalogue-v3 definition'`
+
+<!-- key:review-reject-trunk-task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
+### N-079 · 2026-12-22 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+
+- **Status:** closed 2026-12-23T08:22:36Z — Rejected by the approver in 72bbf49bc; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-22T17:22:41Z
+- **Line:** trunk
+- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+- **Reason:** dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes rejected task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) AC 5 not met: test/docs/name-resolvability.allowlist.ts lines 70–72, 74, 87, 150–154 still list the six E_INVALID_* codes, all reported stale by test/docs/name-resolvability.test.ts in warn mode; remove them (class: a criterion whose check only warns; structural fix: the test's v0.4 fail mode). 
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes --reject --reason '(1) AC 5 not met: test/docs/name-resolvability.allowlist.ts lines 70–72, 74, 87, 150–154 still list the six E_INVALID_* codes, all reported stale by test/docs/name-resolvability.test.ts in warn mode; '`
+
+<!-- key:review-reject-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-076 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T08:22:30Z — Rejected by the approver in 9600960a8; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-22T16:06:43Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses rejected task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) correctness/false claim, class "a failure path whose report states the success case": src/storage/commit.ts writeAndCommitChecked drops a failed index restore after the undo (the dead line `if (indexProblem !== undefined) return {…undone: true…}` returns the same as the next line), so the messag
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses --reject --reason '(1) correctness/false claim, class "a failure path whose report states the success case": src/storage/commit.ts writeAndCommitChecked drops a failed index restore after the undo (the dead line `if (in'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
+### N-080 · 2026-12-22 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+
+- **Status:** closed 2026-12-23T08:08:54Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-22T17:22:48Z
+- **Line:** trunk
+- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+- **Reason:** dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes waits for the approver
+- **Ready:** no: the last run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/1 ended rejected; open notices: N-079
+- **Head:** 4f3d7929
+- **Evidence:** run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-080 --reason 'Approved dev-loop.review@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes at 4f3d7929: run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/review/1 rejected'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits -->
+### N-082 · 2026-12-22 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-23T08:08:54Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-22T18:14:01Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits waits for the approver
+- **Ready:** no: the last run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/1 ended rejected; open notices: N-081
+- **Head:** ce5bed2a
+- **Evidence:** run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-082 --reason 'Approved dev-loop.review@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits at ce5bed2a: run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/review/1 rejected'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario -->
+### N-084 · 2026-12-22 · trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+
+- **Status:** closed 2026-12-23T08:08:54Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-22T19:27:20Z
+- **Line:** trunk
+- **Element:** trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+- **Reason:** dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario waits for the approver
+- **Ready:** no: the last run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/1 ended rejected; open notices: N-083
+- **Head:** 76d87589
+- **Evidence:** run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-084 --reason 'Approved dev-loop.review@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario at 76d87589: run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/review/1 rejected'`
+
+<!-- key:blocked-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/5 -->
+### N-078 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-23T08:08:36Z — The slot check is settled (approver, 2026-12-23): do not run ps, it is not allowed here. The evidence accepted for gate.slot-free is that every heavy command ran through scripts/heavy-gate.cjs, quoting what it printed. The code of findings (1) and (2) is committed at 6e72aa199 and stays. What is left for this step: run the full suite with npm run test:no-identity (plain npm run test fails with E_NOT_A_MEMBER here, bug-616), quote its whole Tests: line in this task's notes, and say whether test/core/memory-deprecate.test.ts still fails with "'.wingfoil/memory.yaml' is not committed at HEAD". If it does, find the cause before completing.
+- **Kind:** blocked
+- **Opened:** 2026-12-22T16:31:43Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** blocked (run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/5): gate.slot-free could not be confirmed: `ps -eo pid,etime,args` needed approval and none was available, so I have no process-list evidence. Code, commit and tests.unchanged are done.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-078 --how "<what solved it>"`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-077 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-22T16:26:58Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-22T16:06:53Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses waits for the approver
+- **Ready:** no: the last run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/1 ended rejected; open notices: N-076
+- **Head:** 201b3251
+- **Evidence:** run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-077 --reason 'Approved dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses at 201b3251: run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/review/1 rejected'`
+
+<!-- key:pre-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-075 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-22T15:32:22Z — Not a transient failure: a defect of task-393's own red tests (approver, 2026-12-22). In the full suite at 088951b65, run without the identity variables and with the runner's git configuration, one test fails: "memorySubmit refuses a hidden edit under ignoreStat, writes nothing, and the message names the cause" (Tests: 1 failed, 15431 passed, 15432 total). The suite alone passes 19/19. hide() in test/core/memory-transition-hidden-edit-and-undo.test.ts never asserts that the edit is hidden: under core.ignoreStat its git add follows the draft commit at once, the index entry can be racy, the edit stays visible to git status, and memorySubmit then carries it as ordinary content (ok true is the product's correct behaviour). The review rejects task-393 with this finding even if its pre-check passes on a re-run: the hidden-edit tests must assert their precondition (git status --porcelain -- DOC is empty after hide(), for every way of hiding) and make the ignoreStat hide deterministic, for example by moving DOC's mtime back before the git add so the entry is not racy. The fix belongs to red (tester), not to the code under test. If the pre-check fails again on this same test before the review runs, the notice is closed with this same text: it is not a new defect.
+- **Kind:** pre
+- **Opened:** 2026-12-22T13:53:08Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** pre checks of dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses fail: tests.bdd.passing: error: gpg.ssh.allowedSignersFile needs to be configured and exist for ssh signature verification; FAIL test/core/memory-transition-hidden-edit-and-undo.test.ts (9.053 s)
+- **Unblock:** `fix the cause, then the next run launches dev-loop.review@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses`
+
+<!-- key:blocked-trunk-task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/2 -->
+### N-074 · 2026-12-22 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-22T12:03:35Z — bug-616, fixed by task-430: the runner exports the agent identity in GIT_AUTHOR_* and GIT_COMMITTER_*, and the fixtures' team has no such member. Run the tests as `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage). It runs what `npm test` runs, with the git identity variables dropped, and a headless run allows it. On main, the two transition suites pass 46/46 that way under the agent identity. The `env -u` form in the Execution Notes note is refused in a headless run: use test:no-identity instead. A failure that remains under test:no-identity is yours to explain. Record the command you ran in the Execution Notes. gate.slot-free and tests.unchanged are manual checks of this step: attest them, and the runner re-checks them.
+- **Kind:** blocked
+- **Opened:** 2026-12-22T10:57:16Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** blocked (run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/refactor/2): the full suite fails with E_NOT_A_MEMBER in this run's git identity (130 suites, unrelated to task-395), so tests.passing and tests.coverage cannot pass until the runner launches with an identity listed in team.members
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-074 --how "<what solved it>"`
+
+<!-- key:blocked-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/3 -->
+### N-073 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-22T12:03:32Z — bug-616, fixed by task-430: the runner exports the agent identity in GIT_AUTHOR_* and GIT_COMMITTER_*, and the fixtures' team has no such member. Run the tests as `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage). It runs what `npm test` runs, with the git identity variables dropped, and a headless run allows it. On main, the two transition suites pass 46/46 that way under the agent identity. The `env -u` form in the Execution Notes note is refused in a headless run: use test:no-identity instead. A failure that remains under test:no-identity is yours to explain. Record the command you ran in the Execution Notes. gate.slot-free and tests.unchanged are manual checks of this step: attest them, and the runner re-checks them.
+- **Kind:** blocked
+- **Opened:** 2026-12-22T10:46:42Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** blocked (run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/3): the approver's run form (`env -u GIT_AUTHOR_* -u GIT_COMMITTER_* npm run test -- …`, or a `unset …;` before `npm run test`) is refused in a headless run, and without it the suites fail with E_NOT_A_MEMBER. I can't verify green or attest the manual checks. Please allow that command form, or unset those four variables in the runner's step environment.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-073 --how "<what solved it>"`
+
+<!-- key:blocked-trunk-task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/green/2 -->
+### N-072 · 2026-12-22 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+
+- **Status:** closed 2026-12-22T12:03:20Z — bug-616, fixed by task-430: the runner exports the agent identity in GIT_AUTHOR_* and GIT_COMMITTER_*, and the fixtures' team has no such member. Run the tests as `npm run test:no-identity -- <jest args>` (add `--coverage` for coverage). It runs what `npm test` runs, with the git identity variables dropped, and a headless run allows it. On main, the two transition suites pass 46/46 that way under the agent identity. The `env -u` form in the Execution Notes note is refused in a headless run: use test:no-identity instead. A failure that remains under test:no-identity is yours to explain. Record the command you ran in the Execution Notes. gate.slot-free and tests.unchanged are manual checks of this step: attest them, and the runner re-checks them.
+- **Kind:** blocked
+- **Opened:** 2026-12-22T09:08:43Z
+- **Line:** trunk
+- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+- **Reason:** blocked (run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/green/2): I could not confirm the suite is green: most remaining failures come from this shell's git identity (`E_NOT_A_MEMBER`, not a team member), and I could not rule out the others against the base commit. Both manual checks are unconfirmed (`gate.slot-free` not read, `tests.unchanged` reasoned only), so I am not claiming completion. The fix for the real `memory-submit` failure is committed as `f3ff618ba`. Please re-run `tests.passing` in the runner's environment.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-072 --how "<what solved it>"`
+
+<!-- key:blocked-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/2 -->
+### N-071 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-22T10:44:51Z — The 39 failures are not task-393's: on the line's main the two suites pass 46/46 with GIT_AUTHOR_* and GIT_COMMITTER_* unset and fail 39/46 with them set to the agent identity the runner exports to every launched step, because the code under test reads the git identity from the environment and the fixture dna has no such member. Run the suites as env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL -u GIT_COMMITTER_NAME -u GIT_COMMITTER_EMAIL npx jest ..., record that in the Execution Notes, and change no test for it; the environment leak is filed as its own bug. gate.slot-free is a manual check of this step: attest it, the runner re-checks it.
+- **Kind:** blocked
+- **Opened:** 2026-12-22T08:53:56Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** blocked (run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/2): cannot confirm manual check gate.slot-free (its definition was not in the `workflow next` output I read), and 39 tests in `memory-transition-commit-scope` and `memory-transition-head-baseline` fail with E_NOT_A_MEMBER in this run's git identity (task-393's own suites pass)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-071 --how "<what solved it>"`
+
+<!-- key:blocked-trunk-task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/1 -->
+### N-070 · 2026-12-22 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-22T08:50:20Z — the approver ordered a red amendment (--red-amend): d93f49d80 adds the document again after core.ignoreStat and passes dna set positionals in test/core/memory-transition-hidden-edit-and-undo.test.ts; green runs again on the amended tests
+- **Kind:** blocked
+- **Opened:** 2026-12-22T08:16:16Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** blocked (run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/green/1): red tests cannot pass on git 2.43.0 or against the `dnaSet` signature. Red amendment (trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses design D6, AC 2): in the `ignoreStat` cases, add the file to the index after `git config core.ignoreStat true` so git actually hides the edit; in the `dna set` case, pass `positionals: ['paths.sources']`. test/core/memory-transition-hidden-edit-and-undo.test.ts
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-070 --how "<what solved it>"`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179 -->
+### N-069 · 2026-12-22 · trunk:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179
+
+- **Status:** closed 2026-12-22T08:16:19Z — rejected by the approver: stop-the-line.clear fails: task-361 is kind feature and the rule fires, open fix 14 of 32 open v0.4 tasks (43.75 %, above 30 %), so feature starts stay held until enough of the 14 fix tasks reach done; growth.clear holds: 97 non-deprecated v0.4 tasks against backlog_committed 97, threshold 121.25.
+- **Kind:** confirm
+- **Opened:** 2026-12-22T07:49:45Z
+- **Line:** trunk
+- **Element:** trunk:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179
+- **Reason:** dev-loop.start@task:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-361-count-a-test-file-as-bdd-only-when-it-declares-a-checked-bdd-tag-dl-179 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-069 --reason "<what you checked>" [--reject]`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses -->
+### N-054 · 2026-12-20 · trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+
+- **Status:** closed 2026-12-22T07:49:43Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-20T07:24:14Z
+- **Line:** trunk
+- **Element:** trunk:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses
+- **Reason:** dev-loop.design@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses waits for the approver
+- **Ready:** yes
+- **Head:** 905251f8
+- **Evidence:** run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-054 --reason 'Approved dev-loop.design@task:task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses at 905251f8: run task-393-refuse-an-id-declared-by-two-files-read-a-transition-s-document-by-id-alone-and-undo-a-transition-its-post-commit-scope-check-refuses/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes -->
+### N-055 · 2026-12-20 · trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+
+- **Status:** closed 2026-12-22T07:49:43Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-20T07:29:26Z
+- **Line:** trunk
+- **Element:** trunk:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes
+- **Reason:** dev-loop.design@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes waits for the approver
+- **Ready:** yes
+- **Head:** dbf72cf7
+- **Evidence:** run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-055 --reason 'Approved dev-loop.design@task:task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes at dbf72cf7: run task-394-enforce-declared-frontmatter-value-sets-and-emit-the-declared-e-invalid-codes/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits -->
+### N-056 · 2026-12-20 · trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+
+- **Status:** closed 2026-12-22T07:49:43Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-20T07:34:03Z
+- **Line:** trunk
+- **Element:** trunk:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits
+- **Reason:** dev-loop.design@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits waits for the approver
+- **Ready:** yes
+- **Head:** d070b060
+- **Evidence:** run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-056 --reason 'Approved dev-loop.design@task:task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits at d070b060: run task-395-allocate-ids-and-file-names-safely-the-8-digit-date-counter-a-known-release-line-a-bounded-slug-subject-only-wf-commits/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario -->
+### N-057 · 2026-12-20 · trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+
+- **Status:** closed 2026-12-22T07:49:43Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-20T07:38:07Z
+- **Line:** trunk
+- **Element:** trunk:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario
+- **Reason:** dev-loop.design@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario waits for the approver
+- **Ready:** yes
+- **Head:** e0e70506
+- **Evidence:** run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-057 --reason 'Approved dev-loop.design@task:task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario at e0e70506: run task-396-deduce-an-open-instance-against-the-configuration-it-started-under-and-write-us-6-e2-s-scenario/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate -->
+### N-058 · 2026-12-20 · trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+
+- **Status:** closed 2026-12-22T07:49:43Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-20T07:43:09Z
+- **Line:** trunk
+- **Element:** trunk:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate
+- **Reason:** dev-loop.design@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate waits for the approver
+- **Ready:** yes
+- **Head:** d40e7f99
+- **Evidence:** run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-058 --reason 'Approved dev-loop.design@task:task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate at d40e7f99: run task-397-let-workflow-rekey-follow-a-renamed-workflow-and-workflow-adopt-plan-show-every-candidate/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow -->
+### N-059 · 2026-12-20 · trunk:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow
+
+- **Status:** closed 2026-12-22T07:49:43Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-20T07:51:16Z
+- **Line:** trunk
+- **Element:** trunk:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow
+- **Reason:** dev-loop.design@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow waits for the approver
+- **Ready:** yes
+- **Head:** e5e97dac
+- **Evidence:** run task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-059 --reason 'Approved dev-loop.design@task:task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow at e5e97dac: run task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure -->
+### N-060 · 2026-12-20 · trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
+
+- **Status:** closed 2026-12-22T07:49:43Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-20T07:58:51Z
+- **Line:** trunk
+- **Element:** trunk:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure
+- **Reason:** dev-loop.design@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure waits for the approver
+- **Ready:** yes
+- **Head:** d40a0d58
+- **Evidence:** run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-060 --reason 'Approved dev-loop.design@task:task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure at d40a0d58: run task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling -->
+### N-061 · 2026-12-20 · trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+
+- **Status:** closed 2026-12-22T07:49:43Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-20T08:03:43Z
+- **Line:** trunk
+- **Element:** trunk:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling
+- **Reason:** dev-loop.design@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling waits for the approver
+- **Ready:** yes
+- **Head:** 658f1c19
+- **Evidence:** run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-061 --reason 'Approved dev-loop.design@task:task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling at 658f1c19: run task-400-read-configuration-once-and-through-the-loaders-and-raise-every-version-spelling/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping -->
+### N-062 · 2026-12-20 · trunk:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping
+
+- **Status:** closed 2026-12-22T07:49:43Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-20T08:07:37Z
+- **Line:** trunk
+- **Element:** trunk:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping
+- **Reason:** dev-loop.design@task:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping waits for the approver
+- **Ready:** yes
+- **Head:** 71a40137
+- **Evidence:** run task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-062 --reason 'Approved dev-loop.design@task:task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping at 71a40137: run task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
+### N-063 · 2026-12-20 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+
+- **Status:** closed 2026-12-22T07:49:43Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-20T08:12:19Z
+- **Line:** trunk
+- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+- **Reason:** dev-loop.design@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file waits for the approver
+- **Ready:** yes
+- **Head:** fa2898a4
+- **Evidence:** run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-063 --reason 'Approved dev-loop.design@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file at fa2898a4: run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument -->
+### N-064 · 2026-12-20 · trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
+
+- **Status:** closed 2026-12-22T07:49:43Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-20T08:15:01Z
+- **Line:** trunk
+- **Element:** trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
+- **Reason:** dev-loop.design@task:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument waits for the approver
+- **Ready:** yes
+- **Head:** 2d4fff29
+- **Evidence:** run task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-064 --reason 'Approved dev-loop.design@task:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument at 2d4fff29: run task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list -->
+### N-065 · 2026-12-20 · trunk:task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list
+
+- **Status:** closed 2026-12-22T07:49:43Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-20T08:22:48Z
+- **Line:** trunk
+- **Element:** trunk:task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list
+- **Reason:** dev-loop.design@task:task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list waits for the approver
+- **Ready:** yes
+- **Head:** 30826287
+- **Evidence:** run task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-065 --reason 'Approved dev-loop.design@task:task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list at 30826287: run task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry -->
+### N-066 · 2026-12-20 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
+
+- **Status:** closed 2026-12-22T07:49:43Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-20T08:28:16Z
+- **Line:** trunk
+- **Element:** trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
+- **Reason:** dev-loop.design@task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry waits for the approver
+- **Ready:** yes
+- **Head:** 7e2ce3aa
+- **Evidence:** run task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-066 --reason 'Approved dev-loop.design@task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry at 7e2ce3aa: run task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report -->
+### N-068 · 2026-12-20 · trunk:task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report
+
+- **Status:** closed 2026-12-22T07:49:43Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-20T10:34:45Z
+- **Line:** trunk
+- **Element:** trunk:task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report
+- **Reason:** dev-loop.design@task:task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report waits for the approver
+- **Ready:** yes
+- **Head:** 75bc615d
+- **Evidence:** run task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-068 --reason 'Approved dev-loop.design@task:task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report at 75bc615d: run task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:lock-trunk-2026-12-20T10:09:20.176Z -->
+### N-067 · 2026-12-20 · trunk:runner
+
+- **Status:** closed 2026-12-20T10:29:33Z — the lock is gone: this run holds the line's lock
+- **Kind:** lock
+- **Opened:** 2026-12-20T10:27:44Z
+- **Line:** trunk
+- **Element:** trunk:runner
+- **Reason:** stale lock (pid 3391260, since 2026-12-20T10:09:20.176Z)
+- **Unblock:** `check that no runner runs (pgrep -af scripts/runner/run.mjs), then rm <trunk checkout>/.git/wingfoil-runner.lock`
 
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report -->
 ### N-030 · 2026-12-18 · trunk:task-419-regenerate-the-format-bytes-fixture-by-a-command-declare-the-local-node-version-and-triage-the-name-resolvability-report

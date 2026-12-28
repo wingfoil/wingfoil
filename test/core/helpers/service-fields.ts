@@ -1,12 +1,14 @@
 /**
- * The repository-level checks on a `service` element's fields that no product code enforces yet
+ * The repository-level checks on a `service` element's fields that the product does not enforce
  * (`task-269`, `dl-163` S3b).
  *
- * `dl-163` R8 keeps the consumer feedback loop out of the product in v0.3: it runs through
- * configuration and repository tests, and declared value sets are enforced by the product only from
- * v0.4 (`bug-195`). Until then these functions are the check, applied to every committed `service`
- * document by `test/core/service-repository-kind.test.ts`. A later repository test (`dl-163` S3c, the
- * `reported_by:` check) can reuse them to tell whether a service has a valid feedback inbox.
+ * `dl-163` R8 keeps the consumer feedback loop out of the product: it runs through configuration and
+ * repository tests. Declared value sets (`template.frontmatter.values`) are enforced by the product
+ * since v0.4 (`bug-195`, `task-394`: `memory submit` and `memory amend` refuse a value outside the
+ * set), but the `feedback_inbox` path rules below are not a value set, so these functions stay the
+ * check, applied to every committed `service` document by `test/core/service-repository-kind.test.ts`.
+ * A later repository test (`dl-163` S3c, the `reported_by:` check) can reuse them to tell whether a
+ * service has a valid feedback inbox.
  *
  * Pure functions: no file system, no git, no clock (REQ-SYS-07).
  */

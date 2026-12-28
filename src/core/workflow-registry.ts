@@ -22,7 +22,7 @@ import { join, posix } from 'path';
 
 import type { DnaYaml } from '../dna/schema';
 import type { MemoryYaml } from '../memory/schema';
-import { extractFrontmatter, readDocument, readPathsAtRev } from '../storage';
+import { type CommitReader, extractFrontmatter, readDocument, readPathsAtRev } from '../storage';
 import { DiagnosticsError, parseYaml } from '../validation';
 
 import {
@@ -64,6 +64,11 @@ export interface RegistryPillars {
   readonly memoryYaml: () => MemoryYaml | null;
   /** `dna.yaml` at the registry's commit, `null` when that commit does not hold it. */
   readonly dnaYaml: () => DnaYaml | null;
+  /**
+   * The commit the Memory templates are read at, when it is not the registry's (task-396): an open instance's older
+   * workflows are checked against today's `memory.yaml` and templates. Absent: the registry's commit.
+   */
+  readonly templatesCommit?: string;
 }
 
 /** The template files `memoryYaml` declares, as paths relative to `.wingfoil/`, sorted, each once. */
@@ -182,6 +187,7 @@ export function loadWorkflowRegistryAtRev(
  * @param label - How warnings and errors name the revision (`<label>:<path>`), for the workflow files and the
  *   pillars loaded here; `sha` by default. A caller that resolved `HEAD` to that sha passes `'HEAD'` (task-354,
  *   `bug-317`).
+ * @param reader - The commit already listed and read once (`task-400`, `bug-297`); absent, every read is its own.
  * @throws `DiagnosticsError` (`VALIDATION`) when the loader or a core check reports an error.
  */
 export function loadWorkflowRegistryAtCommit(
@@ -190,14 +196,19 @@ export function loadWorkflowRegistryAtCommit(
   overlay?: ReadonlyMap<string, string | null>,
   pillars?: RegistryPillars,
   label: string = sha,
+  reader?: CommitReader,
 ): WorkflowsLoadResult {
-  return withCoreChecks(loadWorkflowsYamlAtCommit(root, sha, overlay, label), {
-    memoryYaml: pillars?.memoryYaml ?? (() => loadMemoryYamlAtCommit(root, sha, label)),
-    dnaYaml: pillars?.dnaYaml ?? (() => loadDnaYamlAtCommit(root, sha, label)),
+  return withCoreChecks(loadWorkflowsYamlAtCommit(root, sha, overlay, label, reader), {
+    memoryYaml: pillars?.memoryYaml ?? (() => loadMemoryYamlAtCommit(root, sha, label, reader)),
+    dnaYaml: pillars?.dnaYaml ?? (() => loadDnaYamlAtCommit(root, sha, label, reader)),
     configFiles: (relatives) => {
       const paths = relatives.map(configPath);
       const inside = paths.filter((path): path is string => path !== null);
-      const answers = new Map(readPathsAtRev(root, sha, inside).map((raw, index) => [inside[index]!, raw as string | null]));
+      // An open instance's older workflows read the templates at today's commit (task-396), a read of its own; otherwise
+      // the commit's tree is read once through `reader` (task-400).
+      const templatesCommit = pillars?.templatesCommit;
+      const read = reader === undefined || templatesCommit !== undefined ? readPathsAtRev(root, templatesCommit ?? sha, inside) : reader.readMany(inside);
+      const answers = new Map(read.map((raw, index) => [inside[index]!, raw as string | null]));
       return paths.map((path) => (path === null ? null : answers.get(path)!));
     },
   });

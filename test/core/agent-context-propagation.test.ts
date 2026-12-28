@@ -79,6 +79,7 @@ const CASES: readonly PropagationCase[] = [
   { module: 'memory', operation: 'memorySubmit', positional: 'task-006-submit-me', site: TRANSITION },
   { module: 'memory', operation: 'memoryDeprecate', positional: 'task-004-deprecate-me', site: TRANSITION },
   { module: 'memory', operation: 'memoryPark', positional: 'task-005-park-me', options: { reason: 'r' }, site: TRANSITION },
+  { module: 'memory', operation: 'memoryResume', positional: 'notes-2-plan', options: { reason: 'r' }, site: TRANSITION },
   { module: 'dna', operation: 'dnaSet', positional: 'modules.core.path', options: { value: 'src/kernel' }, site: INDEX },
   { module: 'dna', operation: 'dnaAdd', positional: 'stacks.technologies', options: { value: 'Jest', 'entry-category': 'testing' }, site: INDEX },
   { module: 'dna', operation: 'dnaUpdate', positional: 'stacks.technologies.TypeScript', options: { 'entry-version': '5' }, site: INDEX },

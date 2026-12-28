@@ -12,7 +12,9 @@
  * - the configuration and transition writers' refusal (`requireConfinedTarget`, the first check of
  *   `requireConfinedWriteTarget`), which `directive remove` prints too with `remove` as its action
  *   (`task-102`, `bug-044`) — a delete, so the symlinked-target clause is not asked of it;
- * - the symlinked-target refusal every writer shares (`symlinkTargetRefusal`).
+ * - the symlinked-target refusal every writer shares (`symlinkTargetRefusal`);
+ * - the refusal of an in-root off-limits location (`requireStateTarget`, `task-399`, `bug-279`), for both keys it
+ *   names (`memory.yaml types.<type>.path`, `dna.yaml paths.runs`) and each of the five locations.
  *
  * Each is rendered with placeholder spellings (`<path>`, `<real path>`, `<action>`) and cut at the
  * clause that names the boundary, which is the part REQ-SEC-06's fit criterion quotes.
@@ -21,7 +23,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { requireConfinedTarget } from '../../src/core/confinement';
+import { requireConfinedTarget, requireStateTarget } from '../../src/core/confinement';
 import { symlinkTargetRefusal } from '../../src/storage/confinement';
 import { StorageError } from '../../src/storage/errors';
 import { resolveConfinedMemoryPath } from '../../src/storage/memory-path';
@@ -60,6 +62,32 @@ let sandbox: string;
 let memoryRefusal: string;
 let writerRefusal: string;
 let removeRefusal: string;
+
+const OFF_LIMITS_LOCATIONS = [
+  '.git/',
+  '.wingfoil/agents/built-in/',
+  '.wingfoil/directives/built-in/',
+  '.wingfoil/workflows/built-in/',
+  '.wingfoil/run/',
+];
+const OFF_LIMITS_KEYS: readonly string[] = ['memory.yaml types.<type>.path', 'dna.yaml paths.runs'];
+const FIRST_KEY = 'memory.yaml types.<type>.path';
+const OFF_LIMITS_TEMPLATE =
+  "cannot write '<path>': it lies in '<location>', which is off-limits to Memory documents and the run log. Nothing has been written; change <key>.";
+
+/** The message of the refusal `requireStateTarget` builds for `path` and `key`. */
+function stateRefusal(root: string, path: string, key: string): string {
+  const refused = requireStateTarget(root, path, key);
+  if (refused.ok) throw new Error(`requireStateTarget accepted '${path}'`);
+  expect(refused.error.code).toBe('VALIDATION');
+  return refused.error.message;
+}
+
+/** The refusal for a path in `location` under `key`, with the path, the location and the key as placeholders. */
+function offLimitsTemplate(root: string, location: string, key: string): string {
+  const path = `${location}probe.md`;
+  return stateRefusal(root, path, key).replace(`'${path}'`, "'<path>'").replace(`'${location}'`, "'<location>'").replace(key, '<key>');
+}
 
 beforeAll(() => {
   sandbox = mkdtempSync(join(tmpdir(), 'wf-req-sec-06-'));
@@ -105,6 +133,31 @@ beforeAll(() => {
 
 afterAll(() => {
   rmSync(sandbox, { recursive: true, force: true });
+});
+
+describe('REQ-SEC-06 quotes the off-limits refusal the code prints (task-399, bug-279)', () => {
+  const requirement = (): string => section(readFileSync(sardPath, 'utf8'), 'REQ-SEC-06');
+  const root = (): string => join(sandbox, 'project');
+
+  it.each(OFF_LIMITS_LOCATIONS.flatMap((location) => OFF_LIMITS_KEYS.map((key) => [location, key])))(
+    'derives the one sentence for a path in %s and the key %s',
+    (location, key) => {
+      expect(offLimitsTemplate(root(), location, key)).toBe(OFF_LIMITS_TEMPLATE);
+    },
+  );
+
+  it('quotes the sentence the code builds', () => {
+    expect(requirement()).toContain(`\`"${offLimitsTemplate(root(), '.git/', FIRST_KEY)}"\``);
+  });
+
+  it.each(OFF_LIMITS_LOCATIONS)('names the location %s', (location) => {
+    expect(requirement()).toContain(`\`${location}\``);
+  });
+
+  it.each(OFF_LIMITS_KEYS)('names the key %s, which the refusal ends with', (key) => {
+    expect(requirement()).toContain(`\`${key}\``);
+    expect(stateRefusal(root(), '.git/probe.md', key).endsWith(`change ${key}.`)).toBe(true);
+  });
 });
 
 describe('REQ-SEC-06 states the project-root boundary with the messages the code prints (bug-244)', () => {

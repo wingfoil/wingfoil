@@ -81,7 +81,7 @@ import {
 
 import type { MemoryYaml } from './schema';
 import { isArchivedStatus } from './state-machine';
-import { listBlobsAtRevs, readBlobs, readDocument, readPathsAtRev, splitFrontmatter } from '../storage';
+import { type CommitReader, grepPathsAtCommit, listBlobsAtRevs, readBlobs, readDocument, readPathsAtRev, splitFrontmatter } from '../storage';
 // The module, not the barrel, as `./entry.ts` imports `resolveConfinedMemoryPath`.
 import { pathPatternRegExp } from '../storage/memory-path';
 // The module, not the `../core` barrel: `src/core` imports this module, and `./revision` depends on
@@ -162,6 +162,11 @@ export interface MemoryScanOptions {
    * the files are left out silently.
    */
   readonly onDiagnostic?: (diagnostic: Diagnostic) => void;
+  /**
+   * A commit already listed and read once (`task-400`, `bug-297`): the scan of a commit lists the tree and reads the
+   * documents through it, not with its own `git ls-tree` per content root. Used only by the scans of one commit.
+   */
+  readonly reader?: CommitReader;
 }
 
 /** {@link MemoryScanOptions} plus the archived opt-in of the type-scoped primitives (`dl-038` option 1). */
@@ -326,7 +331,7 @@ function newerElementFormat(summary: MemoryDocumentSummary): ValidationIssue | n
  * newer format: a read whose caller named this document — a single-file read, or a lookup that reached
  * the element it looks for — refuses it, where a scan reports it ({@link readableDocuments}).
  */
-function refuseNewerElement(summary: MemoryDocumentSummary): MemoryDocumentSummary {
+export function refuseNewerElement(summary: MemoryDocumentSummary): MemoryDocumentSummary {
   const newer = newerElementFormat(summary);
   if (newer !== null) throw new ValidationError([newer], EXIT_VALIDATION);
   return summary;
@@ -478,10 +483,12 @@ export function loadMemoryDocuments(root: string, memoryYaml: MemoryYaml, option
 // and a resolved sha when several calls must see one commit.
 
 /** Every `.md` blob under the scan roots at `sha`, sorted, links marked (git mode `120000`). */
-function scanCommit(root: string, sha: string, memoryYaml: MemoryYaml): ScannedFile[] {
+function scanCommit(root: string, sha: string, memoryYaml: MemoryYaml, reader?: CommitReader): ScannedFile[] {
   const out = new Map<string, ScannedFile>();
   for (const dir of computeMemoryContentRoots(memoryYaml)) {
-    for (const entry of listBlobEntriesAtCommit(root, sha, dir)) if (entry.path.endsWith('.md')) out.set(entry.path, entry);
+    // Through a commit reader the tree is listed once for every root (`task-400`, `bug-297`).
+    const entries = reader === undefined ? listBlobEntriesAtCommit(root, sha, dir) : reader.entries(dir);
+    for (const entry of entries) if (entry.path.endsWith('.md')) out.set(entry.path, entry);
   }
   return [...out.values()].sort(byPath);
 }
@@ -512,11 +519,8 @@ function* parseMemoryDocumentsAtSha(
   files: readonly ScannedFile[],
   options: MemoryScanOptions,
 ): Generator<ScannedDocument> {
-  const raws = readPathsAtRev(
-    root,
-    sha,
-    files.filter((file) => !file.symlink).map((file) => file.path),
-  );
+  const paths = files.filter((file) => !file.symlink).map((file) => file.path);
+  const raws = options.reader === undefined ? readPathsAtRev(root, sha, paths) : options.reader.readMany(paths);
   let next = 0;
   for (const file of files) {
     if (file.symlink) {
@@ -564,7 +568,7 @@ export function loadMemoryDocumentsAtCommit(
   memoryYaml: MemoryYaml,
   options: MemoryScanOptions,
 ): MemoryDocumentSummary[] {
-  return [...readableDocuments(parseMemoryDocumentsAtSha(root, sha, sha, scanCommit(root, sha, memoryYaml), options), options)];
+  return [...readableDocuments(parseMemoryDocumentsAtSha(root, sha, sha, scanCommit(root, sha, memoryYaml, options.reader), options), options)];
 }
 
 /**
@@ -641,6 +645,64 @@ export function findMemoryDocumentByIdAtRev(
   const sha = resolveRevision(root, rev);
   const documents = parseMemoryDocumentsAtSha(root, sha, rev, scanCommit(root, sha, memoryYaml), options);
   return findFirst(documents, (frontmatter) => asString(frontmatter.id) === id, options);
+}
+
+/**
+ * Every document commit `sha` holds whose own frontmatter `id` equals `id`, in path order — the lookup a
+ * transition decides from (`task-393`, `bug-503`, `bug-211`, `spec-006` §6 item 1): one answer means one
+ * element; two or more mean an id no element owns.
+ *
+ * `git grep -l -F` at `sha` names the files whose bytes hold the id, and only those are read and parsed,
+ * so the cost follows the candidates, not the whole Memory. With no match among them the whole scan runs,
+ * as before: a miss keeps its wording and names every unreadable document, and an id written with YAML
+ * escapes is still found. A candidate that cannot be read is reported to `options.onDiagnostic` (D4: an
+ * unrelated unreadable document is never read); a newer-format document counts as a declaration and is
+ * returned as is, for the caller to refuse.
+ *
+ * @param sha - The full sha of a commit, as `resolveRevision` returned it.
+ */
+export function findMemoryDocumentsByIdAtCommit(
+  root: string,
+  sha: string,
+  memoryYaml: MemoryYaml,
+  id: string,
+  options: MemoryScanOptions = {},
+): MemoryDocumentSummary[] {
+  const files = scanCommit(root, sha, memoryYaml);
+  const matching = (documents: Iterable<ScannedDocument>): MemoryDocumentSummary[] => {
+    const out: MemoryDocumentSummary[] = [];
+    for (const { summary } of documents) if (asString(summary.frontmatter.id) === id) out.push(summary);
+    return out;
+  };
+  if (id.length > 0) {
+    // Every Markdown file of the commit whose text holds the id: a copy kept outside the scan roots declares
+    // it too (`bug-503`), so it counts once the roots hold the element.
+    const named = new Set(grepPathsAtCommit(root, sha, id, ['*.md']));
+    const candidates = files.filter((file) => named.has(file.path));
+    if (candidates.length > 0) {
+      const found = matching(parseMemoryDocumentsAtSha(root, sha, sha, candidates, options));
+      if (found.length > 0) {
+        const inRoots = new Set(candidates.map((file) => file.path));
+        const outside = [...named].filter((path) => !inRoots.has(path)).sort(compareText);
+        if (outside.length > 0) {
+          // Read silently: a document outside the roots is no part of Memory, so only its `id` is of interest.
+          const raws = readPathsAtRev(root, sha, outside);
+          outside.forEach((path, index) => {
+            const raw = raws[index];
+            if (raw === null || raw === undefined) return;
+            try {
+              const summary = parseMemoryDocument(raw, path, `${sha}:${path}`);
+              if (asString(summary.frontmatter.id) === id) found.push(summary);
+            } catch {
+              // Not a Memory document at all (its frontmatter does not parse): it declares nothing.
+            }
+          });
+        }
+        return found.sort((a, b) => compareText(a.path, b.path));
+      }
+    }
+  }
+  return matching(parseMemoryDocumentsAtSha(root, sha, sha, files, options));
 }
 
 /** A Memory document's frontmatter-only summary — spec-004 §2.1's collection-listing shape
@@ -954,29 +1016,40 @@ export function loadTypeDocumentCopiesAtRevs(
   const directory = typeEntry === undefined ? '' : staticDirPrefix(typeEntry.path);
   const reports = typeScopedReports(memoryYaml, type, options);
   const listings = listBlobsAtRevs(root, revs, directory).map((blobs) => blobs.filter((blob) => blob.path.endsWith('.md')));
-  const reported = new Set<string>();
+  // One report per (blob, path), buffered and emitted sorted after every read: the order of `revs` and the
+  // parse cache decide nothing about which path a diagnostic names (task-393, `bug-512`, REQ-SYS-07).
+  const pending: { readonly diagnostic: Diagnostic; readonly emit: (diagnostic: Diagnostic) => void }[] = [];
+  const reportedLinks = new Set<string>();
   const contents = readBlobs(
     root,
     listings.flatMap((blobs) => blobs.filter((blob) => !blob.symlink).map((blob) => blob.oid)),
   );
   const parsed = new Map<string, Record<string, unknown> | null>();
   const frontmatterOf = (path: string, oid: string): Record<string, unknown> | null => {
-    if (parsed.has(oid)) return parsed.get(oid) as Record<string, unknown> | null;
-    const scanned = parseScanned(contents.get(oid) as string, path, `${oid}:${path}`, reports.scan);
+    const key = `${oid}\0${path}`;
+    if (parsed.has(key)) return parsed.get(key) as Record<string, unknown> | null;
+    const buffered: MemoryScanOptions = {
+      onDiagnostic: (diagnostic) => pending.push({ diagnostic, emit: (d) => reports.scan.onDiagnostic?.(d) }),
+    };
+    const scanned = parseScanned(contents.get(oid) as string, path, `${oid}:${path}`, buffered);
     let frontmatter: Record<string, unknown> | null = null;
     if (scanned !== undefined) {
       if (scanned.newer === null) frontmatter = scanned.summary.frontmatter;
-      else if (reports.documents.reportsNewer?.(scanned.summary) !== false) reports.documents.onDiagnostic?.(newerFormatDiagnostic(scanned.newer));
+      else if (reports.documents.reportsNewer?.(scanned.summary) !== false) {
+        pending.push({ diagnostic: newerFormatDiagnostic(scanned.newer), emit: (d) => reports.documents.onDiagnostic?.(d) });
+      }
     }
-    parsed.set(oid, frontmatter);
+    parsed.set(key, frontmatter);
     return frontmatter;
   };
-  return listings.map((blobs) => {
+  const result = listings.map((blobs) => {
     const copies: TypeDocumentCopy[] = [];
     for (const blob of blobs) {
       if (blob.symlink) {
-        if (!reported.has(blob.path)) reports.scan.onDiagnostic?.(memoryLeftOutDiagnostic(blob.path, SYMLINK_REASON));
-        reported.add(blob.path);
+        if (!reportedLinks.has(blob.path)) {
+          pending.push({ diagnostic: memoryLeftOutDiagnostic(blob.path, SYMLINK_REASON), emit: (d) => reports.scan.onDiagnostic?.(d) });
+        }
+        reportedLinks.add(blob.path);
         continue;
       }
       const frontmatter = frontmatterOf(blob.path, blob.oid);
@@ -984,4 +1057,7 @@ export function loadTypeDocumentCopiesAtRevs(
     }
     return copies;
   });
+  pending.sort((x, y) => compareText(x.diagnostic.file, y.diagnostic.file) || compareText(x.diagnostic.message, y.diagnostic.message));
+  for (const { diagnostic, emit } of pending) emit(diagnostic);
+  return result;
 }

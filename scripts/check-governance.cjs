@@ -29,8 +29,11 @@
  * - `co-author-identity` (`bug-475`, `bug-535`, task-352; rule `body`): on every commit of the range, merges
  *   included, except a non-merge commit with a line starting `Approver:`, each `Co-Authored-By:` line (any case) of
  *   the body's final paragraph is `Name <email>` and names a `team.agents` or `team.members` entry of the
- *   `.wingfoil/dna.yaml` committed at the commit's first parent — the name exact, the email ignoring case; no
- *   `dna.yaml` there, or one that does not validate, is a finding (`git-conventions` §7). The same paragraph
+ *   `.wingfoil/dna.yaml` committed at the commit's first parent or, with `--base`, of the one committed at the base —
+ *   the name exact, the email ignoring case (task-431, `bug-617`: a branch cut before the merge that declares an entry
+ *   signs with it rightly, and the base is outside the range, so no commit of the range accepts itself through it). When
+ *   the base does not declare the co-author, no `dna.yaml` at the first parent, or one that does not validate, is a
+ *   finding (`git-conventions` §7); a base without a valid `dna.yaml` accepts nothing. The same paragraph
  *   carries no two `Co-Authored-By:` lines naming the same co-author and at most one `AI-Model:` line. A merge's
  *   lines starting `#` are dropped before its final paragraph is read, as git's trailer reader does (task-377,
  *   `bug-540`: a conflicted merge's `# Conflicts:` block).
@@ -128,9 +131,6 @@ const VERSIONED_CONFIG_FILES = ['.wingfoil/dna.yaml', '.wingfoil/memory.yaml', '
 
 /** The subject's `wf({scope}): {verb}` head. */
 const WF_HEAD_RE = /^wf\(([^)]*)\):\s*(\S+)/;
-/** The bracket closing a subject, in either arrow form (`→` or `->`), as the Memory audit reads it. */
-const TRAILING_BRACKET_RE = /\[([^[\]]*)\]\s*$/;
-const BRACKET_ARROW_RE = /\s*(?:→|->)\s*/;
 
 /**
  * The compiled `src` modules the extension checks reuse, and the code build's command line, checked when a
@@ -277,7 +277,7 @@ function readBlobTexts(root, requests) {
  * change to this script altered the count of the check's marker, or `null` when none did.
  */
 function markerIntroduction(root, marker) {
-  const shas = git(root, ['log', '--no-show-signature', '--first-parent', '--format=%H', '-S', marker, 'HEAD', '--', SCRIPT_PATH])
+  const shas = git(root, ['log', '--no-show-signature', '--no-follow', '--first-parent', '--format=%H', '-S', marker, 'HEAD', '--', SCRIPT_PATH])
     .trim()
     .split('\n')
     .filter(Boolean)
@@ -346,9 +346,10 @@ function isTeamIdentity(dna, name, email) {
 
 /**
  * The `co-author-identity` findings of one non-approval commit (`bug-475`, `bug-535`, task-352): `lines` are its
- * final paragraph's, `dna` the `.wingfoil/dna.yaml` of its first parent as `configReader` reads it.
+ * final paragraph's, `dna` the `.wingfoil/dna.yaml` of its first parent as `configReader` reads it. `baseDna` is the
+ * one of the range's base (task-431, `bug-617`): `undefined` without `--base`, `null` when the base has none.
  */
-function coAuthorFindings(lines, dna) {
+function coAuthorFindings(lines, dna, baseDna) {
   const messages = [];
   const coAuthors = lines.filter((line) => CO_AUTHOR_KEY_RE.test(line));
   for (const line of coAuthors) {
@@ -359,13 +360,14 @@ function coAuthorFindings(lines, dna) {
     }
     const [, name, email] = parsed;
     const who = `${name} <${email}>`;
+    if (baseDna?.ok && isTeamIdentity(baseDna.value, name, email)) continue;
     if (dna === null) {
       messages.push(`no ${DNA_YAML} is committed before this commit, so the co-author ${who} cannot be matched against team.agents or team.members`);
     } else if (!dna.ok) {
       messages.push(`the ${DNA_YAML} committed before this commit does not validate (${dna.error}), so the co-author ${who} cannot be matched`);
     } else if (!isTeamIdentity(dna.value, name, email)) {
       messages.push(
-        `the co-author ${who} is neither a team.agents nor a team.members entry of the ${DNA_YAML} committed before this commit ` +
+        `the co-author ${who} is neither a team.agents nor a team.members entry of the ${DNA_YAML} committed before this commit ${baseDna === undefined ? '' : 'or at --base '}` +
           '(name and email both; git-conventions §7, bug-475)',
       );
     }
@@ -453,13 +455,10 @@ function runVerb(root, { head, base, introducedAt }) {
   return report;
 }
 
-/** The last state of a subject's closing bracket (`[a → b]`, either arrow form), or `null` when it has none. */
-function bracketTarget(subject) {
-  const match = TRAILING_BRACKET_RE.exec(subject);
-  if (!match) return null;
-  const states = match[1].split(BRACKET_ARROW_RE).map((state) => state.trim());
-  if (states.length < 2 || states.some((state) => state === '')) return null;
-  return states[states.length - 1];
+/** The state the last hop of a subject's closing bracket ends in (`[a → b]`, either arrow form), or `null` when it has none. */
+function lastHopTarget(dist, subject) {
+  const hops = dist.memory.parseBracketHops(subject);
+  return hops === null ? null : hops[hops.length - 1].to;
 }
 
 /**
@@ -482,7 +481,7 @@ function checkGovernance(root, options = {}) {
     // On the first-parent line, the commit that added the file is where it landed — on `main`, the
     // merge of the branch that wrote it — so every commit merged with it is history, not only those
     // older than the branch's own commit.
-    const adding = git(root, ['log', '--no-show-signature', '--first-parent', '--diff-filter=A', '--format=%H', 'HEAD', '--', SCRIPT_PATH])
+    const adding = git(root, ['log', '--no-show-signature', '--no-follow', '--first-parent', '--diff-filter=A', '--format=%H', 'HEAD', '--', SCRIPT_PATH])
       .trim()
       .split('\n')
       .filter(Boolean)
@@ -550,7 +549,7 @@ function checkGovernance(root, options = {}) {
       const memoryYaml = readMemoryYaml(memoryOids[index]);
       if (!memoryYaml || !memoryYaml.ok || !Object.prototype.hasOwnProperty.call(memoryYaml.value.types, 'plan')) return;
       const machine = dist.memory.resolveStateMachine(memoryYaml.value, 'plan');
-      if (machine === undefined || bracketTarget(commit.subject) !== machine.sequence[machine.sequence.length - 1]) return;
+      if (machine === undefined || lastHopTarget(dist, commit.subject) !== machine.sequence[machine.sequence.length - 1]) return;
       // A token of the subject names a document by its full id or by its short id, the slug left out.
       const named = new Set(commit.subject.split(/[\s,[\]]+/).filter((token) => token !== ''));
       const isNamed = (path) => {
@@ -574,8 +573,9 @@ function checkGovernance(root, options = {}) {
     });
   }
 
-  // co-author-identity: a non-approval commit's co-authors are team entries of the dna.yaml before it, and its final
-  // paragraph carries the attribution pair once (bug-475, bug-535, task-352). Merges are judged: they carry the pair too.
+  // co-author-identity: a non-approval commit's co-authors are team entries of the dna.yaml before it or, with --base, of
+  // the base's (bug-617), and its final paragraph carries the attribution pair once (bug-475, bug-535, task-352). Merges
+  // are judged: they carry the pair too.
   // Only a non-merge approval is left out, the one the verb's approval-agent-trailer judges: a merge with an Approver:
   // line is judged here, or it would escape both checks.
   const attributed = allCommits
@@ -583,9 +583,10 @@ function checkGovernance(root, options = {}) {
     .map((commit) => ({ commit, lines: finalParagraphLines(trailerBody(commit)) }))
     .filter(({ lines }) => lines.some((line) => CO_AUTHOR_KEY_RE.test(line) || AI_MODEL_KEY_RE.test(line)));
   const attributedDnaBlobs = readBlobIds(root, attributed.map(({ commit }) => `${commit.parent ?? commit.sha + '^'}:${DNA_YAML}`));
+  const baseDna = base === null ? undefined : readDnaYaml(readBlobIds(root, [`${base}:${DNA_YAML}`])[0]);
   attributed.forEach(({ commit, lines }, index) => {
     const dna = commit.parent === null ? null : readDnaYaml(attributedDnaBlobs[index]);
-    for (const message of coAuthorFindings(lines, dna)) extensionFinding(commit.sha, message, 'co-author-identity', 'body');
+    for (const message of coAuthorFindings(lines, dna, baseDna)) extensionFinding(commit.sha, message, 'co-author-identity', 'body');
   });
 
   // config-version: over a --base range, a versioned config file that changed bumps its version (bug-249).
@@ -606,7 +607,7 @@ function checkGovernance(root, options = {}) {
       };
       const writtenOf = (text) => /^version:[ \t]*([^\s#]+)/m.exec(text)?.[1] ?? '(none)';
       if (dist.validation.isVersionIncrease(versionOf(beforeText), versionOf(afterText))) return;
-      const last = git(root, ['log', '--no-show-signature', '-1', '--format=%H', `${base}..HEAD`, '--', path]).trim();
+      const last = git(root, ['log', '--no-show-signature', '--no-follow', '-1', '--format=%H', `${base}..HEAD`, '--', path]).trim();
       const sha = last === '' ? head : requireCommitName(last, 'git log -1');
       if (!subjects.has(sha)) subjects.set(sha, git(root, ['log', '--no-show-signature', '-1', '--format=%s', sha]).trim());
       extensionFinding(

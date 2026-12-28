@@ -118,6 +118,11 @@ function buildFixture(): string {
   }
   mkdirSync(join(repo, 'docs', 'memory', 'adr'), { recursive: true });
   writeFileSync(join(repo, 'docs', 'memory', 'adr', 'adr-001-adopt-me.md'), '---\nid: "adr-001-adopt-me"\ntype: adr\ntitle: "Adopt me"\nstatus: draft\n---\n\n## Body\n');
+  // `memory resume` (task-402, `dl-224`): a plan in the Kanban scaffold's side state `parked`.
+  writeFileSync(
+    join(repo, 'docs', 'memory', 'plan', 'adoptable', 'adoptable-2-plan.md'),
+    '---\nid: "adoptable-2-plan"\ntype: plan\ntitle: "adoptable — 2"\nstatus: parked\nworkflow: "adoptable"\nphase: "2"\nelement: ""\nparent: ""\n---\n\n## Body\n',
+  );
   git(repo, ['add', '-A']);
   git(repo, ['commit', '--quiet', '-am', 'configure the member, the bug machine, the fake agent and the workflows']);
   git(repo, ['commit', '--quiet', '--allow-empty', '-m', 'workflow: finalize renamed-1-plan renamed.old-name', '-m', 'WingFoil-Phase: renamed.old-name completed\nWingFoil-Instance: renamed-1-plan']);
@@ -160,6 +165,7 @@ const ROWS: Readonly<Record<string, Row>> = {
   memoryReject: { args: ['memory', 'reject', 'task-003-reject-me', '--reason', 'Add acceptance criteria.'] },
   memoryDeprecate: { args: ['memory', 'deprecate', 'task-004-deprecate-me', '--reason', 'No longer needed.'] },
   memoryPark: { args: ['memory', 'park', 'bug-001-park-me', '--reason', 'Blocked on a decision.'] },
+  memoryResume: { args: ['memory', 'resume', 'adoptable-2-plan', '--reason', 'Ready to go on.'] },
   directiveCreate: { args: ['directive', 'create', '--name', 'stranger-rule'] },
   directiveAssign: { args: ['directive', 'assign', '--directive', 'traceability', '--role', 'qa'] },
   directiveRemove: { args: ['directive', 'remove', 'remove-me'] },

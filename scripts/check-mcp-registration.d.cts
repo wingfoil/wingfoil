@@ -72,6 +72,8 @@ export const EXPECTED_CHANNELS: readonly string[];
 export const KNOWN_READ_FAILURES: readonly KnownReadFailure[];
 /** The build under development, `node dist/cli.js mcp`, started from the project directory. */
 export const DEV_BUILD_ENTRY: McpServerEntry;
+/** How long one server's whole session may take, in milliseconds, unless the caller gives another limit (task-433, `bug-601`). */
+export const SERVER_SESSION_LIMIT_MS: number;
 
 /** The exact version `package.json` pins the build at, or `undefined` when it is missing or a range. */
 export function pinnedVersion(manifest: McpRegistrationManifest): string | undefined;
@@ -94,11 +96,14 @@ export function evaluateRegistration(
 /** Judge what the build under development answered: every list, read and get, with no known failure. */
 export function evaluateDevBuild(observed: McpServerObservation | { readonly error: string }): DevBuildCheck;
 
-/** Spawn the server `dir/.mcp.json` registers, from `dir`, and ask it what it serves. */
-export function observeServer(dir: string, entry: McpServerEntry): Promise<McpServerObservation>;
+/** The header of a failing verdict on the build under development: what it serves (`serving`), its stamp (`stamped`), or both. */
+export function devHeader(serving: boolean, stamped: boolean): string;
 
-/** Read `dir`'s `package.json` and `.mcp.json`, start the registered server and the build under development, and judge both. */
-export function checkMcpRegistration(dir: string, expectedChannels?: readonly string[]): Promise<McpRegistrationCheck>;
+/** Spawn the server `dir/.mcp.json` registers, from `dir`, and ask it what it serves; rejects once `limitMs` ({@link SERVER_SESSION_LIMIT_MS}) has passed. */
+export function observeServer(dir: string, entry: McpServerEntry, limitMs?: number): Promise<McpServerObservation>;
+
+/** Read `dir`'s `package.json` and `.mcp.json`, start the registered server and the build under development, and judge both; `limitMs` applies to each of the two sessions. */
+export function checkMcpRegistration(dir: string, expectedChannels?: readonly string[], limitMs?: number): Promise<McpRegistrationCheck>;
 
 /** `dist/build-info.json` as `scripts/write-build-info.cjs` writes it (`dl-111` Q2 (a)). */
 export interface BuildStamp {

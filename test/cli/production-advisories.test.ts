@@ -16,8 +16,8 @@
  * This suite is the offline half, deterministic and read from committed files only:
  *   1. the script exists with exactly that command, and `ci.yml` runs it last, unless cancelled;
  *   2. the direct floors in `package.json` exclude the advised versions `bug-223` measured;
- *   3. `package-lock.json` resolves each of the six advised packages above its advised range — the
- *      snapshot of `bug-223`, so the lock cannot silently slide back to it.
+ *   3. `package-lock.json` resolves each of the seven advised packages above its advised range — the
+ *      snapshots of `bug-223` and `bug-609`, so the lock cannot silently slide back to either.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -67,12 +67,14 @@ function caretFloor(range: string): string {
 
 /**
  * The first release outside each advised range `bug-223` recorded (`npm audit --omit=dev --json`,
- * `.vulnerabilities[].range`), in alphabetical order.
+ * `.vulnerabilities[].range`), raised for the three packages of `bug-609` (task-432, read on 2026-12-25: the highest bound
+ * of `.via[].range`), in alphabetical order.
  */
 const FIRST_FIXED: readonly (readonly [string, string])[] = [
-  ['@hono/node-server', '1.19.15'], // advised: <1.19.15
+  ['@hono/node-server', '2.1.6'], // bug-609, advised: >=2.0.0 <2.1.6
+  ['cross-spawn', '7.1.1'], // bug-609, advised: >=7.0.0 <7.1.1
   ['fast-uri', '3.1.8'], // advised: 3.0.0 - 3.1.7
-  ['hono', '4.13.7'], // advised: <=4.13.6
+  ['hono', '4.13.26'], // bug-609, advised: <4.13.26
   ['ip-address', '10.7.1'], // advised: <=10.7.0
   ['js-yaml', '4.3.2'], // advised: 4.0.0 - 4.3.1
   ['qs', '6.15.4'], // advised: 2.2.5 - 6.15.3
@@ -105,7 +107,7 @@ describe('production advisories (task-250, bug-223) — the floors package.json 
   });
 });
 
-describe('production advisories (task-250, bug-223) — the committed lockfile', () => {
+describe('production advisories (task-250, bug-223; task-432, bug-609) — the committed lockfile', () => {
   it.each(FIRST_FIXED)('resolves %s at or above %s, outside its advised range', (name, fixed) => {
     const entry = lockfile.packages[`node_modules/${name}`];
     expect(entry?.version).toBeDefined();

@@ -82,7 +82,7 @@ export const SCRUM_PLAN_RECORD = {
   id_pattern: '{workflow}-{phase}-plan',
   template: { file: 'memory/templates/plan.md', frontmatter: { required: ['id', 'type', 'title', 'status', 'workflow', 'phase'] } },
   amendable: true,
-  states: { sequence: ['draft', 'active', 'done'], waiting: ['active'] },
+  states: { sequence: ['draft', 'active', 'done'], waiting: ['active'], side: { parked: { from: 'active' } } },
   states_from: 'type',
 };
 /** `release-line` declares `amendable: false`, the one Scrum type that does. */

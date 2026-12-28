@@ -134,7 +134,8 @@ line — do not retry blindly) · `2` your command line is wrong (fix the argume
 |---|---|---|
 | Create a document | `wingfoil memory add --type <type> --title "<title>" [--tags a,b]` | lands in the type's first state (`draft`); prints `id` and `path` |
 | Submit it | edit the file (body + `template.frontmatter.required` fields), then `wingfoil memory submit <id>` | the submit commit includes your edits; fails on a gate or a missing required field |
-| Pause started work | `wingfoil memory park <id> --reason "<why>"` | back along the `returns` edge the type declares; not a rejection |
+| Pause started work | `wingfoil memory park <id> --reason "<why>"` | back along the `returns` edge the type declares, or into a declared side state (a `plan`'s `parked`); not a rejection |
+| Resume it | `wingfoil memory resume <id> --reason "<why>"` | leaves a side state back to the state it was entered from; a run whose plan is parked is refused by `workflow next` and the other commands that take its ref, with this command as the hint |
 | Retire a document | `wingfoil memory deprecate <id> --reason "<why>"` | any state → `deprecated`; the document must have no uncommitted edits |
 | Short ids (new in 0.3.2; earlier versions take full ids only) | any `<id>` above, and `--element <type>:<id>` of `workflow start`, `workflow adopt` and `agent execute`, accepts `<type prefix>-<n>` (`dl-1`) or a unique prefix of the full id; `agent list --element` stays exact | an ambiguous reference is refused with every full id listed (exit `1`, nothing written); outputs and commits carry the full id |
 | Start / end a workflow | `wingfoil workflow start <name> [--element <type>:<id>]`, `wingfoil workflow end` | records the run as a `plan` document; `end` only once its steps are complete |

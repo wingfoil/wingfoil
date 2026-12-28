@@ -24,11 +24,12 @@
 import { readActiveRuns, type ActiveRunEntry } from '../agent/active-runs';
 import { readRunLogsAt, type RunRecord } from '../agent/run-log';
 import type { DnaYaml } from '../dna/schema';
-import { DiagnosticsError, diagnosticWarning, ValidationError, type Diagnostic } from '../validation';
+import { diagnosticWarning, type Diagnostic } from '../validation';
 import { deduceWorkflowState, uncommittedInputDiagnostic, type Baseline } from '../workflow/deduce';
 import type { PhaseMode } from '../workflow/schema';
 import { parseElementRef } from './element-ref';
 import { requireInitializedProject } from './init';
+import { coreErrorOf } from './loader-error';
 import { DNA_YAML_PATH, loadDnaYamlAtRev } from './loaders';
 import type { CoreFn } from './registry';
 import { resolveRevision, RevisionError } from './revision';
@@ -301,9 +302,9 @@ export const agentListFn: CoreFn<unknown, AgentListResult | CompactAgentListResu
     return listed.ok && full !== true ? { ...listed, value: compactAgentList(listed.value) } : listed;
   } catch (error) {
     if (error instanceof RevisionError) return coreErr(error.toCoreError());
-    if (error instanceof DiagnosticsError) return coreErr({ code: 'VALIDATION', message: error.message, details: { diagnostics: error.diagnostics } });
-    if (error instanceof ValidationError) return coreErr({ code: 'VALIDATION', message: error.message, details: { issues: error.issues } });
-    throw error;
+    const refusal = coreErrorOf(error);
+    if (refusal === null) throw error;
+    return coreErr(refusal);
   }
 };
 

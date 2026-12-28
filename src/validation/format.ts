@@ -91,7 +91,7 @@ export function newerFormatMessage(format: unknown, highest: number): string {
  * The `format:` field of a kind whose highest readable format is `highest`: optional (absent = 1),
  * a positive integer, and at most `highest`. The bound carries {@link newerFormatMessage}; it is the
  * backstop for the parses that run without a loader (`dna set`'s post-edit check, `directive
- * assign`'s `roles.yaml` edit, the built-in template check), where it surfaces as an `E_VALIDATION`.
+ * assign`'s `roles.yaml` edit, the built-in template check), where it surfaces as `E_VALIDATION`, or as the file's schema code where the caller passes one.
  */
 export function formatField(highest: number) {
   return z

@@ -383,8 +383,8 @@ capability that requires it (§9 T-7).
 | `directive-verbs` | `directive create`, `directive assign`, `directive remove`, `directives list` | Directives can be created, bound to roles, removed and listed through the CLI (P3.1–P3.4). |
 | `dna-verbs` | `dna show`, `dna set`, `dna add`, `dna update`, `dna remove` | `dna.yaml` can be read and changed through the CLI (P2.1, `dl-081`). |
 | `governance-check` | `verify` | A project's CI or hook can check a commit range against the Memory and approval contracts with `wingfoil verify` (`spec-020`, P1.14). |
-| `mcp-server` | `mcp` | The build serves the MCP Resources and role Prompts (`spec-014`, P5.2.1–P5.2.2). |
-| `memory-verbs` | `memory add`, `memory submit`, `memory approve`, `memory reject`, `memory deprecate`, `memory amend`, `memory park`, `memory history`, `memory search` | Memory elements can be created, moved through their state machine, amended, parked and read through the CLI (P1.3, P1.5–P1.10; P1.4, import, is not shipped). |
+| `mcp-server` | `mcp` | The build serves the MCP Resources, the role Prompts and, since v0.4, one Tool per mutating command (`spec-014`, P5.2.1–P5.2.3). |
+| `memory-verbs` | `memory add`, `memory submit`, `memory approve`, `memory reject`, `memory deprecate`, `memory amend`, `memory park`, `memory history`, `memory search`; `memory resume` ships beside them (`dl-224`) | Memory elements can be created, moved through their state machine, amended, parked, resumed and read through the CLI (P1.3, P1.5–P1.10; P1.4, import, is not shipped). |
 | `workflow-tracking` | `workflow list`, `workflow show`, `workflow start`, `workflow next`, `workflow status`, `workflow finalize`, `workflow end`, `workflow adopt`, `workflow rekey`, `workflow create`, `workflow remove` | Workflows a pack ships can be started, tracked by deduction, finalized and ended (`spec-017`, P4.2–P4.6, P4.13, P4.21). **No step is executed and no check is evaluated** (P4.10/P4.12, v1.0). |
 
 Today every build that has the query provides all seven: `governance-check` ships with this query, in 0.4.0. Their value is against a later removal (§5) and for the readers
@@ -781,3 +781,12 @@ under the table counts seven; T-7 reads "every capability of §4.2" instead of a
 line names it. §3.5's examples keep their surface "without any other w1 command", which they state, so their counts
 stay. The amendment touches neither the derivation nor §4.3's names nor any format. Edited in place without a supersede or a state
 change (`dl-047`), pending the approver's `memory amend`.
+
+**Revision (2026-12-20, `task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping`)
+— the served channels and the approver-gated Tools (`bug-574`, `bug-557`, `bug-558`).**
+Edited in place without a supersede or a state change (`dl-047`).
+
+**Revision (2026-12-26, `task-402`) —
+`memory-verbs` mentions `memory resume` (`dl-224`).** The capability's own list of commands is unchanged.
+Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-402`'s
+design gate.

@@ -24,7 +24,7 @@
 # Components of the Determinism Index (dl-131 Decision 3): D01 is O (outcome equivalence, reported, never
 # promised); P01–P07 are P (process conformance, REQ-STATE-10); I (input) is a requirement verified by
 # tests (REQ-SYS-07, REQ-STATE-09) and is not measured here.
-version: 2
+version: 3
 defaults:
   tolerance: { share: 2pp, relative: 10% }
   small_sample: 30
@@ -46,6 +46,11 @@ changes:
     notes: >-
       Wording only, no change of what is measured: Q12 states that a loaded run (task-263's load flag) is
       recorded as not-measurable; P06 is measured on major and minor releases only, with D01's two runs.
+  - version: 3
+    source: dl-189-how-long-a-wf-commit-subject-may-be-and-whether-a-subject-only-commit-is-acceptable
+    redefined: [G02]
+    notes: >-
+      G02 leaves a `wf()` commit with no body out of the share, from both sides; one with a body still counts.
 
 metrics:
   # ── G — git history ──────────────────────────────────────────────────────────────────────────────────
@@ -59,7 +64,8 @@ metrics:
   - id: G02
     name: Commit bodies
     definition: >-
-      Share of non-merge commits with a non-empty body (trailer lines excluded).
+      Share of non-merge commits with a non-empty body (trailer lines excluded), over the non-merge commits that are not a
+      `wf()` commit without a body; those are counted apart (`subject_only_wf`).
     scope: window
     kind: trend
     direction: up

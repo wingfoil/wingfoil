@@ -33,7 +33,8 @@ const PLAN_TEMPLATE = atHead('.wingfoil/memory/templates/plan.md');
 
 const DEVELOPER = { name: 'Dev Eloper', email: 'developer@example.invalid' };
 const VERSION_TRAILER = 'WingFoil-Version: 0.3.2 (16c28e9ceb5eedcdf62efce5b1b2e1e03222fe7a)';
-const ATTRIBUTION = 'Co-Authored-By: Claude <noreply@anthropic.com>\nAI-Model: claude-opus-5-5';
+// task-429 AC 8: the fixture copies this repository's .wingfoil/, whose team.agents entry is Claude Code on the machine account.
+const ATTRIBUTION = 'Co-Authored-By: Claude Code <352896614+wingfoil-dev@users.noreply.github.com>\nAI-Model: claude-opus-5-5';
 
 function planDocument(id: string, status: string, entry: string | null): string {
   let out = PLAN_TEMPLATE;

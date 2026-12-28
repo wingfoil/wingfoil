@@ -260,3 +260,43 @@ describe("task-428 D3 (a) — git-conventions §7: the script runner's records c
     expect(comment).toMatch(/(?:\(prev |; )3\.3 §1/);
   });
 });
+
+/** An e-mail address literal: a local part, `@`, and a dotted domain. A placeholder such as `<login>@…` is not one. */
+const ADDRESS = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
+
+/**
+ * task-429 AC 9 (the approver's design-gate rulings of 2026-12-21, D3–D5) — the signature is stated without an address
+ * of its own: `git-conventions` §7 and `AGENTS.md` §5.1 contain no e-mail address literal, and both point to `dna.yaml`
+ * `team.agents` for it. The version of `git-conventions` is 3.5 or later with a newest clause, the comment text before
+ * the 3.4 clause (`3.4 §7`), that names task-429, the 3.4 clause kept; the task-384, task-385 and task-428 version cases
+ * above keep passing when the 3.5 clause is prepended. That the signature is stated by commit kind is not pinned
+ * (no wording is fixed by the design); the check that enforces it is `test/cli/check-signature.test.ts`.
+ */
+describe('task-429 AC 9 — git-conventions §7 and AGENTS.md §5.1 name no address and read it from dna.yaml', () => {
+  const s7 = (): string => section(GIT, '7. AI attribution');
+  const agentsS51 = (): string => section(readFileSync(join(ROOT, 'AGENTS.md'), 'utf-8'), '5.1. ');
+
+  it('red-first: §7 contains no e-mail address literal', () => {
+    expect(s7().match(ADDRESS) ?? []).toEqual([]);
+  });
+
+  it('characterization: §7 points to dna.yaml team.agents', () => {
+    expect(flat(s7())).toMatch(/`dna\.yaml` `team\.agents`/);
+  });
+
+  it('characterization: AGENTS.md §5.1 contains no e-mail address literal and points to dna.yaml team.agents', () => {
+    expect(agentsS51().match(ADDRESS) ?? []).toEqual([]);
+    expect(flat(agentsS51())).toMatch(/`dna\.yaml` `team\.agents`/);
+  });
+
+  it('red-first: `version:` is "3.5" or later, its newest clause, before the 3.4 clause, names task-429, and the 3.4 clause is kept', () => {
+    const version = /^version: "(\d+\.\d+)"(.*)$/m.exec(frontmatter(GIT));
+    expect(version).not.toBeNull();
+    expect(versionNumber(version![1] ?? '')).toBeGreaterThanOrEqual(3005);
+    const comment = version![2] ?? '';
+    const cut = comment.indexOf('3.4 §7');
+    expect(cut).toBeGreaterThan(0);
+    expect(comment.slice(0, cut)).toContain('task-429');
+    expect(comment).toMatch(/(?:\(prev |; )3\.4 §7/);
+  });
+});

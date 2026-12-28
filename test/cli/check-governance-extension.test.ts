@@ -282,7 +282,6 @@ describe('task-366 AC 1 — structure of the script (spec-020 §6.1, §4.13, AC-
     'reconstructMemoryTransitions',
     'parseApprovalMetadata',
     'isMachineEdge',
-    'parseBracketHops',
     'readFileChanges',
     'APPROVAL_LINE_RE',
     'AGENT_TRAILER_RE',
@@ -290,6 +289,16 @@ describe('task-366 AC 1 — structure of the script (spec-020 §6.1, §4.13, AC-
     'WINGFOIL_TRAILER_RE',
   ])('red-first: the script\'s code names no generic predicate or reader: %s', (identifier) => {
     expect([identifier, new RegExp(`\\b${identifier}\\b`).test(code)]).toEqual([identifier, false]);
+  });
+
+  // task-398 AC 4 (red-first; bug-553): the bracket is read through the build's `parseBracketHops`; the script keeps no
+  // grammar of its own, so its private copy goes (the ban above no longer lists `parseBracketHops`).
+  it.each(['bracketTarget', 'TRAILING_BRACKET_RE', 'BRACKET_ARROW_RE'])('red-first: the script keeps no bracket grammar of its own: %s', (identifier) => {
+    expect([identifier, new RegExp(`\\b${identifier}\\b`).test(code)]).toEqual([identifier, false]);
+  });
+
+  it('red-first: the script reads the bracket through dist.memory.parseBracketHops', () => {
+    expect(/\bdist\.memory\.parseBracketHops\b/.test(code)).toBe(true);
   });
 
   it('characterization: every CHECKS marker occurs exactly once in the script (git log -S finds its introduction)', () => {

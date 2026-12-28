@@ -37,6 +37,7 @@ import {
   registrationProblems,
 } from '../../scripts/check-mcp-registration.cjs';
 import type { BuildStamp, McpConfig, McpServerObservation } from '../../scripts/check-mcp-registration.cjs';
+import { MCP_CHECK_TIMEOUT_MS } from './helpers/mcp-check-timeout';
 
 const REPO_ROOT = join(__dirname, '..', '..');
 const SCRIPT = join(REPO_ROOT, 'scripts', 'check-mcp-registration.cjs');
@@ -381,14 +382,11 @@ describe('scripts/check-mcp-registration.cjs — isFullSha and readBuildStampFil
   });
 });
 
-/** Each case below starts a real server process; under a full parallel suite that can exceed jest's 5 s. */
-const SERVER_TIMEOUT_MS = 60_000;
-
 describe('scripts/check-mcp-registration.cjs — against the real pinned build', () => {
   it('passes on this repository: the registered server is the pin and advertises the expected set', async () => {
     const result = await checkMcpRegistration(REPO_ROOT);
     expect(result).toEqual({ ok: true, message: expect.stringContaining(pinFromPackageJson()) });
-  }, SERVER_TIMEOUT_MS);
+  }, MCP_CHECK_TIMEOUT_MS);
 
   it('task-239 (bug-292): on this repository it also reads every Resource of the build under development, the two workflow-state Resources included', async () => {
     const result = await checkMcpRegistration(REPO_ROOT);
@@ -397,13 +395,13 @@ describe('scripts/check-mcp-registration.cjs — against the real pinned build',
     // `wingfoil://workflows/-/status`; and the ten listed role Resources `wingfoil://session/<role>`, one per role of
     // this repository's `.wingfoil/roles.yaml` (`task-369`).
     expect(result.message).toMatch(/build under development \(dist\/cli\.js\) .*resources: 15/);
-  }, SERVER_TIMEOUT_MS);
+  }, MCP_CHECK_TIMEOUT_MS);
 
   it('exits 0 as `npm run check:mcp` would run it', () => {
     const run = spawnSync(process.execPath, [SCRIPT], { cwd: REPO_ROOT, encoding: 'utf-8' });
     expect({ status: run.status, stderr: run.stderr }).toEqual({ status: 0, stderr: '' });
     expect(run.stdout).toContain('prompts, resources');
-  }, SERVER_TIMEOUT_MS);
+  }, MCP_CHECK_TIMEOUT_MS);
 
   it('exits 1 when the pin and the registered server disagree', () => {
     const dir = mkdtempSync(join(tmpdir(), 'wf-mcpreg-'));
@@ -426,7 +424,7 @@ describe('scripts/check-mcp-registration.cjs — against the real pinned build',
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  }, SERVER_TIMEOUT_MS);
+  }, MCP_CHECK_TIMEOUT_MS);
 });
 
 /**

@@ -9,7 +9,8 @@
  * `--format json` prints: `dryRun: true`, the subject, `paths: []`, `diff: ''`. Nothing is written. The `start`
  * case is the characterization reference for that shape and passes today.
  *
- * Fixture: `test/core/helpers/rekey-fixture` with a second instance `life-2-plan`, which no adoption names. Every
+ * Fixture: `test/core/helpers/rekey-fixture` with a second instance `life-2-plan`, which no adoption names and which keeps the
+ * phase `life.seed` it started under (task-396: an open instance follows its start configuration). Every
  * run has `GIT_AUTHOR_*` / `GIT_COMMITTER_*` naming Morgan, the approver.
  */
 import { removeTempDir } from '../storage/helpers/git-fixture';
@@ -80,12 +81,12 @@ describe('task-295 A (a) — a console dry run prints the plan as workflow start
   });
 
   it('workflow adopt --dry-run (console): exit 0, the plan — subject, paths [], empty diff', () => {
-    const { consoleRun, json } = dryRuns(repo, ['workflow', 'adopt', 'life-2-plan', '--step', 'life.seed-line', '--element', 'release-line:rl-v1', '--reason', 'created by hand']);
-    expectConsolePlan(consoleRun, json, 'workflow: adopt life-2-plan life.seed-line release-line:rl-v1', true);
+    const { consoleRun, json } = dryRuns(repo, ['workflow', 'adopt', 'life-2-plan', '--step', 'life.seed', '--element', 'release-line:rl-v1', '--reason', 'created by hand']);
+    expectConsolePlan(consoleRun, json, 'workflow: adopt life-2-plan life.seed release-line:rl-v1', true);
   });
 
   it('workflow finalize --dry-run (console): exit 0, the plan — subject, paths [], empty diff', () => {
     const { consoleRun, json } = dryRuns(repo, ['workflow', 'finalize', 'life-2-plan']);
-    expectConsolePlan(consoleRun, json, 'workflow: finalize life-2-plan life.seed-line', true);
+    expectConsolePlan(consoleRun, json, 'workflow: finalize life-2-plan life.seed', true);
   });
 });

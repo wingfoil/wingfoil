@@ -14,9 +14,14 @@
  *   `npm run test:no-identity` uses, `scripts/test-no-identity.cjs`): no identity is guessed from the host;
  * - `GIT_CONFIG_NOSYSTEM=1`;
  * - `XDG_CONFIG_HOME` naming an empty directory;
- * - none of the injection variables.
+ * - none of the injection variables;
+ * - none of the identity variables, `IDENTITY_VARIABLES` of `scripts/test-no-identity.cjs` (`bug-616`, task-430): they are
+ *   those of the shell that starts jest, and git and `src/core/git-identity.ts` read the four `GIT_*` ones before any
+ *   configuration. The script runner exports the agent identity to every step, most fixtures' `team.members` do not list
+ *   it, and their membership-gated cases failed there with `E_NOT_A_MEMBER`. `EMAIL`, which git reads only when no email
+ *   is configured, goes with them so that both runs keep one list. A case that needs one of them sets it in the
+ *   environment it builds.
  *
- * Identity variables (`GIT_AUTHOR_NAME` and friends) are kept: they are the test's own, not the host's.
  * `test/global-setup.cjs` applies it to jest's main process before any worker is forked, so every worker, the code
  * under test and every process it spawns inherit it; `test/global-teardown.cjs` removes the directory.
  */
@@ -24,17 +29,14 @@ const { mkdirSync, mkdtempSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 
-const { ISOLATED_GLOBAL_CONFIG } = require('../scripts/test-no-identity.cjs');
-
-/** The variables through which git takes configuration from the environment, besides `GIT_CONFIG_GLOBAL`. */
-const INJECTION_VARIABLE = /^GIT_CONFIG_(PARAMETERS|COUNT|KEY_\d+|VALUE_\d+)$/;
+const { CONFIG_VARIABLE_RE, IDENTITY_VARIABLES, ISOLATED_GLOBAL_CONFIG } = require('../scripts/test-no-identity.cjs');
 
 /** The prefix of a run's isolation directory under the temp directory; `r<pid>` names jest's main process. */
 const ISOLATION_DIR_PREFIX = 'wf-git-isolation-r';
 
 /**
- * `base` without the injection variables, plus the isolated global config, no system config and the empty
- * `XDG_CONFIG_HOME`. Pure: `base` is not changed.
+ * `base` without the injection variables and the identity variables, plus the isolated global config, no system config
+ * and the empty `XDG_CONFIG_HOME`. Pure: `base` is not changed.
  *
  * @param {Readonly<Record<string, string | undefined>>} base
  * @param {{ globalConfig: string, xdgConfigHome: string }} isolation
@@ -43,7 +45,7 @@ const ISOLATION_DIR_PREFIX = 'wf-git-isolation-r';
 function isolatedGitEnv(base, { globalConfig, xdgConfigHome }) {
   const env = {};
   for (const [key, value] of Object.entries(base)) {
-    if (!INJECTION_VARIABLE.test(key)) env[key] = value;
+    if (!CONFIG_VARIABLE_RE.test(key) && !IDENTITY_VARIABLES.includes(key)) env[key] = value;
   }
   env.GIT_CONFIG_GLOBAL = globalConfig;
   env.GIT_CONFIG_NOSYSTEM = '1';

@@ -238,7 +238,7 @@ each key goes.
 You may also declare a category of your own by editing `dna.yaml` by hand and committing it (new in
 0.3.2): `extras: [notes/]` under `paths:` loads without a warning, and `wingfoil paths extras` prints
 it. Its value must be a list of paths — `extras: notes/` is refused with
-`error: E_VALIDATION paths.extras (.wingfoil/dna.yaml): Invalid input: expected array, received string`.
+`error: E_INVALID_DNA_YAML_SCHEMA paths.extras (.wingfoil/dna.yaml): Invalid input: expected array, received string`.
 `dna set`, `dna add` and `dna update` write only the seven categories above
 (`error: unknown DNA field 'paths.extras': 'extras' is not declared under 'paths'`).
 
@@ -252,7 +252,7 @@ The fields each collection accepts are listed in the
 | Key | Meaning |
 |---|---|
 | `path` | Where its documents live, e.g. `docs/memory/task/{id}.md` |
-| `id_pattern` | How ids are built: `{n}` is a per-type counter (`001`, `002`, …), `{slug}` comes from the title, and any other `{name}` is a frontmatter field you give with `memory add --set name=value` |
+| `id_pattern` | How ids are built: `{n}` is a per-type counter (`001`, `002`, …), `{slug}` comes from the title and holds at most 40 characters, and any other `{name}` is a frontmatter field you give with `memory add --set name=value` |
 | `template.file` | The scaffold `memory add` copies, under `.wingfoil/` |
 | `template.frontmatter.required` | Fields that must be filled |
 | `states` | Optional: the type's own state machine. Without it, the type uses `defaults.states` |
@@ -503,6 +503,11 @@ next step: bug-ingest.report@bug:bug-001-login-fails
 …
 ```
 
+**Editing a workflow in use** (new in 0.4). A workflow started with `workflow start` keeps reading the workflows it
+started with: renaming a workflow, inserting a phase or adding evidence changes the progress of no run already open, and
+`workflow status` says `workflows: as of <commit>, not HEAD's` under such a run. An approver moves a run to the
+workflows at `HEAD` with `wingfoil workflow rekey <ref> --move --reason "<why>"`; a run started after the edit follows it.
+
 **Checks a person confirms** (new in 0.3.1). A phase's `checks:` are prose or tokens. `workflow list` warns
 (`W_WORKFLOW_UNBOUND_TOKEN`) about each check that is neither a built-in token nor bound in `.wingfoil/workflows/bindings.yaml`. A check that
 a person confirms on purpose is bound `manual: true`, and the warning goes away:
@@ -632,6 +637,20 @@ is needed. A state may also declare a `limits:` count: entering a full state wit
 `approve` is refused, naming the documents that hold it; `reject` and `park` are never refused by a
 limit.
 
+**Resume** (new in 0.4) is the way back out of a **side state**: a state a machine declares outside its `sequence`,
+`side: { parked: { from: active } }`, which `memory park` enters from its `from` state. The scaffolded `plan` declares
+`parked`, so a started workflow run can be suspended and later taken up again:
+
+```bash
+wingfoil memory park report-bug-1-plan --reason "Waiting for the approver."
+wingfoil memory resume report-bug-1-plan --reason "The approver answered."
+```
+
+The commits are `wf(plan): park report-bug-1-plan [active → parked]` and `wf(plan): resume report-bug-1-plan [parked →
+active]`, each with its reason. While the run is parked, `workflow next`, `end`, `finalize`, `adopt`, `rekey`, `tree` and
+`memory add --workflow` refuse it with `workflow is parked: <id>` and the command above, and `workflow status` lists it
+under `parked workflows`. After the resume, `workflow end` still closes it `active → done`.
+
 **Amend** records a correction to a document whose state should not change — an `approved` tech-spec,
 for example. Edit the file (not its `status`, `id`, `type`, `release`, `rejection_reason` or
 `supersedes`), then:
@@ -729,7 +748,7 @@ mcpd lists the Tools it passes on in its `.mcpd.toml`, per server (`tools`, an a
     "agent.execute",
     "directive.assign", "directive.create", "directive.remove",
     "dna.add", "dna.remove", "dna.set", "dna.update",
-    "memory.add", "memory.deprecate", "memory.park", "memory.submit",
+    "memory.add", "memory.deprecate", "memory.park", "memory.resume", "memory.submit",
     "workflow.adopt", "workflow.create", "workflow.end", "workflow.finalize",
     "workflow.remove", "workflow.start",
   ]

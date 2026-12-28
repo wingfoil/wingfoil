@@ -16,10 +16,13 @@ import { DirectiveFrontmatter, RolesYaml } from '../directives/schema';
 import { checkDirectiveVersion } from '../directives/version';
 import { DnaYaml } from '../dna/schema';
 import { MemoryYaml } from '../memory/schema';
-import { extractFrontmatter, readDocument, readPathAtRev, readPathsAtRev } from '../storage';
+import { type CommitReader, extractFrontmatter, readDocument, readPathAtRev, readPathsAtRev } from '../storage';
 import {
   Diagnostic,
   DiagnosticsError,
+  E_INVALID_DNA_YAML_SCHEMA,
+  E_INVALID_MEMORY_YAML_SCHEMA,
+  E_INVALID_WORKFLOWS_YAML_SCHEMA,
   E_VALIDATION,
   E_YAML_PARSE_ERROR,
   emitUnknownFieldWarning,
@@ -233,7 +236,7 @@ function configReadError(error: unknown, relativePath: string): unknown {
  * path is also the label every parse and validation issue carries (task-179, `bug-245`), as the
  * `HEAD:`-labelled readers already do.
  */
-function readConfigFile(root: string, relativePath: string): string {
+export function readConfigFile(root: string, relativePath: string): string {
   try {
     return readDocument(join(root, relativePath));
   } catch (error) {
@@ -263,7 +266,7 @@ export const MEMORY_YAML_PATH = '.wingfoil/memory.yaml' as const;
 function parseMemoryYaml(raw: string, filePath: string): MemoryYaml {
   const data = parseYaml(raw, filePath);
   refuseNewerFormat(data, MEMORY_YAML_FORMAT, filePath);
-  return runValidation(MemoryYaml, data, filePath);
+  return runValidation(MemoryYaml, data, filePath, { schemaCode: E_INVALID_MEMORY_YAML_SCHEMA });
 }
 
 /**
@@ -312,12 +315,12 @@ export function loadMemoryYamlAtRev(root: string, rev: string, label: string = r
  * @param label - How warnings and errors name the revision (`<label>:<path>`); `sha` by default. A caller that
  *   resolved `HEAD` to that sha passes `'HEAD'` (task-354, `bug-317`).
  */
-export function loadMemoryYamlAtCommit(root: string, sha: string, label: string = sha): MemoryYaml | null {
-  return memoryYamlAt(root, sha, label);
+export function loadMemoryYamlAtCommit(root: string, sha: string, label: string = sha, reader?: CommitReader): MemoryYaml | null {
+  return memoryYamlAt(root, sha, label, reader);
 }
 
-function memoryYamlAt(root: string, sha: string, label: string): MemoryYaml | null {
-  const raw = readPathAtRev(root, sha, MEMORY_YAML_PATH);
+function memoryYamlAt(root: string, sha: string, label: string, reader?: CommitReader): MemoryYaml | null {
+  const raw = reader === undefined ? readPathAtRev(root, sha, MEMORY_YAML_PATH) : reader.read(MEMORY_YAML_PATH);
   if (raw === null) return null;
   return parseMemoryYaml(raw, `${label}:${MEMORY_YAML_PATH}`);
 }
@@ -374,7 +377,7 @@ export function parseDnaYaml(raw: string, filePath: string): DnaYaml {
   }
   // A file from a newer WingFoil is refused for its format alone (`dl-149`, task-251).
   refuseNewerFormat(data, DNA_YAML_FORMAT, filePath);
-  return runValidation(DnaYaml, data, filePath);
+  return runValidation(DnaYaml, data, filePath, { schemaCode: E_INVALID_DNA_YAML_SCHEMA });
 }
 
 /**
@@ -430,12 +433,12 @@ export function loadDnaYamlAtRev(root: string, rev: string, label: string = rev)
  * @param label - How warnings and errors name the revision (`<label>:<path>`); `sha` by default. A caller that
  *   resolved `HEAD` to that sha passes `'HEAD'` (task-354, `bug-317`).
  */
-export function loadDnaYamlAtCommit(root: string, sha: string, label: string = sha): DnaYaml | null {
-  return dnaYamlAt(root, sha, label);
+export function loadDnaYamlAtCommit(root: string, sha: string, label: string = sha, reader?: CommitReader): DnaYaml | null {
+  return dnaYamlAt(root, sha, label, reader);
 }
 
-function dnaYamlAt(root: string, sha: string, label: string): DnaYaml | null {
-  const raw = readPathAtRev(root, sha, DNA_YAML_PATH);
+function dnaYamlAt(root: string, sha: string, label: string, reader?: CommitReader): DnaYaml | null {
+  const raw = reader === undefined ? readPathAtRev(root, sha, DNA_YAML_PATH) : reader.read(DNA_YAML_PATH);
   if (raw === null) return null;
   return parseDnaYaml(raw, `${label}:${DNA_YAML_PATH}`);
 }
@@ -493,9 +496,16 @@ function parseWorkflowFile(
   return { workflow: null, diagnostics };
 }
 
-/** Zod issues as `E_VALIDATION` diagnostics of `file` (spec-009's structural code). */
-function zodDiagnostics(issues: readonly { path: readonly PropertyKey[]; message: string }[], file: string): Diagnostic[] {
-  return issues.map((issue) => ({ code: E_VALIDATION, severity: 'error', file, path: diagnosticPath(issue.path), message: issue.message }));
+/**
+ * Zod issues as diagnostics of `file`: `E_VALIDATION` (spec-009's structural code), or `schemaCode` for the file's
+ * own shape failures when the caller passes one (the manifest, `task-394` D5).
+ */
+function zodDiagnostics(
+  issues: readonly { code?: string; path: readonly PropertyKey[]; message: string }[],
+  file: string,
+  schemaCode?: string,
+): Diagnostic[] {
+  return issues.map((issue) => ({ code: schemaCode !== undefined && issue.code !== 'custom' ? schemaCode : E_VALIDATION, severity: 'error', file, path: diagnosticPath(issue.path), message: issue.message }));
 }
 
 /**
@@ -525,7 +535,8 @@ function parseYamlOrDiagnostic(
  *
  * - An **absent** manifest is an empty registry, with no diagnostic (spec-003 Layer 1).
  * - A manifest that is not YAML, or fails its structural pass, is the whole array: one
- *   `E_YAML_PARSE_ERROR`, or its Zod issues as `E_VALIDATION`, on `workflows.yaml`.
+ *   `E_YAML_PARSE_ERROR`, or its Zod issues as `E_INVALID_WORKFLOWS_YAML_SCHEMA` (a named rule of the schema keeps
+ *   `E_VALIDATION`), on `workflows.yaml`.
  * - Everything else is collected into one ordered `diagnostics` array (REQ-SYS-07): the manifest's
  *   (`E_WORKFLOW_FILE_NOT_FOUND`, `E_NO_MAIN_WORKFLOW`), then each file in `include` order —
  *   a YAML parse failure (`E_YAML_PARSE_ERROR`) or the structural (Zod) issues, then
@@ -596,17 +607,25 @@ export function loadWorkflowsYamlAtCommit(
   sha: string,
   overlay: ReadonlyMap<string, string | null> = new Map(),
   label: string = sha,
+  reader?: CommitReader,
 ): WorkflowsLoadResult {
-  return workflowsYamlAt(root, sha, label, overlay);
+  return workflowsYamlAt(root, sha, label, overlay, reader);
 }
 
-function workflowsYamlAt(root: string, sha: string, label: string, overlay: ReadonlyMap<string, string | null>): WorkflowsLoadResult {
+function workflowsYamlAt(
+  root: string,
+  sha: string,
+  label: string,
+  overlay: ReadonlyMap<string, string | null>,
+  reader?: CommitReader,
+): WorkflowsLoadResult {
   const committedPath = (file: string): string => posix.normalize(`.wingfoil/${file}`);
   // The included files and `bindings.yaml`, read in one `cat-file --batch` once the manifest names them
-  // (task-216, REQ-PERF-03: one spawn instead of one per workflow file).
+  // (task-216, REQ-PERF-03: one spawn instead of one per workflow file); through a commit reader, already read.
   const fetched = new Map<string, string | null>();
   const fetch = (files: readonly string[]): (string | null)[] => {
-    const answers = readPathsAtRev(root, sha, files.map(committedPath));
+    const paths = files.map(committedPath);
+    const answers = reader === undefined ? readPathsAtRev(root, sha, paths) : reader.readMany(paths);
     return files.map((file, index) => {
       const path = committedPath(file);
       return overlay.has(path) ? overlay.get(path)! : (answers[index] ?? null);
@@ -655,7 +674,7 @@ function loadWorkflowsFrom(source: WorkflowSource): WorkflowsLoadResult {
   const manifestFormat = newerFormatIssue(manifestData.data, WORKFLOWS_YAML_FORMAT, WORKFLOWS_MANIFEST_FILE);
   if (manifestFormat) throw new DiagnosticsError([{ ...manifestFormat, severity: 'error' }]);
   const manifestResult = WorkflowsYaml.safeParse(manifestData.data);
-  if (!manifestResult.success) throw new DiagnosticsError(zodDiagnostics(manifestResult.error.issues, WORKFLOWS_MANIFEST_FILE));
+  if (!manifestResult.success) throw new DiagnosticsError(zodDiagnostics(manifestResult.error.issues, WORKFLOWS_MANIFEST_FILE, E_INVALID_WORKFLOWS_YAML_SCHEMA));
   emitUnknownFieldWarning(manifestData.data as Record<string, unknown>, WorkflowsYaml as unknown as HasShape, manifestPath);
   const manifest = manifestResult.data;
   source.prefetch?.([...manifest.include, BINDINGS_FILE]);

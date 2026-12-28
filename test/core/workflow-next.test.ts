@@ -157,7 +157,7 @@ phases:
 const DEV_LOOP_WITH_PHASE_DIRECTIVES = DEV_LOOP.replace('  - name: start\n    role: developer\n', '  - name: start\n    role: developer\n    directives: [ code-review ]\n');
 
 /** The warning the loader writes for that field, the one line `npx jest test/core/workflow-next.test.ts` printed 27 times before task-373. */
-const UNKNOWN_DIRECTIVES_WARNING = 'warning: HEAD:.wingfoil/workflows/custom/dev-loop.yaml: unknown field(s) ignored: phases[0].directives\n';
+const UNKNOWN_DIRECTIVES_WARNING = 'warning: HEAD:.wingfoil/workflows/custom/dev-loop.yaml: unknown field(s) kept but not used: phases[0].directives\n';
 
 /** Run `fn` with `process.stderr.write` captured (and silenced); answer its value and every chunk written. */
 async function captureStderr<T>(fn: () => T | Promise<T>): Promise<{ value: T; chunks: string[] }> {

@@ -22,7 +22,8 @@ import { git, makeTempGitRepo, removeTempDir, writeFixtureFile } from '../storag
 jest.setTimeout(60_000);
 
 const REPO_ROOT = join(__dirname, '..', '..');
-const ATTRIBUTION = 'Co-Authored-By: Claude <noreply@anthropic.com>\nAI-Model: claude-opus-5-5';
+// task-429 AC 8: the fixture copies this repository's .wingfoil/, whose team.agents entry is Claude Code on the machine account.
+const ATTRIBUTION = 'Co-Authored-By: Claude Code <352896614+wingfoil-dev@users.noreply.github.com>\nAI-Model: claude-opus-5-5';
 
 /** `d69286802`: a hand commit with the `git-conventions` §7 paragraph. */
 const HAND_COMMIT =
@@ -150,7 +151,7 @@ describe('task-344 fix round — trailer-paragraph names a stray Co-Authored-By:
 
   it('(c) a stray Co-Authored-By: line in an earlier paragraph', () => {
     const f = buildFixture();
-    const stray = commit(f.root, `docs: more notes\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n\n${ATTRIBUTION}`, { 'docs/notes.md': 'more\n' });
+    const stray = commit(f.root, `docs: more notes\n\nCo-Authored-By: Claude Code <352896614+wingfoil-dev@users.noreply.github.com>\n\n${ATTRIBUTION}`, { 'docs/notes.md': 'more\n' });
     const mismatches = check(f, [f.work, stray]);
     expect(kinds(mismatches)).toEqual(['trailer-paragraph']);
     expect(mismatches[0]?.detail).toContain('Co-Authored-By:');

@@ -11,7 +11,7 @@ import { MEMORY_YAML, seed } from '../agent/helpers/agent-execute-fixture';
 import { removeTempDir, writeFixtureFile } from '../storage/helpers/git-fixture';
 import { CLI_ENTRY, spawnCapture } from './helpers/spawn-cli';
 
-const WARNING = 'warning: HEAD:.wingfoil/memory.yaml: unknown field(s) ignored: mystery\n';
+const WARNING = 'warning: HEAD:.wingfoil/memory.yaml: unknown field(s) kept but not used: mystery\n';
 
 describe('task-354 D2 (b) — a Memory verb labels memory.yaml HEAD: in the unknown-field warning (bug-317)', () => {
   let repo: string;

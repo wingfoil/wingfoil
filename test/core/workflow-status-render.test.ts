@@ -126,7 +126,7 @@ describe('task-225 — the status API through the src/core barrel', () => {
     const inputs = { workflows: [], memoryYaml: null, dnaYaml: DNA, bindings: null, rolesYaml: null, directiveFiles: [] };
     expect(statusWorkflow(inputs, deduction)).toEqual({
       ok: true,
-      value: { baseline: deduction.baseline, active: null, open: [], pendingApprovals: [], ungated: [], ungatedByType: [], ungatedRoutedTo: [{ name: 'Morgan', email: '' }], message: 'no open workflows', diagnostics: [] },
+      value: { baseline: deduction.baseline, active: null, open: [], parked: [], pendingApprovals: [], ungated: [], ungatedByType: [], ungatedRoutedTo: [{ name: 'Morgan', email: '' }], message: 'no open workflows', diagnostics: [] },
     });
   });
 

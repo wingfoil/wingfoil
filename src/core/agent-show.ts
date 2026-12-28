@@ -28,7 +28,7 @@ import {
   type RunRecord,
 } from '../agent/run-log';
 import { readPathAtRev, runGitRead, StorageError } from '../storage';
-import { ValidationError } from '../validation';
+import { coreErrorOf } from './loader-error';
 import { requireInitializedProject } from './init';
 import { DNA_YAML_PATH, loadDnaYamlAtRev } from './loaders';
 import { missingOperandReason, type CoreFn } from './registry';
@@ -105,7 +105,7 @@ function addingCommit(root: string, commit: string, logPath: string, record: Run
   if (line === undefined) return coreErr({ code: 'IO', message: `run ${record.id}: its line is not in ${logPath} at ${commit}` });
   let stdout: string;
   try {
-    stdout = runGitRead(root, ['log', '--no-show-signature', '-S', needle, '--format=%H', commit, '--', logPath]).stdout;
+    stdout = runGitRead(root, ['log', '--no-show-signature', '--no-follow', '-S', needle, '--format=%H', commit, '--', logPath]).stdout;
   } catch (error) {
     if (!(error instanceof StorageError)) throw error;
     return coreErr({ code: 'IO', message: error.message });
@@ -160,8 +160,9 @@ export const agentShowFn: CoreFn<unknown, AgentShowResult> = async (params) => {
     }
     runs = (dna.paths as Record<string, readonly string[] | undefined>)['runs'];
   } catch (error) {
-    if (!(error instanceof ValidationError)) throw error;
-    return coreErr({ code: 'VALIDATION', message: error.message, details: { issues: error.issues } });
+    const refusal = coreErrorOf(error);
+    if (refusal === null) throw error;
+    return coreErr(refusal);
   }
 
   const logPath = resolveRunLogPath(root, runs, elementId, 'read');

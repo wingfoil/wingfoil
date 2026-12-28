@@ -10,6 +10,7 @@
  */
 import { z } from 'zod';
 
+import { E_INVALID_STATE_GRAPH } from '../validation/errors';
 import { formatField, MEMORY_TEMPLATE_FORMAT, MEMORY_YAML_FORMAT } from '../validation/format';
 import { idPatternIssues } from '../validation/id';
 
@@ -56,9 +57,16 @@ export const StateMachine = z
     waiting: z.array(z.string()).optional(),
     returns: z.record(z.string(), z.string()).optional(),
     limits: z.record(z.string(), z.number().int().positive()).optional(),
+    // task-402, `dl-224` (a): a side state outside `sequence`, entered from `from` by `memory park`, left by `memory resume`.
+    side: z.record(z.string(), z.object({ from: z.string() }).passthrough()).optional(),
   })
   .passthrough()
-  .superRefine((value, ctx) => {
+  .superRefine((value, rawCtx) => {
+    // Every rule of this paragraph is a state-graph rule (`task-394` D2): each issue carries the one code.
+    const ctx = {
+      addIssue: (issue: Parameters<typeof rawCtx.addIssue>[0] & object) =>
+        rawCtx.addIssue({ ...issue, params: { errorCode: E_INVALID_STATE_GRAPH } }),
+    };
     const sequenceSet = new Set(value.sequence);
 
     value.sequence.forEach((state, index) => {
@@ -141,6 +149,35 @@ export const StateMachine = z
         });
       }
     }
+
+    // ---- task-402: `side` (dl-224 (a), D3 (a)), in sorted key order (REQ-SYS-07) ----------------------
+    const gateRejects = new Set(Object.values(value.gates ?? {}).map((gate) => gate.reject));
+    const lastState = value.sequence[value.sequence.length - 1];
+    const fromsSeen = new Set<string>();
+    for (const state of Object.keys(value.side ?? {}).sort()) {
+      const from = value.side![state]!.from;
+      const at = ['side', state];
+      const refuse = (message: string, path: (string | number)[] = at): void =>
+        ctx.addIssue({ code: 'custom', message, path });
+      if (state === RESERVED_STATE) {
+        refuse(`"${RESERVED_STATE}" is a reserved implicit state and may not be declared as a \`side\` key`);
+      } else if (sequenceSet.has(state)) {
+        refuse(`\`side\` state "${state}" may not be a member of \`sequence\``);
+      } else if (gateRejects.has(state)) {
+        refuse(`\`side\` state "${state}" may not be a \`gates.<state>.reject\` target: \`memory park\` is the only way in`);
+      }
+      if (!sequenceSet.has(from)) {
+        refuse(`\`side.${state}.from\` "${from}" must be a member of \`sequence\``, [...at, 'from']);
+      } else if (from === lastState) {
+        refuse(`\`side.${state}.from\` "${from}" may not be the last state of \`sequence\``, [...at, 'from']);
+      } else if (Object.prototype.hasOwnProperty.call(value.returns ?? {}, from)) {
+        refuse(`\`side.${state}.from\` "${from}" is also a \`returns\` key: \`memory park\` would have two targets`, [...at, 'from']);
+      }
+      if (fromsSeen.has(from)) {
+        refuse(`two \`side\` states share the \`from\` state "${from}"`, [...at, 'from']);
+      }
+      fromsSeen.add(from);
+    }
   });
 export type StateMachine = z.infer<typeof StateMachine>;
 
@@ -163,6 +200,8 @@ const TemplateFrontmatter = z
     not_applicable_allowed: z.array(z.string()).optional(),
     lists: z.array(z.string()).optional(),
     exempt: z.record(z.string(), z.array(z.string())).optional(),
+    // field -> the non-empty list of values it may hold (`bug-195`, `task-394`); required or not.
+    values: z.record(z.string(), z.array(z.string()).min(1)).optional(),
   })
   .passthrough()
   .superRefine((value, ctx) => {
@@ -206,6 +245,8 @@ export const MemoryTypeEntry = z
      * type whose content is a decision (`adr`) stays correctable only by a new element.
      */
     amendable: z.boolean().optional(),
+    /** field -> the element field its value must match, checked by `memory add` (`bug-229`, `task-395`, `spec-001`). */
+    references: z.record(z.string(), z.object({ type: z.string(), field: z.string() }).passthrough()).optional(),
   })
   .passthrough()
   /**
@@ -284,6 +325,15 @@ export const MemoryYaml = z
       }
     }
     for (const [typeName, entry] of Object.entries(value.types)) {
+      for (const [field, reference] of Object.entries(entry.references ?? {})) {
+        if (!Object.keys(value.types).includes(reference.type)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `references entry '${field}' names type '${reference.type}', which memory.yaml does not declare`,
+            path: ['types', typeName, 'references', field],
+          });
+        }
+      }
       const machine = entry.states;
       if (!machine) continue; // no own machine ⇒ `defaults.states` applies (REQ-STATE-08)
       const sequenceSet = new Set(machine.sequence);
@@ -294,6 +344,7 @@ export const MemoryYaml = z
             code: 'custom',
             message: `transition target '${state}' not in declared states for type '${typeName}'`,
             path: ['types', typeName, 'states', ...path],
+            params: { errorCode: E_INVALID_STATE_GRAPH },
           });
         }
       };

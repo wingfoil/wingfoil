@@ -15,7 +15,7 @@
  * format, `DIRECTIVE_FORMAT`). No `scope`: whether a
  * directive binds every role is the project's `roles.yaml` to say, not a shipped template's (task-144
  * review, R3). No other key: an
- * undeclared key rides `.passthrough()` and prints an `unknown field(s) ignored` warning on stderr during
+ * undeclared key rides `.passthrough()` and prints an `unknown field(s) kept but not used` warning on stderr during
  * every `init` (task-044's hand-off).
  *
  * **Body**: normative, project-agnostic rules for AI agents and humans. Deliberately free of any
