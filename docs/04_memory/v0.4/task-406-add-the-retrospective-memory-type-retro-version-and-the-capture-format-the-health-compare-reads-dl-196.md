@@ -250,3 +250,11 @@ The branch merged `main` (records and notices only, no source). Items of the rej
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- review: the first pass was rejected (`e852f967a`) for what surrounds the type: places that restate the list of types
+  or the reject targets, and allowlist rows left behind. Green now derives two of those lists in a test
+  (`test/docs/memory-type-restatements.test.ts`). Proposal: a task that adds a type starts from the list of its restatements.
+- done: the merge conflicted in `memory.yaml` and in two allowlists of `test/docs`, because task-402 had merged first and
+  raised `memory.yaml` to the same number, 4.0; it was resolved to 4.1. The full suite on the merged tree
+  also failed one of this task's own tests: AGENTS.md did not name the reject target that task-402 gives `release`; the
+  merge adds it. Reviewed head `b552c524b`, merged by `b44af3e93`.
