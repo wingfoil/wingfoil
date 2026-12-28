@@ -57,4 +57,4 @@ running `explore` under `agent.execute`) must guess, and two runs may read diffe
 
 ### Retrospective
 
-- None.
+- fix: with no previous retrospective, `explore` reads every patch report in the tree (`868cca2f3`). Reviewed head `b552c524b`, merged by `b44af3e93`.
