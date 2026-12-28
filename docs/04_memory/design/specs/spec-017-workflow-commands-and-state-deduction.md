@@ -233,6 +233,14 @@ workflow form (§7.12), and no walk is read for it (§4.8).
 A plan moved to another path starts at the commit that moved it (§3.3), which carries no marker: once a marked start
 precedes it, moving an instance's plan ends it as an instance.
 
+**A parked run** (`dl-224`, from `minor-v0.4`). A plan whose status is a `side` key of the `plan` machine (`spec-001`, the
+`memory.yaml` at the baseline), and which would be an open instance if it were in that side state's `from`, is a
+**parked run**: a phase plan (`parent` set) never is one. It is not an open instance, so it is never the active one,
+and it is not a closed run either. Only `workflow status` lists it (§7.4). Every command that takes a `<ref>` and is
+given its id refuses it with §10's `workflow is parked: <id>`; a workflow name selects open instances only.
+`memory resume` makes it an open instance again, with the start commit it had, so the walk of §4.8 includes the commits
+made while it was parked.
+
 **The pre-marker rule is transitory** (approver ruling at `task-345`'s design gate, `D1` (a)). It exists only so that
 the instances opened before the marker existed stay open; it is not part of the instance model. While it lasts:
 
@@ -364,7 +372,8 @@ other way: files are not diffed, checks are not run (P4.12, v1.0).
 **Evidence that can be false** (`bug-295`). A typed `<T>.set_state(s)` on elements an earlier step created is not
 evidence by itself. A phase that only approves such an element declares a selection that stops matching once the
 approval is given, and lists every state before it: `retrospective.approve` selects `retro-{release.version}` in
-`draft` or `in-discussion`, so a decision-log never submitted does not complete it. A literal `produces` path proves
+`draft` or `in-discussion`, so a retrospective never submitted does not complete it (type `retrospective` from `task-406`,
+`spec-021`; `decision-log` before). A literal `produces` path proves
 that the file exists, not that the phase changed it. A phase whose files exist before it runs therefore needs another
 evidence: `user-docs.align-user-docs` and `agent-docs.align-agent-docs` declare `approval:` and complete by the
 approver's record (§5.1).
@@ -627,7 +636,7 @@ authority (§7.9): the step awaits that record once its other evidence is satisf
 those are `wave.re-plan` (since `task-230`), `user-docs.align-user-docs`, `agent-docs.align-agent-docs` (included by `user-docs` and
 `release-line-cycle`), `e2e-smoke.gate`, `release-submit.approve-release`, `release-publishing.publish`,
 `release-publishing.merge-forward` and `retrospective.additional-points` (§12); `retrospective.approve` carries its
-decision-log through its selection.
+retrospective through its selection.
 
 A **pending approval** is a frontier step with at least one awaiting carried element, or awaiting its
 approval record. It is routed per `spec-003`'s `approval`: `by_role: R` to every `dna.yaml`
@@ -895,6 +904,11 @@ configuration*) carries `configuration`, the full sha of its configuration commi
 instance the line `    workflows: as of <sha, 9 characters>, not HEAD's; workflow rekey <id> --move takes HEAD's`
 (`bug-388`).
 
+*The parked runs* (from `minor-v0.4`, `dl-224`). After the open runs, or after `no open workflows`, the console prints
+`parked workflows: <n>` and one line per parked run (§3.2), `  <plan id> (<workflow>) — <side state>`; nothing when there
+is none. The payload carries them in `parked`, ascending by id, `[]` when there is none. With a `<ref>` they are left out
+and `parked` is `[]`.
+
 *The ungated elements* (from `minor-v0.4`, `bug-341`, `bug-487`). The payload lists every ungated element in
 `ungated`, ascending `(type, id)`, a held one with its `heldBy` (§5.1), and counts them per type in `ungatedByType`,
 ascending by type in byte order, one entry per type that has one. The console prints them as one line by default,
@@ -970,7 +984,9 @@ all referrers in `details`, ascending) — the check always runs, so there is no
 flag. The referrer source is `include:` alone: under `dl-066` option 1 no phase references a
 directive, so removal checks no directive, and `directive remove` checks no workflow. Refused while an
 open instance of it exists: an open instance is a referrer in REQ-SEC-07's sense ("prevent dangling
-references"); the first open instance id ascending is named, all in `details.instances`. Refusals
+references"); the first open instance id ascending is named, all in `details.instances`. A parked run (§3.2) is a
+referrer too, since `memory resume` reopens it: it is refused in the same place, `parked run` in the message for `open
+instance`. Refusals
 come in that order — built-in, included, open instance — then the write guard on the file and on
 `workflows.yaml`. As `create` does, `remove` loads the registry the commit would leave before
 writing and refuses on any `spec-003` error (`VALIDATION`): removing the last startable workflow
@@ -1133,13 +1149,16 @@ record yet. `instance` is the one deduced after the record. `--dry-run` prints t
 
 - **An open run.** `<ref>` selects an open instance as §3.3 does (a workflow name or an open instance id; `tree` has
   no default `<ref>`). The tree is the instance's deduction at `HEAD` (§4).
-- **A closed run.** `<ref>` is the id of an instance plan at `HEAD` (§3.1) that is not an open instance. Its **end
+- **A closed run.** `<ref>` is the id of an instance plan at `HEAD` (§3.1) that is neither an open instance nor a
+  parked run (§3.2). Its **end
   commit** is the newest commit reachable from `HEAD` that changed the plan's file and at which the plan's status is
   not an open plan's while at that commit's first parent it is (`wf(plan): finalize <id> [active → done]` from
   `workflow end`, or a `memory deprecate`). The plan is followed by its `id` across moves: when its path at `HEAD`
   gives no end commit at whose first parent the run is open, the search goes on at the path the plan had before the
   commit that moved it, and so on back. A commit that moves and closes the plan is its end commit, and so is a move
-  that ended the run as an instance (§3.2) (`bug-555`). The run is deduced at that first parent — the state `end` judged complete,
+  that ended the run as an instance (§3.2) (`bug-555`). A park is never an end commit: a run deprecated while parked
+  (§3.2) ends at the `memory deprecate`, and at that commit's first parent its plan is read as in the side state's
+  `from`, so the commits made while it was parked count (`dl-224`). The run is deduced at that first parent — the state `end` judged complete,
   or the one the deprecate abandoned — on the snapshot §1.1 reads, read at that commit instead of `HEAD`, where the
   plan must be an open instance (§3.2). A plan with no end commit on any of its paths (one never open, a `done` plan written as `done`) or
   that is no instance at its end commit's parent answers `workflow run never opened: <ref>` (`NOT_FOUND`, exit `1`).
@@ -1167,7 +1186,7 @@ the frontier needs — each frontier step blocked on a `created` evidence with n
 as `adopt --plan` lists them, `missing` included (§7.11; `[]` for a closed run). WingFoil records no parent step
 for an instance: the element a run was started in is its `context` (§3.5).
 
-`<ref>` resolution, in order: an open instance; a closed instance plan; a phase plan's id — `<ref> is a phase plan of
+`<ref>` resolution, in order: an open instance; a parked run, refused with §10's row; a closed instance plan; a phase plan's id — `<ref> is a phase plan of
 <parent>, not a workflow run` (`NOT_FOUND`, exit `1`), naming the plan's `parent`; a loaded workflow with no open
 instance — `workflow is not open: <ref>` with the hint `wingfoil workflow tree <ref> --preview shows what a start
 would deduce`; otherwise `unknown workflow: <ref>`. Under `--preview`, `<ref>` is a workflow name only. `--element`
@@ -1239,6 +1258,7 @@ interface StatusResult { baseline: Baseline; active: string | null;
                          pendingApprovals: PendingApproval[]; ungated: UngatedElement[];
                          ungatedByType: { type: string; count: number }[];             // §7.4, from minor-v0.4
                          ungatedRoutedTo: Member[];
+                         parked: { id: string; workflow: string; status: string }[];   // §7.4, from minor-v0.4 (dl-224)
                          message?: string; diagnostics: Diagnostic[] }
 interface PhaseEvidence  { kinds: EvidenceKind[]; missing: EvidenceKind[];
                            state: { element: ElementRef; commit: string | null } | null;   // null without `state` evidence
@@ -1374,6 +1394,7 @@ every operation it does not hand-register (`spec-014` §3); serving it waits for
 | `--set phase=` collides (`start`) | `plan id already exists: <id>` | `CONFLICT` | 1 |
 | no open instance (`end`) | `no active workflow to end` | `NOT_FOUND` | 1 |
 | `<ref>` names a loaded workflow with no open instance, or an instance plan (`plan`, `parent` empty) at `HEAD` that is no open instance (§3.2: closed, added without the start marker after a marked start, or naming a workflow the registry does not load) — `next`, `status`, `finalize`, `end` and `memory add --workflow <ref>` alike; `tree` on a loaded workflow with no open instance, with the hint `wingfoil workflow tree <ref> --preview shows what a start would deduce` (a closed instance plan is a run `tree` reads, §7.13) | `workflow is not open: <ref>` | `NOT_FOUND` | 1 |
+| `<ref>` is the id of a parked run (§3.2), on every command that takes a `<ref>`, `memory add --workflow` included | `workflow is parked: <ref>`, with the hint `resume it with: wingfoil memory resume <ref> --reason "<why>"` | `NOT_FOUND` | 1 |
 | a phase plan's id (`tree`, §7.13) | `<ref> is a phase plan of <parent>, not a workflow run` | `NOT_FOUND` | 1 |
 | an instance plan with no end commit, or no open instance at its end commit's first parent (`tree`, §7.13) | `workflow run never opened: <ref>` | `NOT_FOUND` | 1 |
 | plan in `draft` at `end` | `workflow '<name>' was not submitted: run wingfoil memory submit <id>` | `INVALID_TRANSITION` | 1 |
@@ -1391,6 +1412,7 @@ every operation it does not hand-register (`spec-014` §3); serving it waits for
 | built-in (`remove`) | `built-in workflows cannot be removed` | `VALIDATION` | 1 |
 | included elsewhere (`remove`) | `cannot remove '<name>': included by '<referrer>'` | `CONFLICT` | 1 |
 | open instance (`remove`) | `cannot remove '<name>': open instance <id>` | `CONFLICT` | 1 |
+| parked run (`remove`, §7.8) | `cannot remove '<name>': parked run <id>` | `CONFLICT` | 1 |
 | the registry the commit would leave has a `spec-003` error (`create`, `remove`) | `workflow '<name>' would not load: <first error>` / `cannot remove '<name>': the workflows would not load: <first error>`; every diagnostic in `details` | `VALIDATION` | 1 |
 | `workflows.yaml` cannot be edited in place (`create`, `remove`) | `workflows.yaml cannot be edited in place: <reason>` | `CONFLICT` | 1 |
 | `workflows.yaml` cannot be read, or its `version:` cannot be raised (`create`, `remove`) | the messages of `spec-008` §6 | `IO` / `VALIDATION` | 1 |
@@ -2189,3 +2211,13 @@ supersede or a state change (`dl-047`), by the approver's `memory amend` at `tas
 `### Retrospective` entry when the plan or its type's template has that heading, with its row in §10; §11 adds the
 plan type's template to `end`'s gating reads. Edited in place without a supersede or a state change (`dl-047`), by
 the approver's `memory amend` at `task-416`'s design gate.
+
+**Revision (2026-12-26, `task-402`) —
+§3.2, §7.4, §7.8, §7.13, §8 and §10: parked runs (`dl-224`).** No evidence or completion rule changes.
+Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-402`'s
+design gate.
+
+**Revision (2026-12-26, `task-406`) —
+`retrospective.approve` selects a `retrospective` (`dl-196`, `spec-021`).** The rule and the evidence are unchanged.
+Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-406`'s
+design gate.

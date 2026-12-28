@@ -138,7 +138,7 @@ describe('task-374 AC 6 — bug-341: the ungated elements counted by type, --ful
   });
 
   it('StatusResult carries spec-017 §8\'s fields: ungatedByType joins them', () => {
-    expect(Object.keys(asJson(value)).sort()).toEqual(['active', 'baseline', 'diagnostics', 'open', 'pendingApprovals', 'ungated', 'ungatedByType', 'ungatedRoutedTo']);
+    expect(Object.keys(asJson(value)).sort()).toEqual(['active', 'baseline', 'diagnostics', 'open', 'parked', 'pendingApprovals', 'ungated', 'ungatedByType', 'ungatedRoutedTo']);
   });
 
   it('console by default: one summary line with the count per type and the routed member; no element has a line of its own', () => {

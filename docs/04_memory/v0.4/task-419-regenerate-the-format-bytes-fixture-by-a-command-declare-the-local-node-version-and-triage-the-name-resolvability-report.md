@@ -210,6 +210,19 @@ backticks, or the check reports them again.
 4. A `planned` entry whose last task reaches `done` with the name still unresolved fails on `main` after the finalize, not on
    the task's branch. D5's rule for cited tasks is there to prevent it.
 
+### red (tester, 2026-12-26)
+
+New files: `test/cli/format-bytes-capture.test.ts` (AC 1), `test/cli/node-version.test.ts` (AC 3, AC 4), `test/cli/run-tests-warn-node.test.ts`
+(AC 4, keyed on `isHeavyRun`). Edited: `test/docs/name-resolvability.test.ts` (`MODE` to `'fail'`, header with the owner rule, report text) (AC 5, AC 6).
+Run with `npm run test:no-identity` (`bug-616`) on the new and the neighbouring suites: `Tests: 8 failed, 87 passed, 95 total`
+(4 suites failed, 2 passed). The 8 failures are the red: the capture helper, `scripts/node-version.cjs` (whole suite), `warnNode`, and the three
+name-resolvability lists. The format-bytes suite and `run-tests.test.ts` still pass (characterization). The suite's own reading of
+`WINGFOIL_UPDATE_FORMAT_BYTES` and `main`'s warning print are unasserted (`testing` T1); green and review run the header's command.
+
+### green (developer, 2026-12-26)
+
+Added `captureFormatBytes` and `PINNED_ADD_SHA` to the format-bytes helper and the `WINGFOIL_UPDATE_FORMAT_BYTES=1` switch (with the header command) to the suite; `.nvmrc` (`22.21.0`), `scripts/node-version.cjs` with its `.d.cts`, the `check:node` script, `warnNode` in `runTests` and its wiring in `main`; the allowlist triage (129 stale entries removed, the 17 untriaged and the 4 exhausted settled, the three new `spec-021` findings listed as `task-406`'s or an example); `PARITY_MODE` to `'fail'` (D6); `CONTRIBUTING.md` names `.nvmrc` and `check:node`. Runs with `npm run test:no-identity`: `Tests: 785 passed, 785 total` on `test/docs`, `run-tests`, `node-version`; the five cli suites of red and the format-bytes suite: `Tests: 1 skipped, 95 passed, 96 total`; `npm run lint` clean. Not run: the header's capture command with the env prefix (a headless run refuses it); `captureFormatBytes` into a temporary directory is byte-identical to the 53 stored files (`format-bytes-capture.test.ts`). The spec amendments of D7 and `spec-015` §2 stay the approver's.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`

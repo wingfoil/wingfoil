@@ -45,7 +45,7 @@ import {
   validateFrontmatterState,
   verifyDocumentEdit,
 } from '../memory';
-import type { DocumentScope, MemoryDocumentSummary, MemoryYaml, StateMachine, TransitionOp } from '../memory';
+import type { DocumentScope, MachineOp, MemoryDocumentSummary, MemoryYaml, StateMachine } from '../memory';
 import { mergeBasesWith, pathPorcelainStatus, readDocument, readPathAtRev, writeAndCommitChecked } from '../storage';
 import { type Diagnostic, formatDiagnostic, isNewerFormatError, ValidationError } from '../validation';
 
@@ -112,7 +112,7 @@ export interface PreparedMemoryTransition {
  * `superseded` (`resolveSupersedeTarget`, task-162).; or `finalize` — the forward `waiting` edge no verb drives,
  * which `workflow end` takes to close a plan, `active → done` (`resolveWaitingTarget`, task-217).
  */
-export type TransitionResolution = TransitionOp | 'amend' | 'supersede' | 'finalize';
+export type TransitionResolution = MachineOp | 'amend' | 'supersede' | 'finalize';
 
 /**
  * A second sentence for a refusal, appended **only** when the working tree's `memory.yaml` and the
@@ -322,7 +322,7 @@ function duplicateIdRefusal(op: TransitionResolution, id: string, documents: rea
 export function prepareMemoryTransition(
   root: string,
   id: string,
-  op: TransitionOp | 'amend' | 'finalize',
+  op: MachineOp | 'amend' | 'finalize',
   options: ReferenceLookupOptions = {},
 ): CoreResult<PreparedMemoryTransition> {
   // Resolved ONCE: every read below is at this sha, so the machine and the document cannot come from
@@ -737,7 +737,7 @@ const GATED_TRANSITIONS: ReadonlySet<string> = new Set(['approve', 'reject', 'am
 export function beginMemoryTransition(
   root: string,
   id: string,
-  op: TransitionOp | 'amend' | 'finalize',
+  op: MachineOp | 'amend' | 'finalize',
   options: ReferenceLookupOptions = {},
 ): CoreResult<BegunMemoryTransition & { readonly agent: AgentContext }> {
   const identity = requireGitIdentity(root);

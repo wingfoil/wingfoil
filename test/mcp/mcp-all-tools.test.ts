@@ -110,7 +110,7 @@ describe('task-368 AC 1 — the production server serves the Tool of every mutat
     const { tools } = await client.listTools();
     await client.close();
     const derived = mutatingOperations().map(({ name }) => name);
-    expect(derived).toHaveLength(22);
+    expect(derived).toHaveLength(23);
     expect(tools.map((tool) => tool.name).sort()).toEqual([...derived].sort());
   });
 

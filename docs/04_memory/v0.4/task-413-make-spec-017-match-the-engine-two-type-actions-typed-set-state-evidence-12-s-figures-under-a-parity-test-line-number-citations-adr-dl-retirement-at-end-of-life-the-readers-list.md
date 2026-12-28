@@ -347,6 +347,18 @@ Not run: the M4 and M5 deduction cases of the design (a fixture that uses the re
 `format-bytes.characterization.test.ts` and `compact-listings.integration.test.ts` were not checked for a stored
 `list` or `show` diagnostic; `green` runs them.
 
+### green (developer, 2026-12-26)
+
+Changed: `release-planning.yaml` 2.7 (`element.set_release` first and last in `build-backlog`, description), `retrospective.yaml`
+2.0 (`approve` `where`), `end-of-life.yaml` 1.3 (comment, `dl-161`), `workflowListFn` and `workflowShowFn` in `src/core/index.ts`
+through `withDiagnosticWarnings`, `CHANGELOG.md`, `docs/cli-reference.md`. Red's three files pass: `Tests:       0 failed, 58 passed`.
+Full run `npm run test:no-identity`: `Tests:       1 failed, 15992 passed, 15993 total` (0 skipped); the one failure is
+`test/docs/name-resolvability.test.ts`, three unlisted findings in `spec-021`, which this task does not touch.
+Not red's files, edited because the design's open point proved true: stored stderr of `workflow-list`/`workflow-show-main`
+(json, yaml) in `test/cli/fixtures/format-bytes/` regenerated; the empty-stderr assertions of `workflow-list-show.integration`,
+`workflow-agent-role-check` and `console-read-commands.integration` now expect one warning per payload diagnostic.
+Not done in `green`: the `.wingfoil/WORKFLOW.md` `build-backlog` node (design lists it); left for `refactor`.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`

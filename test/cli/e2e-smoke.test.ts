@@ -231,7 +231,7 @@ describe('dl-023 smoke (task-060) — scripts/e2e-smoke.cjs', () => {
         // `plan` (task-217) has its own machine, `draft → active → done`: `workflow start` / `end` drive it,
         // not the transition verbs this scenario runs, so it is the one declared exception.
         expect(Object.entries(memory.types).filter(([, t]) => t.states !== undefined)).toEqual([
-          ['plan', expect.objectContaining({ states: { sequence: ['draft', 'active', 'done'], waiting: ['active'] } })],
+          ['plan', expect.objectContaining({ states: { sequence: ['draft', 'active', 'done'], waiting: ['active'], side: { parked: { from: 'active' } } } })],
         ]);
         expect(Object.keys(memory.types)).toContain('task');
       } finally {

@@ -7,6 +7,103 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:halt-trunk-stalled -->
+### N-149 · 2026-12-28 · trunk:task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list
+
+- **Status:** open
+- **Kind:** halt
+- **Opened:** 2026-12-28T16:45:35Z
+- **Line:** trunk
+- **Element:** trunk:task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list
+- **Reason:** trunk:task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list failed its checks twice for the same reason with the head unchanged (e0cab9d9): tests.passing: error: gpg.ssh.allowedSignersFile needs to be configured and exist for ssh signature verification; FAIL test/docs/name-resolvability.test.ts; do what the check asks by hand, or fix the check, then --resume
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument -->
+### N-148 · 2026-12-28 · trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-28T16:03:46Z
+- **Line:** trunk
+- **Element:** trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
+- **Reason:** dev-loop.review@task:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument waits for the approver
+- **Ready:** yes
+- **Head:** 96a64ae2
+- **Evidence:** run task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-148 --reason 'Approved dev-loop.review@task:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument at 96a64ae2: run task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:blocked-trunk-task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/refactor/4 -->
+### N-147 · 2026-12-28 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-28T14:42:29Z
+- **Line:** trunk
+- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+- **Reason:** blocked (run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/refactor/4): the merged head fails `test/docs/name-resolvability.test.ts` on `spec-022-secret-scan-at-memory-submit-and-memory-amend-the-narrowed-generic-and-dotenv-patterns-and-g14-s-path-allowlist.md|path|.wingfoil/security-ignore`, a name main's spec-022 (task-405) introduced and no allowlist lists; the governance check was not run; this branch's own changes pass
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-147 --how "<what solved it>"`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
+### N-146 · 2026-12-28 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-28T13:24:44Z
+- **Line:** trunk
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 waits for the approver
+- **Ready:** no: open notices: N-025
+- **Head:** 18d314de
+- **Evidence:** run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-146 --reason 'Approved dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 at 18d314de: run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 -->
+### N-145 · 2026-12-28 · trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-28T12:37:47Z
+- **Line:** trunk
+- **Element:** trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
+- **Reason:** dev-loop.design@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 waits for the approver
+- **Ready:** no: open notices: N-024
+- **Head:** 5b57b90e
+- **Evidence:** run task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-145 --reason 'Approved dev-loop.design@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 at 5b57b90e: run task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 -->
+### N-135 · 2026-12-26 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
+
+- **Status:** open
+- **Kind:** confirm
+- **Opened:** 2026-12-26T20:21:03Z
+- **Line:** trunk
+- **Element:** trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
+- **Reason:** dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-135 --reason "<what you checked>" [--reject]`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 -->
+### N-133 · 2026-12-26 · trunk:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216
+
+- **Status:** open
+- **Kind:** confirm
+- **Opened:** 2026-12-26T19:19:10Z
+- **Line:** trunk
+- **Element:** trunk:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216
+- **Reason:** dev-loop.start@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-133 --reason "<what you checked>" [--reject]`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 -->
+### N-132 · 2026-12-26 · trunk:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218
+
+- **Status:** open
+- **Kind:** confirm
+- **Opened:** 2026-12-26T19:19:09Z
+- **Line:** trunk
+- **Element:** trunk:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218
+- **Reason:** dev-loop.start@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-132 --reason "<what you checked>" [--reject]`
+
 <!-- key:confirm-trunk-dev-loop.start@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 -->
 ### N-130 · 2026-12-26 · trunk:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160
 
@@ -28,17 +125,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Element:** trunk:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221
 - **Reason:** dev-loop.start@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 of line trunk, each launches once)
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-129 --reason "<what you checked>" [--reject]`
-
-<!-- key:blocked-trunk-task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/green/2 -->
-### N-128 · 2026-12-26 · trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-26T18:49:22Z
-- **Line:** trunk
-- **Element:** trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
-- **Reason:** blocked (run task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/green/2): the 41 failing tests in the five suites I ran stop at E_NOT_A_MEMBER (the runner's git identity "Claude Code" is not a dna.yaml team member), so I could not confirm tests.passing or gate.slot-free; the green code is already committed at b7e422d24 and the worktree is clean
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-128 --how "<what solved it>"`
 
 <!-- key:confirm-trunk-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-127 · 2026-12-26 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
@@ -62,59 +148,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.start@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 of line trunk, each launches once)
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-126 --reason "<what you checked>" [--reject]`
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
-### N-125 · 2026-12-26 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-26T18:42:56Z
-- **Line:** trunk
-- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
-- **Reason:** dev-loop.design@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 waits for the approver
-- **Ready:** no: open notices: N-025
-- **Head:** 14468d1b
-- **Evidence:** run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-125 --reason 'Approved dev-loop.design@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 at 14468d1b: run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
-
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 -->
-### N-124 · 2026-12-26 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-26T18:33:48Z
-- **Line:** trunk
-- **Element:** trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
-- **Reason:** dev-loop.design@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 waits for the approver
-- **Ready:** no: open notices: N-022
-- **Head:** 36ea63da
-- **Evidence:** run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-124 --reason 'Approved dev-loop.design@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 at 36ea63da: run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
-
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
-### N-123 · 2026-12-26 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-26T18:27:33Z
-- **Line:** trunk
-- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
-- **Reason:** dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file waits for the approver
-- **Ready:** no: the last run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/review/1 ended rejected; open notices: N-122
-- **Head:** 270d1c3a
-- **Evidence:** run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/review/1 rejected
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-123 --reason 'Approved dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file at 270d1c3a: run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/review/1 rejected'`
-
-<!-- key:review-reject-trunk-task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
-### N-122 · 2026-12-26 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
-
-- **Status:** open
-- **Kind:** review
-- **Opened:** 2026-12-26T18:27:25Z
-- **Line:** trunk
-- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
-- **Reason:** dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file rejected task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) documentation: green left out design item 6, with no CHANGELOG.md entry for the five new refusals, W_BINDING_KEY_UNUSED and D6, no workflow list diagnostics in docs/cli-reference.md, and no bindings.yaml comment and version change (git diff 133c34181 HEAD --stat -- CHANGELOG.md docs/ .wingfoil/ 
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file --reject --reason '(1) documentation: green left out design item 6, with no CHANGELOG.md entry for the five new refusals, W_BINDING_KEY_UNUSED and D6, no workflow list diagnostics in docs/cli-reference.md, and no bindin'`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 -->
 ### N-120 · 2026-12-26 · trunk:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184
 
@@ -125,17 +158,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Element:** trunk:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184
 - **Reason:** dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 of line trunk, each launches once)
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-120 --reason "<what you checked>" [--reject]`
-
-<!-- key:confirm-trunk-dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 -->
-### N-107 · 2026-12-24 · trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-24T05:24:54Z
-- **Line:** trunk
-- **Element:** trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
-- **Reason:** dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 of line trunk, each launches once)
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-107 --reason "<what you checked>" [--reject]`
 
 <!-- key:confirm-trunk-dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 -->
 ### N-104 · 2026-12-24 · trunk:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214
@@ -250,6 +272,223 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:halt-trunk-rejected-task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
+### N-143 · 2026-12-27 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+
+- **Status:** closed 2026-12-28T10:57:59Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-27T22:33:52Z
+- **Line:** trunk
+- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+- **Reason:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file rejected 2 times in review: rule it first (npx wingfoil memory history task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 -->
+### N-107 · 2026-12-24 · trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
+
+- **Status:** closed 2026-12-28T10:57:47Z — confirmed by the approver: Checked on main at e6a8a808e, 2026-12-28. Stop-the-line is clear: 5 open fix tasks of 22 open tasks, 22.7 percent, the limit being strictly more than 30. Growth is clear: 101 tasks against a backlog_committed of 101, the limit being 126.25. No unmet dependency.
+- **Kind:** confirm
+- **Opened:** 2026-12-24T05:24:54Z
+- **Line:** trunk
+- **Element:** trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
+- **Reason:** dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-107 --reason "<what you checked>" [--reject]`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
+### N-144 · 2026-12-27 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+
+- **Status:** closed 2026-12-28T07:29:58Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-27T22:33:59Z
+- **Line:** trunk
+- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+- **Reason:** dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file waits for the approver
+- **Ready:** no: the last run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/review/2 ended rejected; open notices: N-143, N-142
+- **Head:** 2dc64fff
+- **Evidence:** run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/review/2 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-144 --reason 'Approved dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file at 2dc64fff: run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/review/2 rejected'`
+
+<!-- key:blocked-trunk-task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/refactor/2 -->
+### N-141 · 2026-12-27 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+
+- **Status:** closed 2026-12-28T07:29:39Z — The work of this step is done; only the confirmation of gate.slot-free was missing, and it holds. Confirm it with this line, as it is:
+Manual check gate.slot-free: holds. Every heavy gate of this step ran through the npm scripts, which wait for the machine-wide lock of scripts/heavy-gate.cjs and run under it.
+What it means, from dev-loop.yaml: gate.slot-free(each heavy gate the phase runs: the full suite, the coverage run, the production type-check or build) waits for the machine-wide lock of scripts/heavy-gate.cjs. workflow next prints only its name; there is nothing else to read. The npm scripts take the lock themselves, so a run made through them satisfies the check. This holds for the review step too: the same line answers gate.slot-free there for a full run made with npm run test:no-identity.
+If tests.unchanged is asked again, answer with this line:
+Manual check tests.unchanged: holds. Since red's last commit f9b411db7 the branch changes under test/ only the two allowlist files, which that red commit does not touch.
+No file needs changing. Do not repeat the full run: npm run test:no-identity passed on b552c524b, 882 suites, 16043 tests, and only the notes changed since.
+Every test run is made with npm run test:no-identity, never npm test, until task-430 is merged into this branch; governance with node scripts/check-governance.cjs --base origin/main.
+- **Kind:** blocked
+- **Opened:** 2026-12-27T22:06:50Z
+- **Line:** trunk
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** blocked (run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/refactor/2): gate.slot-free could not be read or confirmed from `workflow next`; everything else (merge, 16043 of 16043 tests, red's files unchanged, notes committed) is done
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-141 --how "<what solved it>"`
+
+<!-- key:review-reject-trunk-task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
+### N-142 · 2026-12-27 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+
+- **Status:** closed 2026-12-28T07:29:31Z — Rejected by the approver in 8411d7c69; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-27T22:33:51Z
+- **Line:** trunk
+- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+- **Reason:** dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file rejected task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: Back to green at head c2886b5ca; red's tests stay as they are. Class: a false description in a user-facing document written in this pass. CHANGELOG.md [Unreleased] says "Five shapes are now refused, each one a no-op until now", but its item (5), an unknown key in a produces entry, an approval or an 
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file --reject --reason 'Back to green at head c2886b5ca; red'\''s tests stay as they are. Class: a false description in a user-facing document written in this pass. CHANGELOG.md [Unreleased] says "Five shapes are now refused, e'`
+
+<!-- key:blocked-trunk-task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/green/5 -->
+### N-140 · 2026-12-27 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+
+- **Status:** closed 2026-12-27T21:19:02Z — Items 1 to 6 are done, and both manual checks hold. Confirm them in this step with these two lines, as they are:
+Manual check tests.unchanged: holds. After red's last commit f9b411db7 green has one commit, 8f9cecb30, and under test/ it changes only the two allowlist files, which that red commit does not touch.
+Manual check gate.slot-free: holds. The full run waited for the machine-wide lock of scripts/heavy-gate.cjs and ran under it: 882 suites, 16043 tests passed.
+What they mean, from dev-loop.yaml. tests.unchanged(since: red): the test files red committed are not modified afterwards by green. gate.slot-free: each heavy gate the phase runs (the full suite, the coverage run, the production type-check or build) waits for the machine-wide lock of scripts/heavy-gate.cjs. The npm scripts take that lock themselves, so a run made through them satisfies the check.
+Governance: nothing to rule in this task. On 8f9cecb30, node scripts/check-governance.cjs --base origin/main gives 0 findings, gated and history. The 14 findings of the run without --base are on commits already on origin/main. In the later steps run it with --base origin/main: the bare command walks the whole history and takes over ten minutes.
+Every test run is made with npm run test:no-identity, never npm test, until task-430 is merged.
+Do not repeat the full run: no file changed since it.
+- **Kind:** blocked
+- **Opened:** 2026-12-27T20:35:53Z
+- **Line:** trunk
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** blocked (run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/green/5): the two manual checks, gate.slot-free and tests.unchanged, are unconfirmed because I could not read their definitions in this step. Items 1 to 6 are done and committed. `npm run check:governance` exits 1 on 14 findings that come from `main`'s merged history (task-393, task-399 and two bug-assign subjects), none from this task, so the approver needs to rule on them.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-140 --how "<what solved it>"`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 -->
+### N-139 · 2026-12-27 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+
+- **Status:** closed 2026-12-27T20:36:10Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-27T18:55:08Z
+- **Line:** trunk
+- **Element:** trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+- **Reason:** dev-loop.review@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 waits for the approver
+- **Ready:** no: open notices: N-022
+- **Head:** f1b357c8
+- **Evidence:** run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-139 --reason 'Approved dev-loop.review@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 at f1b357c8: run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
+### N-138 · 2026-12-27 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+
+- **Status:** closed 2026-12-27T17:36:40Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-27T16:57:24Z
+- **Line:** trunk
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 waits for the approver
+- **Ready:** no: the last run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/review/1 ended rejected; open notices: N-137, N-025
+- **Head:** a2ad4390
+- **Evidence:** run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-138 --reason 'Approved dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 at a2ad4390: run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/review/1 rejected'`
+
+<!-- key:review-reject-trunk-task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
+### N-137 · 2026-12-27 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+
+- **Status:** closed 2026-12-27T17:36:29Z — Rejected by the approver in e852f967a; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-27T16:57:12Z
+- **Line:** trunk
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 rejected task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: F1 (stale descriptions of the type change, code-review same-class rule): .wingfoil/WORKFLOW.md line 205 still says approve: decision-log.set_state(ready) and P4.12: [title], and spec-021 Consequences put WORKFLOW.md in this task; AGENTS.md §6 (line 510) still says "→ decision-logs"; AGENTS.md §5.1 (
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 --reject --reason 'F1 (stale descriptions of the type change, code-review same-class rule): .wingfoil/WORKFLOW.md line 205 still says approve: decision-log.set_state(ready) and P4.12: [title], and spec-021 Consequences '`
+
+<!-- key:blocked-trunk-task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/refactor/1 -->
+### N-136 · 2026-12-27 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+
+- **Status:** closed 2026-12-27T16:57:14Z — bug-616: the failures come from the git identity in the agent's environment, not from this task's code. On fd824f2c7 the two suites the run names pass with npm run test:no-identity (28 of 28) and fail under npm test with an identity set (26 of 28); the check tests.passing held for green on 06203c9c7, and since then the branch took only the task's own notes and run log. Run the refactor step again: use npm run test:no-identity, never npm test, for every test run, and quote its whole Tests: line in the notes. Dropping the merge of the park and resume bodies is right, since test/core/memory-transition-preamble.test.ts pins them apart; if no other refactor is found, the step writes that in its notes, runs the other checks of the step and completes.
+- **Kind:** blocked
+- **Opened:** 2026-12-27T14:54:14Z
+- **Line:** trunk
+- **Element:** trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+- **Reason:** blocked (run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/refactor/1): `tests.passing` cannot hold in this run. `npm test` reports 133 failed suites (1076 tests) on the unchanged tree, for example `test/memory/element-schema-park-limits.test.ts` and `test/core/workflow-parked-run.test.ts`. The cause looks like the machine's environment (git identity, as `task-430` describes), not this task's code, and the approver needs to rule on it. The only refactor I found, merging the `park` and `resume` bodies, conflicts with `test/core/memory-transition-preamble.test.ts`, so it was dropped.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-136 --how "<what solved it>"`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
+### N-125 · 2026-12-26 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+
+- **Status:** closed 2026-12-27T07:37:37Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-26T18:42:56Z
+- **Line:** trunk
+- **Element:** trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
+- **Reason:** dev-loop.design@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 waits for the approver
+- **Ready:** no: open notices: N-025
+- **Head:** 14468d1b
+- **Evidence:** run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-125 --reason 'Approved dev-loop.design@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 at 14468d1b: run task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 -->
+### N-124 · 2026-12-26 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+
+- **Status:** closed 2026-12-27T07:37:37Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-26T18:33:48Z
+- **Line:** trunk
+- **Element:** trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
+- **Reason:** dev-loop.design@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 waits for the approver
+- **Ready:** no: open notices: N-022
+- **Head:** 36ea63da
+- **Evidence:** run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-124 --reason 'Approved dev-loop.design@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 at 36ea63da: run task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:decision-trunk-task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list/green/1 -->
+### N-131 · 2026-12-26 · trunk:task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list
+
+- **Status:** closed 2026-12-26T22:09:53Z — approved by the approver: Accepted as part of green: testing T4 freezes only the files red's commit touched, and none of them changed; the others are older tests and fixtures that the approved AC 7 makes out of date, and they are listed in the Execution Notes. Commit nothing for this ruling beyond two corrections to them. In test/cli/workflow-list-show.integration.test.ts the two assertions hold with an empty stderr too: compare the number of warning lines with the number of diagnostics in the payload, and let no other line pass. In test/core/workflow-agent-role-check.test.ts the title of the console case still says empty stderr: say what it asserts. The one failure of the full run, name-resolvability on spec-021, is on main and is corrected there, not by this task. The WORKFLOW.md node stays for refactor. Run the tests with npm run test:no-identity only.
+- **Kind:** decision
+- **Opened:** 2026-12-26T19:18:59Z
+- **Line:** trunk
+- **Element:** trunk:task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list
+- **Reason:** decision (run task-413-make-spec-017-match-the-engine-two-type-actions-typed-set-state-evidence-12-s-figures-under-a-parity-test-line-number-citations-adr-dl-retirement-at-end-of-life-the-readers-list/green/1): Does the `tests.unchanged` check allow the edits to `workflow-list-show.integration`, `workflow-agent-role-check`, `console-read-commands.integration` and the four `format-bytes` stderr fixtures that the new `workflow list`/`workflow show` stderr rule (AC 7) requires? Approve to accept them as part of green, or reject to hand them back to red.
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-131 --reason "<ruling>" [--reject]`
+
+<!-- key:blocked-trunk-task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/green/3 -->
+### N-134 · 2026-12-26 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
+
+- **Status:** closed 2026-12-26T22:08:12Z — Both checks hold; confirm them. tests.unchanged means testing T4: the files red's commits touched (f5cd358fd and its amendment 000951b72) are not modified afterwards by green. No later commit on the branch touches them; a02981cb2 changes only test/docs/name-resolvability.allowlist.ts, which is not one of them. gate.slot-free means testing T5: a full suite or coverage run is made attached, under the machine's gate lock, never beside another one of the same slot; the full run of this step was made by the script runner, one at a time. The full run before a02981cb2 failed only on name-resolvability, 1 of 16002, and that suite passes now, 11 of 11. Write in the Execution Notes the whole Tests: line and the allowlist rows as a change outside the design. Every test run is made with npm run test:no-identity.
+- **Kind:** blocked
+- **Opened:** 2026-12-26T20:20:40Z
+- **Line:** trunk
+- **Element:** trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
+- **Reason:** blocked (run task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/green/3): I could not read the definitions of the manual checks gate.slot-free and tests.unchanged, so I cannot confirm them; the tests.passing fix is committed as a02981cb2.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-134 --how "<what solved it>"`
+
+<!-- key:blocked-trunk-task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/green/2 -->
+### N-128 · 2026-12-26 · trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
+
+- **Status:** closed 2026-12-26T22:07:35Z — The code is right: on 3cbb9e3bc the suites of this task passed 236 of 236 (16 suites) with npm run test:no-identity. The 41 failures are bug-616, the git identity of the script runner inherited by jest, not this task. Make every test run with npm run test:no-identity -- --maxWorkers=2 <suites>, never npm test nor npm run test, as the note in the task file asks (Note for every step until task-430 is merged). Change no code and no test for those failures. Complete green with the whole Tests: line of that run in the Execution Notes.
+- **Kind:** blocked
+- **Opened:** 2026-12-26T18:49:22Z
+- **Line:** trunk
+- **Element:** trunk:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument
+- **Reason:** blocked (run task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/green/2): the 41 failing tests in the five suites I ran stop at E_NOT_A_MEMBER (the runner's git identity "Claude Code" is not a dna.yaml team member), so I could not confirm tests.passing or gate.slot-free; the green code is already committed at b7e422d24 and the worktree is clean
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-128 --how "<what solved it>"`
+
+<!-- key:review-reject-trunk-task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
+### N-122 · 2026-12-26 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+
+- **Status:** closed 2026-12-26T22:03:21Z — Rejected by the approver in f54a51d84; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-26T18:27:25Z
+- **Line:** trunk
+- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+- **Reason:** dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file rejected task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) documentation: green left out design item 6, with no CHANGELOG.md entry for the five new refusals, W_BINDING_KEY_UNUSED and D6, no workflow list diagnostics in docs/cli-reference.md, and no bindings.yaml comment and version change (git diff 133c34181 HEAD --stat -- CHANGELOG.md docs/ .wingfoil/ 
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file --reject --reason '(1) documentation: green left out design item 6, with no CHANGELOG.md entry for the five new refusals, W_BINDING_KEY_UNUSED and D6, no workflow list diagnostics in docs/cli-reference.md, and no bindin'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
+### N-123 · 2026-12-26 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+
+- **Status:** closed 2026-12-26T21:35:40Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-26T18:27:33Z
+- **Line:** trunk
+- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+- **Reason:** dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file waits for the approver
+- **Ready:** no: the last run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/review/1 ended rejected; open notices: N-122
+- **Head:** 270d1c3a
+- **Evidence:** run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-123 --reason 'Approved dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file at 270d1c3a: run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/review/1 rejected'`
 
 <!-- key:pre-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
 ### N-121 · 2026-12-26 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file

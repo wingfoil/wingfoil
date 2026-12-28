@@ -126,7 +126,7 @@ describe('task-217 — wingfoil workflow start / end on the compiled CLI', () =>
   it('BDD P4.2 sc. 1 — exit 0; the console names the instance and its first step', () => {
     const run = runCliEntry(repo, ['workflow', 'start', 'release-cycle', '--element', 'release:minor-1']);
     expect([run.status, run.stderr]).toEqual([0, '']);
-    expect(run.stdout).toContain('started release-cycle as release-cycle-minor-1-plan (active)');
+    expect(run.stdout.split('\n')[0]).toBe('started release-cycle as release-cycle-minor-1-plan');
     expect(run.stdout).toContain('next step: release-cycle.ship@release:minor-1');
   });
 
@@ -222,7 +222,7 @@ describe('task-346 AC 1 item 6 — the CLI start leaves its plan draft and names
     expect([run.status, run.stderr]).toEqual([0, '']);
     const lines = run.stdout.split('\n');
     expect(lines.slice(0, 2)).toEqual([
-      'started report as report-1-plan (active)',
+      'started report as report-1-plan',
       'plan report-1-plan is draft: write its body, then run wingfoil memory submit report-1-plan',
     ]);
   });

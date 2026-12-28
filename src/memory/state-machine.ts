@@ -143,6 +143,22 @@ export const E_INVALID_STATE = 'E_INVALID_STATE';
  */
 export type TransitionOp = 'submit' | 'approve' | 'reject' | 'deprecate' | 'park';
 
+/** {@link TransitionOp} and `resume` (task-402, `dl-224`), the verb that leaves a side state: what the engine resolves. */
+export type MachineOp = TransitionOp | 'resume';
+
+/** The side state (`side`, `dl-224` (a)) whose `from` is `state`, or `undefined`. Sorted, so the answer is stable. */
+export function sideStateFrom(machine: StateMachine, state: string): string | undefined {
+  const side = machine.side ?? {};
+  return Object.keys(side)
+    .sort()
+    .find((name) => side[name]?.from === state);
+}
+
+/** The `from` state of the side state `state`, or `undefined` when `state` is not one (`dl-224` (a)). */
+export function sideStateOrigin(machine: StateMachine, state: string): string | undefined {
+  return Object.prototype.hasOwnProperty.call(machine.side ?? {}, state) ? machine.side![state]!.from : undefined;
+}
+
 /**
  * REQ-STATE-08's default machine, owned by the **engine** rather than by any config file
  * (`bug-030-init-memory-yaml-has-no-state-machine`, task-071). It is the last arm of
@@ -225,7 +241,7 @@ export function resolveStateMachine(memoryYaml: MemoryYaml, typeName: string): S
  * plain constructor, not `ValidationError.semantic(...)`. The message here is the type-agnostic
  * diagnostic; {@link resolveTypeTransition} turns it into the pinned contract message.
  */
-function illegal(currentState: string, op: TransitionOp, message: string, filePath: string): never {
+function illegal(currentState: string, op: MachineOp, message: string, filePath: string): never {
   throw new ValidationError([
     {
       code: E_INVALID_TRANSITION,
@@ -246,7 +262,7 @@ function illegal(currentState: string, op: TransitionOp, message: string, filePa
 export function resolveTransitionTarget(
   machine: StateMachine,
   currentState: string,
-  op: TransitionOp,
+  op: MachineOp,
   filePath = '',
 ): string {
   if (op === 'deprecate') {
@@ -306,11 +322,23 @@ export function resolveTransitionTarget(
       return gate.reject;
     }
     case 'park': {
-      const target = (machine.returns ?? {})[currentState];
+      const target = (machine.returns ?? {})[currentState] ?? sideStateFrom(machine, currentState);
       if (target === undefined) {
-        return illegal(currentState, op, 'not a `returns` state — `park` is only legal from a state that declares a return edge', filePath);
+        return illegal(
+          currentState,
+          op,
+          'not a `returns` state — `park` is only legal from a state that declares a return edge',
+          filePath,
+        );
       }
       return target;
+    }
+    case 'resume': {
+      const origin = sideStateOrigin(machine, currentState);
+      if (origin === undefined) {
+        return illegal(currentState, op, 'not a `side` state — `resume` is only legal from a side state', filePath);
+      }
+      return origin;
     }
     default: {
       const exhaustive: never = op;
@@ -327,7 +355,7 @@ export function resolveTransitionTarget(
  *
  * @throws whatever is not a refusal of the transition: a malformed `machine` is no answer about an edge.
  */
-export function hasTransitionEdge(machine: StateMachine, currentState: string, op: TransitionOp): boolean {
+export function hasTransitionEdge(machine: StateMachine, currentState: string, op: MachineOp): boolean {
   try {
     const target = resolveTransitionTarget(machine, currentState, op);
     return op !== 'deprecate' || target !== currentState;
@@ -374,7 +402,7 @@ export function resolveTypeTransition(
   memoryYaml: MemoryYaml,
   typeName: string,
   currentState: string,
-  op: TransitionOp,
+  op: MachineOp,
   filePath = '',
 ): string {
   const machine = resolveStateMachine(memoryYaml, typeName);
@@ -458,14 +486,16 @@ export function resolveWaitingTarget(
   const machine = resolveStateMachine(memoryYaml, typeName);
   const index = machine.sequence.indexOf(currentState);
   const next = index === -1 ? undefined : machine.sequence[index + 1];
-  if ((machine.waiting ?? []).includes(currentState) && next !== undefined && next !== SUPERSEDED_STATE) return next;
+  const last = machine.sequence[machine.sequence.length - 1]!;
+  // `bug-334`, D2 (a): a finalize lands on the last `sequence` state, never on a middle one or a side state.
+  if ((machine.waiting ?? []).includes(currentState) && next !== undefined && next === last && next !== SUPERSEDED_STATE) return next;
   throw new ValidationError([
     {
       code: E_INVALID_TRANSITION,
       path: 'status',
       file: filePath,
       message: `illegal transition ${currentState} -> ${NO_TARGET} for type '${typeName}'`,
-      detail: `only a \`waiting\` state followed by another \`sequence\` state can be finalized (spec-001); '${currentState}' is not one`,
+      detail: `only a \`waiting\` state whose next \`sequence\` state is the last ('${last}') can be finalized (spec-001); '${currentState}' is not one`,
     },
   ]);
 }
@@ -490,6 +520,7 @@ export function isMachineEdge(machine: StateMachine, from: string, to: string): 
   const index = machine.sequence.indexOf(from);
   if (index !== -1 && machine.sequence[index + 1] === to) return true;
   if ((machine.returns ?? {})[from] === to) return true;
+  if (sideStateFrom(machine, from) === to || sideStateOrigin(machine, from) === to) return true;
   return (machine.gates ?? {})[from]?.reject === to;
 }
 
@@ -525,6 +556,7 @@ function isDeclaredState(machine: StateMachine, status: string): boolean {
   if (status === DEPRECATED_STATE || machine.sequence.includes(status)) {
     return true;
   }
+  if (sideStateOrigin(machine, status) !== undefined) return true;
   const gates = machine.gates ?? {};
   return Object.keys(gates)
     .sort()

@@ -2186,6 +2186,38 @@ const memoryParkFn: CoreFn<unknown, MemoryParkResult> = async (params) => {
   return coreOk({ id, path, from, to, reason }, { sha: committed.value, message }, prepared.value.warnings);
 };
 
+/** `memory resume` success shape: the document, the side state it left and the state it returned to. */
+export type MemoryResumeResult = MemoryParkResult;
+
+/**
+ * `memory resume` `CoreOperation.fn` (task-402, `mutates: true`; `dl-224` (a), D4 (a)) — leave a side state
+ * (`side`, `spec-001`) back to its `from` state, the way `memory park` entered it. The same order as
+ * {@link memoryParkFn}: `<id>` then `--reason` (`UsageError`, exit `2`), then {@link beginMemoryTransition}
+ * with op `resume` (a state that is no side state is `INVALID_TRANSITION`, exit `1`; the state entered takes
+ * the WIP slot check of any forward move), then `status` set to the target and nothing else, one commit
+ * `wf(<type>): resume <id> [<from> → <to>]` with a `Reason:` block (`spec-008` §2). No `Approver:` line and
+ * no authority check: it has the authority of `park`, so an agent may run it.
+ */
+const memoryResumeFn: CoreFn<unknown, MemoryResumeResult> = async (params) => {
+  const { root, positional: reference, options } = params as MemoryParkParams;
+
+  if (reference === undefined || reference.trim().length === 0) {
+    throw new UsageError(missingOperandReason('id'));
+  }
+  const reason = requireReason(options);
+
+  const prepared = beginMemoryTransition(root, reference, 'resume', { resolveReference: true });
+  if (!prepared.ok) return prepared;
+  const { id } = prepared.value;
+  const { type, path, from, to, content } = prepared.value;
+
+  const message = formatMemoryCommitMessage({ type, op: 'resume', ids: [id], transition: { from, to }, reason });
+  const rendered = setFrontmatterField(content, 'status', to);
+  const committed = commitMemoryTransition(root, prepared.value, rendered, message);
+  if (!committed.ok) return committed;
+  return coreOk({ id, path, from, to, reason }, { sha: committed.value, message }, prepared.value.warnings);
+};
+
 /**
  * `wingfoil memory amend <id> --reason <text>` params (task-127, `dl-108`). The id rides the bare
  * `ParamsContext.positional` seam (`spec-008-cli-grammar` §7) and `--reason` the value-bearing
@@ -3437,6 +3469,17 @@ export const CORE_MODULES: readonly CoreModule[] = [
         options: [{ name: 'reason', required: true, valueName: 'text', description: "why the work stops for now, recorded as the commit's Reason:" }],
         example: 'wingfoil memory park task-001-my-first-task --reason "Blocked on the schema decision; back to the backlog."',
         fn: memoryParkFn,
+      },
+      // task-402 (`dl-224` (a)) — `mutates: true`: CLI `wingfoil memory resume <id> --reason <text>` + MCP
+      // Tool `memory.resume`. The way back out of a side state; `--reason` is `required` like `park`'s.
+      memoryResume: {
+        name: 'memoryResume',
+        mutates: true,
+        description: "leave a side state back to the state it was entered from (for a plan, parked → active)",
+        positional: { name: 'id', required: true, description: 'the document id, e.g. task-001-my-first-task, or a short reference (e.g. dl-1, or a unique prefix of the id)' },
+        options: [{ name: 'reason', required: true, valueName: 'text', description: "why the work starts again, recorded as the commit's Reason:" }],
+        example: 'wingfoil memory resume plan-001-my-run --reason "The approver answered; the run goes on."',
+        fn: memoryResumeFn,
       },
       // task-127 (`dl-108`) — `mutates: true`: CLI `wingfoil memory amend <id> --reason <text>` + MCP
       // Tool `memory.amend`. Approver-gated like `memoryApprove`, so `--reason` is `required`

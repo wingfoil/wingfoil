@@ -745,7 +745,9 @@ async function compareRelease(root, options) {
     // A patch runs no retrospective (dl-092 Q2 (ii)): no retro-<patch> lookup, every proposal pending (bug-443).
     settled = settle(parseProposals(readFileSync(previousMd, 'utf-8')), null, comparison, 'patch');
   } else if (previousMd !== null && existsSync(previousMd)) {
-    const retroPattern = memoryYaml && memoryYaml.types && memoryYaml.types['decision-log'] ? String(memoryYaml.types['decision-log'].path) : null;
+    // spec-021 §7 (dl-196): the `retrospective` type's path; a project without the type keeps the decision-log path.
+    const retroType = memoryYaml && memoryYaml.types ? memoryYaml.types.retrospective ?? memoryYaml.types['decision-log'] : null;
+    const retroPattern = retroType ? String(retroType.path) : null;
     const retroPath = retroPattern === null ? null : join(root, retroPattern.replace('{id}', `retro-${previous.release.version}`));
     const retroText = retroPath !== null && existsSync(retroPath) ? readFileSync(retroPath, 'utf-8') : null;
     settled = settle(parseProposals(readFileSync(previousMd, 'utf-8')), retroText, comparison);

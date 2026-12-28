@@ -51,11 +51,13 @@ export {
   resolveTransitionTarget,
   resolveTypeTransition,
   resolveWaitingTarget,
+  sideStateFrom,
+  sideStateOrigin,
   SUPERSEDED_STATE,
   supersedesEdgeFrom,
   validateFrontmatterState,
 } from './state-machine';
-export type { TransitionOp } from './state-machine';
+export type { MachineOp, TransitionOp } from './state-machine';
 export {
   computeMemoryContentRoots,
   E_EMPTY_SEARCH_QUERY,

@@ -72,7 +72,7 @@ These are the input the retrospective's additional-points gate disposes of.>
 |---|---|---|
 <every RH-<previous version>-NN of the previous report's Markdown: adopted and effective | adopted, no
 effect yet | not adopted | superseded (dl-089 §4), read from the `Release health` table of the
-retro-<previous version> decision-log (below); pending when the previous release is a patch, which runs
+retro-<previous version> retrospective (below); pending when the previous release is a patch, which runs
 no retrospective (below)>
 
 ## Improvements
@@ -82,7 +82,8 @@ retrospective can answer "what worked" with evidence>
 ```
 
 The retrospective copies **Comparison** and the disposition of every proposal into the `## Release
-health` section of its `retro-<version>` decision-log (`retrospective.yaml`, `capture`).
+health` section of its `retro-<version>` element, of the `retrospective` Memory type (`retrospective.yaml`,
+`capture`; the type, its template and this table's one definition are in `spec-021` §1–§3, `dl-196`).
 
 The next run reads the dispositions back from that section: a table row whose first cell is the RH id,
 the second its outcome (`retrospective.yaml` `additional-points`: covered | element | restated |
