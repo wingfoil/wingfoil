@@ -982,6 +982,44 @@ $ wingfoil memory park task-001-my-first-task --reason "Blocked on the schema de
 - **Errors:** missing or blank `--reason` → exit `2`; the document's state declares no `returns` edge →
   exit `1` (`error: illegal transition in-review -> (none) for type 'task'`).
 
+### `wingfoil memory resume`
+
+Leave a side state back to the state it was entered from (for a `plan`, `parked → active`).
+
+**New in 0.4.**
+
+```
+wingfoil memory resume <id> --reason <text>
+```
+
+A type's state machine in `memory.yaml` may declare a **side state** outside its `sequence`:
+`side: { parked: { from: active } }`. `memory park` enters it from its `from` state, and `memory resume` leaves it back
+to that state. A suspension is not a step of the work, so the forward chain does not hold it: a run parked in the middle
+of its `plan` is closed later by `workflow end`, still `active → done`. `--reason` is required. No approver role is
+required: `resume` has the authority of `park`, so an agent may run it. `<id>` is a full id or a short reference, as for
+[`memory park`](#wingfoil-memory-park).
+
+A document in a side state accepts `memory resume` and `memory deprecate` only: `submit`, `approve`, `reject` and
+`park` are refused there. A run whose plan is in a side state is a *parked run*: `workflow next`, `end`, `finalize`,
+`adopt`, `rekey`, `tree` and `memory add --workflow` refuse it with `workflow is parked: <id>` and the hint to resume it,
+and `workflow status` lists it under `parked workflows`.
+
+```console
+$ wingfoil memory resume report-bug-1-plan --reason "The approver answered; the run goes on."
+{
+  "id": "report-bug-1-plan",
+  "path": "docs/memory/plan/report-bug/report-bug-1-plan.md",
+  "from": "parked",
+  "to": "active",
+  "reason": "The approver answered; the run goes on."
+}
+```
+
+- **Commit:** `wf(<type>): resume <id> [<from> → <to>]` with a `Reason:` body line; `wingfoil memory history` reports it
+  as `"operation": "resume"`. The state it enters takes the WIP limit check of any forward move.
+- **Errors:** missing or blank `--reason` → exit `2`; the document is not in a side state → exit `1`
+  (`error: illegal transition active -> (none) for type 'plan'`).
+
 ### `wingfoil memory amend`
 
 Record an uncommitted correction to a document as an amendment, leaving its state unchanged.

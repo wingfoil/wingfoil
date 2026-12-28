@@ -91,6 +91,7 @@ const ATTRIBUTED_CASES: readonly AttributedCase[] = [
   { operation: 'memorySubmit', args: ['memory', 'submit', 'task-006-submit-me'] },
   { operation: 'memoryDeprecate', args: ['memory', 'deprecate', 'task-004-deprecate-me'] },
   { operation: 'memoryPark', args: ['memory', 'park', 'task-005-park-me', '--reason', 'r'] },
+  { operation: 'memoryResume', args: ['memory', 'resume', 'notes-2-plan', '--reason', 'r'] },
   { operation: 'dnaSet', args: ['dna', 'set', 'modules.core.path', '--value', 'src/kernel'] },
   { operation: 'dnaAdd', args: ['dna', 'add', 'stacks.technologies', '--value', 'Jest', '--entry-category', 'testing'] },
   { operation: 'dnaUpdate', args: ['dna', 'update', 'stacks.technologies.TypeScript', '--entry-version', '5'] },

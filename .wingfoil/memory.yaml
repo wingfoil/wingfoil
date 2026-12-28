@@ -62,7 +62,7 @@
 # and `decision-log` content recorded by initial-design (under design/adrs/ and design/dls/).
 # The per-type `template.file:` scaffolds live alongside the config under .wingfoil/memory/templates/.
 # `version:` is a NUMBER, compared numerically (spec-001): after 1.9 comes 2.0, never 1.10, which YAML reads as 1.1.
-version: 3.9                    # [AUTHORING] content revision (WingFoil convention, dl-047): every wingfoil write raises it by one tenth in its own commit (dl-174), a hand edit once per branch (doc-versioning); its history is the file's git log, never this comment (bug-543); the file's FORMAT is the separate `format:` key [SPEC: spec-001, dl-149], absent here and so read as 1
+version: 4.0                    # [AUTHORING] content revision (WingFoil convention, dl-047): every wingfoil write raises it by one tenth in its own commit (dl-174), a hand edit once per branch (doc-versioning); its history is the file's git log, never this comment (bug-543); the file's FORMAT is the separate `format:` key [SPEC: spec-001, dl-149], absent here and so read as 1
 
 # Default machine used by any type that does not declare its own `states` block.
 # [SPEC: REQ-STATE-08] default machine: draft -> pending -> approved, reject from pending back to draft,
@@ -136,8 +136,11 @@ types:
     amendable: true      # key [SPEC: spec-001, dl-108 A3]; value: approver ruling 2026-10-12 (task-230 D3), revising task-127's as task-158 did for adr: dated notes and corrected facts are amendments (dl-108 A3) — `## Scope changes` and `backlog_committed` change at every checkpoint while the release is in-development
     states: # [SPEC] structure (P1.13 / REQ-SYS-04); sequence/gates/waiting below is [AUTHORING] vocabulary+encoding
       sequence: [ draft, planning, in-development, releasing, released ]  # [SPEC] (BDD P1.13: release exposes initial state 'draft' = sequence[0])
-      # draft->planning: memory.submit; the rest are workflow-phase transitions (no CLI verb)
-      waiting: [ planning, in-development, releasing ]
+      # draft->planning: memory.submit · planning->in-development: memory approve (reject: ->draft), the approval of
+      # release-planning's commit-backlog (bug-506, task-402) · the rest are workflow-phase transitions (no CLI verb)
+      gates:
+        planning: { reject: draft }
+      waiting: [ in-development, releasing ]
 
   task:
     path: "docs/04_memory/{release}/{id}.md"

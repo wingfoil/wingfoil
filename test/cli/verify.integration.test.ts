@@ -171,7 +171,7 @@ const findings = (report: Report): Omit<ReportFinding, 'subject'>[] =>
 
 const gatedFinding = (sha: string, rule: string, check: string, message: string): Omit<ReportFinding, 'subject'> => ({ sha, rule, check, message, gated: true });
 
-const DECLARED = 'add, submit, approve, reject, deprecate, start, finalize, sync, amend, park, assign';
+const DECLARED = 'add, submit, approve, reject, deprecate, start, finalize, sync, amend, park, resume, assign';
 const AGENT = 'an approval commit (it has an Approver: line) carries no agent trailer (spec-018 §4, git-conventions §7), yet it has';
 const OUTSIDE = (path: string, from: string, to: string): string => `${path}: its status went ${from} → ${to} in a commit that is not a wf() Memory operation (dl-139)`;
 const NO_ROLE = (email: string): string => `the author <${email}> holds no approver role in team.members (dl-094)`;

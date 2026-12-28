@@ -32,12 +32,12 @@ Layer (CLI + MCP)**.
 > an MCP server (`wingfoil mcp`), all covered by a full Jest suite (`npm test`). Read, run, test and reason about
 > `src/` as you would in any other codebase.
 >
-> **The command surface** is derived mechanically from `CORE_MODULES` (`src/core/index.ts`) — 42 commands,
+> **The command surface** is derived mechanically from `CORE_MODULES` (`src/core/index.ts`) — 43 commands,
 > each with an entry in `docs/cli-reference.md`:
 > - top level: `capabilities`, `init`, `mcp`, `paths`, `verify`;
 > - `dna`: `show`, `set`, `add`, `update`, `remove`;
 > - `memory`: `add` (with `--set <name>=<value>` for `id_pattern` tokens), `submit`, `approve`, `reject`,
->   `deprecate`, `amend`, `park`, `history`, `search`, `show`, `types`, `validate`;
+>   `deprecate`, `amend`, `park`, `resume`, `history`, `search`, `show`, `types`, `validate`;
 > - `directive`: `create`, `assign`, `remove`, `show`; `directives`: `list`;
 > - `workflow`: `list`, `show`, `start`, `next`, `status`, `tree`, `finalize`, `end`, `adopt`, `rekey`, `create`, `remove`;
 > - `agent`: `execute`, `list`, `show`.
@@ -102,7 +102,7 @@ the move. Start from `.wingfoil/README.md`.
 
 | Job | Build | How, from the repository root |
 |-----|-------|-------------------------------|
-| **Memory operations** — every verb that writes a `wf()` commit (`memory add`, `submit`, `approve`, `reject`, `deprecate`, `amend`, `park`), and the workflow commands that write a commit (`workflow start`, `finalize`, `end`, `adopt`, `rekey`, `create`, `remove`) | the **code build**, compiled from your worktree | `npm run build`, then `node dist/cli.js <command>` |
+| **Memory operations** — every verb that writes a `wf()` commit (`memory add`, `submit`, `approve`, `reject`, `deprecate`, `amend`, `park`, `resume`), and the workflow commands that write a commit (`workflow start`, `finalize`, `end`, `adopt`, `rekey`, `create`, `remove`) | the **code build**, compiled from your worktree | `npm run build`, then `node dist/cli.js <command>` |
 | **Read commands** — `dna show`, `paths`, `directives list`, `memory search`, `memory history`, `workflow list`, `show`, `next`, `status` — and **MCP** | the **pinned build**, the devDependency `wingfoil-released` (`dl-095`) | `npm run -s wingfoil -- <command>`; the MCP server `.mcp.json` registers (`npm run check:mcp`) |
 
 - The pinned version is what `package.json` declares for `wingfoil-released`; `npm run -s wingfoil --
@@ -184,7 +184,8 @@ the validation is your responsibility.
 Each type's machine is encoded in `memory.yaml` as `sequence` (the ordered forward chain) + `gates`
 (per-state `{state: {reject: target}}`: that state's forward edge needs `approve` rather than plain
 `submit`) + `waiting` (states advanced only by a workflow/engine action, no CLI verb) + `returns` (the
-backward edge `memory park` takes from a started state) — see `spec-001-memory-yaml-schema` for the full
+backward edge `memory park` takes from a started state) + `side` (a side state off the chain, entered with `memory park`
+and left with `memory resume`, e.g. a `plan`'s `parked`) — see `spec-001-memory-yaml-schema` for the full
 schema. There is **no `rejected` status** anywhere: `reject` lands on the gate's declared target, and the
 reason lives in the commit body (P1.7) and in the document's `rejection_reason`. `deprecated` is an
 implicit target legal from any state, never declared in a machine.
@@ -195,7 +196,7 @@ for every type except `release-line`.
 | Type              | Path (resolved against the repository root)          | State machine (forward chain; `reject` targets in parentheses; `returns` after ⟲)                    |
 |-------------------|------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
 | `release-line`    | `docs/04_memory/planning/{id}.md`                    | draft→planning(→draft)→active→done (·→deprecated); not amendable                                      |
-| `release`         | `docs/04_memory/planning/rl-{release-line}/{id}.md`  | draft→planning→in-development→releasing→released (·→deprecated)                                       |
+| `release`         | `docs/04_memory/planning/rl-{release-line}/{id}.md`  | draft→planning(→draft)→in-development→releasing→released (·→deprecated)                               |
 | `task`            | `docs/04_memory/{release}/{id}.md`                   | draft→pending(→draft)→backlog→in-progress→in-review(→in-progress)→approved→done; ⟲ in-progress→backlog |
 | `adr`             | `docs/04_memory/design/adrs/{id}.md`                 | draft→pending(→draft)→accepted→superseded                                                             |
 | `decision-log`    | `docs/04_memory/design/dls/{id}.md`                  | draft→in-discussion(→draft)→ready (·→deprecated)  [in-develop/done removed per dl-017]                |
@@ -230,7 +231,8 @@ The verbs are a closed list (`dl-079` (A), `spec-008-cli-grammar` §2, `MEMORY_O
 | `finalize` | a `set_state` into the last state of a `sequence` — written by `workflow end` (a plan) and the `supersedes:` trigger, otherwise by hand | `[from → to]` |
 | `sync` | `<type>.sync_state` (`bug.sync_state`, `dl-045`) — written by hand (`workflow next` prints the subject) | `[from → to]` or a chain `[s0 → s1 → … → sN]` |
 | `amend` | `memory amend` (`dl-108`) | `[s → s]` |
-| `park` | `memory park` (`dl-110`) | `[from → to]`, `to` the type's `returns` target |
+| `park` | `memory park` (`dl-110`) | `[from → to]`, `to` the type's `returns` target or a side state |
+| `resume` | `memory resume` (`dl-224`) | `[from → to]`, `from` a side state and `to` its `from` state |
 | `assign` | `element.set_release` — written by hand | none |
 
 Configuration changes have their own scopes, not Memory verbs: `wf(dna): set|add|update|remove …`,
@@ -297,7 +299,7 @@ the machine account, carry none; the approver's own commits carry none; an appro
 a pair. `scripts/check-signature.cjs`, run by `config/runner.yaml` `sync_checks` before every push, checks it.
 
 > **All Memory verbs ship and run on this repository** through the code build (§3): `memory add`, `submit`,
-> `approve`, `reject`, `deprecate`, `amend`, `park` (P1.6–P1.9, `dl-108`, `dl-110`), with the read-only
+> `approve`, `reject`, `deprecate`, `amend`, `park`, `resume` (P1.6–P1.9, `dl-108`, `dl-110`, `dl-224`), with the read-only
 > `memory search` and `memory history` (P1.10). `finalize` is written by `workflow end` (`wf(plan): finalize`,
 > `active → done`) and by the supersede trigger; `workflow start` writes a plan's `add` and `submit`; no command
 > writes `start` or commits `sync` (`workflow next` prints the `sync` subjects a step owes), so those two are
@@ -310,7 +312,7 @@ a pair. `scripts/check-signature.cjs`, run by `config/runner.yaml` `sync_checks`
 
 ### The `Reason:` block — the shape every reason must have
 
-`approve`, `reject`, `deprecate`, `amend` and `park` record a `Reason:`; `submit` and `add` record none. Its
+`approve`, `reject`, `deprecate`, `amend`, `park` and `resume` record a `Reason:`; `submit` and `add` record none. Its
 shape is **declared**, not free-form (`dl-067-reason-trailer-contract`, `ready`; `spec-008-cli-grammar` §2),
 and the rule is the same whether the commit is written by `wingfoil memory <verb>` or by hand:
 
@@ -440,7 +442,14 @@ approver runs the verb (`dl-108`).
 
 `memory park <id> --reason "…"` moves a started element back along its type's `returns` edge — a task
 `in-progress → backlog` — when the work stops for now (`dl-110`); a fix task's bugs follow it
-`in-progress → planned` through `bug.sync_state`.
+`in-progress → planned` through `bug.sync_state`. From a state that is the `from` of a `side` state (a `plan`'s `active`),
+`park` enters that side state instead.
+
+### `memory.resume` — leave a side state
+
+`memory resume <id> --reason "…"` takes an element in a side state back to its `from` state (a `plan` `parked → active`,
+`dl-224`); it writes `wf({type}): resume <id> [parked → active]` with a `Reason:` and no `Approver:`, and an agent may run
+it. A run whose plan is parked is not open: `workflow next` and the other commands that take its `<ref>` refuse it.
 
 ### `memory.deprecate` — retire an element
 

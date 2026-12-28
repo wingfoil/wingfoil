@@ -96,7 +96,7 @@ function findingsOf(check: Check, commit: HistoryCommit, reader: HistoryReader, 
   return check(commit, reader, { gated }).findings.map((entry: Finding) => ({ rule: entry.rule, check: entry.check, message: entry.message })).sort(byMessage);
 }
 
-const DECLARED = 'add, submit, approve, reject, deprecate, start, finalize, sync, amend, park, assign';
+const DECLARED = 'add, submit, approve, reject, deprecate, start, finalize, sync, amend, park, resume, assign';
 const ANCHOR = '(git-conventions §8, bug-391)';
 const AGENT = 'an approval commit (it has an Approver: line) carries no agent trailer (spec-018 §4, git-conventions §7), yet it has';
 const NO_NAMED = 'no document it touches is named by its subject';

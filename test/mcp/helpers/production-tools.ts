@@ -104,6 +104,7 @@ export const MEMORY_TOOLS = [
   'memory.deprecate',
   'memory.park',
   'memory.reject',
+  'memory.resume',
   'memory.submit',
 ] as const;
 

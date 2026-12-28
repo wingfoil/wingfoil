@@ -42,6 +42,27 @@ Feature: P1.13 (US-0A-04) - Memory Element Schema (memory.yaml)
     And task "task-001" is "backlog"
     And exactly one commit is written, with subject "wf(task): park task-001 [in-progress → backlog]" and the body line "Reason: blocked on a review"
 
+  # dl-224 (a), delivered by task-402: a side state outside `sequence`, entered with `memory park`, left with `memory resume`.
+
+  Scenario: A declared side state is entered with memory park and left with memory resume
+    Given type "plan" declares "side: { parked: { from: active } }"
+    And plan "plan-1" is "active"
+    When I run "wingfoil memory park plan-1 --reason 'waiting for the approver'"
+    Then the command exits 0
+    And plan "plan-1" is "parked"
+    And exactly one commit is written, with subject "wf(plan): park plan-1 [active → parked]" and the body line "Reason: waiting for the approver"
+    When I run "wingfoil memory resume plan-1 --reason 'the approver answered'"
+    Then the command exits 0
+    And plan "plan-1" is "active"
+    And exactly one commit is written, with subject "wf(plan): resume plan-1 [parked → active]" and the body line "Reason: the approver answered"
+
+  Scenario: Error - resume from a state that is not a side state
+    Given plan "plan-1" is "active"
+    When I run "wingfoil memory resume plan-1 --reason 'now'"
+    Then the command exits 1
+    And the error message is "illegal transition active -> (none) for type 'plan'"
+    And nothing is written
+
   Scenario: Error - park from a state with no returns edge
     Given type "task" declares "returns: { in-progress: backlog }"
     And task "task-002" is "in-review"

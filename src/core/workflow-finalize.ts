@@ -44,8 +44,8 @@ import { resolveGatedAgentContext, resolveOperationAgentContext } from './agent-
 import { optionalReason, requireReason } from './require-reason';
 import { renderIndentedJson } from './console-text';
 import { coreErr, coreOk, type CoreResult } from './types';
-import { instancePlanIds, readDeductionSnapshotAtHead } from './workflow-deduction';
-import { buildStep, emptyFrontierMessage, instanceConfigurations, readNextInputs, stepLines, unresolvedRef, type Step } from './workflow-next';
+import { readDeductionSnapshotAtHead } from './workflow-deduction';
+import { buildStep, emptyFrontierMessage, instanceConfigurations, knownRefsOf, readNextInputs, stepLines, unresolvedRef, type Step } from './workflow-next';
 import { ambiguousStepKey, resolveFrontierKey } from './workflow-step-key';
 import { requireCleanIndex } from './write-guard';
 
@@ -125,7 +125,7 @@ export function workflowFinalizeAtHead(root: string, request: FinalizeRequest): 
   const deduction = deduceWorkflowState(snapshot);
   const selected = resolveInstanceRef(deduction, request.ref);
   if (selected === null) {
-    if (request.ref !== undefined) return unresolvedRef({ workflows: snapshot.workflows, plans: instancePlanIds(snapshot.documents) }, request.ref);
+    if (request.ref !== undefined) return unresolvedRef(knownRefsOf(snapshot), request.ref);
     return coreErr({ code: 'NOT_FOUND', message: NO_ACTIVE_WORKFLOW_TO_FINALIZE });
   }
   const { instance, frontier } = selected;

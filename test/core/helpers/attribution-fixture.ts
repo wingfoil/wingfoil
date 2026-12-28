@@ -118,6 +118,8 @@ types:
     states:
       sequence: [ draft, active, done ]
       waiting: [ active ]
+      side:
+        parked: { from: active }
 `;
 
 const TASK_TEMPLATE = '---\nid: ""\ntype: task\ntitle: ""\nstatus: draft\n---\n\n## Description\n';
@@ -161,6 +163,8 @@ export function buildAttributionRepo(options: AttributionOptions = {}): string {
   writeFixtureFile(root, TASK_PATH('task-006-submit-me'), element('task', 'task-006-submit-me', 'draft'));
   writeFixtureFile(root, 'docs/plans/notes-1-plan.md', plan('notes-1-plan', 'notes'));
   writeFixtureFile(root, 'docs/plans/report-1-plan.md', plan('report-1-plan', 'report'));
+  // task-402 (dl-224): a parked plan, the target of `memory resume`.
+  writeFixtureFile(root, 'docs/plans/notes-2-plan.md', element('plan', 'notes-2-plan', 'parked', 'workflow: "notes"\nphase: "1"\nelement: ""\nparent: ""\n'));
   commitAll(root, 'fixture: the attribution additions');
   return root;
 }

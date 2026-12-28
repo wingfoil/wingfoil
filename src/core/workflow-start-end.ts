@@ -50,9 +50,9 @@ import { renderIndentedJson } from './console-text';
 import { coreErr, coreOk, type CoreResult } from './types';
 import { slugForId } from './bounded-slug';
 import { UsageError } from './usage-error';
-import { instancePlanIds, readDeductionSnapshotAtHead } from './workflow-deduction';
+import { readDeductionSnapshotAtHead } from './workflow-deduction';
 import { unknownWorkflowMessage } from './workflow-list-show';
-import { activeWorkflows, renderNextConsole, unresolvedRef, workflowNextAtHead, type Step } from './workflow-next';
+import { activeWorkflows, knownRefsOf, renderNextConsole, unresolvedRef, workflowNextAtHead, type Step } from './workflow-next';
 
 /** The `--set` names `workflow start` accepts (`spec-017` §7.1): the two derived plan tokens it lets a user override. */
 const START_SET_NAMES: readonly string[] = ['phase', 'scope'];
@@ -383,7 +383,7 @@ export async function workflowEnd(params: WorkflowEndParams): Promise<CoreResult
   const selected = resolveInstanceRef(deduction, ref);
   if (selected === null) {
     if (ref === undefined) return coreErr({ code: 'NOT_FOUND', message: NO_ACTIVE_WORKFLOW_MESSAGE });
-    return unresolvedRef({ workflows: snapshot.workflows, plans: instancePlanIds(snapshot.documents) }, ref);
+    return unresolvedRef(knownRefsOf(snapshot), ref);
   }
   const { instance } = selected;
   if (instance.planStatus === 'draft') {

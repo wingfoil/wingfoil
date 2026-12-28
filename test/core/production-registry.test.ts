@@ -53,6 +53,7 @@ describe('CORE_MODULES — production registry', () => {
       // task-180 (`dl-110` P1 (a)): the verb that takes a declared `returns` edge.
       'memory.memoryPark',
       'memory.memoryReject',
+      'memory.memoryResume',
       'memory.memorySearch',
       // task-372 (`dl-200` (a), `spec-006` §3): `memory show`, read-only — the record the Memory Resource serves.
       'memory.memoryShow',
@@ -108,6 +109,7 @@ describe('CORE_MODULES — production registry', () => {
       'memory.memoryDeprecate',
       'memory.memoryPark',
       'memory.memoryReject',
+      'memory.memoryResume',
       'memory.memorySubmit',
       // task-217 (`spec-017` §7.1–§7.2): a Tool only through the mechanical registrar (v0.4, P5.2.3).
       // task-211 (`spec-017` §7.7–§7.8): `workflowCreate` / `workflowRemove`, likewise.

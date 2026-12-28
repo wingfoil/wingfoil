@@ -19,7 +19,7 @@
   rides as the issue's detail rather than replacing it. The exit code is **`1`**, per BDD P1.6 and
   REQ-INT-04 (an illegal transition is a logic error, not a usage/argument error); `spec-009` §3 has been
   rewritten to key exit codes on the nature of the failure rather than on the detecting pass.
-  `<to>` is what the verb the user typed (`submit`, `approve`, `reject`, `park`) reaches **from `<from>`**. A verb names
+  `<to>` is what the verb the user typed (`submit`, `approve`, `reject`, `park`, `resume`) reaches **from `<from>`**. A verb names
   no target of its own, and a call is illegal exactly when the verb has no edge from `<from>`, so on a refusal `<to>`
   is always `(none)` (`illegal transition approved -> (none) for type 'task'`, the string BDD P1.6 and P5.2.3 pin).
   It is never a target the verb reaches from some other state: the earlier rule (the verb's **canonical edge**,

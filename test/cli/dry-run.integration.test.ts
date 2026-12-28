@@ -146,8 +146,13 @@ function buildFixture(): string {
     join(repo, 'docs', 'memory', 'plan', 'renamed', 'renamed-1-plan.md'),
     '---\nid: "renamed-1-plan"\ntype: plan\ntitle: "renamed — 1"\nstatus: active\nworkflow: "renamed"\nphase: "1"\nelement: ""\nparent: ""\n---\n\n## Body\n',
   );
+  // `memory resume` (task-402, `dl-224`): a plan in the Kanban scaffold's side state `parked`.
+  writeFileSync(
+    join(repo, 'docs', 'memory', 'plan', 'adoptable', 'adoptable-2-plan.md'),
+    '---\nid: "adoptable-2-plan"\ntype: plan\ntitle: "adoptable — 2"\nstatus: parked\nworkflow: "adoptable"\nphase: "2"\nelement: ""\nparent: ""\n---\n\n## Body\n',
+  );
   git(repo, ['add', '-A']);
-  git(repo, ['commit', '--quiet', '-am', 'configure approver, the bug machine, the fake agent, two workflows, a checkpoint workflow, an adoptable adr and a renamed workflow']);
+  git(repo, ['commit', '--quiet', '-am', 'configure approver,the bug machine, the fake agent, two workflows, a checkpoint workflow, an adoptable adr and a renamed workflow']);
   git(repo, ['commit', '--quiet', '--allow-empty', '-m', 'workflow: finalize renamed-1-plan renamed.old-name', '-m', 'WingFoil-Phase: renamed.old-name completed\nWingFoil-Instance: renamed-1-plan']);
 
   step(repo, 'memory', 'add', '--type', 'task', '--title', 'Submit me');
@@ -210,6 +215,7 @@ const ROWS: Readonly<Record<string, Row>> = {
   memoryReject: { args: ['memory', 'reject', 'task-003-reject-me', '--reason', 'Add acceptance criteria.'] },
   memoryDeprecate: { args: ['memory', 'deprecate', 'task-004-deprecate-me', '--reason', 'No longer needed.'] },
   memoryPark: { args: ['memory', 'park', 'bug-001-park-me', '--reason', 'Blocked on a decision.'] },
+  memoryResume: { args: ['memory', 'resume', 'adoptable-2-plan', '--reason', 'Ready to go on.'] },
   directiveCreate: { args: ['directive', 'create', '--name', 'dry-rule'] },
   directiveAssign: { args: ['directive', 'assign', '--directive', 'traceability', '--role', 'qa'] },
   directiveRemove: { args: ['directive', 'remove', 'remove-me'] },
