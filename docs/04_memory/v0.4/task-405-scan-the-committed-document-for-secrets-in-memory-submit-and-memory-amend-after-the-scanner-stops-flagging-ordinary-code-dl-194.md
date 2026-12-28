@@ -61,6 +61,29 @@ is breached by construction on every window that touches the scanner's tests.
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+**design (2026-12-28, architect).**
+
+- Tech-spec added and submitted: `spec-022-secret-scan-at-memory-submit-and-memory-amend-the-narrowed-generic-and-dotenv-patterns-and-g14-s-path-allowlist`
+  (`pending`, awaiting the approver at this gate). It fixes the narrowed regexes and the test vectors (§1), the
+  submit/amend scan contract (§2: scan before anything is written, `VALIDATION` exit 1 naming path, line and pattern
+  without echoing the matched text, warnings on the warning channel, no warn-only mode), and recommends rule (A) for
+  AC 3 (§3): a committed `.wingfoil/security-ignore` listing the scanner's own test files, with
+  `ScanProjectOptions.ignoreFilePath: null` so the `dl-122` S1 test keeps scanning them. Rule (B), an `exclude_paths`
+  in G14's catalogue entry, would redefine G14 and needs a decision-log (`dl-089` §2); approving `spec-022` rules (A).
+- `spec-007` (approved) is revised in place by `green` (§1 S1 sentence, §2 regexes and notes, §4 step 5), the
+  precedent of its four earlier revisions; it is AC 2.
+- AC classification (T1): AC 1 red-first; AC 2 documentation, held by the existing pin test
+  `test/validation/secret-patterns-spec.test.ts` (no new test); AC 3 red-first; AC 4 red-first; AC 5 red-first. Each is
+  testable black-box from `spec-022`'s vectors and contract, none sent back (`dl-134` §1). `red` rewrites the
+  "known false-positive shape" rows of `test/validation/secret-scan.test.ts` that pin an indented call assignment as
+  blocking: AC 1 reverses them.
+- `depends_on` is empty. `ref: dl-194` read and acknowledged: Decision recommends (b) warn until `bug-402` is fixed,
+  then (a) refuse; Actions: rule at v0.4 planning with `bug-402`. This task lands `bug-402`'s fix first, so the
+  shipped scan refuses (`spec-022` §2 "Phasing").
+- Pinned-build read check (`dl-205`): rule (A) adds `.wingfoil/security-ignore`. With a copy in the trunk checkout's
+  working tree, `npm run -s wingfoil -- workflow list`, `dna show` and `directives list` printed no new diagnostic and
+  `npm run check:mcp` passed; the copy was removed. No break, no `pinned-build` bug.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -68,3 +91,8 @@ is breached by construction on every window that touches the scanner's tests.
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- design: the pinned `memory add` (0.3.2) takes no `--ai-model`, so `wf(tech-spec): add spec-022-…` carries no agent
+  trailer pair and no body citing the task, and the headless run may not amend it (`git commit --amend` refused).
+  The regexes of `spec-022` §1 were checked by reading, not by running them: a `node` script was refused in the
+  headless run; `red`'s vectors are the first execution.
