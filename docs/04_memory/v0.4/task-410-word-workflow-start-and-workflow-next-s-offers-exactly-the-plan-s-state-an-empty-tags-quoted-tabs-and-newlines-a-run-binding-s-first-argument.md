@@ -190,10 +190,46 @@ test. Run with `npm run test:no-identity -- --maxWorkers=2` on the six suites of
 `test/cli/workflow-next-offers-shell-bytes.integration.test.ts`), per the note above (`bug-616`). Its whole line:
 `Tests:       79 passed, 79 total` (0 failed, 0 skipped; `Test Suites: 6 passed, 6 total`).
 
+### review (reviewer, 2026-12-28)
+
+First review: `memory history` lists no `reject`, so there is no earlier reason to re-verify. Reviewed at `036631601`, the
+diff `git diff main...HEAD` (10 files).
+
+- **Tests.** `npm run build`, then `npm run test:no-identity` (the full suite, per the note above, `bug-616`), both under
+  `scripts/heavy-gate.cjs`: `Tests:       16086 passed, 16086 total` (0 failed, 0 skipped; `Test Suites: 885 passed, 885
+  total`). The branch adds one suite, `test/cli/workflow-next-offers-first-word.integration.test.ts`, of 16 tests (AC 5: 2,
+  AC 6: 6, AC 4: 8); its other test changes edit assertions only, so the base's total is 16070, derived by that count, not
+  measured. Green's claim, re-run: the same six suites print `Tests:       79 passed, 79 total`.
+- **Git handoff.** Red's `3427d93d7` precedes green's `b7e422d24`. `3cbb9e3bc` changes red's
+  `test/core/workflow-start-end-coverage.test.ts` after green, but it was written in red's second run (record
+  `red/2`), so it is red's own. `git diff --stat 3cbb9e3bc HEAD` on red's five test files prints nothing. Refactor's
+  runner record `refactor/2` reads `tests.passing:pass,tests.coverage:pass`.
+- **Acceptance criteria.** AC 1: `renderStartConsole`'s first line is `started <workflow> as <id>`, pinned by five
+  assertions. AC 2: the `docs/cli-reference.md` example reads `started release-cycle as release-cycle-minor-v1-plan`. AC 3:
+  `spec-017` §6.1 (lines 728–743) and §7.1 (line 862) carry the amendment, and its Process Notes the revision.
+  AC 4: `memoryAddOperandParts` drops the operand when `tags.value === ''`; the four spellings of D2 are checked in next
+  (console and JSON) and in show. An unprintable `tags` keeps `--tags <tags>`, already pinned by
+  `test/cli/workflow-next-offers-shell-literals.integration.test.ts`. AC 5 and AC 6: bash and sh run each of the 18 first
+  words and read the six tab and newline values back byte for byte.
+- **Other cases of the class.** The only other shell quoting in `src/` is `shQuote` in `src/agent/execute.ts`, which
+  always quotes and always follows `exec`, so it cannot be misread as a first word. No user document (`README.md`,
+  `docs/*.md`, `docs/examples/`, `llms.txt`) still quotes `(active)`; the remaining hits are historical bug and task records.
+- **Not done.** AC 5's bite check (a tab admitted to the allow list in a throwaway edit): the reviewer's session cannot
+  edit `src/`.
+- **Finding, not blocking: `CHANGELOG.md` has no entry.** Item 4 of the design asks for the three visible changes, and
+  green's notes do not record the deviation. The `documentation` directive asks for the changelog before
+  `release-submit`, which `user-docs` enforces, so the entry is owed by the release's `align-user-docs` at the latest.
+  It is user-visible: the `started` line changes, and the JSON `argv` of an empty `tags` loses `--tags <tags>`.
+
 ### Retrospective
 
 - `bug-583`'s fix direction, "add the values to `NAMED`", does not work for a newline, because the suite reads one command per line.
   Evidence: the measurement in the design notes. Proposal: a bug about a missing test case tries the case once before naming the fix.
+- Green left out the `CHANGELOG.md` entry that the design's item 4 asks for, and its notes do not say so. Evidence:
+  `git diff --stat main...HEAD` on the task branch lists no `CHANGELOG.md`. Proposal: green's notes list each item of the
+  design's file list as done or deferred.
+- Red and refactor left no section in these notes, although the `bug-616` note asks every step for its `Tests:` line.
+  Refactor's line is only in the runner's record (`refactor/2`, `tests.passing:pass`).
 
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
