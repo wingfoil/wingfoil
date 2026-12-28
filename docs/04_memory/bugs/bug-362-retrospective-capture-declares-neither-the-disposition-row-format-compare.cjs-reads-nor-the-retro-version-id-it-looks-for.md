@@ -60,4 +60,5 @@ B7 follow-ups (`dev-loop-rel-v0.3-plan`), re-checked on `main` at `bd55f70e` wit
 
 ### Retrospective
 
-None.
+- fix: `capture` adds a `retrospective` element with the id `retro-<version>`, and declares the disposition table that
+  `compare.cjs` reads, which the template carries (`868cca2f3`). Reviewed head `b552c524b`, merged by `b44af3e93`.
