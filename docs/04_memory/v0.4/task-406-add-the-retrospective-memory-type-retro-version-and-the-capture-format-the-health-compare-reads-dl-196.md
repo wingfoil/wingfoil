@@ -215,6 +215,35 @@ The branch merged `main` (records and notices only, no source). Items of the rej
 - (2)-(6) Unchanged by this phase; resolved by green as written above (the commands and their output are there).
 - Full run on the merged head: `npm run test:no-identity` → `Test Suites: 882 passed, 882 total`, `Tests: 16043 passed, 16043 total`.
 
+**review (reviewer, 2026-12-28, pass after the reject of 18:36).** Reviewed head `b552c524b`. Each item of the reject, re-verified:
+
+- (1) `test/core/retrospective-approve-selection.test.ts` lifts the repository's own `approve` phase and deduces it:
+  `draft` and `in-discussion` leave `retro-approve-only.approve@release:rel-v0.9` on the frontier, `ready` completes it. It
+  passes inside the full run below. Resolved.
+- (2) `test/docs/memory-type-restatements.test.ts` derives both lists from `memory.yaml` (every type, `amendable: true`, every
+  gate with a reject target), so a new type missing from the header or from AGENTS.md §5.1 fails; the class is covered, not
+  only `retrospective`. Passes in the full run. Resolved.
+- (3) `git show 8f9cecb30`: WORKFLOW.md's node names `retrospective.set_state(ready)` and `[title, version]`; AGENTS.md §5.1
+  submit and reject steps and §6 name the type; the `memory.yaml` header has its entry, the amendable paragraph names it and the
+  decision-log line no longer lists the retrospective. Search for others: `grep` of `decision-log.set_state(ready)` and of
+  `retrospective … decision-log` over `.wingfoil/`, AGENTS.md, README.md, `docs/*.md`, `docs/08_health/`, `scripts/` finds
+  only correct mentions (`compare.cjs`'s spec-021 §7 fallback, the `tags:` of the type, the task's own Retrospective
+  subsection in `dev-loop.yaml`); `retrospective.yaml` adds no decision-log. Resolved.
+- (4) `grep task-406 test/` finds no `plannedBy: ['task-406']` row left; the one kept row
+  (`docs/04_memory/design/dls/retro-v0.9.md` in `name-resolvability.allowlist.ts`) is an illustrative path no release will
+  create, with its reason stated. Resolved.
+- (5) `npm run check:governance` re-run to its end on `b552c524b`: exit 1, `gated: 14 findings on 14 commits with a finding
+  (subject 2, body 12)`, `history: 4520 findings on 3626 commits`. The 14 are those green listed (two `wf(bug): assign`
+  subjects of bug-445/446, twelve bug-475 co-author findings on task-393 and task-399 commits); `git merge-base
+  --is-ancestor` puts each checked one (`9cdea2e3b`, `c34138b90`, `6c767f744`) on `main`. None is a commit of this task or
+  the migration `da68f55be`. Resolved as far as this task goes; the 14 are `main`'s history.
+- (6) Each phase of this pass wrote its own notes, one line per item. Red's files: `git diff --stat f9b411db7 HEAD --
+  test/release-health test/core/retrospective-approve-selection.test.ts test/docs/memory-type-restatements.test.ts` prints
+  nothing; red's commit `f9b411db7` precedes green's `8f9cecb30`.
+- Tests: `npm run test:no-identity` on `b552c524b` → `Test Suites: 882 passed, 882 total`, `Tests: 16043 passed, 16043 total`.
+- For done: `main` moved after refactor's merge. task-402 reached `main` on 2026-12-28 with `memory.yaml` at 4.0, the
+  number this branch also uses, so the merge in done takes 4.1 (doc-versioning; the design note's item 5).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
