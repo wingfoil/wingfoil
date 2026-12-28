@@ -1630,7 +1630,7 @@ severity `error`, and the other workflows are listed, exit `0`; with `--all` the
 way, and the commands that write (`workflow start`, `end`, `finalize`, `adopt`, `rekey`, `create`, `remove`,
 `memory add --workflow`, `agent execute`) still refuse, naming the file. The loader also warns,
 `W_BINDING_KEY_UNUSED`, about a `bindings.yaml` key that no token of a loaded workflow uses, and refuses the five
-shapes `CHANGELOG.md` lists for 0.4: a `where.type` that is not the iterated type, or an empty list, under a Memory
+shapes `CHANGELOG.md` lists for 0.4: a `where.type` that is not the iterated type, a list holding any other value, or an empty list, under a Memory
 `iterate_over`; an empty `type` list in a selection; an unknown key under `fallback`; an action binding with `manual`
 and `args`. An unknown key in `produces`, `approval` or `awaits` was already refused; only its message changed.
 

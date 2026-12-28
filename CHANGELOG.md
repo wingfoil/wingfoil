@@ -16,7 +16,7 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 - The workflow loader and the bindings report misuse that loaded silently before. **Five shapes are now refused**, and
   what a project corrects differs by shape. (1) A `where.type` under a Memory `iterate_over` that is not the iterated
-  type (`E_PHASE_WHERE_TYPE_MISMATCH`): it matched nothing, so the phase counted as complete (bug-293); name the iterated
+  type, or a list holding any other value, refused at that value (`E_PHASE_WHERE_TYPE_MISMATCH`): it matched nothing, so the phase counted as complete (bug-293); name the iterated
   type, or delete the `type` key knowing the phase then runs on every element of that type the rest of the `where`
   admits, which it skipped before (a redundant `type: task` under `iterate_over: task` stays valid). (2) An empty
   `where.type` list under a Memory `iterate_over` (the same code): it matched nothing and the phase counted as complete;
