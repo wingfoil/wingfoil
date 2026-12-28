@@ -110,6 +110,15 @@ function comparable(value: { source: string; flags: string }): { source: string;
   return { source: normalize(value.source), flags: value.flags };
 }
 
+/**
+ * Patterns whose spec-007 text was amended before the code (`spec-022` §5): the id, and the task that brings
+ * the code. For these the two must differ, so a row cannot outlive the change. `task-405`'s `red` empties it.
+ */
+const AMENDED_AHEAD: ReadonlyMap<string, string> = new Map([
+  ['generic-api-key-assignment', 'task-405'],
+  ['dotenv-style-secret-line', 'task-405'],
+]);
+
 describe('spec-007 §2 and SECRET_PATTERNS state the same rules (bug-247, task-317)', () => {
   const spec = specPatterns();
 
@@ -128,10 +137,16 @@ describe('spec-007 §2 and SECRET_PATTERNS state the same rules (bug-247, task-3
       });
     });
 
-    it("compiles the spec's regex: equal source and flags after the declared translation", () => {
-      expect(comparable(translate((entry as SpecPattern).regex))).toEqual(
-        comparable({ source: pattern.regex.source, flags: pattern.regex.flags }),
-      );
+    const ahead = AMENDED_AHEAD.get(id);
+    const title =
+      ahead === undefined
+        ? "compiles the spec's regex: equal source and flags after the declared translation"
+        : `differs from the spec's regex, amended ahead of the code of ${ahead}`;
+    it(title, () => {
+      const stated = comparable(translate((entry as SpecPattern).regex));
+      const compiled = comparable({ source: pattern.regex.source, flags: pattern.regex.flags });
+      if (ahead === undefined) expect(stated).toEqual(compiled);
+      else expect(stated).not.toEqual(compiled);
     });
   });
 
