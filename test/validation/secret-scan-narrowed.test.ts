@@ -10,32 +10,32 @@
  */
 import { scanText } from '../../src/validation/secret-scan';
 
-const join = (parts: readonly [string, string]): string => parts.join('');
+const join = (parts: readonly string[]): string => parts.join('');
 
 const blockingIds = (line: string): string[] => scanText(`${line}\n`, 'notes.md').blocking.map((f) => f.patternId);
 
 const NARROWED = ['generic-api-key-assignment', 'dotenv-style-secret-line'];
 
 /** `spec-022` §1, "not blocking (bug-402)". */
-const NOT_BLOCKING: ReadonlyArray<readonly [string, readonly [string, string]]> = [
+const NOT_BLOCKING: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['an assignment from a call', ['const secret = ', 'secretScanFailure(source);']],
-  ['a constant equal to its own name, quoted, after export', ['export const W_UNRESOLVED_', "TOKEN = 'W_UNRESOLVED_TOKEN';"]],
+  ['a constant equal to its own name, quoted, after export', ['export const W_UNRESOLVED_', 'TOKEN', " = '", 'W_UNRESOLVED_', "TOKEN';"]],
   ['a call with a long name', ['const token = ', 'stopTheLineToken();']],
   ['the same code quoted in prose', ['the line `const token = ', 'stopTheLineToken()` in prose']],
   ['a command substitution behind a comment', ['#   GITHUB_AUTH_', 'TOKEN=$(gh auth token) docker run']],
   ['an object literal', ['tokens = ', "{ input: count('input'), output: count('output') };"]],
   ['a short call', ['token = ', 'getToken()']],
   ['a member access', ['const token = ', 'someLongerObjectName.value']],
-  ['a constant equal to its own name, unquoted spacing', ['W_UNRESOLVED_', "TOKEN = 'W_UNRESOLVED_TOKEN'"]],
+  ['a constant equal to its own name, unquoted spacing', ['W_UNRESOLVED_', 'TOKEN', " = '", 'W_UNRESOLVED_', "TOKEN'"]],
   ['an exported quoted command substitution', ['export GITHUB_', 'TOKEN="$(gh auth token)"']],
   ['an indented call', ['  token = ', 'getToken()']],
   ['an indented counter from a call', ['    tokens_used = ', 'len(x)']],
 ];
 
 /** `spec-022` §1, "still blocking". Secret-shaped: only ever built here, at runtime. */
-const STILL_BLOCKING: ReadonlyArray<readonly [string, readonly [string, string], string]> = [
+const STILL_BLOCKING: ReadonlyArray<readonly [string, readonly string[], string]> = [
   ['a key assignment with a long value', ['api_key: ', 'AbCdEf1234567890xyz'], 'generic-api-key-assignment'],
-  ['a quoted exported constant', ["export const MY_", "TOKEN = 'aB3dE5fG7hJ9kL1mN3pQ'"], 'generic-api-key-assignment'],
+  ['a quoted exported constant', ['export const MY_', 'TOKEN', " = '", "aB3dE5fG7hJ9kL1mN3pQ'"], 'generic-api-key-assignment'],
   ['a short dotenv value', ['TOKEN=', 'abcd1234'], 'dotenv-style-secret-line'],
   ['a commented dotenv value', ['# TOKEN=', 'abcdef123'], 'dotenv-style-secret-line'],
   ['a PowerShell assignment', ['$env:API_', 'TOKEN="abcdef123"'], 'dotenv-style-secret-line'],

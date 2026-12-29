@@ -168,19 +168,22 @@ describe('memory submit scans the document it commits (task-405 AC 4, AC 5, dl-1
     expect(gitOut(repo, ['rev-list', '--count', `${before}..HEAD`])).toBe('0');
   });
 
-  it('AC 4: with several ids a blocking finding in one refuses the whole operation, the clean one is not submitted either', async () => {
+  it('AC 4: `memory submit` takes one document per call (dl-082): a blocking finding refuses that call only, and the clean document submits alone', async () => {
     writeFileSync(join(repo, TASK_B), taskDoc('task-102', 'draft', `${FAKE_API_KEY_ASSIGNMENT}\n`));
     const before = head(repo);
 
-    const result = await submit()({ root: repo, positional: 'task-101', positionals: ['task-101', 'task-102'] });
+    const refused = await submit()({ root: repo, positional: 'task-102' });
 
-    expect(result.ok).toBe(false);
-    if (result.ok) return;
-    expect(result.error.code).toBe('VALIDATION');
-    expect(result.error.message).toContain(`${TASK_B}:`);
-    expect(result.error.message).not.toContain(CREDENTIAL_VALUE);
+    expect(refused.ok).toBe(false);
+    if (refused.ok) return;
+    expect(refused.error.code).toBe('VALIDATION');
+    expect(refused.error.message).toContain(`${TASK_B}:`);
+    expect(refused.error.message).not.toContain(CREDENTIAL_VALUE);
     expect(head(repo)).toBe(before);
-    expect(read(repo, TASK_A)).toBe(taskDoc('task-101', 'draft', 'Real content.\n'));
+
+    const accepted = await submit()({ root: repo, positional: 'task-101' });
+    expect(accepted.ok).toBe(true);
+    expect(gitOut(repo, ['log', '-1', '--format=%s'])).toBe('wf(task): submit task-101');
   });
 
   it('AC 4: the same line inside an `<!-- example -->` fence is exempt, and the submit is made', async () => {
