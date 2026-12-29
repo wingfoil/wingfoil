@@ -142,6 +142,27 @@ is breached by construction on every window that touches the scanner's tests.
      reports them as `generic-api-key-assignment`. The file is not in the ignore list, which must stay at the five. The vectors need
      to be built from pieces that never sit adjacent in the source.
 
+**red, second pass (2026-12-29, tester), after the review's reject.**
+
+- Red's amendment `02d5de6e7` resolved both defects green had reported above: the "several ids" row of
+  `memory-secret-scan.test.ts` now calls one document per call, and the vectors of `secret-scan-narrowed.test.ts` are built from
+  pieces. Green's "Blocked, two red test defects" entry is therefore closed.
+- `git merge --no-edit main` into the branch: clean, no conflict.
+- New test commit `5ffb361c9929021a603815d5ec68b4d339ecf57d`: `test/core/memory-validate-secret-scan.test.ts` (nothing else
+  touched; no existing expectation changed). Vectors come from `test/validation/helpers/secret-fixtures.ts` or are joined from
+  pieces at runtime; no message is asserted to hold the matched text.
+  - Red-first (fail today, 5 of 8): `memory validate` on a blocking document reports `memory submit`'s refusal word for word, `failed`, exit 1,
+    writes nothing; `memory validate` on a warning document reports the same warning line as `memory submit` (today `warnings` is
+    undefined); `checkMemorySubmit` itself refuses the blocking document and returns the warning with `rendered`
+    (`value.warnings`); structural: `memorySubmit` does not call `scanDocumentForSecrets` itself, `checkMemorySubmit` does.
+  - Characterization (pass on first run, 3 of 8): a document that also has an empty required field keeps that check's refusal
+    in `memory validate`, `memory submit` and `checkMemorySubmit`; `memoryValidate` has no call of its own; `memoryAmend` keeps its call.
+- Whole suite on the head with main merged in, `npm test`: 890 of 891 suites pass; the one failing suite is the new file, its 5
+  red-first tests; 16210 tests pass.
+- Green: call the scan inside `checkMemorySubmit` as its last check, return `warnings` with `rendered`; remove it from
+  `memorySubmitFn`; name the scan in the three lists of comments and the header of `src/core/memory-submit-check.ts`; update
+  `docs/cli-reference.md` (`memory validate`) and `CHANGELOG.md`. Refactor has no entry yet: it writes its own.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
