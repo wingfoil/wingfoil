@@ -77,6 +77,29 @@ function scopeOfKey(key: string): { readonly type: string; readonly id: string }
   return match === null ? null : { type: match[1]!, id: match[2]! };
 }
 
+/** The phase a step key (`<workflow>.<phase>[@<scope>]`) names; a workflow name holds no dot (spec-003), so the first one divides them. */
+function phaseOfKey<P extends { readonly name: string }>(
+  workflows: readonly { readonly name: string; readonly phases: readonly P[] }[],
+  key: string,
+): P | undefined {
+  const unscoped = key.includes('@') ? key.slice(0, key.indexOf('@')) : key;
+  const dot = unscoped.indexOf('.');
+  const workflowName = unscoped.slice(0, dot);
+  const phaseName = unscoped.slice(dot + 1);
+  return workflows.find((candidate) => candidate.name === workflowName)?.phases.find((candidate) => candidate.name === phaseName);
+}
+
+/** `targets` without a repeated `(type, id)`, first occurrence kept. */
+function distinct<T extends { readonly type: string; readonly id: string }>(targets: readonly T[]): T[] {
+  const seen = new Set<string>();
+  return targets.filter((target) => {
+    const id = `${target.type}:${target.id}`;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
 /**
  * The step form, as the `memory validate` operation runs it.
  *
@@ -114,25 +137,10 @@ function check(root: string, ref: string, key: string, require: readonly string[
   if (matched.length === 0) throw new UsageError(`step '${key}' is not a step of ${instance}`);
   const created: readonly ElementRef[] = matched.flatMap((node) => node.evidence?.created ?? []);
 
-  // The key is `<workflow>.<phase>[@<scope>]`: a workflow name holds no dot (spec-003), so the first one divides them.
-  const unscoped = key.includes('@') ? key.slice(0, key.indexOf('@')) : key;
-  const dot = unscoped.indexOf('.');
-  const workflowName = unscoped.slice(0, dot);
-  const phaseName = unscoped.slice(dot + 1);
-  const phase = snapshot.workflows.find((candidate) => candidate.name === workflowName)?.phases.find((candidate) => candidate.name === phaseName);
-  const adds = (phase?.actions ?? []).some((action) => tokenName(action) === 'memory.add' && memoryAddType(action) !== null);
-  const scopes = matched.flatMap((node) => {
-    const scope = scopeOfKey(node.step!);
-    return scope === null ? [] : [scope];
-  });
+  const adds = (phaseOfKey(snapshot.workflows, key)?.actions ?? []).some((action) => tokenName(action) === 'memory.add' && memoryAddType(action) !== null);
+  const scopes = matched.flatMap((node) => scopeOfKey(node.step!) ?? []);
   if (!adds && scopes.length === 0) throw new UsageError(`step '${key}' adds no element and has no scope element: nothing to check`);
-  const seen = new Set<string>();
-  const targets = (adds ? created : scopes).filter((target) => {
-    const id = `${target.type}:${target.id}`;
-    if (seen.has(id)) return false;
-    seen.add(id);
-    return true;
-  });
+  const targets = distinct(adds ? created : scopes);
 
   const memoryYaml = snapshot.memoryYaml;
   if (memoryYaml === null) return coreErr({ code: 'VALIDATION', message: 'HEAD holds no memory.yaml' });
