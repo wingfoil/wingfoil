@@ -396,6 +396,32 @@ with `npm run test:no-identity`, write the whole `Tests:` line in the notes, and
 
 The `build-backlog` node of `.wingfoil/WORKFLOW.md` stays for refactor.
 
+### review (reviewer, 2026-12-29)
+
+First pass: `memory history` shows no earlier reject, so there is no item to re-check. Reviewed at `4bd82482c`.
+
+- **Full suite**, `npm run test:no-identity` in the foreground (under `scripts/heavy-gate.cjs`'s lock):
+  `Tests:       16243 passed, 16243 total` (0 failed, 0 skipped), `Test Suites: 892 passed, 892 total`. Green's
+  total was 15993. The difference comes from the two merges of `main` since then (`325b1c6cf`, `4bd82482c`), which
+  brought in other tasks' tests. The `name-resolvability` failure green reported is gone, as the 2026-12-28 note said
+  it would be.
+- **Git handoff:** red `8abd90a6a` comes before green `420cf62a5` on the first-parent chain. Since red, red's three
+  files changed only through the merge of `main` (`git log 8abd90a6a..HEAD -- <red's files>`: `325b1c6cf`, carrying
+  `task-406`'s `861f1527e`). That is the `decision-log` → `retrospective` change the 2026-12-28 note describes.
+  `main` moved after refactor's merge by one runner record only (`8b79928d0`, `docs/06_runs/`).
+- **AC by AC:** AC 1, 3, 4, 5, 6, 8 (text) are pinned by `test/docs/spec-017-text-task-413.test.ts` against the
+  amended specs. AC 2 is covered by the conformance test (`build-backlog`'s first and last action, its description,
+  `WORKFLOW.md`'s node). AC 3's `where` comes from `main`'s `retrospective.yaml` (task-406). AC 4's 27/109 are in the
+  conformance test. AC 7 is `workflowListFn`/`workflowShowFn` through `withDiagnosticWarnings`, with
+  `deduction-readers-diagnostics` covering console/json/yaml plus the clean case. AC 8 is the comment in
+  `end-of-life.yaml` 1.3.
+- **Refactor:** the runner's record `refactor/1` (`8b79928d0`) shows `tests.passing`, `tests.coverage`,
+  `lint.clean`, `typecheck.clean` and both API-docs checks as `pass`. Refactor wrote no Execution Notes subsection;
+  its runs are in the record.
+- **Nits, not blocking:** `console-read-commands.integration.test.ts`'s `stderrOf` helper turns a count into the string
+  `'warnings'`, which reads indirectly. `workflow-agent-role-check`'s (h) cases count only the warning-prefixed lines.
+  Exact stderr is pinned elsewhere (`deduction-readers-diagnostics`, `workflow-list-show`).
+
 ### Retrospective
 
 - design: AC 3 offered two alternatives for a literal `produces` path, and neither survived a check against the
