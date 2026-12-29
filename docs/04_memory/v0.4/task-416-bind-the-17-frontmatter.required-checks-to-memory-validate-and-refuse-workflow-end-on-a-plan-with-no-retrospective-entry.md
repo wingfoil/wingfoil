@@ -321,6 +321,25 @@ The two manual checks, whose names alone `workflow next` prints:
 - `gate.slot-free`: a full suite, a coverage run or a build is made attached, under the machine's gate lock, never beside another one of
   the same slot. The npm scripts take that lock themselves.
 
+### green, second pass (developer, 2026-12-29)
+
+Merged `main` first, as the orchestrator's note says: `git merge --no-edit main` conflicted in exactly the six files the note
+lists and no other. Resolved as it says: `retrospective.yaml`, `retrospective-notes.test.ts` (only the one line, red's other
+changes kept) and `name-resolvability.allowlist.ts` take main's side; `CHANGELOG.md` keeps both entries; `X_cli-cmds.md` is
+revision 3.7 (2026-12-29) above main's 3.6; `00_index.md` has its row at 3.7, 606 lines, and the range of "Revision history"
+at L418–606. Merge commit `833ce889d`; `npm run build` ran after it.
+
+**Change outside the design:** the three `spec-021` rows that `a02981cb2` added to `test/docs/name-resolvability.allowlist.ts`
+(the names `spec-021` plans for `task-406`) are gone with the merge, since `task-406` is merged and main has its own row; they
+were not part of the design.
+
+Full suite, attached, under the machine's gate lock, one run at a time, after the merge, with `npm run test:no-identity`
+(`bug-616`): `Test Suites: 894 passed, 894 total`; `Tests:       16252 passed, 16252 total` (no failed, none skipped; the first
+attempt was stopped by the shell's background time limit before printing and is not counted).
+
+`tests.unchanged`: `git diff --stat 000951b72 a02981cb2` over the 15 test files of red's two commits prints nothing; green's
+only later change is the merge, whose one line in `retrospective-notes.test.ts` comes from `task-406`.
+
 ### Retrospective
 
 - design: AC 3 asked for a `run` binding that the script runner could not have executed: it passes placeholders unfilled and
