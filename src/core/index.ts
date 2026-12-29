@@ -137,6 +137,7 @@ import { beginMemoryTransition, checkMemoryTransition, commitMemoryTransition, c
 import { checkMemorySubmit } from './memory-submit-check';
 import { memoryValidateFn } from './memory-validate';
 import { prepareSupersede, supersedeReason } from './memory-supersede';
+import { scanDocumentForSecrets } from './memory-secret-scan';
 import { amendReservedFields, requireAmendableEdit, requireAmendableType, requireReadableScaffold, requireRequiredFieldsKept } from './memory-amend';
 import { resolveAddType } from './memory-add-type';
 import { addLinkTrailers, resolveAddLink, type AddLink } from './memory-add-link';
@@ -1687,6 +1688,12 @@ const memorySubmitFn: CoreFn<unknown, MemorySubmitResult> = async (params) => {
   if (!checked.ok) return checked;
   const { rendered } = checked.value;
 
+  // task-405 (`dl-194`, `spec-022` §2): the document about to be committed is scanned with the `spec-007` patterns before
+  // anything is written; a blocking finding refuses, a warning finding rides the success warnings.
+  const scanned = scanDocumentForSecrets(root, path, rendered);
+  if (!scanned.ok) return scanned;
+  const warnings = [...prepared.value.warnings, ...scanned.value];
+
   // The subject stays plain (`dl-054`, ruling R20); the body declares the content the commit carries beyond the state
   // move ({@link submitCarries}). A pure transition gets no body line.
   const carries = submitCarries(root, prepared.value, rendered);
@@ -1694,9 +1701,9 @@ const memorySubmitFn: CoreFn<unknown, MemorySubmitResult> = async (params) => {
   // `carries-content`: submit is the ONE verb entitled to bring the author's body and required fields
   // into its commit (spec-010's field-write ownership row), so it is not guarded against a modified
   // working tree and its commit need not differ from HEAD~1 by `status` alone (task-088, bug-076 AC4).
-  const committed = commitMemoryTransition(root, prepared.value, rendered, message, { [REJECTION_REASON_FIELD]: undefined }, 'carries-content');
+  const committed = commitMemoryTransition(root, prepared.value, rendered, message, { [REJECTION_REASON_FIELD]: undefined }, 'carries-content', warnings);
   if (!committed.ok) return committed;
-  return coreOk({ id, path, from, to }, { sha: committed.value, message }, prepared.value.warnings);
+  return coreOk({ id, path, from, to }, { sha: committed.value, message }, warnings);
 };
 
 /**
@@ -2312,6 +2319,11 @@ const memoryAmendFn: CoreFn<unknown, MemoryAmendResult> = async (params) => {
   const filled = requireRequiredFieldsKept(memoryYaml, type, from, frontmatter);
   if (!filled.ok) return filled;
 
+  // task-405 (`dl-194`, `spec-022` §2): the amended document is scanned before the commit, as `memory submit`'s is.
+  const scanned = scanDocumentForSecrets(root, path, content);
+  if (!scanned.ok) return scanned;
+  const warnings = [...prepared.value.warnings, ...scanned.value];
+
   const { name, email } = prepared.value.identity;
   const message = formatMemoryCommitMessage({
     type,
@@ -2321,9 +2333,9 @@ const memoryAmendFn: CoreFn<unknown, MemoryAmendResult> = async (params) => {
     approver: { name, email, role: APPROVER_ROLE },
     reason,
   });
-  const committed = commitMemoryTransition(root, prepared.value, content, message, {}, 'carries-content');
+  const committed = commitMemoryTransition(root, prepared.value, content, message, {}, 'carries-content', warnings);
   if (!committed.ok) return committed;
-  return coreOk({ id, path, from, to }, { sha: committed.value, message }, prepared.value.warnings);
+  return coreOk({ id, path, from, to }, { sha: committed.value, message }, warnings);
 };
 
 /**

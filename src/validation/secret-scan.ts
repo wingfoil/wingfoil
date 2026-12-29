@@ -61,15 +61,18 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     description: 'Variable assignment that looks like an API key/secret/token',
     severity: 'block',
     // spec-007 §2 (case-insensitive key words per its `(?i)` marker; the `(?-i:…)` group is
-    // case-SENSITIVE, bug-228):
-    // '(?i)(api[_-]?key|secret|token|passwd|password)\s*[:=]\s*["\']?(?-i:(?![a-z]+(?:-[a-z]+)+(?![A-Za-z0-9_\-\/+=])))[A-Za-z0-9_\-\/+=]{16,}["\']?'
-    // The lookahead refuses a value made only of lower-case words joined by hyphens — prose such as
-    // a hyphenated name after a colon, not a key. JS has no `(?-i:…)` group on Node 22, so instead of
-    // the `i` flag the key words are case-folded one letter at a time (`caseless`): the matched
-    // shape is the spec's, and only the lookahead stays case-sensitive.
+    // case-SENSITIVE, bug-228; the identifier prefix, the call refusal and the own-name refusal are
+    // bug-402's amendment, task-405, spec-022 §1):
+    // '(?i)(?<![A-Za-z0-9_])([A-Za-z0-9_]*)(api[_-]?key|secret|token|passwd|password)\s*[:=]\s*(?-i:(?![A-Za-z_][A-Za-z0-9_]*(?:\(|\.[A-Za-z_]))["'']?(?![a-z]+(?:-[a-z]+)+(?![A-Za-z0-9_\-\/+=]))(?!\1\2(?![A-Za-z0-9_\-\/+=]))[A-Za-z0-9_\-\/+=]{16,}["'']?)'
+    // The first lookahead refuses an unquoted call or member access; the second a value made only of
+    // lower-case words joined by hyphens (prose, not a key); the third a value equal to the whole
+    // identifier the key word sits in. JS has no `(?-i:…)` group on Node 22, so instead of the `i`
+    // flag the key words are case-folded one letter at a time (`caseless`): the matched shape is the
+    // spec's, and the lookaheads and the backreferences stay case-sensitive.
     regex: new RegExp(
-      `(${['api[_-]?key', 'secret', 'token', 'passwd', 'password'].map(caseless).join('|')})` +
-        `\\s*[:=]\\s*["']?(?![a-z]+(?:-[a-z]+)+(?![A-Za-z0-9_\\-/+=]))[A-Za-z0-9_\\-/+=]{16,}["']?`,
+      `(?<![A-Za-z0-9_])([A-Za-z0-9_]*)(${['api[_-]?key', 'secret', 'token', 'passwd', 'password'].map(caseless).join('|')})` +
+        `\\s*[:=]\\s*(?![A-Za-z_][A-Za-z0-9_]*(?:\\(|\\.[A-Za-z_]))["']?` +
+        `(?![a-z]+(?:-[a-z]+)+(?![A-Za-z0-9_\\-/+=]))(?!\\1\\2(?![A-Za-z0-9_\\-/+=]))[A-Za-z0-9_\\-/+=]{16,}["']?`,
     ),
   },
   {
@@ -134,10 +137,11 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     // The optional prefix — indentation, an `export` keyword, a `-`/`*` list marker — is
     // bug-037's amendment (task-135): a column-0 anchor let those lines through. bug-190's (task-182)
     // adds a `#` comment, a list marker before the keyword, `readonly` and `declare` (with flags such
-    // as `-x`), and PowerShell's `$env:` scope.
-    // '^\s*(?:#+\s*)?(?:[-*]\s+)?(?:(?:export|readonly|declare)(?:\s+-[A-Za-z]+)*\s+)?(?:\$env:)?[A-Z0-9_]*(SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY)[A-Z0-9_]*\s*=\s*\S+'
+    // as `-x`), and PowerShell's `$env:` scope. bug-402's (task-405, spec-022 §1) captures the whole
+    // name and refuses a value that is `$(` or `"$(`, an object or array literal, a call, or the name.
+    // '^\s*(?:#+\s*)?(?:[-*]\s+)?(?:(?:export|readonly|declare)(?:\s+-[A-Za-z]+)*\s+)?(?:\$env:)?([A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY)[A-Z0-9_]*)\s*=\s*(?!"?\$\(|[{\[]|[A-Za-z_][A-Za-z0-9_.]*\(|["'']?\1["'']?[;,]?(?!\S))\S+'
     regex:
-      /^\s*(?:#+\s*)?(?:[-*]\s+)?(?:(?:export|readonly|declare)(?:\s+-[A-Za-z]+)*\s+)?(?:\$env:)?[A-Z0-9_]*(SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY)[A-Z0-9_]*\s*=\s*\S+/i,
+      /^\s*(?:#+\s*)?(?:[-*]\s+)?(?:(?:export|readonly|declare)(?:\s+-[A-Za-z]+)*\s+)?(?:\$env:)?([A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY)[A-Z0-9_]*)\s*=\s*(?!"?\$\(|[{\[]|[A-Za-z_][A-Za-z0-9_.]*\(|["']?\1["']?[;,]?(?!\S))\S+/i,
   },
 ];
 
@@ -451,8 +455,12 @@ export function matchesIgnoreGlob(filePath: string, globs: readonly string[]): b
 export interface ScanProjectOptions {
   /** Override the default scan-surface roots ({@link SCAN_SURFACE_ROOTS}). */
   readonly surfaceRoots?: readonly string[];
-  /** Root-relative path to the `security-ignore` glob list (default {@link DEFAULT_IGNORE_FILE}). */
-  readonly ignoreFilePath?: string;
+  /**
+   * Root-relative path to the `security-ignore` glob list (default {@link DEFAULT_IGNORE_FILE}); `null`
+   * means no ignore list, so no file is exempted by path (`spec-022` §3: the `security-secrets` S1 check
+   * keeps scanning the scanner's own test files).
+   */
+  readonly ignoreFilePath?: string | null;
 }
 
 /**
@@ -478,8 +486,8 @@ export interface ScanProjectOptions {
  */
 export function scanProjectSurface(root: string, options: ScanProjectOptions = {}): ScanResult {
   const surfaceRoots = options.surfaceRoots ?? SCAN_SURFACE_ROOTS;
-  const ignoreFilePath = options.ignoreFilePath ?? DEFAULT_IGNORE_FILE;
-  const ignoreGlobs = loadIgnoreGlobs(join(root, ignoreFilePath));
+  const ignoreFilePath = options.ignoreFilePath === undefined ? DEFAULT_IGNORE_FILE : options.ignoreFilePath;
+  const ignoreGlobs = ignoreFilePath === null ? [] : loadIgnoreGlobs(join(root, ignoreFilePath));
 
   const results: ScanResult[] = [];
   for (const { path, content } of readIndexedBlobs(root, listIndexedBlobs(root, surfaceRoots))) {
