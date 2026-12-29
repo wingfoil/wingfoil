@@ -1275,3 +1275,45 @@ describe('G02 — a window of subject-only wf() commits alone (task-395 AC 5, dl
     expect(entry(report, 'G02')).toMatchObject({ status: 'not-measurable' });
   });
 });
+
+/**
+ * task-405 (AC 3, `bug-363`, `spec-022` §3 rule (A)): release-health G14 does not count the secret scanner's own
+ * test fixtures. The exclusion is a committed `.wingfoil/security-ignore` listing the five test files of the scanner
+ * (`spec-007` §3 format), which `measureSecrets` already reads; G14's definition and the catalogue do not change.
+ */
+describe('G14 and the scanner test files — a committed .wingfoil/security-ignore (task-405 AC 3, bug-363)', () => {
+  const SCANNER_TEST_FILES = [
+    'test/validation/secret-scan.test.ts',
+    'test/validation/secret-patterns-spec.test.ts',
+    'test/validation/secret-fixtures.test.ts',
+    'test/validation/helpers/secret-fixtures.ts',
+    'test/core/builtin-template-secret-scan.test.ts',
+  ];
+  const globs = (text: string): string[] =>
+    text
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line !== '' && !line.startsWith('#'));
+
+  it('this repository commits the list: exactly the five test files of the scanner', () => {
+    const listed = globs(readFileSync(join(REPO_ROOT, '.wingfoil', 'security-ignore'), 'utf-8'));
+    expect(listed).toEqual(SCANNER_TEST_FILES);
+    expect(git(REPO_ROOT, ['ls-files', '--', '.wingfoil/security-ignore']).trim()).toBe('.wingfoil/security-ignore');
+  });
+
+  it('G14 counts a secret-shaped line added to a listed file as 0 and the same line in any other file as 1', async () => {
+    const f = lightFixture();
+    const listed = f.repo.commit('chore: ignore list', {
+      files: { '.wingfoil/security-ignore': `# the scanner's tests\n${SCANNER_TEST_FILES.join('\n')}\n` },
+    });
+    const line = `aws_key = ${FAKE_AWS_ACCESS_KEY_ID}\n`;
+    const onlyListed = f.repo.commit('test: a fixture', { body: 'Fixture.', files: { 'test/validation/helpers/secret-fixtures.ts': line } });
+    const report = await measureRelease(f.repo.root, { release: 'v0.2', at: onlyListed, previous: listed, ...OFFLINE });
+    expect(entry(report, 'G14')).toMatchObject({ value: 0, raw: { blocking: 0 } });
+
+    const other = f.repo.commit('chore: keys', { body: 'Oops.', files: { 'config/keys.txt': line } });
+    const again = await measureRelease(f.repo.root, { release: 'v0.2', at: other, previous: listed, ...OFFLINE });
+    expect(entry(again, 'G14')).toMatchObject({ value: 1, raw: { blocking: 1 } });
+    expect(entry(again, 'G14').failing).toEqual([`${other} config/keys.txt aws-access-key-id`]);
+  });
+});

@@ -112,12 +112,10 @@ function comparable(value: { source: string; flags: string }): { source: string;
 
 /**
  * Patterns whose spec-007 text was amended before the code (`spec-022` §5): the id, and the task that brings
- * the code. For these the two must differ, so a row cannot outlive the change. `task-405`'s `red` empties it.
+ * the code. For these the two must differ, so a row cannot outlive the change. `task-405`'s `red` emptied it:
+ * the two rows now compare the spec with the code, and fail until `green` changes `SECRET_PATTERNS` (AC 2).
  */
-const AMENDED_AHEAD: ReadonlyMap<string, string> = new Map([
-  ['generic-api-key-assignment', 'task-405'],
-  ['dotenv-style-secret-line', 'task-405'],
-]);
+const AMENDED_AHEAD: ReadonlyMap<string, string> = new Map<string, string>();
 
 describe('spec-007 §2 and SECRET_PATTERNS state the same rules (bug-247, task-317)', () => {
   const spec = specPatterns();
