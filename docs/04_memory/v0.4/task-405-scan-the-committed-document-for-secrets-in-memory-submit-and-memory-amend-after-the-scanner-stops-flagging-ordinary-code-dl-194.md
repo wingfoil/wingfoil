@@ -107,6 +107,20 @@ is breached by construction on every window that touches the scanner's tests.
    modified afterwards. When they hold, confirm each with a line of its own, `Manual check gate.slot-free: holds.` followed by the runs
    made and their results, and `Manual check tests.unchanged: holds.` followed by the git command and what it printed.
 
+**red (2026-12-29, tester).** Tests committed on the task branch (a14da72c7), each AC classified (T1):
+
+- AC 1 red-first: `test/validation/secret-scan-narrowed.test.ts` (spec-022 §1 vectors, built at runtime; 12 not-blocking rows
+  fail, the still-blocking rows pass as characterization of what must not widen); the two "known false-positive shape" rows of
+  `secret-scan.test.ts` that pinned a call as blocking now assert not-blocking (fail).
+- AC 2 red-first: `AMENDED_AHEAD` emptied in `secret-patterns-spec.test.ts`; the two pattern rows fail.
+- AC 3 red-first: `.wingfoil/security-ignore` must list exactly the five scanner test files (`measure.test.ts`, fails: file
+  absent); S1 passes `ignoreFilePath: null` and a planted listed file must still be reported (fails). G14's handling of an
+  existing ignore list is a characterization test (passes).
+- AC 4, AC 5 red-first: `test/core/memory-secret-scan.test.ts` (submit, several ids, fence, amend; warnings on `result.warnings`).
+  A clean submit with no warning passes as characterization.
+- Green: implement `ScanProjectOptions.ignoreFilePath: null`, the narrowed regexes, the scan in submit/amend, add the ignore
+  file, the docs; leave the red test files untouched.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
