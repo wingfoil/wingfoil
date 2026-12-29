@@ -1726,13 +1726,14 @@ text is what `agent execute` loads), and each action with its interpolated text 
 - `agent`: `wingfoil agent execute --workflow <instance> --step <key>`.
 
 New in 0.4, the offered `memory add` carries the arguments the action declares, in this order: `--type <T>`;
-`--title` with the action's title, else `<title>`; `--tags` with its tags joined by commas; one `--set <name>=<value>`
+`--title` with the action's title, else `<title>`; `--tags` with its tags joined by commas (an empty `tags: []` adds no `--tags` operand); one `--set <name>=<value>`
 per other argument that names a token of the type's `id_pattern` or `path` that `--set` can fill; a placeholder such as
 `--set version=<version>` per such token the action does not give; then `--workflow` and `--step`. A value
 taken from an element must use only the id characters (`a-z`, `0-9`, `-`, `.`): one that has none, or that holds
 anything else, prints as the placeholder of its argument. The console quotes an element a shell would misread, as in
 `--title 'Fixed title here'`, a declared value spelled like a placeholder included (`--title '<draft>'`), and never a
-placeholder.
+placeholder. The first word of a command is also quoted when it holds `=` or is a word a shell reserves (`'A=1' emit x`,
+`'if' x`), since a shell would read it as an assignment or a keyword.
 
 New in 0.4, a Memory verb offers **one command per element**, because each verb takes one id. `argv` is the first
 command, and `commands` lists them all when there are two or more. An element whose state has no edge for the verb is
@@ -2109,7 +2110,7 @@ it; `--format json|yaml` prints `{"baseline": {…}, "instance": {…}, "next": 
 
 ```console
 $ wingfoil workflow start release-cycle --element release:minor-v1
-started release-cycle as release-cycle-minor-v1-plan (active)
+started release-cycle as release-cycle-minor-v1-plan
 plan release-cycle-minor-v1-plan is draft: write its body, then run wingfoil memory submit release-cycle-minor-v1-plan
 next step: release-cycle.ship@release:minor-v1
   …

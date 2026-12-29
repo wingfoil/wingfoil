@@ -373,6 +373,29 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
   explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
   and explains any gap between its total and the total on the task branch's base.
 
+### Note for green and review: main is merged into this branch (orchestrator, 2026-12-28)
+
+Two runs of green left `tests.passing` failing on one suite only, `test/docs/name-resolvability.test.ts`: the branch had taken
+`spec-021` in from main before main listed three of its names. The sentence of the N-131 ruling, that this failure "is on main and
+is corrected there, not by this task", no longer applies: main has the rows, and this branch now has them through a merge of main.
+
+The merge conflicted in four files. What it did, for the reviewer:
+- `retrospective.yaml` is main's file whole. `task-406` (`dl-196`, `spec-021`) made the retro an element of the type `retrospective`
+  and gave `approve` the same selection this task had given it, so AC 3 is met by main's `where`, and this branch no longer changes the file.
+- `test/core/workflow-repository-conformance.test.ts`, a file red's commit touched: in the case of AC 3 the expected type goes
+  from `decision-log` to `retrospective`, in `where`, in the action and in the case's title. Nothing else of red's is changed. This is a
+  consequence of `task-406`, not an edit of green, and the manual check `tests.unchanged` will show it.
+- `release-planning.yaml` goes to version 2.8, since main took 2.7; `CHANGELOG.md` keeps both entries.
+
+For green: both corrections the N-131 ruling asked for are in `e0cab9d9e`. Nothing else is left to change; run the suites this task touches
+with `npm run test:no-identity`, write the whole `Tests:` line in the notes, and confirm the two manual checks:
+- `tests.unchanged(since: red)` means testing T4: green does not modify, after red, the files red's commit touched. The one
+  exception is the change above, made by the merge.
+- `gate.slot-free` means testing T5: a full suite or coverage run is made attached, under the machine's gate lock, never beside
+  another one of the same slot.
+
+The `build-backlog` node of `.wingfoil/WORKFLOW.md` stays for refactor.
+
 ### Retrospective
 
 - design: AC 3 offered two alternatives for a literal `produces` path, and neither survived a check against the

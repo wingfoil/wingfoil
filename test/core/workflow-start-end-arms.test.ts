@@ -118,7 +118,7 @@ describe('workflow start / end — the console renderers (task-217, spec-017 §8
   it('start with no first step names the plan to submit, then says the workflow is complete (task-346 D2)', () => {
     const value = { baseline: BASELINE, instance: { ...INSTANCE, planStatus: 'draft' as const }, next: null, commits: ['a'], submit: 'wingfoil memory submit tidy-1-plan' } as StartResult;
     expect(renderStartConsole(value)).toBe(
-      "started tidy as tidy-1-plan (active)\nplan tidy-1-plan is draft: write its body, then run wingfoil memory submit tidy-1-plan\nno next step: workflow 'tidy' is complete\n",
+      "started tidy as tidy-1-plan\nplan tidy-1-plan is draft: write its body, then run wingfoil memory submit tidy-1-plan\nno next step: workflow 'tidy' is complete\n",
     );
   });
 
@@ -177,7 +177,7 @@ describe('task-346 AC 1 item 5 — the console of a real start names memory subm
     writeProject(repo, { path: 'docs/plans/{scope}/{id}.md', idPattern: '{workflow}-{phase}-plan' });
     const value = await startOk(repo, 'tidy');
     expect(renderStartConsole(value)).toBe(
-      "started tidy as tidy-1-plan (active)\nplan tidy-1-plan is draft: write its body, then run wingfoil memory submit tidy-1-plan\nno next step: workflow 'tidy' is complete\n",
+      "started tidy as tidy-1-plan\nplan tidy-1-plan is draft: write its body, then run wingfoil memory submit tidy-1-plan\nno next step: workflow 'tidy' is complete\n",
     );
   });
 });

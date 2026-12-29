@@ -318,6 +318,33 @@ No refactor in this pass: the second pass's code is one parameter passed down on
 touched in `refactor`; the first pass's refactor is `4058aea2d` (one helper for the four unknown-key refusals) and `4fe87b48b`
 (documents the `Produces` export). Items of the design's documents list: all three **done** in `green` (above), none deferred.
 
+#### refactor, pass after the reject of 2026-12-28
+
+- Items 1 and 2 (CHANGELOG, `cli-reference`) were done in `green` (`452e82ab9`); I checked them against the code
+  (`src/core/workflow-diagnostics.ts` `phaseEvidenceDiagnostics`, `src/workflow/schema.ts`, `src/workflow/bindings.ts`) and found
+  one gap: a `where.type` list holding another value next to the iterated type (`[task, bug]`) is refused at that index
+  (`test/core/workflow-misuse-diagnostics.test.ts`, case "a list, one wrong value"), which the text did not say. Both documents now
+  say "a list holding any other value, refused at that value" (`037fc4b29`).
+- Item 3, the audit. Command: `git diff origin/main...HEAD -- src .wingfoil | grep -E '^\+' | grep -E '//|\*|#' | grep -iE
+  'refus|new|no longer|silent|ignored|before|until|only|no other|every'`. It printed the comment lines of `bindings.yaml`
+  (the manual-action `args` rule, the `W_BINDING_KEY_UNUSED` rule, the `3.6` version note), the `blocksLoad` /
+  `tolerateBadFile` comments of `loaders.ts`, and the `schema.ts` comments of `refuseUnknownKey`, `Produces`, `Approval`, `Fallback`.
+  Result: none calls a refusal new that was not, and none omits a shape. The `schema.ts` comments say "Any other key is refused with
+  WingFoil's own message", which is true of `produces`, `approval`, `awaits` (message only) and `fallback` (a new refusal); the
+  `bindings.yaml` comments describe `args` + `manual` and the dead key, both new. Nothing to correct.
+- Item 4. `git merge --no-edit main` (main had moved, task-430 included): two conflicts, `CHANGELOG.md` (both bullets kept) and
+  `src/core/workflow-tree.ts` (task-402's `sides` argument to `findEnd` and this task's `tolerateBadFile: true` both kept);
+  merge commit `7c3cf57a5`. Final run on that head, `npm run test:no-identity`:
+  `Tests:       1 failed, 16136 passed, 16137 total`. The one failure is `test/docs/name-resolvability.test.ts` "finds no unresolved
+  name the allowlist does not list": the unlisted finding is `spec-022-…|path|.wingfoil/security-ignore`, from spec-022, which
+  main brought in at `a42de6698` (task-405's design); this branch does not touch that file or the allowlist. Before the merge
+  the run on `037fc4b29` was `Tests:       16036 passed, 16036 total`, `Test Suites: 884 passed, 884 total`. The failure is task-405's to
+  allowlist; I did not touch the allowlist (red's file).
+- `node scripts/check-governance.cjs --base origin/main` was refused by this session's permissions: not run here.
+- Manual check gate.slot-free: the heavy runs were `npm run test:no-identity` twice and `npm run test -- test/docs/name-resolvability.test.ts` twice, each through its npm script, which takes the lock.
+- Manual check tests.unchanged: `git diff --stat f275867bb HEAD -- test` before the merge printed only
+  `test/docs/enumeration-parity.allowlist.ts` and `test/docs/name-resolvability.allowlist.ts`, which came in with main.
+
 ### review (reviewer, 2026-12-27, head `c2886b5ca`) — rejected
 
 The previous reject (the approver's, at `5c60bebd7`), item by item, each re-run in `<worktree>`:

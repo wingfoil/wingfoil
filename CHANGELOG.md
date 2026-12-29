@@ -38,6 +38,11 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
   and the Resources `wingfoil://workflows` and `wingfoil://workflows/{name}` still refuse, naming the file. An open
   instance's own workflows at its start commit are read the same way. (task-407, bug-293, bug-305, bug-441, bug-421,
   bug-436, bug-482)
+- `workflow start` prints `started <workflow> as <plan id>` and no longer calls the plan `(active)` beside the next line's
+  `is draft`. The `memory add` that `workflow next` and `workflow show` offer has no `--tags` operand when the action declares
+  an empty `tags`, in the console and in the JSON `argv` alike, where it was `--tags <tags>`. The console quotes the first word
+  of a command when it holds `=` or is a word a shell reserves (`'A=1' emit x`, `'if' x`), so a pasted command runs the
+  program it names; the JSON `argv` keeps the word as it is. (task-410, bug-580, bug-582, bug-584)
 - A state machine may declare a **side state** outside its `sequence`, `side: { parked: { from: active } }`: `memory
   park` enters it from its `from` state and the new `memory resume <id> --reason` (CLI command 43, MCP Tool
   `memory.resume`) leaves it back, committing `wf(<type>): resume <id> [parked → active]`. The scaffolded `plan` declares

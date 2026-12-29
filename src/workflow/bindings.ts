@@ -271,7 +271,8 @@ export function memoryAddOperandParts(args: readonly MemoryAddArgument[], tokens
   return [
     flag('--title'),
     { text: shown(title), given: isGiven(title) },
-    ...(tags === undefined ? [] : [flag('--tags'), { text: shown(tags), given: isGiven(tags) }]),
+    // An action that declares no tags on purpose (`tags: []`) adds no operand; a value that cannot be printed keeps its placeholder.
+    ...(tags === undefined || tags.value === '' ? [] : [flag('--tags'), { text: shown(tags), given: isGiven(tags) }]),
     ...declared.flatMap((arg) => [flag('--set'), { text: `${arg.name}=${shown(arg)}`, given: isGiven(arg) }]),
     ...settable.filter((token) => !declared.some((arg) => arg.name === token)).flatMap((token) => [flag('--set'), flag(`${token}=<${token}>`)]),
   ];

@@ -99,10 +99,10 @@ describe('workflow start / end — refusals and rendering past the acceptance ca
     if (!result.ok) throw new Error(result.error.message);
     // `tidy` completes from README.md at once, so its first step is none: the complete line is printed.
     expect(renderStartConsole(result.value)).toBe(
-      "started tidy as tidy-1-plan (active)\nplan tidy-1-plan is draft: write its body, then run wingfoil memory submit tidy-1-plan\nno next step: workflow 'tidy' is complete\n",
+      "started tidy as tidy-1-plan\nplan tidy-1-plan is draft: write its body, then run wingfoil memory submit tidy-1-plan\nno next step: workflow 'tidy' is complete\n",
     );
     const step = { ...result.value, next: { key: 'tidy.check', trail: [{ workflow: 'tidy', phase: 'check', scope: null }], scope: null, role: 'developer', agentRole: false, members: [], directives: [], actions: [], evidence: { kinds: [], missing: [], finalizable: false }, reentered: false, reentryCommit: null, awaiting: null } } as unknown as StartResult;
-    expect(renderStartConsole(step)).toMatch(/^started tidy as tidy-1-plan \(active\)\nplan tidy-1-plan is draft: write its body, then run wingfoil memory submit tidy-1-plan\nnext step: tidy\.check\n/);
+    expect(renderStartConsole(step)).toMatch(/^started tidy as tidy-1-plan\nplan tidy-1-plan is draft: write its body, then run wingfoil memory submit tidy-1-plan\nnext step: tidy\.check\n/);
   });
 
   it('end: a plan deleted in the working tree is refused by the transition preamble', async () => {

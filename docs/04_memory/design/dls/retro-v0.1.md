@@ -1,8 +1,9 @@
 ---
 id: "retro-v0.1"
-type: decision-log
+type: retrospective
 title: "Retrospective v0.1"
 status: ready
+version: "v0.1"
 context: "retrospective"
 release: "v0.1"
 tmpl_version: 260703
