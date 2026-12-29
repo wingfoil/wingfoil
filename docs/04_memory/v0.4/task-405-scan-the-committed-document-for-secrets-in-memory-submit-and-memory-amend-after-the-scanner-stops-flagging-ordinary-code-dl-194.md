@@ -184,6 +184,10 @@ is breached by construction on every window that touches the scanner's tests.
 - Whole suite on the head, `npm test`: 891 of 891 suites, 16215 tests pass.
 - `git log --no-merges --format=%h 5ffb361c9929021a603815d5ec68b4d339ecf57d..HEAD --not main -- test` prints nothing.
 
+**done (2026-12-29).** Correction to green's second pass: its entry says the scan is named in the header of
+`src/core/memory-submit-check.ts`. It is not, and neither is it in the comment above the call in `memorySubmitFn`: the second review
+rejected the task for these two comments. The approver approved it, and the comments are recorded as `bug-620`. Reviewed head `d38cce4f6`, merged by `e99b86564`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -196,3 +200,6 @@ is breached by construction on every window that touches the scanner's tests.
   trailer pair and no body citing the task, and the headless run may not amend it (`git commit --amend` refused).
   The regexes of `spec-022` §1 were checked by reading, not by running them: a `node` script was refused in the
   headless run; `red`'s vectors are the first execution.
+- review: the task went back once for a scan that `memory validate` did not run, and was rejected a second time for two comments
+  only (`bug-620`): green's entry, and refactor's after it, said the header names the scan. Proposal: an entry that says a text was
+  changed cites the command that shows it.
