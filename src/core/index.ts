@@ -1660,7 +1660,9 @@ export interface MemorySubmitResult {
  *    else `VALIDATION` `missing required field on submit: <fields>` (exit 1); a field the type lists in
  *    `template.frontmatter.not_applicable_allowed` may hold `"n/a — <reason>"`, a not-applicable value anywhere else,
  *    or one with no reason, is `VALIDATION` `not-applicable value on submit: …` naming the field (`dl-124`,
- *    task-168) — then the rendering and its pre-write checks, `commitMemoryTransition`'s checks 1 to 3.
+ *    task-168) — then the rendering and its pre-write checks, `commitMemoryTransition`'s checks 1 to 3 — then, last, the
+ *    secret scan of the rendered document (task-405, `dl-194`, `spec-022` §2): a blocking finding is `VALIDATION`
+ *    (exit 1), a warning finding rides the success warnings.
  * 6. **Edit + commit** — `status` set to the target and `rejection_reason` removed (spec-010 field-write
  *    ownership; every other byte kept), then one commit scoped to that file, subject
  *    `wf(<type>): submit <id>` with no bracket (spec-004 §4.3, `dl-054`) and, when the author's edits
@@ -1687,12 +1689,8 @@ const memorySubmitFn: CoreFn<unknown, MemorySubmitResult> = async (params) => {
   const checked = checkMemorySubmit(root, prepared.value);
   if (!checked.ok) return checked;
   const { rendered } = checked.value;
-
-  // task-405 (`dl-194`, `spec-022` §2): the document about to be committed is scanned with the `spec-007` patterns before
-  // anything is written; a blocking finding refuses, a warning finding rides the success warnings.
-  const scanned = scanDocumentForSecrets(root, path, rendered);
-  if (!scanned.ok) return scanned;
-  const warnings = [...prepared.value.warnings, ...scanned.value];
+  // The secret scan's warnings (task-405, `dl-194`) ride the success warnings, once.
+  const warnings = [...prepared.value.warnings, ...checked.value.warnings];
 
   // The subject stays plain (`dl-054`, ruling R20); the body declares the content the commit carries beyond the state
   // move ({@link submitCarries}). A pure transition gets no body line.
@@ -2280,7 +2278,10 @@ export interface MemoryAmendResult {
  *    exit `1`, naming the field. Then {@link requireRequiredFieldsKept}: past the initial
  *    state, `title` and the type's required fields must stay non-empty (`spec-010` § Validation
  *    rules); exit `1`, naming the field.
- * 7. **Commit** — {@link commitMemoryTransition} under `carries-content`, the scope `memory submit`
+ * 7. **The secret scan** (task-405, `dl-194`, `spec-022` §2) — {@link scanDocumentForSecrets} on the amended document, after
+ *    every check above, so each of their refusals wins; a blocking finding is `VALIDATION` (exit `1`), a warning finding
+ *    rides the success warnings. `memory amend` keeps its own call: it has no `memory validate` counterpart.
+ * 8. **Commit** — {@link commitMemoryTransition} under `carries-content`, the scope `memory submit`
  *    uses: the working-tree bytes are the content of record, so they are written back unchanged and
  *    committed as that one path. `commitPaths` stages only that path, so other modified or staged
  *    files stay where they are (`bug-027`); the post-condition checks that the commit holds only that

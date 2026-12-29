@@ -1367,7 +1367,8 @@ wingfoil memory validate <document>
 New in 0.4. `<document>` is a document id (or a short reference), or the path of a Memory document — a value holding a
 `/` or ending in `.md`. It runs the checks [`memory submit`](#wingfoil-memory-submit) runs on the document, through the
 same function, so a change to those checks reaches both commands: the committed `memory.yaml`, the document and its
-status at `HEAD`, the legal `submit` transition and its WIP limit, the required fields and the rendering, on the
+status at `HEAD`, the legal `submit` transition and its WIP limit, the required fields, the rendering and, last, the secret scan (`spec-007`, the one `memory submit` runs: a blocking finding
+is a finding of the report, a warning finding is printed as a warning and the exit stays `0`), on the
 working tree's content. It writes nothing — no file, no index entry, no commit — and takes no `--dry-run`. It runs no
 git identity, team membership or agent check: those are `memory submit`'s as a command that writes, so it works in a
 clone with no git identity.

@@ -93,7 +93,8 @@ export const memoryValidateFn: CoreFn<unknown, MemoryValidateReport> = async (pa
   if (!prepared.ok) return validateVerdict(target, locateAtHead(root, reference, resolveReference), prepared.error, []);
   // Rows 6–7: the one function `memory submit` calls.
   const checked = checkMemorySubmit(root, prepared.value);
-  return validateVerdict(target, locationOf(prepared.value), checked.ok ? undefined : checked.error, prepared.value.warnings);
+  const warnings = checked.ok ? [...prepared.value.warnings, ...checked.value.warnings] : prepared.value.warnings;
+  return validateVerdict(target, locationOf(prepared.value), checked.ok ? undefined : checked.error, warnings);
 };
 
 /** The report, and its verdict: a clean document is `coreOk`; a finding is `coreFailed` with `spec-008` §6's line. */
