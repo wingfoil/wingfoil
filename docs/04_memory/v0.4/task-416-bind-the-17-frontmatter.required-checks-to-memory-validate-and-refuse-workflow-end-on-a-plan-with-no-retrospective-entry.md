@@ -340,6 +340,13 @@ attempt was stopped by the shell's background time limit before printing and is 
 `tests.unchanged`: `git diff --stat 000951b72 a02981cb2` over the 15 test files of red's two commits prints nothing; green's
 only later change is the merge, whose one line in `retrospective-notes.test.ts` comes from `task-406`.
 
+### refactor (developer, 2026-12-29)
+
+Merged `main` (docs and Memory only, no conflict). `src/core/memory-validate-step.ts`: `phaseOfKey` and `distinct` extracted
+from `check`, behaviour unchanged; no test file touched. `npm run typecheck`, `npm run lint`, `npm run build` clean; with
+`npm run test:no-identity` (`bug-616`) the two red integration suites printed `Tests: 23 passed, 23 total`. The full suite was
+last run in green's second pass (`16252 passed, 16252 total`).
+
 ### Retrospective
 
 - design: AC 3 asked for a `run` binding that the script runner could not have executed: it passes placeholders unfilled and
