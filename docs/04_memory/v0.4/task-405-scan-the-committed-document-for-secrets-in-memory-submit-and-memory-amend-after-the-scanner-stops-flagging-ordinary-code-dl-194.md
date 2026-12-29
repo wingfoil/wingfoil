@@ -163,6 +163,19 @@ is breached by construction on every window that touches the scanner's tests.
   `memorySubmitFn`; name the scan in the three lists of comments and the header of `src/core/memory-submit-check.ts`; update
   `docs/cli-reference.md` (`memory validate`) and `CHANGELOG.md`. Refactor has no entry yet: it writes its own.
 
+**green, second pass (2026-12-29, developer), after the review's reject.**
+
+- Worktree commit `c33610f92`: `checkMemorySubmit` (`src/core/memory-submit-check.ts`) calls `scanDocumentForSecrets` on the
+  rendered document as its last check, so every earlier refusal wins, and returns `{ rendered, warnings }`. `memorySubmitFn`
+  lost its own call and adds `checked.value.warnings` to the warnings once; `memoryValidateFn` adds the same warnings to its
+  report. `memoryAmendFn` keeps its call (no validate counterpart).
+- Comments: the scan is named in the numbered lists of `memorySubmitFn` (step 5), `memoryAmendFn` (new step 7) and
+  `checkMemorySubmit`, and in the header of `memory-submit-check.ts`'s check list. `docs/cli-reference.md` (`memory validate`) lists the scan
+  among the checks and says where a warning goes; `CHANGELOG.md` says `memory validate` reports it too.
+- Red's tests (`5ffb361c9`) pass untouched: `npm run test -- test/core/memory-validate-secret-scan.test.ts
+  test/core/memory-validate-one-check.test.ts`, 21 of 21. Whole suite, `npm test`, on the head: 891 of 891 suites, 16215 tests pass.
+- `git log --no-merges --format=%h 5ffb361c9929021a603815d5ec68b4d339ecf57d..HEAD --not main -- test` prints nothing.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
