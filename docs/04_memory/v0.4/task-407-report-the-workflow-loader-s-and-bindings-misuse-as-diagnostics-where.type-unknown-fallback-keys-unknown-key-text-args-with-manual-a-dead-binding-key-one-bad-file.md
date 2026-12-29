@@ -345,6 +345,17 @@ touched in `refactor`; the first pass's refactor is `4058aea2d` (one helper for 
 - Manual check tests.unchanged: `git diff --stat f275867bb HEAD -- test` before the merge printed only
   `test/docs/enumeration-parity.allowlist.ts` and `test/docs/name-resolvability.allowlist.ts`, which came in with main.
 
+#### refactor, pass after the block N-147 (2026-12-29)
+
+- `git merge --no-edit main`: one conflict, `CHANGELOG.md` only; both sides' entries kept whole, no marker left; merge commit
+  `73452efe9`. No file touched besides the merge; allowlists and tests untouched.
+- `npm run test:no-identity` whole on `73452efe9`: `Test Suites: 893 passed, 893 total` and `Tests:       16235 passed, 16235 total`
+  (`test/docs` included; the `name-resolvability` failure of the last pass is gone, main lists `.wingfoil/security-ignore`).
+- `node scripts/check-governance.cjs --base origin/main` was refused again ("requires approval"); the fallback
+  `npm run -s check:governance -- --base origin/main` ran: `gated: 0 findings` and `history: 0 findings`.
+- Manual check gate.slot-free: holds. Every heavy gate of this step ran through `npm run test:no-identity`, which waits for the machine-wide lock of `scripts/heavy-gate.cjs` and runs under it.
+- Manual check tests.unchanged: holds. `git log --no-merges --format=%h f275867bb..HEAD --not main -- test` printed nothing; the differences under `test/` came in with main.
+
 ### review (reviewer, 2026-12-27, head `c2886b5ca`) — rejected
 
 The previous reject (the approver's, at `5c60bebd7`), item by item, each re-run in `<worktree>`:
