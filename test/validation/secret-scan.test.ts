@@ -151,21 +151,27 @@ describe('scanText — dotenv-style-secret-line tolerates a line prefix (bug-037
   });
 
   /**
-   * task-135 review: the cost of tolerating a prefix. An indented code assignment whose name contains
-   * a credential word now matches too — a known false-positive shape, documented in spec-007 §2's
-   * notes with its escape hatches (an `<!-- example -->` fence, a `security-ignore` entry). Pinned
-   * so the trade-off is a decision on record, not a surprise.
+   * task-135 review: the cost of tolerating a prefix. An indented assignment from a call is no longer
+   * one (task-405, `bug-402`, `spec-022` §1: a call is not a credential). What is still a known
+   * false-positive shape is a numeric setting whose name holds a credential word, which cannot be told
+   * from an unquoted `.env` literal; its escape hatch is an `<!-- example -->` fence.
    */
   it.each([
     ['an indented code assignment', '  token = getToken()'],
     ['an indented counter', '    tokens_used = len(x)'],
-    ['an indented config value', '  max_tokens = 4096'],
-  ])('BLOCKS %s (known false-positive shape, spec-007 §2 notes)', (_what, line) => {
-    expect(blockingIds(line)).toContain('dotenv-style-secret-line');
+  ])('does not block %s (a call, task-405 AC 1)', (_what, line) => {
+    expect(blockingIds(line)).not.toContain('dotenv-style-secret-line');
   });
 
+  it.each([['an indented config value', '  max_tokens = 4096']])(
+    'BLOCKS %s (known false-positive shape, spec-007 §2 notes)',
+    (_what, line) => {
+      expect(blockingIds(line)).toContain('dotenv-style-secret-line');
+    },
+  );
+
   it('exempts the same line inside an `<!-- example -->` fence (spec-007 §3 escape hatch)', () => {
-    const result = scanText('<!-- example -->\n```\n  token = getToken()\n```\n', 'fixture.md');
+    const result = scanText('<!-- example -->\n```\n  max_tokens = 4096\n```\n', 'fixture.md');
     expect(result.blocking).toEqual([]);
     expect(result.info.map((f) => f.exemptReason)).toContain('fenced-example');
   });
@@ -568,19 +574,40 @@ describe("REQ-SEC-08 Fit Criterion — this repository's own indexed (tracked + 
  *
  * Like `scanProjectSurface`, it judges the git index, so an edit is seen once it is staged. A line
  * that must stay literal uses a spec-007 §3 exclusion (an `<!-- example -->` fence, a placeholder
- * value, a `.wingfoil/security-ignore` glob).
+ * value). A `.wingfoil/security-ignore` glob is NOT a way out here (task-405, `spec-022` §3): this
+ * check runs with no ignore list (`ignoreFilePath: null`), because the list names these very files
+ * for release-health G14 and must not switch this check off.
  */
 describe('dl-122 S1 — no blocking secret-shaped literal in the tracked files under test/', () => {
   const repoRoot = join(__dirname, '..', '..');
+  // A variable, not an object literal: the option is checked at run time (the planted case below).
+  const S1_OPTIONS = { surfaceRoots: ['test'], ignoreFilePath: null };
   const TEST_SCAN_ROOTS = ['test'];
 
   it('reads every tracked file under test/ (non-vacuity)', () => {
-    expect(scanProjectSurface(repoRoot, { surfaceRoots: TEST_SCAN_ROOTS }).filesScanned).toBeGreaterThan(100);
+    expect(scanProjectSurface(repoRoot, S1_OPTIONS).filesScanned).toBeGreaterThan(100);
   });
 
   it('matches 0 blocking secret patterns across the tracked files under test/', () => {
     // `toEqual([])` names each offending file, line and pattern on failure.
-    expect(scanProjectSurface(repoRoot, { surfaceRoots: TEST_SCAN_ROOTS }).blocking).toEqual([]);
+    expect(scanProjectSurface(repoRoot, S1_OPTIONS).blocking).toEqual([]);
+  });
+
+  describe('with ignoreFilePath: null the ignore list is not read (task-405 AC 3, spec-022 §3)', () => {
+    let repo: string;
+    afterEach(() => removeTempDir(repo));
+
+    it('still reports a literal in a file the .wingfoil/security-ignore lists', () => {
+      repo = makeTempGitRepo();
+      writeFixtureFile(repo, 'test/listed.test.ts', `const pem = '${FAKE_PEM_RSA_HEADER}';\n`);
+      writeFixtureFile(repo, '.wingfoil/security-ignore', 'test/listed.test.ts\n');
+      git(repo, ['add', '-A']);
+
+      expect(scanProjectSurface(repo, { surfaceRoots: TEST_SCAN_ROOTS }).blocking).toEqual([]);
+      expect(
+        scanProjectSurface(repo, S1_OPTIONS).blocking.map((f) => [f.file, f.patternId]),
+      ).toEqual([['test/listed.test.ts', 'private-key-pem']]);
+    });
   });
 
   describe('the same scan on a planted literal (the clean verdict above is a real discriminator)', () => {

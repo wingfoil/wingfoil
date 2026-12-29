@@ -237,6 +237,211 @@ state change (`dl-047`).
 4. `task-412`, `task-413`, `task-414` and `task-418` also amend `spec-003`, and `task-416` edits `bindings.yaml`. Their texts are
    merged by hand.
 
+### red (tester)
+
+**First pass (as the commits show it: `0bdb8ade2` in `<worktree>`).** `test/core/workflow-misuse-diagnostics.test.ts` (AC 1 to 6) and
+`test/cli/workflow-bad-file-reads.integration.test.ts` (AC 7: the reads, `workflow start`, a second error). The design's documents
+list (item 6) is `green`'s: nothing of it was written in `red`, so each of its three items was **deferred to green**.
+
+**Second pass (2026-12-26, after the reject at `5c60bebd7`).** Black-box from the design's tables, no `src/` read.
+- Point 1, the table of item 5, one row per command, `test/cli/workflow-bad-file-table.integration.test.ts`: the read `workflow tree
+  main --preview` answers with the file's diagnostic; the writes `end`, `finalize`, `adopt`, `adopt --plan`, `rekey`, `create`,
+  `remove`, `memory add --workflow` and `agent execute --next` refuse (exit 1, the code and `draft.yaml` named) with no commit and a clean
+  tree. `test/mcp/workflow-bad-file-resources.test.ts`: `-/next` and `-/status` answer with the diagnostic; `wingfoil://workflows` and
+  `/main` refuse (D7 (a)). The two cases of AC 6: a key named only by a file of AC 7 does not warn (a dead key beside it does), and this
+  repository's registry carries no `W_BINDING_KEY_UNUSED` (it does carry two `W_ACTION_ARGUMENT_NOT_PASSED` warnings of
+  `release-planning.yaml`, not this task's). All characterization, all passed on the first run. AC 5's half on a check binding is pinned
+  by `test/core/workflow-evidence.test.ts` (task-298 AC 1): no second test.
+- Point 5, Risk 3, `test/core/workflow-open-instance-bad-file.test.ts` (red-first): `life-1-plan` started at a commit whose manifest
+  includes a file with neither flag, then `life` restructured and the file made includable at HEAD. Today the instance falls back to
+  HEAD's workflows (frontier `life.intake`, `W_INSTANCE_CONFIGURATION_UNREADABLE`); expected: frontier `life.close`, `configuration` the
+  start commit, no such warning. Both tests fail for that reason. The writes of that case are not pinned: the design says they stay
+  strict, and no table row names a write on an instance of such a configuration.
+- Points 2 and 4 are `green`'s (documents, `src/workflow/schema.ts` comment); point 3 is written by each step for its own pass.
+- `Tests:` of `npm run test:no-identity -- <the three new files>`: `Tests: 2 failed, 16 passed, 18 total` (`Test Suites: 1 failed,
+  2 passed, 3 total`); the two failures are the Risk 3 case. The full suite was started with `npm run test:no-identity` and had not ended
+  when the step's time ran out: `green` runs it.
+
+### green (developer)
+
+**First pass (as the commits show it: `6cb6417d8`, then `4058aea2d` and `4fe87b48b` in `refactor`).** The loader, schema,
+bindings and diagnostics code of the design's items 1 to 5. No note was written then; the commits are the record. The design's
+documents list (item 6) was not done in that pass: the reject of 2026-12-26 named it.
+
+**Second pass (2026-12-26, after the reject at `5c60bebd7`, red amended at `f275867bb`).** Red's files are untouched
+(`git diff --name-only f275867bb` lists no `test/` path).
+- Point 5 (Risk 3): `readConfigurations` (`src/core/workflow-deduction.ts`) takes `tolerateBadFile` and passes it to
+  `loadWorkflowRegistryAtCommit`; the snapshot passes its own option, so the reads (`readDeductionSnapshotAtHead(root, true)`)
+  deduce an open instance against its own workflows with no `W_INSTANCE_CONFIGURATION_UNREADABLE`, and the writes, which pass
+  nothing, stay strict. `deduceWorkflowStateAtHead`, the read entry point (no writer in `src/` calls it), now asks for the
+  tolerant snapshot: it is what red's second case calls. Commit `3dc3dcfeb`.
+- Point 4: the `dl-104` D3 comment is back on `Produces`, with a clause on the unknown key; `PRODUCES_SHAPE_MESSAGE` has its own
+  one-line comment. Same commit.
+- Point 2 / design item 6, each item: `CHANGELOG.md` — **done** (the five refused shapes, `W_BINDING_KEY_UNUSED`, D6 and its
+  reads and writes, Risk 1's "delete the shape"); `docs/cli-reference.md` — **done** (the diagnostics of `workflow list`);
+  `.wingfoil/workflows/bindings.yaml` — **done** (comments say `args` does not apply to a manual action and that a dead key
+  warns; `version:` 3.5 to 3.6, comments only). Commit `f68470fa0`. The `spec-003`/`spec-017` amendments are the approver's
+  (design, "Pending amendments"): not touched here.
+- AC 5's half on a check binding is pinned by `test/core/workflow-evidence.test.ts` (task-298 AC 1): no second test.
+- `Tests:` of `npm run test:no-identity`, the whole suite: `Tests:       1 failed, 16035 passed, 16036 total` (`Test Suites: 1
+  failed, 883 passed, 884 total`). The one failure, `test/cli/build-info.test.ts`, compared `dist/build-info.json` with a `HEAD`
+  that moved because the docs commit was made while the run was going; re-run alone with `npm run test:no-identity --
+  test/cli/build-info.test.ts`: `Tests:       24 passed, 24 total`. No code or test was changed because of it.
+
+**Third pass (2026-12-28, after the reject at `c2886b5ca`; documents only, commit `452e82ab9`).** No code or test changed;
+red committed no test, the behaviour being pinned already.
+- Item 1, `CHANGELOG.md`: the five refused shapes are the design's, each with what it did and what to correct: a `where.type`
+  other than the iterated type, and an empty `where.type` list, under a Memory `iterate_over` (matched nothing, phase counted
+  complete, bug-293; name the iterated type, or delete the key knowing the phase then runs on the elements it skipped); an
+  empty `type` list in a selection (selected nothing, bug-293); an unknown key under `fallback` (ignored, bug-305); an action
+  binding with `manual` and `args` (`args` ignored, bug-421). An unknown key in `produces`, `approval` or `awaits` is said, in
+  a sentence of its own, not to be one of them: refused before, only the message changed (bug-441).
+- Item 2, `docs/cli-reference.md`: "only one error leaves `workflow list` answering; every other error fails it, exit `1`",
+  and the list is "the five shapes `CHANGELOG.md` lists", named, with the unknown-key sentence.
+- Item 3, same mistake elsewhere: `git diff origin/main...HEAD -- src .wingfoil docs CHANGELOG.md | grep -E '^\+' | grep -v
+  '^+++' | grep -iE 'refus|new |now |no-op|until|silent|before'` printed the CHANGELOG and cli-reference lines corrected
+  above, the `bindings.yaml` comment ("`args` does not apply to a manual action either ...: the loader refuses the pair": true,
+  the pair is item 5 of the design), the `schema.ts` comments (`Produces`: "Any other key is refused with WingFoil's own
+  message": true, it says own message, not new refusal), and code lines about the tolerant read (`blocksLoad`). Nothing else
+  calls a refusal new or omits a shape.
+- `Tests:` of `npm run test:no-identity`, the whole suite, at the head `452e82ab9`: `Tests:       16036 passed, 16036 total`
+  (`Test Suites: 884 passed, 884 total`).
+- Manual check gate.slot-free: the heavy run was `npm run test:no-identity`, the npm script that takes the lock itself; an
+  earlier attempt was killed at the background limit and restarted the same way; the result above.
+- Manual check tests.unchanged: `git diff --name-only f275867bb HEAD -- test` printed only
+  `test/docs/enumeration-parity.allowlist.ts` and `test/docs/name-resolvability.allowlist.ts`, which came in with main.
+
+### refactor (developer)
+
+No refactor in this pass: the second pass's code is one parameter passed down one function and a comment move. Nothing else was
+touched in `refactor`; the first pass's refactor is `4058aea2d` (one helper for the four unknown-key refusals) and `4fe87b48b`
+(documents the `Produces` export). Items of the design's documents list: all three **done** in `green` (above), none deferred.
+
+#### refactor, pass after the reject of 2026-12-28
+
+- Items 1 and 2 (CHANGELOG, `cli-reference`) were done in `green` (`452e82ab9`); I checked them against the code
+  (`src/core/workflow-diagnostics.ts` `phaseEvidenceDiagnostics`, `src/workflow/schema.ts`, `src/workflow/bindings.ts`) and found
+  one gap: a `where.type` list holding another value next to the iterated type (`[task, bug]`) is refused at that index
+  (`test/core/workflow-misuse-diagnostics.test.ts`, case "a list, one wrong value"), which the text did not say. Both documents now
+  say "a list holding any other value, refused at that value" (`037fc4b29`).
+- Item 3, the audit. Command: `git diff origin/main...HEAD -- src .wingfoil | grep -E '^\+' | grep -E '//|\*|#' | grep -iE
+  'refus|new|no longer|silent|ignored|before|until|only|no other|every'`. It printed the comment lines of `bindings.yaml`
+  (the manual-action `args` rule, the `W_BINDING_KEY_UNUSED` rule, the `3.6` version note), the `blocksLoad` /
+  `tolerateBadFile` comments of `loaders.ts`, and the `schema.ts` comments of `refuseUnknownKey`, `Produces`, `Approval`, `Fallback`.
+  Result: none calls a refusal new that was not, and none omits a shape. The `schema.ts` comments say "Any other key is refused with
+  WingFoil's own message", which is true of `produces`, `approval`, `awaits` (message only) and `fallback` (a new refusal); the
+  `bindings.yaml` comments describe `args` + `manual` and the dead key, both new. Nothing to correct.
+- Item 4. `git merge --no-edit main` (main had moved, task-430 included): two conflicts, `CHANGELOG.md` (both bullets kept) and
+  `src/core/workflow-tree.ts` (task-402's `sides` argument to `findEnd` and this task's `tolerateBadFile: true` both kept);
+  merge commit `7c3cf57a5`. Final run on that head, `npm run test:no-identity`:
+  `Tests:       1 failed, 16136 passed, 16137 total`. The one failure is `test/docs/name-resolvability.test.ts` "finds no unresolved
+  name the allowlist does not list": the unlisted finding is `spec-022-…|path|.wingfoil/security-ignore`, from spec-022, which
+  main brought in at `a42de6698` (task-405's design); this branch does not touch that file or the allowlist. Before the merge
+  the run on `037fc4b29` was `Tests:       16036 passed, 16036 total`, `Test Suites: 884 passed, 884 total`. The failure is task-405's to
+  allowlist; I did not touch the allowlist (red's file).
+- `node scripts/check-governance.cjs --base origin/main` was refused by this session's permissions: not run here.
+- Manual check gate.slot-free: the heavy runs were `npm run test:no-identity` twice and `npm run test -- test/docs/name-resolvability.test.ts` twice, each through its npm script, which takes the lock.
+- Manual check tests.unchanged: `git diff --stat f275867bb HEAD -- test` before the merge printed only
+  `test/docs/enumeration-parity.allowlist.ts` and `test/docs/name-resolvability.allowlist.ts`, which came in with main.
+
+#### refactor, pass after the block N-147 (2026-12-29)
+
+- `git merge --no-edit main`: one conflict, `CHANGELOG.md` only; both sides' entries kept whole, no marker left; merge commit
+  `73452efe9`. No file touched besides the merge; allowlists and tests untouched.
+- `npm run test:no-identity` whole on `73452efe9`: `Test Suites: 893 passed, 893 total` and `Tests:       16235 passed, 16235 total`
+  (`test/docs` included; the `name-resolvability` failure of the last pass is gone, main lists `.wingfoil/security-ignore`).
+- `node scripts/check-governance.cjs --base origin/main` was refused again ("requires approval"); the fallback
+  `npm run -s check:governance -- --base origin/main` ran: `gated: 0 findings` and `history: 0 findings`.
+- Manual check gate.slot-free: holds. Every heavy gate of this step ran through `npm run test:no-identity`, which waits for the machine-wide lock of `scripts/heavy-gate.cjs` and runs under it.
+- Manual check tests.unchanged: holds. `git log --no-merges --format=%h f275867bb..HEAD --not main -- test` printed nothing; the differences under `test/` came in with main.
+
+### review (reviewer, 2026-12-27, head `c2886b5ca`) — rejected
+
+The previous reject (the approver's, at `5c60bebd7`), item by item, each re-run in `<worktree>`:
+- (1) Resolved. `test/cli/workflow-bad-file-table.integration.test.ts` has one row per command of design item 5 (`tree`, and the
+  writes `end`, `finalize`, `adopt`, `adopt --plan`, `rekey`, `create`, `remove`, `memory add --workflow`, `agent execute`, each
+  checking exit 1, the code, `draft.yaml`, the commit count and a clean tree), the two cases of AC 6, and the citation of
+  `test/core/workflow-evidence.test.ts`; `test/mcp/workflow-bad-file-resources.test.ts` has the four Resources.
+- (2) Resolved as to presence (`git show f68470fa0`: `CHANGELOG.md`, `docs/cli-reference.md`, `bindings.yaml` comments, `version:`
+  3.5 to 3.6), but the new `CHANGELOG.md` text holds a false sentence: finding below.
+- (3) Resolved for red and green (both passes; green quotes `Tests:       1 failed, 16035 passed, 16036 total` and explains the
+  failure). Refactor's section has no `Tests:` line. The runner's `tests.passing` passed on the head refactor left (run record
+  `4865fbddb`, `head=c2886b5ca`, `checks=tests.passing:pass`), so this is a gap in the notes, not in the code.
+- (4) Resolved. `git show 3dc3dcfeb -- src/workflow/schema.ts`: the `dl-104` D3 comment is on `Produces`, and
+  `PRODUCES_SHAPE_MESSAGE` has its own one-line comment.
+- (5) Resolved. `readConfigurations` passes `tolerateBadFile` to `loadWorkflowRegistryAtCommit`. Every writer calls
+  `readDeductionSnapshotAtHead(root)` with no option (finalize, adopt, rekey, create/remove, start/end, memory-add-link), and so
+  does `workflowNextAtHead` when `agent execute` calls it. The reads pass `true`: list/show, status, tree, agent-list, MCP and
+  `deduceWorkflowStateAtHead`. The other loads at an older commit are `workflow tree`'s two, which are tolerant reads, and the
+  governance check's, which is not a read command of the table. `test/core/workflow-open-instance-bad-file.test.ts` passes.
+
+Git handoff: red's files are unchanged since `f275867bb` (`git log f275867bb..HEAD -- test/` lists only main's allowlist commits,
+which came in through the merge), and red's first-pass files are unchanged since `0bdb8ade2` (`git log` on them prints nothing).
+Full suite, `npm run test:no-identity` at `c2886b5ca`: `Tests:       16036 passed, 16036 total` (`Test Suites: 884 passed, 884
+total`). That is 27 more than the 16009 at `5c60bebd7`: red's three new files account for 18 (`Tests: 2 failed, 16 passed, 18 total`
+in red's note), and the other 9 came in with main's merges (the only other test files changed since `5c60bebd7` are main's two
+allowlists).
+
+**Finding (class: a false description in a user-facing document written by this pass).** `CHANGELOG.md` `[Unreleased]` says "**Five
+shapes are now refused**, each one a no-op until now, so a project that upgrades deletes it", and its item (5) is "an unknown key in a
+`produces` entry, an `approval` or an `awaits` now reports WingFoil's own message". Item (5) is not a new refusal and was never a
+no-op: those keys already failed the load, only with zod's text (design notes, "An unknown key in `awaits` has the defect of
+`bug-441` too"; `bug-441`). The five refused shapes are the design's: a `where.type` other than the iterated type, an empty list
+under an `iterate_over`, an empty `type` list in a selection, an unknown `fallback` key, and `manual` with `args`. The fix: list those
+five as the refusals and give the message change a sentence of its own. Then check every sentence that leans on that list for the
+same mistake, starting with `docs/cli-reference.md`'s "refuses the shapes `CHANGELOG.md` lists for 0.4". That paragraph's first
+sentence, "one error does not fail `workflow list`, and no other error does", would also read more clearly as "only one error
+leaves `workflow list` answering".
+
+### red, after the reject of 2026-12-28 (tester)
+
+Red writes no test and changes no file of the branch: the finding is the text of documents (`CHANGELOG.md` `[Unreleased]`,
+`docs/cli-reference.md`, the comments of `.wingfoil/workflows/bindings.yaml`), and the behaviour those documents describe is
+already pinned by the tests red committed. Classification per AC is unchanged. No test was run: nothing changed.
+
+- Manual check tests.exist: the three test files red committed stay in place at the reviewed head `c2886b5ca`.
+- Manual check tests.failing: nothing new to fail; the earlier red and green records stand, and the full suite passed at the
+  reviewed head (`Tests:       16036 passed, 16036 total`, from the review note above).
+- `git diff --stat f275867bb HEAD -- test` printed only `test/docs/enumeration-parity.allowlist.ts` and
+  `test/docs/name-resolvability.allowlist.ts` (9 insertions each), both from main.
+- `git.merge(from: main)` was tried (main is 74 commits ahead) and conflicts in `CHANGELOG.md` and
+  `src/core/workflow-tree.ts`. Red does not resolve source conflicts and does not read the implementation (dl-134 §1), so the
+  merge was aborted (`git merge --abort`); the branch stays at `c2886b5ca`. Green merges main and resolves the `CHANGELOG.md`
+  conflict together with its item 1.
+
+### review (reviewer, 2026-12-29, head `73452efe9`) — rejected
+
+The previous reject (the approver's, 2026-12-28, at `c2886b5ca`), item by item, re-run in `<worktree>`:
+- (1) Mostly resolved. `git diff c2886b5ca 037fc4b29 -- CHANGELOG.md`: the five shapes are the design's, each an item with what it
+  did and what to correct, and the `produces`/`approval`/`awaits` sentence stands on its own ("not a sixth shape: those keys were
+  refused before, and only the message changed"). It holds one false sentence, added by refactor's `037fc4b29`: finding below.
+- (2) Resolved, except for the same false sentence. `docs/cli-reference.md` says "only one error leaves `workflow list` answering;
+  every other error fails it, exit `1`", lists the five shapes and has the sentence on the message change.
+- (3) Re-checked. `git diff origin/main...HEAD -- .wingfoil/workflows/bindings.yaml`: the two new comment rules (`args` with a
+  manual action, `W_BINDING_KEY_UNUSED`) describe new refusals and a new warning, which they are. The `where.type` code comment
+  (`src/core/workflow-diagnostics.ts` l. 446–459) makes no claim about the old behaviour. The one wrong sentence is the CHANGELOG's,
+  below.
+- (4) Resolved. Refactor's last pass quotes `Tests:       16235 passed, 16235 total` on `73452efe9`.
+
+Git handoff: red's commits `0bdb8ade2` and `f275867bb` precede green's. `git log --no-merges --format=%h f275867bb..HEAD --not
+origin/main -- test` printed nothing, and `git log` on red's five files ends at `f275867bb`.
+Full suite, `npm run test:no-identity` at `73452efe9` (the npm script takes the `scripts/heavy-gate.cjs` lock): `Tests:
+16235 passed, 16235 total` (`Test Suites: 893 passed, 893 total`). That is refactor's figure on the same head. The 199 tests over
+the 16036 at `c2886b5ca` came in with main's two merges (`7c3cf57a5`, `73452efe9`), since no test file of this branch changed
+after `f275867bb`.
+
+**Finding (class: a false description of the old behaviour in a user-facing document).** `CHANGELOG.md` `[Unreleased]` item
+(1) groups "a `where.type` … that is not the iterated type, **or a list holding any other value**" and says of both "it matched
+nothing, so the phase counted as complete", and that deleting the key makes the phase run "on every element … which it skipped
+before". That is true for a scalar or an all-wrong list (`type: bug`, `type: tsak`, `type: [bug]`). It is false for a mixed list
+(`type: [task, bug]` under `iterate_over: task`). `src/workflow/deduce.ts` l. 1492 filters the iterated elements with `matches`
+(l. 893, `have.some((value) => wanted.includes(value))`), so that list admitted every task, as `type: task` does. The extra value
+did nothing, deleting the key changes nothing, and the correction is to drop the other value. `git diff --stat origin/main...HEAD
+-- src/workflow/deduce.ts` is empty, so this was the behaviour before the branch too. The fix: give the mixed list its own
+consequence and correction in item (1), or its own item. `docs/cli-reference.md` names the shape without saying what it did, so it
+needs no change. The other items hold: an empty list (items (2) and (3)) gives `matches(…, [])` false, so it selected nothing
+(l. 1492, l. 1655), and items (4) and (5) say what `bug-305` and `bug-421` record.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`

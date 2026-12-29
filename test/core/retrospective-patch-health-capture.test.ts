@@ -21,7 +21,7 @@ function text(name: string): string {
 describe('task-300 review F1 — capture records every report explore read (dl-167 (a))', () => {
   it("the retro's ## Release health holds the comparison table of every release-health report explore read", () => {
     expect(text('capture')).toContain(
-      'Its `## Release health` section holds the comparison table of every release-health report explore read and the disposition of every RH proposal (dl-089 §1, dl-167)',
+      'Its `## Release health` section holds the comparison table of every release-health report explore read and the disposition table of every RH proposal',
     );
   });
 

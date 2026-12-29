@@ -741,6 +741,14 @@ New in 0.3: a list, an explicit empty list (`features: []`) included, counts as 
 on a field the type declares in `template.frontmatter.lists` in `memory.yaml`. On any other required
 field a list or a mapping counts as missing. An empty value (`features:`) is always missing.
 
+New in 0.4: the document is **scanned for secrets** with the `spec-007` patterns before anything is written. A
+blocking finding refuses the submit (`VALIDATION`, exit `1`, nothing written) and names each one as
+`<path>:<line>: secret pattern <pattern id> (spec-007)`, never the matched text. Move the value out of the document, or
+put an example behind `<!-- example -->` before its fence; a finding in the frontmatter has no fence, so reword the
+value. A warning finding (`generic-high-entropy-string`) is reported as a `warning:` line
+(`<path>:<line>: secret pattern <pattern id> (spec-007, warn)`) and the commit is made. There is no flag that turns the
+scan off.
+
 New in 0.3: a document can be exempt from a required field by id. The type lists the field
 and the ids in `template.frontmatter.exempt` in `memory.yaml` (`exempt: { kind: [ minor-v0.1 ] }`):
 that field is not required of those documents, on `submit` and on `amend` alike, and a refusal does
@@ -982,6 +990,44 @@ $ wingfoil memory park task-001-my-first-task --reason "Blocked on the schema de
 - **Errors:** missing or blank `--reason` → exit `2`; the document's state declares no `returns` edge →
   exit `1` (`error: illegal transition in-review -> (none) for type 'task'`).
 
+### `wingfoil memory resume`
+
+Leave a side state back to the state it was entered from (for a `plan`, `parked → active`).
+
+**New in 0.4.**
+
+```
+wingfoil memory resume <id> --reason <text>
+```
+
+A type's state machine in `memory.yaml` may declare a **side state** outside its `sequence`:
+`side: { parked: { from: active } }`. `memory park` enters it from its `from` state, and `memory resume` leaves it back
+to that state. A suspension is not a step of the work, so the forward chain does not hold it: a run parked in the middle
+of its `plan` is closed later by `workflow end`, still `active → done`. `--reason` is required. No approver role is
+required: `resume` has the authority of `park`, so an agent may run it. `<id>` is a full id or a short reference, as for
+[`memory park`](#wingfoil-memory-park).
+
+A document in a side state accepts `memory resume` and `memory deprecate` only: `submit`, `approve`, `reject` and
+`park` are refused there. A run whose plan is in a side state is a *parked run*: `workflow next`, `end`, `finalize`,
+`adopt`, `rekey`, `tree` and `memory add --workflow` refuse it with `workflow is parked: <id>` and the hint to resume it,
+and `workflow status` lists it under `parked workflows`.
+
+```console
+$ wingfoil memory resume report-bug-1-plan --reason "The approver answered; the run goes on."
+{
+  "id": "report-bug-1-plan",
+  "path": "docs/memory/plan/report-bug/report-bug-1-plan.md",
+  "from": "parked",
+  "to": "active",
+  "reason": "The approver answered; the run goes on."
+}
+```
+
+- **Commit:** `wf(<type>): resume <id> [<from> → <to>]` with a `Reason:` body line; `wingfoil memory history` reports it
+  as `"operation": "resume"`. The state it enters takes the WIP limit check of any forward move.
+- **Errors:** missing or blank `--reason` → exit `2`; the document is not in a side state → exit `1`
+  (`error: illegal transition active -> (none) for type 'plan'`).
+
 ### `wingfoil memory amend`
 
 Record an uncommitted correction to a document as an amendment, leaving its state unchanged.
@@ -1006,6 +1052,11 @@ such as the rows of its `## Scope changes`), and declares `false` for `release-l
 `release` is fixed only on a type whose scaffold, as committed, declares a `release` field. On any
 other type an amendment may remove a `release` key, as when a `service`'s set-up release moves to
 `set_up_in`.
+
+New in 0.4: the edited document is **scanned for secrets** with the `spec-007` patterns before the commit, exactly as
+`memory submit` scans its document: a blocking finding refuses the amendment (`VALIDATION`, exit `1`, nothing committed,
+the working-tree edit left as it is) and a warning finding is reported while the amendment is committed. See
+[`wingfoil memory submit`](#wingfoil-memory-submit).
 
 ```console
 $ wingfoil memory amend spec-001-storage-layout --reason "Later measurements corrected the §2 figures."
@@ -1317,7 +1368,8 @@ New in 0.4. With `--workflow` and `--step` it checks the elements a workflow ste
 [the step form](#the-step-form-of-memory-validate) below. `<document>` is a document id (or a short reference), or the path of a Memory document — a value holding a
 `/` or ending in `.md`. It runs the checks [`memory submit`](#wingfoil-memory-submit) runs on the document, through the
 same function, so a change to those checks reaches both commands: the committed `memory.yaml`, the document and its
-status at `HEAD`, the legal `submit` transition and its WIP limit, the required fields and the rendering, on the
+status at `HEAD`, the legal `submit` transition and its WIP limit, the required fields, the rendering and, last, the secret scan (`spec-007`, the one `memory submit` runs: a blocking finding
+is a finding of the report, a warning finding is printed as a warning and the exit stays `0`), on the
 working tree's content. It writes nothing — no file, no index entry, no commit — and takes no `--dry-run`. It runs no
 git identity, team membership or agent check: those are `memory submit`'s as a command that writes, so it works in a
 clone with no git identity.
@@ -1706,13 +1758,14 @@ text is what `agent execute` loads), and each action with its interpolated text 
 - `agent`: `wingfoil agent execute --workflow <instance> --step <key>`.
 
 New in 0.4, the offered `memory add` carries the arguments the action declares, in this order: `--type <T>`;
-`--title` with the action's title, else `<title>`; `--tags` with its tags joined by commas; one `--set <name>=<value>`
+`--title` with the action's title, else `<title>`; `--tags` with its tags joined by commas (an empty `tags: []` adds no `--tags` operand); one `--set <name>=<value>`
 per other argument that names a token of the type's `id_pattern` or `path` that `--set` can fill; a placeholder such as
 `--set version=<version>` per such token the action does not give; then `--workflow` and `--step`. A value
 taken from an element must use only the id characters (`a-z`, `0-9`, `-`, `.`): one that has none, or that holds
 anything else, prints as the placeholder of its argument. The console quotes an element a shell would misread, as in
 `--title 'Fixed title here'`, a declared value spelled like a placeholder included (`--title '<draft>'`), and never a
-placeholder.
+placeholder. The first word of a command is also quoted when it holds `=` or is a word a shell reserves (`'A=1' emit x`,
+`'if' x`), since a shell would read it as an assignment or a keyword.
 
 New in 0.4, a Memory verb offers **one command per element**, because each verb takes one id. `argv` is the first
 command, and `commands` lists them all when there are two or more. An element whose state has no edge for the verb is
@@ -2089,7 +2142,7 @@ it; `--format json|yaml` prints `{"baseline": {…}, "instance": {…}, "next": 
 
 ```console
 $ wingfoil workflow start release-cycle --element release:minor-v1
-started release-cycle as release-cycle-minor-v1-plan (active)
+started release-cycle as release-cycle-minor-v1-plan
 plan release-cycle-minor-v1-plan is draft: write its body, then run wingfoil memory submit release-cycle-minor-v1-plan
 next step: release-cycle.ship@release:minor-v1
   …

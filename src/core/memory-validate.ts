@@ -105,7 +105,8 @@ export const memoryValidateFn: CoreFn<unknown, MemoryValidateReport | MemoryVali
   if (!prepared.ok) return validateVerdict(target, locateAtHead(root, reference, resolveReference), prepared.error, []);
   // Rows 6–7: the one function `memory submit` calls.
   const checked = checkMemorySubmit(root, prepared.value);
-  return validateVerdict(target, locationOf(prepared.value), checked.ok ? undefined : checked.error, prepared.value.warnings);
+  const warnings = checked.ok ? [...prepared.value.warnings, ...checked.value.warnings] : prepared.value.warnings;
+  return validateVerdict(target, locationOf(prepared.value), checked.ok ? undefined : checked.error, warnings);
 };
 
 /** A single-valued option: a repeated occurrence keeps the last. */

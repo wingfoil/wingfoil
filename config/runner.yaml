@@ -43,22 +43,28 @@ hand_records:
 
 # dl-248 D3 "Limits": a step times out after 45 minutes, except the steps of limits.step_timeout_phases (dl-248's
 # revision of 2026-12-14, below); two review rejections stop the line.
-# bug-602, dl-248's revision of 2026-12-08 (approver rulings D2, D4): a lock goes stale after 120 minutes, longer
+# bug-602, dl-248's revision of 2026-12-08 (approver rulings D2, D4): a lock goes stale after a set time, longer
 # than the step timeout, so it outlives a launch; three errors in a row stop the line; no launch while the 1-minute
 # load per core is above 0.8, which adds to the heavy-gate lock and does not replace it.
 limits:
   step_timeout_minutes: 45
   review_rejections: 2
-  lock_stale_minutes: 120
+  # dl-248's revision of 2026-12-29: 360 minutes, no longer 120. The lock is renewed once per step, so it must outlive a
+  # step's 90-minute agent and its checks, each of which may now take 90 minutes (check_timeout_minutes).
+  lock_stale_minutes: 360
   errors_in_a_row: 3
   max_load: 0.8
   # task-427, dl-248's revision of 2026-12-14 (Limits, approver ruling D5): green, refactor and review run the full
   # suite, the coverage and the API-docs gate here, so they get 90 minutes; every other step keeps 45. Each value is
-  # below lock_stale_minutes (120).
+  # below lock_stale_minutes.
   step_timeout_phases:
     dev-loop.green: 90
     dev-loop.refactor: 90
     dev-loop.review: 90
+  # dl-248's revision of 2026-12-29 (docs/notices.md, N-153): a check's own limit, which step_timeout_phases does not
+  # set. Without this key it is step_timeout_minutes, and a check's wait for the heavy-gate lock and for the machine's
+  # load counts in it.
+  check_timeout_minutes: 90
 
 # dl-248 D3 "Limits": the loop keeps the default stop_on: line.
 # task-429, the design gate of 2026-12-21 (D1): the continuous loop of 1.2.30, one --watch per project that the approver

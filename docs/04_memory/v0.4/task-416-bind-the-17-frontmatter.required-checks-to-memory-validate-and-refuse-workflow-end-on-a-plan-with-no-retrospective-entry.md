@@ -270,6 +270,57 @@ touched: `Tests: 14 failed, 106 passed, 120 total`. Classification as the design
   fail (exit `0`, the workflow ends). Characterization, passing: a prose line, `None`, and a template with no heading.
 - The AC 4 and AC 6 documents are `green`'s (`docs/cli-reference.md`, `CHANGELOG.md`, `P4.3-workflow-end.feature`, `spec-017`).
 
+### green (developer, 2026-12-26)
+
+Green commits `b12b7c884` and the one after it on the task branch; tests run with `npm run test:no-identity` (`bug-616`). Last
+targeted run of `test/lint`, both red integration suites and `test/docs`: `Tests: 4 failed, 993 passed, 997 total`. Done: the
+step form of `memory validate` (`src/core/memory-validate-step.ts`), `requireRequiredFields` takes the extra fields and a
+`null` verb, the 19 workflow lines read `frontmatter.required(fields: [...])`, `workflow end` refuses a plan with no
+Retrospective entry (`src/memory/retrospective.ts`, the rule of `scripts/check-retrospective.cjs`), the documents of AC 4 and 6
+except the `spec-017` amendment (the approver's `memory amend`).
+
+Red files that cannot pass as written, so the step is blocked for a red amendment:
+
+- `memory-validate-step.integration.test.ts`: `addBug(…, 'Blank', '""')` rewrites `severity: ""` over `severity: ""`, so
+  `commitAll` has nothing to commit and throws (`Command failed: git commit --quiet -m fill bug-002-blank`).
+- `workflow-end-retrospective.integration.test.ts`: `startAndSubmit` appends the plan's body after the template, i.e. under
+  `### Retrospective`, so the comment is not alone and the rule rightly sees an entry.
+- `memory-validate.test.ts`, `memory-validate.integration.test.ts`, `help-positional-required.integration.test.ts`,
+  `parity.test.ts` assert `<document>` as the one required positional with no option (`task-372`); D1 (a) makes it optional
+  and adds `--workflow`, `--step`, `--require` (the Resource becomes the static `wingfoil://memory/validate`).
+- `workflow-patch-line-texts.test.ts` compares `define-scope`'s checks with the text of the design's read, `except` clause included.
+
+`name-resolvability` fails on three `spec-021` findings that no file of this task touches.
+
+### Note for green, refactor and review: how this branch takes main (orchestrator, 2026-12-28)
+
+`main` now has `task-402`, `task-405`'s spec, `task-406` and `task-410`. Green merges it first, with `git merge --no-edit main`,
+before any other work. A trial merge on a copy conflicted in the six files below. On a conflict in any other file stop with
+`git merge --abort` and say so in the notes.
+
+- `.wingfoil/workflows/custom/retrospective.yaml`: main's side, `frontmatter.required(fields: [title, version])`. `task-406` made the
+  retro an element of the type `retrospective`, whose required fields are `title` and `version`, and wrote the line in this
+  task's form already. The branch then no longer changes this file.
+- `test/core/retrospective-notes.test.ts`, a file red's amendment touched: main's side, the same two fields. Nothing else of red's
+  changes. This comes from `task-406`, not from an edit of green.
+- `test/docs/name-resolvability.allowlist.ts`: main's side whole. The three `spec-021` rows this branch added in `a02981cb2` go
+  away: `task-406` is merged, so two of the names exist now and main has its own row for the third.
+- `CHANGELOG.md`: both sides' entries, each whole.
+- `docs/01_vision/X_cli-cmds.md`: main took version 3.6 for `memory resume`, so this task's revision becomes 3.7, with the date
+  of the merge in the header and in its entry. Its entry goes above main's 3.6 entry, which stays as it is.
+- `docs/01_vision/00_index.md`: main's side for the line ranges; then the row of `X_cli-cmds.md` takes version 3.7, its date and the new
+  number of lines, and the range of its "Revision history" ends at that number.
+
+After the merge run `npm run build`, then the whole suite with `npm run test:no-identity`, and write its two lines, `Test Suites:` and
+`Tests:`, in the notes. If a test of red fails for something main brought in, change neither the test nor the code to hide it:
+say which one and why.
+
+The two manual checks, whose names alone `workflow next` prints:
+- `tests.unchanged(since: red)`: green does not modify, after red, the files red's commits (`f5cd358fd`, `000951b72`) touched. What the
+  merge brings in from main does not count, the line of `retrospective-notes.test.ts` above included.
+- `gate.slot-free`: a full suite, a coverage run or a build is made attached, under the machine's gate lock, never beside another one of
+  the same slot. The npm scripts take that lock themselves.
+
 ### Retrospective
 
 - design: AC 3 asked for a `run` binding that the script runner could not have executed: it passes placeholders unfilled and

@@ -53,8 +53,8 @@ import { requireReason } from './require-reason';
 import { renderIndentedJson } from './console-text';
 import { coreErr, coreOk, type CoreResult } from './types';
 import { UsageError } from './usage-error';
-import { instancePlanIds, readDeductionSnapshotAtHead, W_INSTANCE_CONFIGURATION_UNREADABLE } from './workflow-deduction';
-import { buildStep, readNextInputs, stepLines, unresolvedRef, type Step } from './workflow-next';
+import { readDeductionSnapshotAtHead, W_INSTANCE_CONFIGURATION_UNREADABLE } from './workflow-deduction';
+import { buildStep, knownRefsOf, readNextInputs, stepLines, unresolvedRef, type Step } from './workflow-next';
 
 /** `spec-017` §10: `workflow rekey` without approver authority. */
 export const REKEY_UNAUTHORIZED = 'user not authorized to rekey';
@@ -111,7 +111,7 @@ function isWorkflowForm(from: string | undefined, to: string | undefined): boole
 function rekeyWorkflowName(root: string, ref: string, from: string, to: string, reason: string, author: GitIdentity): CoreResult<RekeyResult> {
   const snapshot = readDeductionSnapshotAtHead(root);
   const deduction = deduceWorkflowState(snapshot);
-  const known = { workflows: [], plans: instancePlanIds(snapshot.documents) };
+  const known = { ...knownRefsOf(snapshot), workflows: [] };
 
   // `<ref>`: an open instance, or an open plan that is none only because its workflow is not loaded.
   let id: string;
@@ -247,7 +247,7 @@ export function workflowRekeyAtHead(root: string, request: RekeyRequest): CoreRe
   const snapshot = readDeductionSnapshotAtHead(root);
   const deduction = deduceWorkflowState(snapshot);
   const selected = resolveInstanceRef(deduction, ref);
-  if (selected === null) return unresolvedRef({ workflows: snapshot.workflows, plans: instancePlanIds(snapshot.documents) }, ref);
+  if (selected === null) return unresolvedRef(knownRefsOf(snapshot), ref);
   const { instance } = selected;
   if (request.move === true) return moveInstance(root, snapshot, deduction, instance, identity.value, reason);
 

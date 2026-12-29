@@ -206,6 +206,7 @@ exemption).
 | `memoryDeprecate`    | `memory`               | true    | `wingfoil memory deprecate` | Tool `memory.deprecate`    |
 | `memoryAmend`        | `memory`               | true    | `wingfoil memory amend`  | Tool `memory.amend`           |
 | `memoryPark`         | `memory`               | true    | `wingfoil memory park`   | Tool `memory.park`            |
+| `memoryResume`       | `memory`               | true    | `wingfoil memory resume` | Tool `memory.resume` — from `minor-v0.4` (`dl-224`) |
 | `memoryHistory`      | `memory`               | false   | `wingfoil memory history`| Resource `wingfoil://memory/history/{id}` |
 | `memoryShow`         | `memory`               | false   | `wingfoil memory show`   | Resource `wingfoil://memory/show/{id}` (the test-only registrar's); the production server serves the same record as `wingfoil://memory/{type}/{id}` (`spec-004` §2.1), both through `loadMemoryDocument` — from `minor-v0.4` |
 | `memoryTypes`        | `memory`               | false   | `wingfoil memory types`  | Resource `wingfoil://memory/types` (the test-only registrar's; the production server serves none) — from `minor-v0.4` |
@@ -506,12 +507,12 @@ read (item 5 and the table's `HEAD`, gating row, `loadDirectiveInventoryAtHead`)
 
 ### 7. Pre-flight of the memory transition verbs, and the one identity they use
 
-`memory submit`, `approve`, `reject`, `deprecate`, `park` and `amend` — every registered `memory`
+`memory submit`, `approve`, `reject`, `deprecate`, `park`, `resume` and `amend` — every registered `memory`
 operation that moves or amends an existing document — run their refusals in one declared order, each before
 the single write, so "the state is unchanged" holds on every refusal by construction:
 
 1. **Usage checks** — the `<id>` operand, then `--reason` (required on `approve`, `reject` and
-   `amend` by REQ-SEC-04, and on `park` by `dl-110`; optional on `deprecate`, where a given reason
+   `amend` by REQ-SEC-04, on `park` by `dl-110` and on `resume` by `dl-224`; optional on `deprecate`, where a given reason
    must still be recordable) →
    `UsageError`, exit `2`. They read nothing, so a malformed invocation exits `2` whether or not git
    has an identity (`task-125`, `bug-172`).
@@ -530,7 +531,7 @@ the single write, so "the state is unchanged" holds on every refusal by construc
    commit (`dl-156` Q1 (a), the approver's ruling of 2026-10-11) — the transition is refused here too
    (`CONFLICT`, exit `1`), whichever verb or engine action asked for it (`requireWipSlot`,
    `task-180`), except `reject` and `park`, which return the element along a reject or `returns`
-   edge and take no slot check (`dl-156` Q2 (i), `task-274`).
+   edge and take no slot check (`dl-156` Q2 (i), `task-274`); `park` into a side state takes none either, and `resume` does.
 4. **Authority** (REQ-SEC-03), on `approve` and `reject` → exit `1`,
    `user not authorized to approve type '<type>'`, read from the `dna.yaml` committed at `HEAD`; when no
    member of that file holds `approver`, the refusal also carries the `hint` `spec-008` §6 words, saying how
@@ -552,7 +553,7 @@ transition, not about authority. Both refusals exit `1` (every `CoreErrorCode` m
 `src/core/exit-code.ts`) and neither writes anything, which is what makes the order safe; a future
 `CoreErrorCode` mapped to another exit code would make it observable and must revisit this clause.
 The order is declared for `approve` and `reject`, the two approval gates. `deprecate` and `submit`
-have no step 4 (`dl-027`: `deprecate` is not an approval gate), nor does `park` (`dl-110`: a
+have no step 4 (`dl-027`: `deprecate` is not an approval gate), nor do `park` and `resume` (`dl-110`, `dl-224`: a
 scheduling decision, not an approval). `amend` runs the same authority
 check (`dl-108` A2 (i)), after step 3 and its confinement check (REQ-SEC-06), and before its own
 amendability checks.
@@ -1170,3 +1171,8 @@ Edited in place without a supersede or a state change (`dl-047`).
 **Revision (2026-12-20, `task-416`)
 — §3's `memoryValidate` row and §6's `HEAD`, gating row: the step form of `memory validate` (`bug-296`).**
 Edited in place without a supersede or a state change (`dl-047`).
+
+**Revision (2026-12-26, `task-402`) —
+§3 and §7: `memoryResume` (`dl-224`).** `memory resume` runs the same pre-flight as `memory park`.
+Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-402`'s
+design gate.

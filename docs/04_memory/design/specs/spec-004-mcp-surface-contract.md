@@ -73,7 +73,7 @@ wingfoil://capabilities                       # the build's capabilities documen
   `error.data.details` (§4.3 item 4); a variable that is not valid percent-encoding is refused as
   `invalid argument: section must be percent-encoded`.
 - `{type}` is any type key declared in `memory.yaml` `types:` (`release-line, release, task, adr,
-  decision-log, tech-spec, bug, plan, service, change-proposal`).
+  decision-log, tech-spec, bug, plan, service, change-proposal, retrospective`).
 - `{id}` is the element's `id` frontmatter value (e.g. `task-042-foo`), not its filesystem path —
   the server resolves `id → path` via each type's `path` pattern in `memory.yaml`.
 - Listing a collection (`wingfoil://memory/{type}` with no `{id}`) returns each element's frontmatter
@@ -334,6 +334,7 @@ wingfoil memory reject          → memory.reject        (listed; every call ref
 wingfoil memory deprecate       → memory.deprecate
 wingfoil memory amend           → memory.amend         (v0.4, P5.2.3; dl-108; listed; every call refuses, E_AGENT_CONTEXT, §4.3; cp-003)
 wingfoil memory park            → memory.park          (v0.4, P5.2.3; dl-110)
+wingfoil memory resume          → memory.resume        (v0.4, P5.2.3; dl-224)
 wingfoil dna set                → dna.set              (v0.4, P5.2.3)
 wingfoil dna add                → dna.add              (v0.4, P5.2.3; dl-081)
 wingfoil dna update             → dna.update           (v0.4, P5.2.3; dl-081)
@@ -377,7 +378,8 @@ closed bijection, not a best-effort overlap:
 ```
 
 Concretely, for the Memory pillar this is exactly the five lifecycle verbs (`add, submit, approve,
-reject, deprecate` — features P1.3/P1.6/P1.7/P1.8/P1.9), plus `amend` (`dl-108`) and `park` (`dl-110`); for
+reject, deprecate` — features P1.3/P1.6/P1.7/P1.8/P1.9), plus `amend` (`dl-108`), `park` (`dl-110`)
+and `resume` (`dl-224`); for
 the DNA pillar the four write verbs (`dna set`, `add`, `update`, `remove`); for the Directives pillar the
 three (`directive create`, `assign`, `remove`); for the Workflow pillar `workflow start`, `end`, `finalize`,
 `create` and `remove`, and `agent execute`; plus whatever workflow-action verbs `workflows.yaml` steps
@@ -487,7 +489,7 @@ state-transition verbs `approve`, `reject` and `deprecate`, whose subject must s
 taken, because the edge is a decision rather than a derivation (`approve` and `reject` sit on a gate;
 `deprecate` is not an approval gate, `dl-027`). They are also
 the workflow verbs `start`, `finalize` and `sync` (whose bracket may chain states), and `amend`
-(`[s → s]`) and `park`. `add` and `submit` subjects stay **plain**
+(`[s → s]`), `park` and `resume`. `add` and `submit` subjects stay **plain**
 (`wf({type}): submit {id}`, exactly the item-2 format above): their target state is derivable from the
 type's state machine in `memory.yaml`, so the bracket would add nothing a reader or `memory history`
 cannot already resolve. `assign` (`element.set_release`) is plain too, because it never changes
@@ -836,3 +838,13 @@ Edited in place without a supersede or a state change (`dl-047`).
 **Revision (2026-12-20, `task-404-align-the-mcp-specs-tool-descriptions-and-comments-with-the-served-channels-and-share-the-loader-error-mapping`)
 — the served channels and the approver-gated Tools (`bug-574`, `bug-557`, `bug-558`).**
 Edited in place without a supersede or a state change (`dl-047`).
+
+**Revision (2026-12-26, `task-402`) —
+§4.1 and §4.3: the Tool `memory.resume` (`dl-224`).** One row and two lists; no other Tool changes.
+Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-402`'s
+design gate.
+
+**Revision (2026-12-26, `task-406`) —
+§2.1's `{type}` enumeration gains `retrospective` (`dl-196`, `spec-021`).** The Resource itself is unchanged.
+Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-406`'s
+design gate.

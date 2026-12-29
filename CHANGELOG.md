@@ -19,7 +19,31 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
   workflows state the check as `frontmatter.required(fields: [...])`, the `except` clause leaving them for `memory.yaml`'s
   `template.frontmatter.exempt`. `workflow end` refuses, before writing anything, a plan whose `### Retrospective` holds
   no entry, when the plan or its type's template has that heading. (task-416, bug-296, bug-532)
-
+- `memory submit` and `memory amend` scan the document they commit for secrets with the `spec-007` patterns, before anything
+  is written. A blocking finding refuses the operation (`VALIDATION`, exit 1) and names `<path>:<line>: secret pattern <id>
+  (spec-007)` without the matched text; a warning finding is reported and the commit is made. To keep an example in a
+  document, put `<!-- example -->` before its fence. The patterns `generic-api-key-assignment` and
+  `dotenv-style-secret-line` no longer block an assignment from a call, a constant equal to its own name, a `$( … )` command
+  substitution or an object literal; a bare identifier, a quoted value and a numeric setting still block. A member access no
+  longer matches the first pattern and still matches the second.
+  A committed `.wingfoil/security-ignore` lists the scanner's own test files, which release-health G14 no longer counts.
+  `memory validate` reports the same scan, through the one check function `memory submit` calls: a document with a blocking
+  finding is a finding of its report (exit 1, the message `memory submit` prints), a warning finding a warning.
+  (task-405, dl-194, bug-402, bug-363)
+- `workflow start` prints `started <workflow> as <plan id>` and no longer calls the plan `(active)` beside the next line's
+  `is draft`. The `memory add` that `workflow next` and `workflow show` offer has no `--tags` operand when the action declares
+  an empty `tags`, in the console and in the JSON `argv` alike, where it was `--tags <tags>`. The console quotes the first word
+  of a command when it holds `=` or is a word a shell reserves (`'A=1' emit x`, `'if' x`), so a pasted command runs the
+  program it names; the JSON `argv` keeps the word as it is. (task-410, bug-580, bug-582, bug-584)
+- A state machine may declare a **side state** outside its `sequence`, `side: { parked: { from: active } }`: `memory
+  park` enters it from its `from` state and the new `memory resume <id> --reason` (CLI command 43, MCP Tool
+  `memory.resume`) leaves it back, committing `wf(<type>): resume <id> [parked → active]`. The scaffolded `plan` declares
+  `parked`. A run whose plan is parked is not open: `workflow next`, `end`, `finalize`, `adopt`, `rekey`, `tree` and
+  `memory add --workflow` refuse it with `workflow is parked: <id>` and the resume command, `workflow status` lists it under
+  `parked workflows`, and `workflow end` still closes `active → done` after the resume. A project whose own `plan` places
+  `parked` on its `sequence` keeps working but gets `resume` only once it moves to `side:`. `workflow end` finalizes only
+  into the last `sequence` state (`bug-334`). A release in `planning` is now approved with `memory approve`, with the
+  approver-role check and the `Reason:` contract (`bug-506`). (task-402, dl-224, bug-334, bug-506)
 - `workflow rekey --from <workflow> --to <workflow>` follows a renamed workflow: the instance is deduced against the new
   name and its earlier records read under it. `workflow adopt --plan` lists every step that lacks its creation, whatever
   its `produces` shape, and a candidate an adoption alone would not complete is listed with `missing` and the

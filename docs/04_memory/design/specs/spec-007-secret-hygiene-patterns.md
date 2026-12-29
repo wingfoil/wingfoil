@@ -48,7 +48,8 @@ unchanged (`dl-073` S2): it is about `.wingfoil/` content, which this surface co
 **The fixture rule's check is not this surface.** The `security-secrets` directive's rule S1
 (`dl-122`) — a fixture that must match a pattern is built at runtime — is checked by running this
 spec's procedure (§4) over the tracked files under `test/`, in the project's own suite. That run uses
-§2 and §3 unchanged; it does not widen the surface of this section (`dl-073` (A), declined until
+§2 and §3's fence and placeholder exclusions, without the ignore list (`spec-022` §3), which names the
+scanner's own test files; it does not widen the surface of this section (`dl-073` (A), declined until
 measured).
 
 ### 2. Pattern set
@@ -70,7 +71,7 @@ patterns:
   - id: generic-api-key-assignment
     description: "Variable assignment that looks like an API key/secret/token"
     severity: block
-    regex: '(?i)(api[_-]?key|secret|token|passwd|password)\s*[:=]\s*["'']?(?-i:(?![a-z]+(?:-[a-z]+)+(?![A-Za-z0-9_\-\/+=])))[A-Za-z0-9_\-\/+=]{16,}["'']?'
+    regex: '(?i)(?<![A-Za-z0-9_])([A-Za-z0-9_]*)(api[_-]?key|secret|token|passwd|password)\s*[:=]\s*(?-i:(?![A-Za-z_][A-Za-z0-9_]*(?:\(|\.[A-Za-z_]))["'']?(?![a-z]+(?:-[a-z]+)+(?![A-Za-z0-9_\-\/+=]))(?!\1\2(?![A-Za-z0-9_\-\/+=]))[A-Za-z0-9_\-\/+=]{16,}["'']?)'
 
   - id: aws-access-key-id
     description: "AWS access key ID shape"
@@ -114,7 +115,7 @@ patterns:
   - id: dotenv-style-secret-line
     description: ".env-style KEY=VALUE line where KEY names a credential"
     severity: block
-    regex: '(?im)^\s*(?:#+\s*)?(?:[-*]\s+)?(?:(?:export|readonly|declare)(?:\s+-[A-Za-z]+)*\s+)?(?:\$env:)?[A-Z0-9_]*(SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY)[A-Z0-9_]*\s*=\s*\S+'
+    regex: '(?im)^\s*(?:#+\s*)?(?:[-*]\s+)?(?:(?:export|readonly|declare)(?:\s+-[A-Za-z]+)*\s+)?(?:\$env:)?([A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY)[A-Z0-9_]*)\s*=\s*(?!"?\$\(|[{\[]|[A-Za-z_][A-Za-z0-9_.]*\(|["'']?\1["'']?[;,]?(?!\S))\S+'
 ```
 
 Notes on the set:
@@ -128,11 +129,13 @@ Notes on the set:
   whitespace, a `#` comment marker, a `-`/`*` list marker, an `export`, `readonly` or `declare`
   keyword (with flags such as `-x`), and PowerShell's `$env:` scope — the ordinary shapes of shell
   profiles, `.envrc` files, commented-out `.env` lines, indented examples and bulleted documentation.
-  The price is a known false-positive
-  shape: an indented code assignment whose name contains a credential word (a `token` variable
-  assigned a function call, a `max_tokens` setting, a CI step passing a token from a secrets store)
-  matches too, and so does a commented-out line of that kind, such as a shell comment that shows a
-  credential variable assigned from a command. Such lines belong in an example fence marked
+  It refuses a value that is not a credential (`spec-022` §1): a call, a `$(` command substitution with
+  or without a double quote before it, an object or array literal, the variable's own name. The price is
+  a known false-positive shape: an indented code assignment whose name contains a credential word and
+  whose value is a bare identifier, a member access or a number (a `max_tokens` setting) matches too, and
+  so does a commented-out line of that kind. Known false negatives: a value that starts like a call, or
+  with `{`, `[` or `$(`, or that equals the variable's name in any letter case. Such false positives
+  belong in an example fence marked
   `<!-- example -->` or, for a file that must carry them, under a `.wingfoil/security-ignore` entry
   (§3). Other assignment syntaxes (`set` in the Windows command prompt, `local`, a `//` comment) are
   not covered.
@@ -142,6 +145,12 @@ Notes on the set:
   a tool), not a key. The price is a known false-negative shape: a real lower-case hyphenated
   passphrase after a key word. A value with a digit, an upper-case letter, an underscore or any other
   value character, or a lower-case run with no hyphen, still matches.
+- `generic-api-key-assignment` also refuses an unquoted call or member access and a value equal to the
+  whole name it is assigned to (`spec-022` §1). A bare identifier of 16 or more characters still matches:
+  it cannot be told from an unquoted literal. The price is two known false-negative shapes: a
+  credential equal to its own variable's name, and an unquoted value with a `(` or a `.` after an
+  identifier, such as an unquoted dotted token (`jwt-like` still catches a JSON Web Token). In quotes, a
+  dotted or parenthesised value still matches.
 - The generic high-entropy rule intentionally uses a *named-key proximity* heuristic (`auth|credential|
   bearer` near the value) rather than raw Shannon-entropy scoring, to keep the check regex-only,
   deterministic, and dependency-free (no entropy-calculation library), consistent with the project's
@@ -184,15 +193,15 @@ Finding = { pattern_id, severity, file, line, column, excerpt }
      before writing partial assets, with a message naming the failing template and `pattern_id`
      (mirrors the "corrupted template" abort behaviour REQ-SEC-10 already requires for schema checks —
      this scan is an additional integrity gate run in the same pre-write pass).
-   - **Future `wingfoil audit` / `memory.submit` pre-commit gate (REQ-SEC-08):** run the scan over the
-     file(s) about to be committed. Any `blocking` finding fails the operation before the commit is
+   - **`memory submit` and `memory amend` (REQ-SEC-08, `spec-022` §2), and a future `wingfoil audit`:** run the
+     scan over the file(s) about to be committed. Any `blocking` finding fails the operation before the commit is
      created — an operation that cannot complete cleanly writes nothing. `warnings` findings are
      surfaced to the operator but do not block.
 6. **Severity is per-pattern, and the split is deliberate** (`dl-036-secret-scan-warn-severity-vs-req-sec-08`).
    Seven patterns `block`; `jwt-like` and `dotenv-style-secret-line` were promoted to `block` because
    their triggers are structural and rarely ambiguous on a curated documentation surface (the
-   dotenv pattern's indented-code-assignment shape, §2 notes, is the known exception, handled by the
-   §3 escape hatches);
+   dotenv pattern's assignment of a bare identifier, a member access or a number, §2 notes, is the known
+   exception, handled by the §3 escape hatches);
    `generic-high-entropy-string` remains `warn` because its trigger is loose enough to match prose.
    REQ-SEC-08's "matches 0 known secret patterns" is therefore enforced as "0 blocking matches" — the
    one remaining warn-only pattern is surfaced for review rather than failing the gate.
@@ -288,3 +297,13 @@ leading `(?i)` or `(?im)` becomes the `i` flag (the `m` dropped, the scan being 
 group is inlined with the letters outside it case-folded and no flag set, and any other inline modifier
 fails the test. A pattern edited on one side only now fails `npm test`. Edited in place without a
 supersede or a state change; pending the approver's sign-off at that task's review.
+
+**Revision (2026-12-28) — §2's `generic-api-key-assignment` and `dotenv-style-secret-line` refuse values that
+are code, not credentials, and §4 step 5 names `memory submit` and `memory amend`, per `task-405`
+(`spec-022`, `dl-194`, `bug-402`, `bug-363`).** Six of the eight findings of v0.3's G14 were calls, a constant
+equal to its own name, a command substitution and an object literal. `spec-022` §1 states each refusal
+and its vectors; §2's notes here name the new false-negative shapes. §1 says that the S1 check runs without the
+ignore list. **The code follows with `task-405`:** until its merge, `SECRET_PATTERNS` holds the two earlier
+regexes, no verb scans, and `test/validation/secret-patterns-spec.test.ts` lists the two ids as amended ahead of the
+code. Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at
+`task-405`'s design gate.

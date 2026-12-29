@@ -299,8 +299,12 @@ describe('task-422 AC 1 — the script runner\'s own test (bug-602, D1; task-423
 });
 
 describe('task-422 AC 2 — the limits config/runner.yaml declares (bug-602, D2)', () => {
-  it('config/runner.yaml declares limits.lock_stale_minutes: 120', () => {
-    expect(config().limits?.lock_stale_minutes).toBe(120);
+  it("config/runner.yaml declares limits.lock_stale_minutes: 360 (dl-248's revision of 2026-12-29)", () => {
+    expect(config().limits?.lock_stale_minutes).toBe(360);
+  });
+
+  it("config/runner.yaml declares limits.check_timeout_minutes: 90 (dl-248's revision of 2026-12-29)", () => {
+    expect(config().limits?.check_timeout_minutes).toBe(90);
   });
 
   it('config/runner.yaml declares limits.errors_in_a_row: 3', () => {

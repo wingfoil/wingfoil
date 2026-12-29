@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
  * `npm run test:no-identity` — the full suite with no git identity, as the CI `gate` job runs it
- * (task-219; `dl-099`; the v0.2.2 carry-over, `bug-172`). Every local run has the developer's identity,
+ * (task-219; `dl-099`; the v0.2.2 carry-over, `bug-172`). Every local run had the developer's identity then,
  * and v0.2.2 reached its tag with five tests that failed only without one
- * (`release-publishing-rel-v0.2.2-plan` S3). `release-submit.yaml`'s `pre-release-checks` declares this
- * run as `tests.no-identity`, so it runs on the release candidate before the tag.
+ * (`release-publishing-rel-v0.2.2-plan` S3). Today every jest run drops it (`test/git-isolation.cjs`, `bug-446`,
+ * `bug-616`); this run also empties `HOME`, and isolates what runs before jest. `release-submit.yaml`'s
+ * `pre-release-checks` declares this run as `tests.no-identity`, so it runs on the release candidate before the tag.
  *
  * The environment is the caller's, except:
  * - `GIT_CONFIG_GLOBAL` names a throwaway file holding only {@link ISOLATED_GLOBAL_CONFIG}, and
@@ -32,10 +33,10 @@ const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 
-/** The environment variables git takes an author or committer identity from. */
+/** The environment variables git takes an author or committer identity from; the jest run drops them too (`test/git-isolation.cjs`). */
 const IDENTITY_VARIABLES = Object.freeze(['GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL', 'EMAIL']);
 
-/** Whether `name` is an environment variable git reads configuration from. */
+/** The names of the environment variables git reads configuration from; `test/git-isolation.cjs` reads the same pattern. */
 const CONFIG_VARIABLE_RE = /^(?:GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT|GIT_CONFIG_KEY_\d+|GIT_CONFIG_VALUE_\d+)$/;
 
 /** The whole of the isolated global config: no identity, and no guessing one (`user.useConfigOnly`). */
@@ -95,4 +96,4 @@ function runNoIdentity(args, options = {}) {
 /* istanbul ignore next -- the CLI entry point; runNoIdentity is the logic, tested directly. */
 if (require.main === module) process.exitCode = runNoIdentity(process.argv.slice(2));
 
-module.exports = { IDENTITY_VARIABLES, ISOLATED_GLOBAL_CONFIG, noIdentityEnv, runNoIdentity };
+module.exports = { CONFIG_VARIABLE_RE, IDENTITY_VARIABLES, ISOLATED_GLOBAL_CONFIG, noIdentityEnv, runNoIdentity };

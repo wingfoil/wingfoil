@@ -35,7 +35,7 @@ import { parseBracketHops, parseMemoryOperation } from '../memory/audit';
 import { walkGitLogFields } from '../memory/git-log';
 import { computeMemoryContentRoots, loadMemoryDocumentsAtCommit, type MemoryDocumentSummary } from '../memory/query';
 import type { MemoryYaml } from '../memory/schema';
-import { resolveStateMachine } from '../memory/state-machine';
+import { resolveStateMachine, sideStateOrigin } from '../memory/state-machine';
 import { APPROVER_LINE_RE, openCommitReader, readRevisionPaths, requireCommitName, runGitRead, splitFrontmatter } from '../storage';
 import { DiagnosticsError, formatDiagnostic, parseYaml, type Diagnostic } from '../validation';
 import {
@@ -58,7 +58,7 @@ import {
 import type { BindingsYaml, CollectionEntry } from '../workflow/bindings';
 import { readAdoption, readRekey, type AdoptionRecord, type RekeyRecord } from '../workflow/provenance';
 import { readMove, type MoveRecord } from '../workflow/provenance-move';
-import { producesPath, type Workflow } from '../workflow/schema';
+import { producesPath, workflowFacts, type Workflow } from '../workflow/schema';
 
 import { approverGrammarMessages, authorityMessages, type ConfigRead } from './approval-authority';
 import { DIRECTIVES_DIR_PATH, DNA_YAML_PATH, loadDnaYamlAtCommit, loadMemoryYamlAtCommit, MEMORY_YAML_PATH, ROLES_YAML_PATH } from './loaders';
@@ -734,6 +734,39 @@ export function instancePlanIds(documents: readonly MemoryDocumentSummary[]): st
     const id = text(frontmatter['id']);
     return isInstancePlan(frontmatter) && id !== null ? [id] : [];
   });
+}
+
+/** A run suspended in a side state of the `plan` machine (`dl-224` D5 (a), `spec-017` §3.2). */
+export interface ParkedRun {
+  readonly id: string;
+  readonly workflow: string;
+  /** The side state the plan is in. */
+  readonly status: string;
+}
+
+/**
+ * The parked runs at the snapshot's `HEAD` (`spec-017` §3.2, task-402): the instance plans (`parent` empty) whose status
+ * is a `side` state of the `plan` machine whose `from` is an open status, for a loaded, startable workflow — a plan that
+ * would be an open instance in the side state's `from`. A phase plan (`parent` set) in a side state is none. Sorted by id.
+ */
+export function parkedRuns(snapshot: Pick<DeductionSnapshot, 'memoryYaml' | 'documents' | 'workflows'>): ParkedRun[] {
+  const { memoryYaml } = snapshot;
+  if (memoryYaml === null || !Object.prototype.hasOwnProperty.call(memoryYaml.types, PLAN_TYPE)) return [];
+  const machine = resolveStateMachine(memoryYaml, PLAN_TYPE);
+  const runs: ParkedRun[] = [];
+  for (const { frontmatter } of snapshot.documents) {
+    if (!isInstancePlan(frontmatter)) continue;
+    const id = text(frontmatter['id']);
+    const status = text(frontmatter['status']);
+    if (id === null || status === null) continue;
+    const origin = sideStateOrigin(machine, status);
+    if (origin === undefined || !OPEN_PLAN_STATUSES.includes(origin)) continue;
+    const workflow = text(frontmatter['workflow']) ?? '';
+    const loaded = snapshot.workflows.find((candidate) => candidate.name === workflow);
+    if (loaded === undefined || !workflowFacts(loaded).startable) continue;
+    runs.push({ id, workflow, status });
+  }
+  return runs.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
 /**

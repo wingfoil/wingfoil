@@ -58,7 +58,7 @@ import {
   type NextInputs,
   type Step,
 } from './workflow-next';
-import { readDeductionSnapshotAtHead } from './workflow-deduction';
+import { readDeductionSnapshotAtHead, type ParkedRun } from './workflow-deduction';
 
 /** One pending approval (`spec-017` §5.1, §8 `PendingApproval`): a frontier step whose approval awaits. */
 export interface PendingApproval {
@@ -106,6 +106,11 @@ export interface StatusResult {
   /** The active instance's id (the most recently started open one), or `null`. */
   readonly active: string | null;
   readonly open: readonly StatusEntry[];
+  /**
+   * The parked runs (`dl-224` D5 (a), `spec-017` §3.2, §7.4), ascending by id; `[]` when none, and always `[]` with a
+   * `<ref>`. A parked run is no open instance.
+   */
+  readonly parked?: readonly ParkedRun[];
   /** The pending approvals of the listed instances, in frontier order. */
   readonly pendingApprovals: readonly PendingApproval[];
   /** The elements in a gate state that no pending approval of an open instance carries, ascending `(type, id)`. */
@@ -187,6 +192,7 @@ export function statusWorkflow(inputs: NextInputs, deduction: Deduction, ref?: s
     baseline: deduction.baseline,
     active: deduction.active,
     open,
+    parked: ref === undefined ? [...(inputs.parkedRuns ?? [])] : [],
     pendingApprovals,
     ungated,
     ungatedByType: countByType(ungated),
@@ -265,6 +271,11 @@ export function renderStatusConsole(result: StatusResult, call?: StatusConsoleCa
   if (result.message !== undefined) lines.push(result.message);
   else lines.push(`open workflows: ${result.open.length}`); // no message: some instance is open
   for (const entry of result.open) lines.push(...instanceLines(entry));
+  const parked = result.parked ?? [];
+  if (parked.length > 0) {
+    lines.push(`parked workflows: ${parked.length}`);
+    for (const run of parked) lines.push(`  ${run.id} (${run.workflow}) — ${run.status}`);
+  }
   if (result.pendingApprovals.length > 0) {
     lines.push(`pending approvals: ${result.pendingApprovals.length}`);
     for (const approval of result.pendingApprovals) lines.push(`  ${approvalLine(approval.awaiting, approval.step!)} (${approval.instance}, ${approval.step})`);

@@ -194,7 +194,7 @@ function measure(workflows: readonly Workflow[]): { checkpoints: string[]; final
 }
 
 describe('AC 4 — spec-017 §12\'s deduction consequences, re-measured', () => {
-  it('18 checkpoint phases (28 at 4fd77678: end-of-life.deprecate now selects what it deprecates; 27 until task-207: e2e-smoke.gate produces its report, bug-134; 27 again from task-219: release-publishing.release-commit, while staging-rehearsal produces its transcript; 28 from task-222: release-health.propose writes into the report compare produced; 29 from task-212: vision-change.update-vision; 30 from task-230: wave.re-plan, the re-plan checkpoint of dl-100 §2; 28 from task-244: release-submit.pre-release-checks produces the candidate’s test-results summary and release-publishing.publish the tag run’s, dl-136; 17 from task-301: the eleven phases of user-story-mapping, specification-by-examples, volere-requirements and backlog-export produce their module’s output directory, bug-389; 18 from task-306: release-publishing.merge-forward, recorded by workflow finalize, bug-428)', () => {
+  it('17 checkpoint phases (17 from task-406: retrospective.approve acts on the retrospective type, dl-196, so it is Memory-backed and no checkpoint; 18 before;28 at 4fd77678: end-of-life.deprecate now selects what it deprecates; 27 until task-207: e2e-smoke.gate produces its report, bug-134; 27 again from task-219: release-publishing.release-commit, while staging-rehearsal produces its transcript; 28 from task-222: release-health.propose writes into the report compare produced; 29 from task-212: vision-change.update-vision; 30 from task-230: wave.re-plan, the re-plan checkpoint of dl-100 §2; 28 from task-244: release-submit.pre-release-checks produces the candidate’s test-results summary and release-publishing.publish the tag run’s, dl-136; 17 from task-301: the eleven phases of user-story-mapping, specification-by-examples, volere-requirements and backlog-export produce their module’s output directory, bug-389; 18 from task-306: release-publishing.merge-forward, recorded by workflow finalize, bug-428)', () => {
     expect(measure(registry().workflows).checkpoints).toEqual([
       'vision-change.update-vision',
       'release-planning.advance-pinned-build',
@@ -212,7 +212,6 @@ describe('AC 4 — spec-017 §12\'s deduction consequences, re-measured', () => 
       'release-publishing.merge-forward',
       'release-health.propose',
       'retrospective.additional-points',
-      'retrospective.approve',
       'end-of-life.archive',
     ]);
   });
@@ -252,7 +251,7 @@ describe('AC 4 — spec-017 §12\'s deduction consequences, re-measured', () => 
     ]);
   });
 
-  it('the thirteen typed produces name the element type the phase creates (dl-104 D3; nine until task-351 adopted the packs\' typed capture of bug-ingest, decision-log-ingest, adr-ingest and end-of-life.announce, dl-186 Q3)', () => {
+  it('the fourteen typed produces (fourteen from task-406: retrospective.capture creates the retrospective type, dl-196) name the element type the phase creates (dl-104 D3; nine until task-351 adopted the packs\' typed capture of bug-ingest, decision-log-ingest, adr-ingest and end-of-life.announce, dl-186 Q3)', () => {
     const owners: string[] = [];
     for (const workflow of registry().workflows) {
       for (const phase of workflow.phases) {
@@ -274,6 +273,7 @@ describe('AC 4 — spec-017 §12\'s deduction consequences, re-measured', () => 
       'release-planning.identify-specs tech-spec docs/04_memory/design/specs/{tech-spec.id}.md',
       'release-planning.build-backlog task docs/04_memory/{task.release}/{task.id}.md',
       'dev-loop.design tech-spec docs/04_memory/design/specs/{tech-spec.id}.md',
+      'retrospective.capture retrospective docs/04_memory/design/dls/{retrospective.id}.md',
       'end-of-life.announce decision-log docs/04_memory/design/dls/{id}.md',
     ]);
   });
@@ -295,10 +295,10 @@ describe('AC 4 — spec-017 §12\'s deduction consequences, re-measured', () => 
     expect(finalizeApprovals).not.toContain('retrospective.collect-feedback');
   });
 
-  it('retrospective.approve declares the transition it stands for: wf(decision-log): approve retro-{version}', () => {
+  it('retrospective.approve declares the transition it stands for: wf(retrospective): approve retro-{version}', () => {
     const retrospective = registry().workflows.find((w) => w.name === 'retrospective')!;
     const approve = retrospective.phases.find((p) => p.name === 'approve')!;
-    expect(approve.actions).toEqual(['decision-log.set_state(ready)']);
+    expect(approve.actions).toEqual(['retrospective.set_state(ready)']);
     expect(approve.approval).toEqual({ by_role: 'approver' });
   });
 });
