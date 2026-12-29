@@ -530,3 +530,17 @@ answers `ok`. The common files are still never edited here (D2).
   `review`. `dev-loop.done` stays in `launch.manual`, a hand step as the revision of 2026-12-14 describes, until a
   version writes its records under the agent integration; `review`'s 90 minutes (`limits.step_timeout_phases`) take
   effect.
+
+**Revision (2026-12-29, approver ruling after N-153).** Two limits of `config/runner.yaml` change; the adopted version of the
+script runner and its common files do not (D2).
+
+- **A check's limit** (D3). `limits.check_timeout_minutes: 90` is added. A check's limit is this key or, without it,
+  `limits.step_timeout_minutes`; `limits.step_timeout_phases` sets the agent's time alone. So the checks of `green`,
+  `refactor` and `review` had 45 minutes while their agents had 90. A check's wait for the heavy-gate lock and for the
+  machine's load counts in its limit: on 2026-12-29 `npm test` was stopped at 45 minutes and the line halted (N-153).
+- **The lock** (D3). `limits.lock_stale_minutes` goes from 120 to 360. The script runner renews the line's lock once per
+  step, and a gate ruled after that time removes the lock even when its run is alive. A step is its 90-minute agent and
+  its checks, one after the other, so 120 minutes could pass with the step still running. 360 minutes are the agent and
+  three checks, all at their limit. The same key bounds how long a gate ruled with `--wait` waits for the lock. A lock
+  whose process is dead stays stale at once, whatever its age: a gate removes it, a run opens a notice and waits for the
+  approver.
