@@ -121,6 +121,26 @@ is breached by construction on every window that touches the scanner's tests.
 - Green: implement `ScanProjectOptions.ignoreFilePath: null`, the narrowed regexes, the scan in submit/amend, add the ignore
   file, the docs; leave the red test files untouched.
 
+**green (2026-12-29, developer).** Code on the task branch (48f21955e and the commit after it); red's test files untouched.
+
+- AC 1, AC 2: `SECRET_PATTERNS` carry the `spec-022` §1 regexes, translated (key words case-folded, `\1\2` compared
+  case-sensitively); the dotenv regex keeps `[{\[]` as `spec-007` writes it, under an eslint-disable, because the pin test
+  compares source for source. `secret-patterns-spec.test.ts` and `secret-scan-narrowed.test.ts` pass.
+- AC 3: `.wingfoil/security-ignore` with the five files; `ScanProjectOptions.ignoreFilePath` accepts `null`; the planned row
+  of `name-resolvability.allowlist.ts` is removed. `measure.test.ts` G14 rows pass.
+- AC 4, AC 5: `src/core/memory-secret-scan.ts` (`scanDocumentForSecrets`), called by `memorySubmitFn` and `memoryAmendFn`
+  before the commit; warnings join the success warnings and are handed to `commitMemoryTransition`. `test/core/memory-amend.test.ts`
+  (not red's) pins that call and takes the new argument.
+- User docs: `docs/cli-reference.md` (`memory submit`, `memory amend`) and `CHANGELOG.md` `[Unreleased]`.
+- **Blocked, two red test defects** (answer `blocked`, red amendment):
+  1. `test/core/memory-secret-scan.test.ts` "with several ids": it passes `positionals: [task-101, task-102]` and expects task-102
+     scanned, but `memory submit` takes one positional, one document per call (`dl-082`, `docs/cli-reference.md`); the verb never
+     reads `positionals`, so nothing in a conforming implementation can pass it. `spec-022` §2's "several ids" sentence has no verb to apply to.
+  2. `test/validation/secret-scan-narrowed.test.ts` lines 22, 29 and 38 hold the source text `TOKEN = 'W_UNRESOLVED_TOKEN'` and
+     `TOKEN = 'aB3dE5fG7hJ9kL1mN3pQ'` whole on one line; the S1 scan of `test/` with `ignoreFilePath: null` (`secret-scan.test.ts`)
+     reports them as `generic-api-key-assignment`. The file is not in the ignore list, which must stay at the five. The vectors need
+     to be built from pieces that never sit adjacent in the source.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
