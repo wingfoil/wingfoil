@@ -32,17 +32,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Evidence:** run task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-148 --reason 'Approved dev-loop.review@task:task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument at 96a64ae2: run task-410-word-workflow-start-and-workflow-next-s-offers-exactly-the-plan-s-state-an-empty-tags-quoted-tabs-and-newlines-a-run-binding-s-first-argument/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
 
-<!-- key:blocked-trunk-task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/refactor/4 -->
-### N-147 · 2026-12-28 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-28T14:42:29Z
-- **Line:** trunk
-- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
-- **Reason:** blocked (run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/refactor/4): the merged head fails `test/docs/name-resolvability.test.ts` on `spec-022-secret-scan-at-memory-submit-and-memory-amend-the-narrowed-generic-and-dotenv-patterns-and-g14-s-path-allowlist.md|path|.wingfoil/security-ignore`, a name main's spec-022 (task-405) introduced and no allowlist lists; the governance check was not run; this branch's own changes pass
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-147 --how "<what solved it>"`
-
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 -->
 ### N-146 · 2026-12-28 · trunk:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196
 
@@ -272,6 +261,29 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/refactor/4 -->
+### N-147 · 2026-12-28 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+
+- **Status:** closed 2026-12-29T05:53:44Z — Your work is right and the block was not this task's. The name .wingfoil/security-ignore comes from spec-022 (task-405), and main now lists it in test/docs/name-resolvability.allowlist.ts, commit 59fdbf5c2. main also carries task-406 now.
+Do this, in order:
+(1) Merge main into the branch again, with git merge --no-edit main. Expect one conflict, in CHANGELOG.md only: keep both sides' entries, each whole, with no marker left. On any other conflict stop with git merge --abort and say so.
+(2) Run npm run test:no-identity whole on the new merged head and write its two lines, Test Suites and Tests, in the notes. test/docs is part of it.
+(3) Run the governance check, which the last pass could not: node scripts/check-governance.cjs --base origin/main. Run it alone, from the worktree, with no cd, pipe or redirection in the same command: the permission covers the plain command only. If it is refused again, use npm run -s check:governance -- --base origin/main, and write which one ran and its two lines, gated and history.
+(4) Do not touch the allowlists or any other test file.
+Then answer the two manual checks, which workflow next prints by name only. What they mean, from dev-loop.yaml:
+gate.slot-free(each heavy gate the phase runs: the full suite, the coverage run, the production type-check or build) waits for the machine-wide lock of scripts/heavy-gate.cjs. The npm scripts take that lock themselves, so runs made through them satisfy it. This holds for the review step too.
+tests.unchanged(since: red) asks that this phase changed none of red's test files. What main brings in with a merge does not count. Check it with git log --no-merges --format=%h f275867bb..HEAD --not main -- test, which must print nothing.
+When both hold, answer with these lines:
+Manual check gate.slot-free: holds. Every heavy gate of this step ran through the npm scripts, which wait for the machine-wide lock of scripts/heavy-gate.cjs and run under it.
+Manual check tests.unchanged: holds. Since red's last commit f275867bb no commit of this branch changes a file under test/; the differences there came in with main.
+Nothing else needs changing: items 1 to 3 of the reject are done.
+- **Kind:** blocked
+- **Opened:** 2026-12-28T14:42:29Z
+- **Line:** trunk
+- **Element:** trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
+- **Reason:** blocked (run task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file/refactor/4): the merged head fails `test/docs/name-resolvability.test.ts` on `spec-022-secret-scan-at-memory-submit-and-memory-amend-the-narrowed-generic-and-dotenv-patterns-and-g14-s-path-allowlist.md|path|.wingfoil/security-ignore`, a name main's spec-022 (task-405) introduced and no allowlist lists; the governance check was not run; this branch's own changes pass
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-147 --how "<what solved it>"`
 
 <!-- key:halt-trunk-rejected-task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file -->
 ### N-143 · 2026-12-27 · trunk:task-407-report-the-workflow-loader-s-and-bindings-misuse-as-diagnostics-where.type-unknown-fallback-keys-unknown-key-text-args-with-manual-a-dead-binding-key-one-bad-file
