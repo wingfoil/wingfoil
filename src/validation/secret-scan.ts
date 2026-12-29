@@ -140,7 +140,9 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     // as `-x`), and PowerShell's `$env:` scope. bug-402's (task-405, spec-022 §1) captures the whole
     // name and refuses a value that is `$(` or `"$(`, an object or array literal, a call, or the name.
     // '^\s*(?:#+\s*)?(?:[-*]\s+)?(?:(?:export|readonly|declare)(?:\s+-[A-Za-z]+)*\s+)?(?:\$env:)?([A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY)[A-Z0-9_]*)\s*=\s*(?!"?\$\(|[{\[]|[A-Za-z_][A-Za-z0-9_.]*\(|["'']?\1["'']?[;,]?(?!\S))\S+'
+    // The `\[` inside `[{\[]` is spec-007's own text, which the pin test compares source for source.
     regex:
+      // eslint-disable-next-line no-useless-escape
       /^\s*(?:#+\s*)?(?:[-*]\s+)?(?:(?:export|readonly|declare)(?:\s+-[A-Za-z]+)*\s+)?(?:\$env:)?([A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY)[A-Z0-9_]*)\s*=\s*(?!"?\$\(|[{\[]|[A-Za-z_][A-Za-z0-9_.]*\(|["']?\1["']?[;,]?(?!\S))\S+/i,
   },
 ];
