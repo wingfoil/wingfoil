@@ -176,6 +176,15 @@ is breached by construction on every window that touches the scanner's tests.
   test/core/memory-validate-one-check.test.ts`, 21 of 21. Whole suite, `npm test`, on the head: 891 of 891 suites, 16215 tests pass.
 - `git log --no-merges --format=%h 5ffb361c9929021a603815d5ec68b4d339ecf57d..HEAD --not main -- test` prints nothing.
 
+**refactor, second pass (2026-12-29, developer), after the review's reject.**
+
+- Reviewed `src/core/memory-submit-check.ts` (header, the three-item list, the one scan call as last check), `memorySubmitFn`,
+  `memoryAmendFn` and `memoryValidateFn` from green's `c33610f92`: the scan has one call site for submit and validate, amend keeps
+  its own; the comments name it; nothing to simplify, so no code change.
+- `git merge --no-edit main`: already up to date apart from the runner's records; no conflict.
+- Whole suite on the head, `npm test`: 891 of 891 suites, 16215 tests pass.
+- `git log --no-merges --format=%h 5ffb361c9929021a603815d5ec68b4d339ecf57d..HEAD --not main -- test` prints nothing.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
