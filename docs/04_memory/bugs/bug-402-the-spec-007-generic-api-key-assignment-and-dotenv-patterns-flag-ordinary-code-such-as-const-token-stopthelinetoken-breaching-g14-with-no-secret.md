@@ -77,4 +77,6 @@ build `0.3.0 (1b686151…)`).
 
 ### Retrospective
 
-None.
+- fix: the two patterns no longer block a call, a constant equal to its own name, a `$( … )` substitution or an
+  object literal, and the generic one no longer blocks a member access, which the dotenv one still does (`48f21955e`,
+  `spec-022` §1). A bare identifier still blocks, as `spec-022` rules. Reviewed head `d38cce4f6`, merged by `e99b86564`.
