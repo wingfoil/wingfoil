@@ -136,8 +136,8 @@ is breached by construction on every window that touches the scanner's tests.
   1. `test/core/memory-secret-scan.test.ts` "with several ids": it passes `positionals: [task-101, task-102]` and expects task-102
      scanned, but `memory submit` takes one positional, one document per call (`dl-082`, `docs/cli-reference.md`); the verb never
      reads `positionals`, so nothing in a conforming implementation can pass it. `spec-022` §2's "several ids" sentence has no verb to apply to.
-  2. `test/validation/secret-scan-narrowed.test.ts` lines 22, 29 and 38 hold the source text `TOKEN = 'W_UNRESOLVED_TOKEN'` and
-     `TOKEN = 'aB3dE5fG7hJ9kL1mN3pQ'` whole on one line; the S1 scan of `test/` with `ignoreFilePath: null` (`secret-scan.test.ts`)
+  2. `test/validation/secret-scan-narrowed.test.ts` lines 22, 29 and 38 hold, whole on one line, an upper-case `TOKEN` assignment of a quoted
+     identifier-shaped value and one of a quoted 20-character mixed-case value; the S1 scan of `test/` with `ignoreFilePath: null` (`secret-scan.test.ts`)
      reports them as `generic-api-key-assignment`. The file is not in the ignore list, which must stay at the five. The vectors need
      to be built from pieces that never sit adjacent in the source.
 
