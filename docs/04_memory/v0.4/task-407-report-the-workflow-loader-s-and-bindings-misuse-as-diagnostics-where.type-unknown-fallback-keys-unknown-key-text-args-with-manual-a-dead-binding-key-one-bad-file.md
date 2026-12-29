@@ -410,6 +410,39 @@ already pinned by the tests red committed. Classification per AC is unchanged. N
   merge was aborted (`git merge --abort`); the branch stays at `c2886b5ca`. Green merges main and resolves the `CHANGELOG.md`
   conflict together with its item 1.
 
+### review (reviewer, 2026-12-29, head `73452efe9`) — rejected
+
+The previous reject (the approver's, 2026-12-28, at `c2886b5ca`), item by item, re-run in `<worktree>`:
+- (1) Mostly resolved. `git diff c2886b5ca 037fc4b29 -- CHANGELOG.md`: the five shapes are the design's, each an item with what it
+  did and what to correct, and the `produces`/`approval`/`awaits` sentence stands on its own ("not a sixth shape: those keys were
+  refused before, and only the message changed"). It holds one false sentence, added by refactor's `037fc4b29`: finding below.
+- (2) Resolved, except for the same false sentence. `docs/cli-reference.md` says "only one error leaves `workflow list` answering;
+  every other error fails it, exit `1`", lists the five shapes and has the sentence on the message change.
+- (3) Re-checked. `git diff origin/main...HEAD -- .wingfoil/workflows/bindings.yaml`: the two new comment rules (`args` with a
+  manual action, `W_BINDING_KEY_UNUSED`) describe new refusals and a new warning, which they are. The `where.type` code comment
+  (`src/core/workflow-diagnostics.ts` l. 446–459) makes no claim about the old behaviour. The one wrong sentence is the CHANGELOG's,
+  below.
+- (4) Resolved. Refactor's last pass quotes `Tests:       16235 passed, 16235 total` on `73452efe9`.
+
+Git handoff: red's commits `0bdb8ade2` and `f275867bb` precede green's. `git log --no-merges --format=%h f275867bb..HEAD --not
+origin/main -- test` printed nothing, and `git log` on red's five files ends at `f275867bb`.
+Full suite, `npm run test:no-identity` at `73452efe9` (the npm script takes the `scripts/heavy-gate.cjs` lock): `Tests:
+16235 passed, 16235 total` (`Test Suites: 893 passed, 893 total`). That is refactor's figure on the same head. The 199 tests over
+the 16036 at `c2886b5ca` came in with main's two merges (`7c3cf57a5`, `73452efe9`), since no test file of this branch changed
+after `f275867bb`.
+
+**Finding (class: a false description of the old behaviour in a user-facing document).** `CHANGELOG.md` `[Unreleased]` item
+(1) groups "a `where.type` … that is not the iterated type, **or a list holding any other value**" and says of both "it matched
+nothing, so the phase counted as complete", and that deleting the key makes the phase run "on every element … which it skipped
+before". That is true for a scalar or an all-wrong list (`type: bug`, `type: tsak`, `type: [bug]`). It is false for a mixed list
+(`type: [task, bug]` under `iterate_over: task`). `src/workflow/deduce.ts` l. 1492 filters the iterated elements with `matches`
+(l. 893, `have.some((value) => wanted.includes(value))`), so that list admitted every task, as `type: task` does. The extra value
+did nothing, deleting the key changes nothing, and the correction is to drop the other value. `git diff --stat origin/main...HEAD
+-- src/workflow/deduce.ts` is empty, so this was the behaviour before the branch too. The fix: give the mixed list its own
+consequence and correction in item (1), or its own item. `docs/cli-reference.md` names the shape without saying what it did, so it
+needs no change. The other items hold: an empty list (items (2) and (3)) gives `matches(…, [])` false, so it selected nothing
+(l. 1492, l. 1655), and items (4) and (5) say what `bug-305` and `bug-421` record.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
