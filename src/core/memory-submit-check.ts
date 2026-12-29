@@ -10,6 +10,7 @@
 import { REJECTION_REASON_FIELD, renderSubmitDocument } from '../memory';
 
 import { checkMemoryTransition, type PreparedMemoryTransition } from './memory-transition';
+import { scanDocumentForSecrets } from './memory-secret-scan';
 import { requireRequiredFields } from './required-fields';
 import { coreOk, type CoreResult } from './types';
 
@@ -17,6 +18,8 @@ import { coreOk, type CoreResult } from './types';
 export interface MemorySubmitCheck {
   /** The document `memory submit` would write: the working tree's content, `status` set to the target, `rejection_reason` removed. */
   readonly rendered: string;
+  /** The secret scan's warning lines (`spec-007`, `dl-194`): reported, never a refusal; both commands add them to the warnings they report. */
+  readonly warnings: readonly string[];
 }
 
 /**
@@ -27,7 +30,9 @@ export interface MemorySubmitCheck {
  *    (`requireRequiredFields`), `VALIDATION`;
  * 2. **The rendering** (`renderSubmitDocument`) and its pre-write checks (`checkMemoryTransition` under
  *    `carries-content`): the document is the project's to write (REQ-SEC-06), no staged copy diverges from the
- *    working tree, and the rendering changed only `status` and `rejection_reason`.
+ *    working tree, and the rendering changed only `status` and `rejection_reason`;
+ * 3. **The secret scan** (`scanDocumentForSecrets`, task-405, `dl-194`, `spec-022` §2), last, so every refusal above wins
+ *    over it: a blocking finding is `VALIDATION`, a warning finding is returned in `warnings`.
  *
  * `commitMemoryTransition` runs the second check again before its write, as its contract says, so `memory submit`
  * stays safe whatever ran before it.
@@ -38,5 +43,7 @@ export function checkMemorySubmit(root: string, prepared: PreparedMemoryTransiti
   const rendered = renderSubmitDocument(prepared.content, prepared.to);
   const checked = checkMemoryTransition(root, prepared, rendered, { [REJECTION_REASON_FIELD]: undefined }, 'carries-content');
   if (!checked.ok) return checked;
-  return coreOk({ rendered });
+  const scanned = scanDocumentForSecrets(root, prepared.path, rendered);
+  if (!scanned.ok) return scanned;
+  return coreOk({ rendered, warnings: scanned.value });
 }

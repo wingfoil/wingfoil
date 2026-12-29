@@ -17,6 +17,17 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 - `workflow list` and `workflow show` write each diagnostic of their payload as a warning on stderr, under every format,
   as `workflow next` does; stdout, the payload and the exit codes are unchanged. A script that treats any stderr from
   them as a failure sees these lines when the configuration has a diagnostic. (task-413, bug-589)
+- `memory submit` and `memory amend` scan the document they commit for secrets with the `spec-007` patterns, before anything
+  is written. A blocking finding refuses the operation (`VALIDATION`, exit 1) and names `<path>:<line>: secret pattern <id>
+  (spec-007)` without the matched text; a warning finding is reported and the commit is made. To keep an example in a
+  document, put `<!-- example -->` before its fence. The patterns `generic-api-key-assignment` and
+  `dotenv-style-secret-line` no longer block an assignment from a call, a constant equal to its own name, a `$( … )` command
+  substitution or an object literal; a bare identifier, a quoted value and a numeric setting still block. A member access no
+  longer matches the first pattern and still matches the second.
+  A committed `.wingfoil/security-ignore` lists the scanner's own test files, which release-health G14 no longer counts.
+  `memory validate` reports the same scan, through the one check function `memory submit` calls: a document with a blocking
+  finding is a finding of its report (exit 1, the message `memory submit` prints), a warning finding a warning.
+  (task-405, dl-194, bug-402, bug-363)
 - `workflow start` prints `started <workflow> as <plan id>` and no longer calls the plan `(active)` beside the next line's
   `is draft`. The `memory add` that `workflow next` and `workflow show` offer has no `--tags` operand when the action declares
   an empty `tags`, in the console and in the JSON `argv` alike, where it was `--tags <tags>`. The console quotes the first word
