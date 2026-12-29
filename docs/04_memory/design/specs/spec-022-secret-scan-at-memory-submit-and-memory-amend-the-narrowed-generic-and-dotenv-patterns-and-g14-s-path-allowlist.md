@@ -122,8 +122,11 @@ The vectors that still block are secret-shaped: in a test file they are built at
 
 - **When.** After every existing check of the verb has passed and the document's final bytes are known (the content
   `submit` commits, with its new `status`; the working-tree file `amend` commits), and **before anything is written
-  or committed**. `submit` with several ids scans every document first and refuses the whole operation on any
-  blocking finding.
+  or committed**. `submit` takes one document per call (`dl-082`), so one call scans one document.
+- **`memory validate` reports the same findings.** The scan is the last check of `checkMemorySubmit`, the one function
+  `memory submit` and `memory validate` share (`spec-006` §3, `dl-200` (a)): `memory validate` answers a blocking finding
+  with the refusal `memory submit` would give, word for word, and reports a warning finding on its own warning channel.
+  `memory amend` has no dry check and calls the scan itself.
 - **How.** `scanText(<the bytes to commit, as text>, <the root-relative path>, { pathIgnored })`, with `pathIgnored`
   from `matchesIgnoreGlob(path, loadIgnoreGlobs(<root>/.wingfoil/security-ignore))`: the same procedure, pattern set
   and exclusions (`spec-007` §2, §3) as every other caller; no second pattern list. Every document of every type is
