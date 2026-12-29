@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry -->
+### N-160 · 2026-12-29 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-29T22:54:32Z
+- **Line:** trunk
+- **Element:** trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
+- **Reason:** dev-loop.review@task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry waits for the approver
+- **Ready:** no: the last run task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/review/1 ended rejected; open notices: N-159
+- **Head:** 1a35ae28
+- **Evidence:** run task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-160 --reason 'Approved dev-loop.review@task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry at 1a35ae28: run task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/review/1 rejected'`
+
 <!-- key:review-reject-trunk-task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry -->
 ### N-159 · 2026-12-29 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
 
