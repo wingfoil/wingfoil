@@ -56,4 +56,5 @@ B7 follow-ups (`dev-loop-rel-v0.3-plan`), re-checked on `main` at `bd55f70e` wit
 
 ### Retrospective
 
-None.
+- fix: a committed `.wingfoil/security-ignore` lists the scanner's five test files, which G14 no longer counts; the repository's own
+  check still scans them (`48f21955e`, `spec-022` §3). Reviewed head `d38cce4f6`, merged by `e99b86564`.
