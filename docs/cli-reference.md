@@ -741,6 +741,14 @@ New in 0.3: a list, an explicit empty list (`features: []`) included, counts as 
 on a field the type declares in `template.frontmatter.lists` in `memory.yaml`. On any other required
 field a list or a mapping counts as missing. An empty value (`features:`) is always missing.
 
+New in 0.4: the document is **scanned for secrets** with the `spec-007` patterns before anything is written. A
+blocking finding refuses the submit (`VALIDATION`, exit `1`, nothing written) and names each one as
+`<path>:<line>: secret pattern <pattern id> (spec-007)`, never the matched text. Move the value out of the document, or
+put an example behind `<!-- example -->` before its fence; a finding in the frontmatter has no fence, so reword the
+value. A warning finding (`generic-high-entropy-string`) is reported as a `warning:` line
+(`<path>:<line>: secret pattern <pattern id> (spec-007, warn)`) and the commit is made. There is no flag that turns the
+scan off.
+
 New in 0.3: a document can be exempt from a required field by id. The type lists the field
 and the ids in `template.frontmatter.exempt` in `memory.yaml` (`exempt: { kind: [ minor-v0.1 ] }`):
 that field is not required of those documents, on `submit` and on `amend` alike, and a refusal does
@@ -1044,6 +1052,11 @@ such as the rows of its `## Scope changes`), and declares `false` for `release-l
 `release` is fixed only on a type whose scaffold, as committed, declares a `release` field. On any
 other type an amendment may remove a `release` key, as when a `service`'s set-up release moves to
 `set_up_in`.
+
+New in 0.4: the edited document is **scanned for secrets** with the `spec-007` patterns before the commit, exactly as
+`memory submit` scans its document: a blocking finding refuses the amendment (`VALIDATION`, exit `1`, nothing committed,
+the working-tree edit left as it is) and a warning finding is reported while the amendment is committed. See
+[`wingfoil memory submit`](#wingfoil-memory-submit).
 
 ```console
 $ wingfoil memory amend spec-001-storage-layout --reason "Later measurements corrected the §2 figures."
@@ -1354,7 +1367,8 @@ wingfoil memory validate <document>
 New in 0.4. `<document>` is a document id (or a short reference), or the path of a Memory document — a value holding a
 `/` or ending in `.md`. It runs the checks [`memory submit`](#wingfoil-memory-submit) runs on the document, through the
 same function, so a change to those checks reaches both commands: the committed `memory.yaml`, the document and its
-status at `HEAD`, the legal `submit` transition and its WIP limit, the required fields and the rendering, on the
+status at `HEAD`, the legal `submit` transition and its WIP limit, the required fields, the rendering and, last, the secret scan (`spec-007`, the one `memory submit` runs: a blocking finding
+is a finding of the report, a warning finding is printed as a warning and the exit stays `0`), on the
 working tree's content. It writes nothing — no file, no index entry, no commit — and takes no `--dry-run`. It runs no
 git identity, team membership or agent check: those are `memory submit`'s as a command that writes, so it works in a
 clone with no git identity.

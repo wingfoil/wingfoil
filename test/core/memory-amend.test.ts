@@ -441,7 +441,7 @@ describe('CORE_MODULES memory.memoryAmend — task-127 (dl-108)', () => {
       try {
         const result = await amend()({ root: repo, positional: 'spec-001', options: { reason: 'r' } });
         expect(result).toBe(failure);
-        expect(spy).toHaveBeenCalledWith(repo, expect.objectContaining({ id: 'spec-001' }), expect.any(String), expect.any(String), {}, 'carries-content');
+        expect(spy).toHaveBeenCalledWith(repo, expect.objectContaining({ id: 'spec-001' }), expect.any(String), expect.any(String), {}, 'carries-content', []);
       } finally {
         spy.mockRestore();
       }

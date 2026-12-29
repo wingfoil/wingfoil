@@ -1,0 +1,6 @@
+# The secret scanner's own tests and fixture helpers (bug-363, spec-022 §3).
+test/validation/secret-scan.test.ts
+test/validation/secret-patterns-spec.test.ts
+test/validation/secret-fixtures.test.ts
+test/validation/helpers/secret-fixtures.ts
+test/core/builtin-template-secret-scan.test.ts
