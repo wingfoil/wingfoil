@@ -67,3 +67,8 @@ test/docs/name-resolvability.test.ts --maxWorkers=2` → `name-resolvability (wa
 first-run finding(s), 84 stale allowlist entries, 5 planned entries whose tasks are all done.` The stale list has
 grown from 37 to 84 (`task-240`'s developer notes counted 87 on its branch) as the v0.3 tasks delivered the names the
 allowlist held as planned, so the v0.4 switch to `fail` mode is further away than this bug's Summary states.
+
+### Retrospective
+
+- fix: the allowlist's untriaged, stale and exhausted lists are empty, and the check runs in `fail` mode (`9b1dba3d0`,
+  `88de63a3b`); three more entries were dropped at the merge. Reviewed head `56850cda1`, merged by `8e1cc2776`.
