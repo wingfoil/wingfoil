@@ -63,4 +63,5 @@ Unused keys are accepted with no diagnostic, and exit code `0`.
 
 ### Retrospective
 
-- None.
+- fix: `W_BINDING_KEY_UNUSED` warns on each `bindings.yaml` key that no token of a loaded workflow uses; a key whose token is only
+  in a workflow the manifest leaves out warns too (`6cb6417d8`, `spec-003` Layer 3). Reviewed head `73452efe9`, merged by `720bc9621`.
