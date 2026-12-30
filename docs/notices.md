@@ -101,17 +101,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.start@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 of line trunk, each launches once)
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-132 --reason "<what you checked>" [--reject]`
 
-<!-- key:confirm-trunk-dev-loop.start@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 -->
-### N-130 · 2026-12-26 · trunk:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-26T18:49:34Z
-- **Line:** trunk
-- **Element:** trunk:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160
-- **Reason:** dev-loop.start@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 of line trunk, each launches once)
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-130 --reason "<what you checked>" [--reject]`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 -->
 ### N-129 · 2026-12-26 · trunk:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221
 
@@ -258,6 +247,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 -->
+### N-130 · 2026-12-26 · trunk:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160
+
+- **Status:** closed 2026-12-30T09:05:29Z — confirmed by the approver: stop-the-line.clear: open fix 2 of 17 open v0.4 tasks (12 %, below 30 %), so feature starts are allowed; growth.clear: 101 non-deprecated v0.4 tasks against backlog_committed 101, threshold 126.25.
+- **Kind:** confirm
+- **Opened:** 2026-12-26T18:49:34Z
+- **Line:** trunk
+- **Element:** trunk:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160
+- **Reason:** dev-loop.start@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-130 --reason "<what you checked>" [--reject]`
 
 <!-- key:review-reject-trunk-task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry -->
 ### N-159 · 2026-12-29 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
