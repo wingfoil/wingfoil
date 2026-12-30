@@ -14,6 +14,9 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 ## [Unreleased]
 
+- `workflow list` and `workflow show` write each diagnostic of their payload as a warning on stderr, under every format,
+  as `workflow next` does; stdout, the payload and the exit codes are unchanged. A script that treats any stderr from
+  them as a failure sees these lines when the configuration has a diagnostic. (task-413, bug-589)
 - `memory submit` and `memory amend` scan the document they commit for secrets with the `spec-007` patterns, before anything
   is written. A blocking finding refuses the operation (`VALIDATION`, exit 1) and names `<path>:<line>: secret pattern <id>
   (spec-007)` without the matched text; a warning finding is reported and the commit is made. To keep an example in a

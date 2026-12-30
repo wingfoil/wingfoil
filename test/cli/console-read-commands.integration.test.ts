@@ -88,10 +88,18 @@ describe('task-370 AC 1 / AC 3 — each generic-rendered read command prints ren
 
   it.each(GENERIC_READS.map((args) => [args.join(' '), args]))('`%s`: --format console and the default print the generic rendering, stderr empty as the real run\'s', (_label, args) => {
     const asJson = run([...args, '--format', 'json']);
-    expect(outcome(asJson)).toEqual({ status: 0, stdout: asJson.stdout, stderr: '' });
+    // `workflow list` and `workflow show` carry each payload diagnostic as a warning on stderr (bug-589): the other reads none.
+    const diagnostics = (JSON.parse(asJson.stdout) as { diagnostics?: unknown[] }).diagnostics ?? [];
+    const warnings = (run: SpawnedRun, prefix: string): number => run.stderr.split('\n').filter((l) => l.startsWith(prefix)).length;
+    const isWorkflowRead = args[0] === 'workflow';
+    const stderrOf = (r: SpawnedRun, prefix: string): string => (isWorkflowRead ? (warnings(r, prefix) === diagnostics.length ? 'warnings' : r.stderr) : r.stderr);
+    expect(outcome(asJson)).toEqual({ status: 0, stdout: asJson.stdout, stderr: isWorkflowRead ? asJson.stderr : '' });
+    expect(stderrOf(asJson, '{"warning"')).toBe(isWorkflowRead ? 'warnings' : '');
     const expected = renderGenericConsole(JSON.parse(asJson.stdout), { color: false });
-    expect(outcome(run([...args, '--format', 'console']))).toEqual({ status: 0, stdout: expected, stderr: '' });
-    expect(outcome(run(args))).toEqual({ status: 0, stdout: expected, stderr: '' });
+    const asConsole = run([...args, '--format', 'console']);
+    const asDefault = run(args);
+    expect({ status: asConsole.status, stdout: asConsole.stdout, stderr: stderrOf(asConsole, 'warning: ') }).toEqual({ status: 0, stdout: expected, stderr: isWorkflowRead ? 'warnings' : '' });
+    expect({ status: asDefault.status, stdout: asDefault.stdout, stderr: stderrOf(asDefault, 'warning: ') }).toEqual({ status: 0, stdout: expected, stderr: isWorkflowRead ? 'warnings' : '' });
   });
 
   it.each(GENERIC_READS.map((args) => [args.join(' '), args]))('task-370 AC 2 — `%s`: the default, --no-color and NO_COLOR=1 print the same bytes, no escape sequence', (_label, args) => {

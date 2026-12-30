@@ -70,7 +70,12 @@ describe('task-204 — wingfoil workflow list / show on the compiled CLI', () =>
 
   it('workflow list --format json: exit 0, the startable workflow only; --all adds the sub', () => {
     const run = runCliEntry(repo, ['workflow', 'list', '--format', 'json']);
-    expect([run.status, run.stderr]).toEqual([0, '']);
+    expect(run.status).toBe(0);
+    // One {"warning"} line per payload diagnostic (spec-008 §2, bug-589); nothing else on stderr.
+    const lines = run.stderr.split('\n').filter((l) => l !== '');
+    const payloadDiagnostics = (JSON.parse(run.stdout) as { diagnostics: unknown[] }).diagnostics;
+    expect(lines.filter((l) => l.startsWith('{"warning"'))).toHaveLength(payloadDiagnostics.length);
+    expect(lines).toHaveLength(payloadDiagnostics.length);
     const value = JSON.parse(run.stdout) as { workflows: { name: string; executableNow: boolean }[]; diagnostics: { code: string }[] };
     expect(value.workflows.map((entry) => entry.name)).toEqual(['release-cycle']);
     expect(value.diagnostics.map((d) => d.code)).toContain('W_WORKFLOW_UNBOUND_TOKEN'); // a warning: still exit 0
@@ -84,7 +89,11 @@ describe('task-204 — wingfoil workflow list / show on the compiled CLI', () =>
 
   it('workflow show <name> --format json: exit 0, the sub nested under its phase', () => {
     const run = runCliEntry(repo, ['workflow', 'show', 'release-cycle', '--format', 'json']);
-    expect([run.status, run.stderr]).toEqual([0, '']);
+    expect(run.status).toBe(0);
+    const lines = run.stderr.split('\n').filter((l) => l !== '');
+    const payloadDiagnostics = (JSON.parse(run.stdout) as { diagnostics: unknown[] }).diagnostics;
+    expect(lines.filter((l) => l.startsWith('{"warning"'))).toHaveLength(payloadDiagnostics.length);
+    expect(lines).toHaveLength(payloadDiagnostics.length);
     const value = JSON.parse(run.stdout) as { workflow: { name: string; phases: { include: string; sub: { name: string } }[] } };
     expect(value.workflow.name).toBe('release-cycle');
     expect(value.workflow.phases[0]).toMatchObject({ include: 'dev-loop', sub: { name: 'dev-loop' } });

@@ -2834,10 +2834,11 @@ export interface WorkflowListParams {
 const workflowListFn: CoreFn<unknown, ListResult | CompactListResult> = async (params) => {
   const { root, all, full } = params as WorkflowListParams;
   // task-371 (`dl-215` (A)): the compact record of each workflow unless `--full`; the builder keeps the whole one.
-  return loadOrError(() => {
+  const result = loadOrError(() => {
     const listed = workflowListAtHead(root, all === true);
     return full === true ? listed : compactListResult(listed);
   });
+  return withDiagnosticWarnings(result);
 };
 
 /** `wingfoil workflow show <ref>` params (task-204): the `<ref>` rides the bare positional (`spec-008` §1). */
@@ -2854,9 +2855,8 @@ const workflowShowFn: CoreFn<unknown, ShowResult> = async (params) => {
   const { root, positional } = params as WorkflowShowParams;
   if (positional === undefined) throw new UsageError(missingOperandReason('ref'));
   const result = loadOrError(() => workflowShowAtHead(root, positional));
-  return result.ok ? result.value : result;
+  return result.ok ? withDiagnosticWarnings(result.value) : result;
 };
-
 
 /**
  * A deduction reader's success with each entry of its payload's `diagnostics` also carried as a success warning, in
