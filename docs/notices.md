@@ -233,17 +233,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.start@task:task-406-add-the-retrospective-memory-type-retro-version-and-the-capture-format-the-health-compare-reads-dl-196 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-025 --reason "<what you checked>" [--reject]`
 
-<!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 -->
-### N-024 · 2026-12-18 · trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-18T14:53:10Z
-- **Line:** trunk
-- **Element:** trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
-- **Reason:** dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-024 --reason "<what you checked>" [--reject]`
-
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224 -->
 ### N-022 · 2026-12-18 · trunk:task-402-let-a-state-machine-declare-a-waiting-side-state-entered-with-memory-park-and-left-with-memory-resume-gate-a-release-s-planning-in-development-dl-224
 
@@ -280,6 +269,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 -->
+### N-024 · 2026-12-18 · trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
+
+- **Status:** closed 2026-12-30T07:54:30Z — task-405 done
+- **Kind:** confirm
+- **Opened:** 2026-12-18T14:53:10Z
+- **Line:** trunk
+- **Element:** trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
+- **Reason:** dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-024 --reason "<what you checked>" [--reject]`
 
 <!-- key:review-reject-trunk-task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 -->
 ### N-154 · 2026-12-29 · trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
