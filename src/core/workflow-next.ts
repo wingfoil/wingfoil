@@ -765,8 +765,8 @@ export function instanceConfigurations(snapshot: DeductionSnapshot, deduction: D
  *   `ValidationError` for an invalid `roles.yaml` or directive file at `HEAD`; `StorageError` when git
  *   cannot answer.
  */
-export function workflowNextAtHead(root: string, ref?: string, assignedTo?: string): CoreResult<NextResult> {
-  const snapshot = readDeductionSnapshotAtHead(root);
+export function workflowNextAtHead(root: string, ref?: string, assignedTo?: string, tolerateBadFile = false): CoreResult<NextResult> {
+  const snapshot = readDeductionSnapshotAtHead(root, tolerateBadFile);
   const deduction = deduceWorkflowState(snapshot);
   const inputs = readNextInputs(root, snapshot, deduction);
   const identityEmail = assignedTo === ASSIGNED_TO_ME ? readGitIdentity(root).email : '';

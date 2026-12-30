@@ -215,7 +215,7 @@ export function agentListAtHead(root: string, selection: Selection): CoreResult<
   }
 
   if (selection.waiting) {
-    const snapshot = readDeductionSnapshotAtHead(root);
+    const snapshot = readDeductionSnapshotAtHead(root, true);
     if (snapshot.commit === '') resolveRevision(root, 'HEAD'); // no commit: the RevisionError agent show gives
     const deduction = deduceWorkflowState(snapshot);
     commit = snapshot.commit;

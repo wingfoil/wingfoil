@@ -53,6 +53,7 @@ import {
   LoadedWorkflowFile,
   NO_BINDINGS_FILE,
   noStartableDiagnostic,
+  unusedBindingDiagnostics,
   workflowFileDiagnostics,
 } from './workflow-diagnostics';
 
@@ -608,8 +609,9 @@ export function loadWorkflowsYamlAtCommit(
   overlay: ReadonlyMap<string, string | null> = new Map(),
   label: string = sha,
   reader?: CommitReader,
+  tolerateBadFile = false,
 ): WorkflowsLoadResult {
-  return workflowsYamlAt(root, sha, label, overlay, reader);
+  return workflowsYamlAt(root, sha, label, overlay, reader, tolerateBadFile);
 }
 
 function workflowsYamlAt(
@@ -618,6 +620,7 @@ function workflowsYamlAt(
   label: string,
   overlay: ReadonlyMap<string, string | null>,
   reader?: CommitReader,
+  tolerateBadFile = false,
 ): WorkflowsLoadResult {
   const committedPath = (file: string): string => posix.normalize(`.wingfoil/${file}`);
   // The included files and `bindings.yaml`, read in one `cat-file --batch` once the manifest names them
@@ -642,7 +645,19 @@ function workflowsYamlAt(
       files.forEach((file, index) => fetched.set(file, answers[index] ?? null));
     },
     label: (file) => `${label}:${committedPath(file)}`,
-  });
+  }, tolerateBadFile);
+}
+
+/** The code of a workflow file declaring neither `startable` nor `includable` (`bug-482`). */
+export const NEITHER_STARTABLE_NOR_INCLUDABLE = 'E_WORKFLOW_NEITHER_STARTABLE_NOR_INCLUDABLE';
+
+/**
+ * Whether `diagnostics` stop a load: any error does, except — for a command that only reads (`spec-003` §
+ * "Diagnostics", `bug-482`, task-407 D6) — `E_WORKFLOW_NEITHER_STARTABLE_NOR_INCLUDABLE` alone, which then
+ * stays in `diagnostics`.
+ */
+export function blocksLoad(diagnostics: readonly Diagnostic[], tolerateBadFile: boolean): boolean {
+  return diagnostics.some((diagnostic) => diagnostic.severity === 'error' && !(tolerateBadFile && diagnostic.code === NEITHER_STARTABLE_NOR_INCLUDABLE));
 }
 
 /**
@@ -662,7 +677,7 @@ interface WorkflowSource {
  * {@link WorkflowSource} — the one body {@link loadWorkflowsYaml} and {@link loadWorkflowsYamlAtRev}
  * share, so the two baselines cannot drift on what a registry or a diagnostic is.
  */
-function loadWorkflowsFrom(source: WorkflowSource): WorkflowsLoadResult {
+function loadWorkflowsFrom(source: WorkflowSource, tolerateBadFile = false): WorkflowsLoadResult {
   const manifestRaw = source.read(WORKFLOWS_MANIFEST_FILE);
   if (manifestRaw === null) return { manifest: null, workflows: [], bindings: null, diagnostics: [] };
   const manifestPath = source.label(WORKFLOWS_MANIFEST_FILE);
@@ -728,7 +743,8 @@ function loadWorkflowsFrom(source: WorkflowSource): WorkflowsLoadResult {
     diagnostics.push(...structural[i]!, ...workflowFileDiagnostics(files, index, i, layer3.context));
   });
   diagnostics.push(...layer3.diagnostics);
-  if (diagnostics.some((diagnostic) => diagnostic.severity === 'error')) throw new DiagnosticsError(diagnostics);
+  if (layer3.context.bindings !== null) diagnostics.push(...unusedBindingDiagnostics(files, index, layer3.context.bindings));
+  if (blocksLoad(diagnostics, tolerateBadFile)) throw new DiagnosticsError(diagnostics);
 
   // Every file is structurally valid once no error was reported.
   return { manifest, workflows: files.map((loaded) => loaded.workflow!), bindings: layer3.context.bindings, diagnostics };

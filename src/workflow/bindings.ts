@@ -81,6 +81,9 @@ export const ActionBinding = z
     if ((binding.run === undefined) === (binding.manual === undefined)) {
       ctx.addIssue({ code: 'custom', message: 'an action binding declares exactly one of run or manual' });
     }
+    if (binding.manual === true && binding.args !== undefined) {
+      ctx.addIssue({ code: 'custom', path: ['args'], message: 'args does not apply to a manual action binding' });
+    }
   });
 export type ActionBinding = z.infer<typeof ActionBinding>;
 

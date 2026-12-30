@@ -19,6 +19,9 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
   workflows state the check as `frontmatter.required(fields: [...])`, the `except` clause leaving them for `memory.yaml`'s
   `template.frontmatter.exempt`. `workflow end` refuses, before writing anything, a plan whose `### Retrospective` holds
   no entry, when the plan or its type's template has that heading. (task-416, bug-296, bug-532)
+- `workflow list` and `workflow show` write each diagnostic of their payload as a warning on stderr, under every format,
+  as `workflow next` does; stdout, the payload and the exit codes are unchanged. A script that treats any stderr from
+  them as a failure sees these lines when the configuration has a diagnostic. (task-413, bug-589)
 - `memory submit` and `memory amend` scan the document they commit for secrets with the `spec-007` patterns, before anything
   is written. A blocking finding refuses the operation (`VALIDATION`, exit 1) and names `<path>:<line>: secret pattern <id>
   (spec-007)` without the matched text; a warning finding is reported and the commit is made. To keep an example in a
@@ -30,6 +33,33 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
   `memory validate` reports the same scan, through the one check function `memory submit` calls: a document with a blocking
   finding is a finding of its report (exit 1, the message `memory submit` prints), a warning finding a warning.
   (task-405, dl-194, bug-402, bug-363)
+- The workflow loader and the bindings report misuse that loaded silently before. **Five shapes are now refused**, and
+  what a project corrects differs by shape. (1) A `where.type` under a Memory `iterate_over` that is not the iterated
+  type (`E_PHASE_WHERE_TYPE_MISMATCH`): it matched nothing, so the phase counted as complete (bug-293); name the iterated
+  type, or delete the `type` key knowing the phase then runs on every element of that type the rest of the `where`
+  admits, which it skipped before (a redundant `type: task` under `iterate_over: task` stays valid). A list is refused at
+  each value that is not the iterated type: beside the iterated type such a value had no effect, so delete that value
+  alone; a list of such values only matched nothing, so correct it as the single value. A value that holds a `{…}` token
+  is not checked. (2) An empty
+  `where.type` list under a Memory `iterate_over` (the same code): it matched nothing and the phase counted as complete;
+  name the iterated type, or delete the key with the same consequence. (3) An empty `type` list in a selection (a `where`
+  without `iterate_over`; `E_PHASE_SELECTION_UNTYPED`): the selection selected nothing and the phase counted as complete
+  (bug-293); name the type or types to select. (4) An unknown key under a phase's `fallback` (`E_VALIDATION`): it was
+  ignored, so a stray `actions` there never ran (bug-305); move the reject path's actions to the front of the fallback
+  step's own `actions`. (5) An action binding with `manual: true` and `args` (`args does not apply to a manual action
+  binding`, as a check binding already said): the `args` were ignored (bug-421); delete them. An unknown key in a
+  `produces` entry, an `approval` or an `awaits` is not a sixth shape: those keys were refused before, and only the
+  message changed, to WingFoil's own text naming the key and the accepted shapes instead of zod's, so it no longer
+  changes with a zod release (bug-441). **A new warning**, `W_BINDING_KEY_UNUSED`, on `bindings.yaml`, names
+  each `checks` or `actions` key that no token of a loaded workflow uses (a key whose token is only in a workflow the
+  manifest leaves out warns too); delete or rename the key. **A decision for reads (D6):** when one workflow file declares
+  neither `startable` nor `includable`, `workflow list`, `show`, `next`, `status`, `tree`, `agent list` and the MCP
+  Resources `wingfoil://workflows/-/next` and `/-/status` answer, exit `0`, and carry
+  `E_WORKFLOW_NEITHER_STARTABLE_NOR_INCLUDABLE` in `diagnostics` (still severity `error`); every command that writes —
+  `workflow start`, `end`, `finalize`, `adopt`, `rekey`, `create`, `remove`, `memory add --workflow`, `agent execute` —
+  and the Resources `wingfoil://workflows` and `wingfoil://workflows/{name}` still refuse, naming the file. An open
+  instance's own workflows at its start commit are read the same way. (task-407, bug-293, bug-305, bug-441, bug-421,
+  bug-436, bug-482)
 - `workflow start` prints `started <workflow> as <plan id>` and no longer calls the plan `(active)` beside the next line's
   `is draft`. The `memory add` that `workflow next` and `workflow show` offer has no `--tags` operand when the action declares
   an empty `tags`, in the console and in the JSON `argv` alike, where it was `--tags <tags>`. The console quotes the first word

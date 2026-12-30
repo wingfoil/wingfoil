@@ -437,6 +437,27 @@ function phaseEvidenceDiagnostics(file: string, workflow: Workflow, p: number, b
   if (selection && !Object.prototype.hasOwnProperty.call(phase.where, 'type')) {
     out.push(error(file, at('where'), 'E_PHASE_SELECTION_UNTYPED', 'a selection (where without iterate_over) names the type(s) it selects with a type key'));
   }
+  const whereType = phase.where?.['type'];
+  if (selection && Array.isArray(whereType) && whereType.length === 0) {
+    out.push(
+      error(file, at('where.type'), 'E_PHASE_SELECTION_UNTYPED', 'a selection (where without iterate_over) names at least one type: its type key is an empty list'),
+    );
+  }
+  const iterated = phase.iterate_over;
+  if (iterated !== undefined && !COLLECTION_REF_RE.test(iterated) && whereType !== undefined) {
+    const mismatch = (path: string, message: string): void => {
+      out.push(error(file, path, 'E_PHASE_WHERE_TYPE_MISMATCH', message));
+    };
+    if (Array.isArray(whereType) && whereType.length === 0) {
+      mismatch(at('where.type'), `where.type is an empty list: it matches no ${iterated}`);
+    }
+    const values = Array.isArray(whereType) ? whereType : [whereType];
+    values.forEach((value, k) => {
+      if (typeof value === 'string' && value.includes('{') && value.includes('}')) return;
+      if (value === iterated) return;
+      mismatch(Array.isArray(whereType) ? at(`where.type[${k}]`) : at('where.type'), `where.type '${String(value)}' is not the iterated type '${iterated}'`);
+    });
+  }
 
   if (bindings.decided) {
     const unbound = (token: string, where: string, role: 'action' | 'check'): void => {
@@ -514,6 +535,42 @@ export function bindingsFileDiagnostics(bindings: BindingsYaml): Diagnostic[] {
   for (const [name, entries] of Object.entries(bindings.collections ?? {})) {
     for (const issue of collectionKeyIssues(entries)) {
       out.push(error(BINDINGS_FILE, `collections.${name}[${issue.index}]`, 'E_BINDING_COLLECTION_KEY', issue.message));
+    }
+  }
+  return out;
+}
+
+/**
+ * `W_BINDING_KEY_UNUSED` (spec-003 Layer 3, `bug-436`, task-407 D5 (a)): each `checks` / `actions` key of
+ * `workflows/bindings.yaml`, in file order, that equals no token name of its own section in a loaded workflow.
+ * The check tokens are `checks.pre`, `checks.post` and `awaits.evidence`. Not decided while an included file is
+ * missing or failed its structural pass; a built-in token's key is skipped (`E_BINDING_BUILTIN_TOKEN` reports it).
+ */
+export function unusedBindingDiagnostics(
+  files: readonly LoadedWorkflowFile[],
+  index: WorkflowRegistryIndex,
+  bindings: BindingsYaml,
+): Diagnostic[] {
+  if (!index.namesComplete || files.some((loaded) => loaded.workflow === null)) return [];
+  const used = { actions: new Set<string>(), checks: new Set<string>() };
+  for (const loaded of files) {
+    for (const phase of loaded.workflow!.phases) {
+      for (const action of phase.actions ?? []) used.actions.add(tokenName(action));
+      for (const check of [...(phase.checks?.pre ?? []), ...(phase.checks?.post ?? [])]) used.checks.add(tokenName(check));
+      if (phase.awaits !== undefined) used.checks.add(tokenName(phase.awaits.evidence));
+    }
+  }
+  const out: Diagnostic[] = [];
+  const sections: Array<['checks' | 'actions', 'check' | 'action', Record<string, unknown>]> = [
+    ['checks', 'check', bindings.checks ?? {}],
+    ['actions', 'action', bindings.actions ?? {}],
+  ];
+  for (const [section, role, entries] of sections) {
+    for (const key of Object.keys(entries)) {
+      if (isBuiltinToken(key) || used[section].has(key)) continue;
+      out.push(
+        warning(BINDINGS_FILE, `${section}.${key}`, 'W_BINDING_KEY_UNUSED', `${role} binding '${key}' names no ${role} token of a loaded workflow`),
+      );
     }
   }
   return out;

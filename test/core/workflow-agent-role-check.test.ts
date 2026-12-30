@@ -230,19 +230,21 @@ describe('task-340 AC 2 — through the registry at HEAD, `workflow list` and th
     expect(ofCode(result.value!.diagnostics)).toEqual(EXPECTED);
   });
 
-  it('(h) `workflow list --format json`: exit 0, the two warnings in the payload, empty stderr', () => {
+  it('(h) `workflow list --format json`: exit 0, the two warnings in the payload, each also a {"warning"} line on stderr (bug-589)', () => {
     const run = runCliEntry(repo, ['workflow', 'list', '--format', 'json']);
-    expect(run.stderr).toBe('');
+    const diagnostics = (JSON.parse(run.stdout) as { diagnostics: Diag[] }).diagnostics;
+    expect(run.stderr.split('\n').filter((l) => l.startsWith('{"warning"'))).toHaveLength(diagnostics.length);
     expect(run.status).toBe(0);
     expect(ofCode((JSON.parse(run.stdout) as { diagnostics: Diag[] }).diagnostics)).toEqual(EXPECTED);
   });
 
   // task-370 AC 3 (red-first; `spec-008` §2 "The console rendering", rules 6 and 8, as amended at `dd9e79a63`): the
   // console is the generic rendering of the json payload, each diagnostic a table row after `⚠ ` (`\u26a0`).
-  it('(h) `workflow list --format console`: exit 0, the generic rendering of the json payload, the two warnings as `⚠ ` rows, empty stderr', () => {
+  it('(h) `workflow list --format console`: exit 0, the generic rendering of the json payload, the two warnings as `⚠ ` rows, one `warning: ` line on stderr per payload diagnostic', () => {
     const asJson = runCliEntry(repo, ['workflow', 'list', '--format', 'json']);
     const run = runCliEntry(repo, ['workflow', 'list', '--format', 'console']);
-    expect(run.stderr).toBe('');
+    const payload = (JSON.parse(asJson.stdout) as { diagnostics: Diag[] }).diagnostics;
+    expect(run.stderr.split('\n').filter((l) => l.startsWith('warning: '))).toHaveLength(payload.length); // bug-589
     expect(run.status).toBe(0);
     expect(run.stdout).toBe(renderGenericConsole(JSON.parse(asJson.stdout), { color: false }));
     expect(run.stdout.split('\n').filter((line) => line.startsWith(`  \u26a0 ${CODE} `))).toHaveLength(EXPECTED.length);

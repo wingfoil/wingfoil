@@ -212,7 +212,7 @@ export function statusWorkflow(inputs: NextInputs, deduction: Deduction, ref?: s
  *   cannot answer.
  */
 export function workflowStatusAtHead(root: string, ref?: string): CoreResult<StatusResult> {
-  const snapshot = readDeductionSnapshotAtHead(root);
+  const snapshot = readDeductionSnapshotAtHead(root, true);
   const deduction = deduceWorkflowState(snapshot);
   return statusWorkflow(readNextInputs(root, snapshot, deduction), deduction, ref);
 }

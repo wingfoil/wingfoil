@@ -42,7 +42,8 @@ function errorsOf(root: string): Diag[] {
     loadWorkflowsYaml(root);
   } catch (err) {
     expect(err).toBeInstanceOf(ValidationError);
-    return (err as { diagnostics: Diag[] }).diagnostics;
+    // task-407: a binding fixture here names no workflow token; W_BINDING_KEY_UNUSED has its own tests.
+    return (err as { diagnostics: Diag[] }).diagnostics.filter((d) => d.code !== 'W_BINDING_KEY_UNUSED');
   }
   throw new Error('expected loadWorkflowsYaml to throw');
 }
@@ -319,6 +320,7 @@ describe('spec-003 Layer 3 — workflows/bindings.yaml', () => {
   });
 
   it('task-298 AC 1 — a check may be bound manual: true (dl-172 (a)); a run check keeps its default severity', () => {
+    writeMain(repo, '  - name: go\n    checks:\n      pre: [ demo.ok, lint.clean ]\n');
     writeBindings(repo, 'checks:\n  demo.ok: { manual: true }\n  lint.clean: { run: [npm, run, lint] }\n');
     const result = loadWorkflowsYaml(repo) as unknown as { bindings: { checks: unknown }; diagnostics: unknown };
     expect(result.bindings.checks).toEqual({
@@ -422,6 +424,7 @@ describe('spec-003 Layer 3 — workflows/bindings.yaml', () => {
   it('an empty file is no bindings and no diagnostic; a wingfoil check that is not agent execute is legal', () => {
     writeBindings(repo, '');
     expect(loadWorkflowsYaml(repo).diagnostics).toEqual([]);
+    writeMain(repo, '  - name: go\n    checks:\n      pre: [ memory.found ]\n');
     writeBindings(repo, 'checks:\n  memory.found: { run: [wingfoil, memory, search, agent] }\n');
     expect(loadWorkflowsYaml(repo).diagnostics).toEqual([]);
   });

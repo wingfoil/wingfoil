@@ -101,6 +101,62 @@ describe('task-373 — the deduction readers write each diagnostic on stderr, st
   });
 });
 
+/**
+ * task-413 AC 7 (red-first, `bug-589`, design D6 (a)): `workflow list` and `workflow show` write one success warning on
+ * stderr per diagnostic of their payload, under every format, as the readers do; payload, stdout and exit code are
+ * unchanged. Same fixture as the readers' table: one `W_UNCOMMITTED_INPUTS`.
+ */
+const LIST_SHOW: readonly { readonly name: string; readonly args: readonly string[] }[] = [
+  { name: 'workflow list', args: ['workflow', 'list'] },
+  { name: 'workflow show delivery', args: ['workflow', 'show', 'delivery'] },
+];
+
+describe('task-413 AC 7 — workflow list and workflow show write each payload diagnostic on stderr (spec-008 §2, spec-017 §7.5, §7.6, bug-589)', () => {
+  let repo: string;
+  let clean: string;
+
+  beforeAll(() => {
+    repo = seedStep();
+    startMarked(repo);
+    appendFileSync(join(repo, DIRTY_FILE), 'an edit the deduction does not read\n');
+    clean = seedStep();
+    startMarked(clean);
+  });
+
+  afterAll(() => {
+    removeTempDir(repo);
+    removeTempDir(clean);
+  });
+
+  it.each(LIST_SHOW)('$name — console: exit 0, stderr exactly the one warning: line', ({ args }) => {
+    const run = runCliEntry(repo, args);
+    expect(run.status).toBe(0);
+    expect(run.stderr).toBe(`${WARNING_LINE}\n`);
+  });
+
+  it.each(LIST_SHOW)('$name — --format json: the payload keeps its diagnostics, one {"warning"} line on stderr', ({ args }) => {
+    const run = runCliEntry(repo, [...args, '--format', 'json']);
+    expect(run.status).toBe(0);
+    expect((JSON.parse(run.stdout) as { diagnostics: unknown }).diagnostics).toEqual([DIAGNOSTIC]);
+    expect(run.stderr).toBe(`${JSON.stringify({ warning: WARNING_TEXT })}\n`);
+  });
+
+  it.each(LIST_SHOW)('$name — --format yaml: the payload keeps its diagnostics, one { warning } document on stderr', ({ args }) => {
+    const run = runCliEntry(repo, [...args, '--format', 'yaml']);
+    expect(run.status).toBe(0);
+    expect((yamlLoad(run.stdout) as { diagnostics: unknown }).diagnostics).toEqual([DIAGNOSTIC]);
+    expect(yamlLoadAll(run.stderr)).toEqual([{ warning: WARNING_TEXT }]);
+  });
+
+  it.each(LIST_SHOW)('$name — with no diagnostic, stderr is empty under every format (characterization)', ({ args }) => {
+    for (const format of ['console', 'json', 'yaml']) {
+      const run = runCliEntry(clean, [...args, '--format', format]);
+      expect(run.status).toBe(0);
+      expect(run.stderr).toBe('');
+    }
+  });
+});
+
 describe('task-373 D4 — the pre-marker rule is a stderr warning of workflow status, the last of them (spec-017 §3.2, §7.4)', () => {
   let repo: string;
 

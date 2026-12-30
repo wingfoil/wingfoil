@@ -318,6 +318,56 @@ describe('AC 6 — dl-025: release-line-cycle runs user-docs\' align-agent-docs 
   });
 });
 
+describe('task-413 — spec-017 §12 states no figure: the conformance test pins the registry size (D5 (a), bug-315; characterization)', () => {
+  it('27 workflows and 109 phases load at HEAD', () => {
+    const { workflows } = registry();
+    expect(workflows).toHaveLength(27);
+    expect(workflows.reduce((sum, w) => sum + w.phases.length, 0)).toBe(109);
+  });
+});
+
+describe('task-413 AC 2 — release-planning.build-backlog stamps the release before and after it adds tasks (D2 (a), bug-294)', () => {
+  const STAMP = 'element.set_release("{release.version}")';
+  const buildBacklog = () => registry().workflows.find((w) => w.name === 'release-planning')!.phases.find((p) => p.name === 'build-backlog')!;
+
+  it('its first action is element.set_release, so it reaches the selected decision-logs and bugs, and its last action is too', () => {
+    const actions = buildBacklog().actions ?? [];
+    expect(actions[0]).toBe(STAMP);
+    expect(actions[actions.length - 1]).toBe(STAMP);
+    expect(actions.filter((a) => a === STAMP)).toHaveLength(2);
+  });
+
+  it('its description says what each stamp reaches, and that an adr and a tech-spec are stamped by hand', () => {
+    const text = String(buildBacklog().description).replace(/\s+/g, ' ');
+    expect(text).toMatch(/before the tasks are added/);
+    expect(text).toMatch(/stamped by hand/);
+  });
+});
+
+describe('task-413 AC 3 — retrospective.approve has evidence that is false before the approval (D3 (a), bug-295)', () => {
+  it('selects its own retrospective in draft or in-discussion, so a ready one or another one never completes it (M4, M5)', () => {
+    const approve = registry().workflows.find((w) => w.name === 'retrospective')!.phases.find((p) => p.name === 'approve')!;
+    expect(approve.where).toEqual({ type: 'retrospective', id: 'retro-{release.version}', status: ['draft', 'in-discussion'] });
+    expect(approve.actions).toEqual(['retrospective.set_state(ready)']);
+    expect(approve.approval).toEqual({ by_role: 'approver' });
+  });
+
+  it('is no checkpoint and no approval recorded by workflow finalize: the selection is its evidence', () => {
+    const { checkpoints, finalizeApprovals } = measure(registry().workflows);
+    expect(checkpoints).not.toContain('retrospective.approve');
+    expect(finalizeApprovals).not.toContain('retrospective.approve');
+  });
+
+  it('user-docs and agent-docs keep a literal produces and complete by the approver\'s record (M6, D4 (c); characterization)', () => {
+    const { workflows } = registry();
+    for (const [name, phaseName] of [['user-docs', 'align-user-docs'], ['agent-docs', 'align-agent-docs']] as const) {
+      const phase = workflows.find((w) => w.name === name)!.phases.find((p) => p.name === phaseName)!;
+      expect((phase.produces ?? []).length).toBeGreaterThan(0);
+      expect(phase.approval).toEqual({ by_role: 'approver' });
+    }
+  });
+});
+
 describe('workflows/bindings.yaml (dl-090 Action 3, dl-153 (A))', () => {
   it('carries format 1, and binds dev-loop.refactor\'s gates to the commands its comment named', () => {
     const { bindings } = registry();
