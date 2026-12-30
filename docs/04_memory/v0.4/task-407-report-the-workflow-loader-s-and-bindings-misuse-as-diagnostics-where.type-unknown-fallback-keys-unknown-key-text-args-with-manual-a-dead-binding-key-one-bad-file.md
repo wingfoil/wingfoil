@@ -456,10 +456,19 @@ and `GIT_COMMITTER_EMAIL` set to the agent identity. With them set, about 1051 t
   explained; the reviewer also runs the full suite with `npm run test:no-identity`, quotes its whole `Tests:` line,
   and explains any gap between its total and the total on the task branch's base.
 
+### done (2026-12-30)
+
+The third review rejected the task for one sentence of `CHANGELOG.md`: item (1) said that a `where.type` list with a wrong value
+beside the iterated type matched nothing, while it selected the same elements as the iterated type alone. The approver approved the
+task, and the sentence is corrected on `main` by `4fab5fc74`. Reviewed head `73452efe9`, merged by `720bc9621`.
+
 ### Retrospective
 
 - `bug-441` asked for a sweep of the unions, and the same defect sits in `awaits`, which is not one. Evidence: the measurement in the
   design notes. Proposal: a sweep is worded by the symptom (an unknown key that prints zod's text), not by the construct.
+- review: three rejects, and the last two were about what the changelog said the old behaviour was; the sentence of the last one
+  was written while resolving the one before (`037fc4b29`). Proposal: a sentence on the old behaviour cites the line of the
+  code, or the run on the released build, that shows it.
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
