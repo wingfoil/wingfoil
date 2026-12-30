@@ -59,4 +59,5 @@ Captured on 2026-10-09 by `bug-ingest-rel-v0.3-w3b3-review-findings-plan`, from 
 
 ### Retrospective
 
-None.
+- fix: `fallback` takes only `step` and `set_state`; any other key is refused, with a message that says where the reject path's
+  actions go (`6cb6417d8`, `spec-003` Layer 2). Reviewed head `73452efe9`, merged by `720bc9621`.
