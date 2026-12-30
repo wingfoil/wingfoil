@@ -69,4 +69,5 @@ caught only because a reviewer read the output.
 
 ### Retrospective
 
-- None.
+- fix: an unknown key in `produces`, `approval` or `awaits` is refused with WingFoil's own message before zod's
+  shapes are tried, so the text no longer follows the zod release (`6cb6417d8`, `4058aea2d`). Reviewed head `73452efe9`, merged by `720bc9621`.
