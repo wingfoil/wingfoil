@@ -60,4 +60,5 @@ ignored, while the same shape on a check is refused.
 
 ### Retrospective
 
-- None.
+- fix: an action binding with `manual: true` and `args` is refused with the message a check binding gives, for an action
+  (`6cb6417d8`, `spec-003` Layer 3). Reviewed head `73452efe9`, merged by `720bc9621`.
