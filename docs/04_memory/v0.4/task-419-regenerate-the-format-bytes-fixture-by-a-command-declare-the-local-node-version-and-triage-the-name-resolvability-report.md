@@ -223,6 +223,26 @@ name-resolvability lists. The format-bytes suite and `run-tests.test.ts` still p
 
 Added `captureFormatBytes` and `PINNED_ADD_SHA` to the format-bytes helper and the `WINGFOIL_UPDATE_FORMAT_BYTES=1` switch (with the header command) to the suite; `.nvmrc` (`22.21.0`), `scripts/node-version.cjs` with its `.d.cts`, the `check:node` script, `warnNode` in `runTests` and its wiring in `main`; the allowlist triage (129 stale entries removed, the 17 untriaged and the 4 exhausted settled, the three new `spec-021` findings listed as `task-406`'s or an example); `PARITY_MODE` to `'fail'` (D6); `CONTRIBUTING.md` names `.nvmrc` and `check:node`. Runs with `npm run test:no-identity`: `Tests: 785 passed, 785 total` on `test/docs`, `run-tests`, `node-version`; the five cli suites of red and the format-bytes suite: `Tests: 1 skipped, 95 passed, 96 total`; `npm run lint` clean. Not run: the header's capture command with the env prefix (a headless run refuses it); `captureFormatBytes` into a temporary directory is byte-identical to the 53 stored files (`format-bytes-capture.test.ts`). The spec amendments of D7 and `spec-015` §2 stay the approver's.
 
+### review (reviewer, 2026-12-30)
+
+First review: `memory history` shows no reject. Reviewed `a3e43445f...56850cda1` in `<worktree>`.
+- Git handoff: red `88de63a3b` comes before green `0793a38da` and `9b1dba3d0`. `git diff --stat 88de63a3b HEAD` over red's four
+  test files prints nothing, so they are unchanged since red. Refactor added only the merge `56850cda1`, and the script runner
+  recorded its checks as `pass` (coverage, lint, typecheck, API docs).
+- Full suite, `npm run test:no-identity` (`bug-616`), under the heavy-gate lock: `Tests: 1 skipped, 15998 passed, 15999 total`
+  (882 suites). The skipped test is the capture test, which runs only with `WINGFOIL_UPDATE_FORMAT_BYTES=1`. The branch adds
+  3 suites with `Tests: 23 passed, 23 total` (`format-bytes-capture`, `node-version`, `run-tests-warn-node`) and that one
+  skipped test. The base would then count 15975 tests in 879 suites. That figure is derived, not measured. The run printed
+  `warning: this run uses Node 22.23.5, but .nvmrc declares 22.21.0: …` once, which is AC 4 seen live.
+- AC 5: both allowlists carry `reason: UNTRIAGED` 0 times (the same grep finds 4 `reason: PLANNED`, all citing `task-406`,
+  which is `in-progress`). Both gates are in `fail` mode and pass. The `spec-001` and `spec-009` `E_INVALID_*` entries are gone
+  because `task-394` is `done`. `grep -rln E_UNKNOWN_COMMAND src test` finds only `test/cli/program.integration.test.ts`
+  (a comment), so the code has no such code.
+- Not run: the header's capture command, because a headless run refuses the env-var prefix. As in green, what covers it is
+  `captureFormatBytes` into a temporary directory, which gives the 53 stored files byte for byte. The suite's own reading of
+  the switch is still unasserted (`testing` T1). The approver can run the header's command and check `git status --short`.
+- No findings.
+
 ### Note for every step until task-430 is merged (orchestrator, 2026-12-22)
 
 `bug-616`: under the script runner, the jest run inherits `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`
