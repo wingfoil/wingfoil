@@ -65,6 +65,172 @@ older reader refuses it, so `dl-205`'s pinned-build rule applies when this repos
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-30)
+
+**Read at `f5eb08978`**, in `<worktree>`, with `grep` over `src/`; no prototype was run. A phase's role is read in these
+places:
+
+- `src/workflow/schema.ts:270`: `role: z.string().optional()`.
+- `src/workflow/deduce.ts:1723`: the step takes `role: phase.role ?? null`. `workflow next`, `status`, `tree`, `agent list`,
+  `agent execute` (`src/agent/step.ts:117`, `resolveStepRole`) and the MCP state Resources all read this field. They never
+  read `phase.role` again, so the selection is resolved here, once.
+- `src/core/workflow-core-checks.ts:186,195`: `E_PHASE_ROLE_UNKNOWN` and `W_WORKFLOW_AGENT_ROLE_UNEXECUTED`.
+- `src/core/workflow-diagnostics.ts:229,239`: `E_PHASE_MODE_NOT_INDEPENDENT` and `E_PHASE_EXECUTOR_WITHOUT_ROLE`.
+- `src/core/workflow-list-show.ts:405`: `role` and the role's `directives` in `workflow show`.
+- The innermost frame's element carries its frontmatter (`deduce.ts:618-624`, `frame.element.frontmatter`). `deduce.ts:843`
+  already reads a scalar field from it with `scalarText`, so the selection needs no new git read.
+- The pinned build refuses the object form. `node_modules/wingfoil-released/dist/workflow/schema.js:194` reads
+  `role: zod_1.z.string().optional()`, so a phase with `role: { by_field … }` fails its load with `E_VALIDATION`.
+
+#### Rulings proposed for the design gate
+
+- **D1: a value that matches no case, with no `default` (AC 4).** (a) The deduction keeps to warnings (`spec-017` §2,
+  "deduction never refuses"). The step gets `role: null` and a step-attached warning `W_PHASE_ROLE_UNRESOLVED` that names
+  the field. `workflow next` prints the role as unresolved and names the field. `agent execute` on that step refuses with
+  exit `1`, `VALIDATION`, and a message that names the field. (b) An `E_` code raised by the deduction, so every workflow
+  command fails. *Recommendation: (a).* Under (b), one element with an unexpected value would block every workflow command
+  in the repository, including the `workflow next` that has to show the problem. Under (a) the error that AC 4 asks for is
+  the refusal of the one command that needs the role. The warning reports the same fact everywhere else. **This is a
+  reading of AC 4's "is an error"**, so the approver rules on it.
+- **D2: the code for a malformed object (AC 2).** (a) `E_VALIDATION` at `phases[<i>].role`, with WingFoil's own message, as
+  `task-407` D3 did for `fallback`, `produces`, `approval` and `awaits`. (b) A new code. *Recommendation: (a).* It is one
+  more shape refused by the schema, and the message names the shape.
+- **D3: a phase with no bound element.** A selection needs an element. Inside an `element:` iteration the frame is a
+  collection entry, and some phases have no frame at all. (a) The step is unresolved, as in D1, and the warning says
+  `no bound element`. (b) A loader check. *Recommendation: (a).* The loader cannot always tell which element a sub
+  included elsewhere will run on. The deduction knows the frame.
+- **D4: adoption by this repository.** (a) This task changes no `.wingfoil/` file. The object form is tested on fixtures
+  only. When this repository adopts it, `dl-205`'s rule applies: the pinned build refuses it (above), so adoption waits
+  for the pin that reads it, or declares the break. (b) Adopt it now. *Recommendation: (a).* No criterion asks for adoption,
+  and no workflow here needs two roles for one phase.
+
+#### The design
+
+1. **Schema** (`src/workflow/schema.ts`). `role` is a string or a strict object
+   `{ by_field: string (non-empty), cases: { <value>: <role> } (at least one entry), default?: string }`. The unknown-key
+   refusal comes before the union (`task-407`'s `refuseUnknownKey`). The message is `role must be a role name or
+   { by_field, cases, default } with no other key`, then ` (unknown key '<key>')` when there is one. An empty `cases`
+   gives `role.cases must map at least one value to a role`. A plain string is unchanged.
+2. **Loader and core checks**, each applied to every role a selection names: the case values in declared order, then
+   `default`.
+   - `E_PHASE_ROLE_UNKNOWN` at `phases[<i>].role.cases.<value>` or `phases[<i>].role.default`, with today's message.
+   - `E_PHASE_MODE_NOT_INDEPENDENT` when any of those roles is `reviewer`, `qa` or `tester` and `mode` is not `fresh`, with
+     the first such role in the message.
+   - `W_WORKFLOW_AGENT_ROLE_UNEXECUTED`: one per role no agent executes, in that order.
+   - `E_PHASE_EXECUTOR_WITHOUT_ROLE`: a selection counts as a role.
+3. **Resolution** (`src/workflow/deduce.ts`, where the step is built). Read `frame.element.frontmatter[by_field]` with
+   `scalarText`. If it equals a key of `cases`, the role is that case's role. If not and `default` is set, the role is
+   `default`. Otherwise the step is unresolved (D1, D3). A list value, or a missing or blank field, matches no case. The
+   step gains `roleSelection: { field, value, by: 'case' | 'default' } | null`, which is `null` for a plain string. The
+   element is the one the deduction reads at its commit (`HEAD`, or the end commit's parent in `workflow tree`), so the role
+   is a function of committed data (REQ-SYS-07). Under `task-396`, an open instance reads its own configuration, so a run
+   started under a plain string keeps it.
+4. **`W_PHASE_ROLE_UNRESOLVED`**, warning, step-attached (`spec-017` §1.3). `file` is the instance's plan and `path` is the
+   step key. The messages are `step <key> selects its role by field '<field>' of <type>:<id>, whose value '<value>' matches
+   no case and the selection has no default` (or `…, which is missing or blank, and …`), and `step <key> selects its role by
+   field '<field>' but has no bound element`.
+5. **`workflow next` console** (`src/core/workflow-next.ts:864`). On a selected role, the line reads
+   `role: <role> (an agent role), selected by <field>: <value>[ (default)] — held by …`. On an unresolved one it reads
+   `role: (unresolved: field '<field>')`. JSON: `role` stays the resolved string or `null`, and `roleSelection` is added.
+   `--role` and `--assigned-to` filter on the resolved role.
+6. **`agent execute`** (`src/agent/step.ts`, `resolveStepRole`). When `step.role` is `null` and `roleSelection` names a
+   field, it refuses with `step '<key>' selects its role by field '<field>' and no case matches: give --role <role>` (exit
+   `1`, `VALIDATION`). `--role` still overrides the step (P5.3.2 sc. 4). The session context URI and the
+   `{role}-session` prompt are built from the resolved role, as today, so the directives loaded are that role's (AC 5).
+7. **`workflow show`** (`workflow-list-show.ts`). `role` is reported as declared, a string or the object. For an object,
+   `directives` is replaced by `roleDirectives: { <role>: [ids] }` over the selection's roles. The console prints
+   `role: by <field>: <value> → <role>, …; default <role>`.
+8. **Docs, for green.** `docs/cli-reference.md` (`workflow next`'s role line and `roleSelection`, and `workflow show`),
+   `CHANGELOG.md` (the new form, the new warning, and a note that a 0.3.x reader refuses the form), and the BDD scenarios.
+
+#### Acceptance criteria, classified (`dl-014` T1) and red cases
+
+| AC | Class | Cases |
+|---|---|---|
+| 1 | documentation | The approver's amend of `spec-003` (below); no test. |
+| 2 | red-first | A phase with `role: { by_field: kind, cases: { feature: developer, fix: tester }, default: developer }` loads. A string role keeps today's payload. Refused with `E_VALIDATION` at `phases[<i>].role`, with the messages of item 1: an unknown key, a missing `by_field`, an empty `cases`, and `cases` that is not a map. An unknown role in a case and in `default` gives `E_PHASE_ROLE_UNKNOWN` at the paths of item 2. A `tester` case with `mode: resume` gives `E_PHASE_MODE_NOT_INDEPENDENT`. |
+| 3 | red-first | Two tasks, `kind: feature` and `kind: fix`, at one phase: `workflow next` prints each one's role and `selected by kind: <value>`, JSON `roleSelection`. A task without a matching value and with a `default` prints `(default)`. After a commit that changes the field, the role follows. |
+| 4 | red-first | No match and no `default`: the warning names the field, the step role is `null`, `workflow next` exits `0` and prints `unresolved`, and `agent execute --next` exits `1` naming the field (D1 (a)). The same with no bound element (D3). |
+| 5 | red-first | `agent execute --next --dry-run` on each of the two elements: the run's role is the resolved one, and the session URI carries it. The `{role}-session` prompt with that element and state lists that role's directives and none of the other's. |
+| 6 | red-first | The scenario below, bound in a test under `test/` named after P5.3.2. |
+| 7 | documentation | `docs/cli-reference.md`; `test/docs/cli-reference.test.ts` stays green. |
+| 8 | verification | These notes: no `.wingfoil/` file changes (D4), and the pinned build's refusal is recorded above. |
+
+Each case can be written from the registered operations and the CLI on a fixture repository, without reading `src/`.
+
+**Scenario (AC 6)**, in `P5.3.2-agent-role-selection.feature`:
+
+```gherkin
+  # dl-229: one phase, two roles, selected by a field of the element.
+  Scenario: A phase selects its role from a field of the element
+    Given a workflow phase whose role is selected by the field "kind": "feature" runs as developer, "fix" as tester
+    And two tasks at that phase, one with kind "feature" and one with kind "fix"
+    When I run "wingfoil workflow next" for each task
+    Then the first step's role is "developer", selected by kind: feature
+    And the second step's role is "tester", selected by kind: fix
+    And "wingfoil agent execute" on each step loads the directives of that step's role
+```
+
+#### Checks of the step
+
+- **`dl-015`.** I read the Execution Notes of the three `depends_on` tasks (all `done`), and the Decision and Actions of
+  `dl-229` (`ready`, ratified (a) at `ba30e9022`):
+  - `task-390`: its records and "own" rules do not touch roles. A selected role changes nothing about who may approve:
+    `approval:` keeps its own `by_role`.
+  - `task-396`: every reader of a step uses the instance's own configuration, so item 3 resolves against the phase of
+    that configuration. A run started before adoption keeps its string role.
+  - `task-407`: an unknown key is refused before the union with WingFoil's own message. Item 1 follows that rule (D2).
+    Its risk 4 says that `spec-003` amendments from several tasks are merged by hand.
+- **Tech-specs.** None is missing. `spec-003` (schema, diagnostics), `spec-017` (step shape, `next` output) and `spec-016`
+  (agent role selection) are `approved` and cover the scope. Each needs the revisions below.
+- **Criteria.** AC 4's "error" against `spec-017` §2's warnings-only deduction is ruled by D1. No other contradiction.
+- **Pinned build.** This task changes no file under `.wingfoil/` (D4), so nothing loads differently. The break for a later
+  adoption is recorded above: the 0.3.2 schema reads `role` as a string only.
+
+#### Pending amendments (approver)
+
+To be applied with `memory amend` before `red`. They are text here because this step may leave no uncommitted file. They
+assume every recommendation above.
+
+**`spec-003-workflows-yaml-schema`**
+
+- Layer 2, `role` row: the type becomes "string (a `dna.yaml` role) \| `{ by_field, cases, default? }`". At the end, add:
+  "From `minor-v0.4` (`dl-229`), the object form selects the role from a frontmatter field of the element the step runs
+  on. `by_field` names the field. `cases` maps each value to a role. `default`, which may be absent, is the role for any
+  other value. The selection is resolved by the deduction at the commit it reads (`spec-017` §4), and every rule below on
+  the phase's `role` applies to each role the selection names. A 0.3.x reader refuses the form (`dl-205`)."
+- Zod shape: `role: z.union([z.string(), RoleSelection]).optional()`, where `RoleSelection` is
+  `z.object({ by_field: z.string().min(1), cases: z.record(z.string(), z.string()), default: z.string().optional() }).strict()`,
+  with at least one entry in `cases`.
+- "Diagnostics", "Where each check runs": add `role` to the list of fields whose unknown key is one `E_VALIDATION`, with
+  item 1's messages.
+- Table: `E_PHASE_ROLE_UNKNOWN` adds "or a role a `role` selection names (path `phases[<i>].role.cases.<value>` or
+  `.role.default`)". `E_PHASE_MODE_NOT_INDEPENDENT` and `W_WORKFLOW_AGENT_ROLE_UNEXECUTED` add "for a selection, each role it
+  names, case values in declared order, then `default`".
+- Process Notes: **Revision (2026-12-30, `task-418`): a phase's role selected by an element field (`dl-229`).** No
+  `format` bump, because the form is additive (`dl-149`). Edited in place without a supersede or a state change
+  (`dl-047`).
+
+**`spec-017-workflow-commands-and-state-deduction`**
+
+- §2, a new row: `W_PHASE_ROLE_UNRESOLVED`, warning, with item 4's condition and messages; §1.3 makes it a step-attached
+  code.
+- §6 (what a step reports): the role of a step whose phase declares a selection is resolved from its bound element at the
+  deduced commit, and `roleSelection` says which field and value chose it.
+- §7 (`workflow next` console) and §8 (the step shape): item 5's line and `roleSelection`. `workflow show`: item 7.
+- The same dated Revision.
+
+**`spec-016-agent-execution`**, §3.2 (Resolution, the role of a run) and §3.7 (Refusals): "a step whose role is unresolved (`spec-017`,
+`W_PHASE_ROLE_UNRESOLVED`) is refused without `--role`, and the message names the field". Add the same dated Revision.
+
+#### Risks
+
+1. `task-412`, `task-413` and `task-414` also amend `spec-003`, so the texts are merged by hand (`task-407` risk 4).
+2. A consumer project that adopts the form and runs a 0.3.x build gets `E_VALIDATION` on every workflow command. The
+   CHANGELOG says so.
+3. `workflow show`'s `directives` is absent for a selection and replaced by `roleDirectives`. A consumer that reads
+   `directives` on every phase must handle the absence.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
