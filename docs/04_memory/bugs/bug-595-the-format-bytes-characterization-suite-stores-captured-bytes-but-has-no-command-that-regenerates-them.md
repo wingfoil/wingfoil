@@ -58,3 +58,6 @@ The stored bytes can be updated only by rebuilding the capture by hand from the 
   finds only decision-logs about other subjects (documentation, presentation and integrity).
 
 ### Retrospective
+
+- fix: `WINGFOIL_UPDATE_FORMAT_BYTES=1` makes the suite write the stored files from the runs it compares, and its header names the
+  command (`0793a38da`). Reviewed head `56850cda1`, merged by `8e1cc2776`.
