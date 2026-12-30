@@ -58,6 +58,8 @@ export interface RunTestsOptions {
       | { readonly status: null; readonly signal: string | null }
       | Promise<number | { readonly status: null; readonly signal: string | null }>,
   ) => Promise<number | null>;
+  /** Called once before the gate of a heavy run, never for a targeted one (`task-419`, `bug-596`). */
+  readonly warnNode?: () => void;
 }
 
 /**
