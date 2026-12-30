@@ -375,6 +375,10 @@ After the reject of 2026-12-30 (the placeholders and the table of the Retrospect
 - **Full suite**, whole, on the head with main merged in, attached, with `npm run test:no-identity` (`bug-616`): `Test Suites: 1
   failed, 901 passed, 902 total`; `Tests:       6 failed, 16412 passed, 16418 total`. The six failures are the red-first rows of
   `test/core/workflow-next-step-placeholders.test.ts` and no other test fails.
+- **Rerun after merging main again (2026-12-30), the two suites alone, `npm run test:no-identity -- <file>`:**
+  `test/core/workflow-next-step-placeholders.test.ts` `Tests: 6 failed, 2 passed, 8 total` (the expected red);
+  `test/memory/retrospective.test.ts` `Tests: 55 passed, 55 total`. Red's last test commit stays
+  `6e8530f837c1e1fef7972268fd0d8f3a2be0361c`.
 
 ### Retrospective
 
