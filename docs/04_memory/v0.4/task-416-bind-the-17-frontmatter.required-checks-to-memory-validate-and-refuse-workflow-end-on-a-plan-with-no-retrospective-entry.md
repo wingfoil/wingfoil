@@ -348,6 +348,34 @@ from `check`, behaviour unchanged; no test file touched. `npm run typecheck`, `n
 `npm run test:no-identity` (`bug-616`) the two red integration suites printed `Tests: 23 passed, 23 total`. The full suite was
 last run in green's second pass (`16252 passed, 16252 total`).
 
+### red, second pass (tester, 2026-12-30)
+
+After the reject of 2026-12-30 (the placeholders and the table of the Retrospective rule). New last test commit:
+`6e8530f837c1e1fef7972268fd0d8f3a2be0361c` on the task branch.
+
+- **(a) Merge.** `git merge --no-edit main` conflicted in `CHANGELOG.md` and `.wingfoil/workflows/bindings.yaml` only. The
+  changelog keeps both entries. In `bindings.yaml`, main's `3.6` text (task-407) stays, this branch's text follows it as `3.7`,
+  and `version` is `3.7`. Merge commit `223f75e96`.
+- **(b) AC 2, red-first (`bug-296`).** `test/core/workflow-next-step-placeholders.test.ts`, through the `workflowNext` operation
+  on a fixture whose `bindings.yaml` binds `frontmatter.required` to `wingfoil memory validate --workflow {step.instance}
+  --step {step.key} --require {fields}`. Run alone with `npm run test:no-identity`: `Tests: 6 failed, 2 passed, 8 total`. The six
+  fail on the unfilled placeholders: a step with a scope element (pre and post), a step with none, the key and instance of each,
+  an `awaits` evidence bound the same way, the Memory type `step` selected (its element holds the fields `key` and
+  `instance`), and `{element.path}` left as written beside a filled `{step.key}`. The two that pass first time are
+  characterization: an action binding's `{step.instance}` and `{step.key}` stay as written, and `workflow show` prints the
+  placeholders as written. `{fields}` is filled today, so each failing row differs from today's output in the two step
+  placeholders only. `{element.path}` and `{element.<field>}` stay unfilled, as the reject rules.
+- **(c) AC 5 / D6 (a), characterization.** `test/memory/retrospective.test.ts`: 27 rows, each through
+  `hasRetrospectiveEntry` of `src/memory/retrospective.ts` and of `scripts/check-retrospective.cjs`, plus a row comparing the two
+  lists of answers. `Tests: 55 passed, 55 total` on the first run, so the two copies agree on every case of the reject: the
+  template's comment alone, prose, None, an empty subsection, no heading, the heading outside Execution Notes, two headings,
+  the heading in a fenced block, an unclosed comment, Windows line endings, with and without frontmatter. No case is forced,
+  and neither copy of the rule needs a change.
+- The tests read the interface only (`workflowNext`, `workflowShowAtHead`, `hasRetrospectiveEntry`), not the implementation.
+- **Full suite**, whole, on the head with main merged in, attached, with `npm run test:no-identity` (`bug-616`): `Test Suites: 1
+  failed, 901 passed, 902 total`; `Tests:       6 failed, 16412 passed, 16418 total`. The six failures are the red-first rows of
+  `test/core/workflow-next-step-placeholders.test.ts` and no other test fails.
+
 ### Retrospective
 
 - design: AC 3 asked for a `run` binding that the script runner could not have executed: it passes placeholders unfilled and
