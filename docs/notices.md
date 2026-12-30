@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 -->
+### N-169 · 2026-12-30 · trunk:task-418-select-a-phase-s-role-from-an-element-field-dl-229
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-30T17:12:57Z
+- **Line:** trunk
+- **Element:** trunk:task-418-select-a-phase-s-role-from-an-element-field-dl-229
+- **Reason:** dev-loop.design@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 waits for the approver
+- **Ready:** yes
+- **Head:** 0d219a5d
+- **Evidence:** run task-418-select-a-phase-s-role-from-an-element-field-dl-229/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-169 --reason 'Approved dev-loop.design@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 at 0d219a5d: run task-418-select-a-phase-s-role-from-an-element-field-dl-229/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry -->
 ### N-168 · 2026-12-30 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
 
