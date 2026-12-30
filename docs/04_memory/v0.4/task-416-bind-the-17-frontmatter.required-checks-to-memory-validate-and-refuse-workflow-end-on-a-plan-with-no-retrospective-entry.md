@@ -404,6 +404,34 @@ source change was made in this phase. Red's test files are untouched. On the hea
 `tests.unchanged`: `git log --no-merges --format=%h 6e8530f837c1e1fef7972268fd0d8f3a2be0361c..HEAD --not main -- test` printed nothing.
 `gate.slot-free`: the full suite, lint and typecheck ran through the npm scripts, which take the `scripts/heavy-gate.cjs` lock.
 
+### review, second pass (reviewer, 2026-12-30)
+
+Reviewed the task branch at `eb6f5ce52` (main last merged by refactor; main moved after it with Memory only, done's fallback).
+Each item of the reject of 2026-12-30, re-verified by command:
+
+- **(1) the step placeholders.** `checkRun(run, token, step)` in `src/core/workflow-next.ts` (`0387312db`) is the one function that
+  builds a check's `run`: the token's arguments through `interpolateRun`, then `{step.instance}` and `{step.key}`; `checkView` takes
+  the step and serves the pre checks, the post checks and an `awaits` evidence. An action still goes through `runCommand` and
+  `workflow show` through `workflow-list-show.ts`, which fill nothing of the step. `grep resolveToken( src` lists no other place that
+  builds a check's run. `npm run test:no-identity -- test/core/workflow-next-step-placeholders.test.ts
+  test/memory/retrospective.test.ts` printed `Tests: 63 passed, 63 total`: the six red-first rows of red's second pass pass now.
+  `{element.path}` stays as written, as the reject rules.
+- **(2) the table of the Retrospective rule.** `test/memory/retrospective.test.ts` exists (`6e8530f83`): 27 rows through both
+  `hasRetrospectiveEntry` copies plus a row comparing the two lists, every case the reject names. Both copies of the rule unchanged
+  since the reject: `git log --format=%h 6e8530f83..HEAD --no-merges -- src/memory/retrospective.ts scripts/check-retrospective.cjs`
+  prints nothing.
+- **(a) the merge.** `223f75e96` merged main; `.wingfoil/workflows/bindings.yaml` reads `version: 3.7`, main's 3.6 (task-407) text
+  kept and this task's text as 3.7.
+- **Git handoff.** Red's commits `f3bd80adb`, `6e8530f83` precede green's `0387312db`; the red amendment line names `377f1e81e`, a
+  merge of main. `git log --no-merges --format=%h 377f1e81eb9ee75a4ebe96dcdbc8b53450c0dbf1..HEAD --not main -- test` and the same from
+  `6e8530f837c1e1fef7972268fd0d8f3a2be0361c` print nothing.
+
+Claims of green and refactor re-run on `eb6f5ce52`: full suite, whole, `npm run test:no-identity` (`bug-616`): `Test Suites: 905
+passed, 905 total`; `Tests:       1 skipped, 16450 passed, 16451 total`, the same as green's and refactor's. The one skipped test is a
+platform-conditional `it.skip` of a suite this task does not touch; the gap from red's second pass (16418) is the tests main brought
+in with the later merges. `npm run lint` and `npm run typecheck` clean. Every heavy gate ran through its npm script, under the
+`scripts/heavy-gate.cjs` lock (the typecheck printed its wait for the load average). No finding: the work is accepted.
+
 ### Retrospective
 
 - design: AC 3 asked for a `run` binding that the script runner could not have executed: it passes placeholders unfilled and
