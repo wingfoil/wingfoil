@@ -450,10 +450,19 @@ function isManualOnly(step: DeducedStep): boolean {
   return step.evidence.finalizable && checkable.length === 0;
 }
 
+/**
+ * A check's `run`, filled (`spec-017` §6.1, `spec-003` Layer 3): the token's own arguments, then `{step.instance}` and
+ * `{step.key}` of the step the check belongs to. Only a check's run takes the two step placeholders, and they win over a
+ * Memory type named `step`; `{element.path}` stays as written.
+ */
+function checkRun(run: readonly string[], token: string, step: DeducedStep): string[] {
+  return interpolateRun(run, token).map((element) => (element === '{step.instance}' ? step.instance : element === '{step.key}' ? step.key : element));
+}
+
 /** A check token with its binding, never evaluated (`spec-017` §6.1). */
-function checkView(token: string, bindings: BindingsYaml | null): CheckView {
+function checkView(token: string, step: DeducedStep, bindings: BindingsYaml | null): CheckView {
   const binding = resolveToken(token, 'check', bindings);
-  return { token, binding: binding.kind === 'run' ? { kind: 'run', argv: interpolateRun(binding.argv!, token) } : { kind: binding.kind }, evaluated: false };
+  return { token, binding: binding.kind === 'run' ? { kind: 'run', argv: checkRun(binding.argv!, token, step) } : { kind: binding.kind }, evaluated: false };
 }
 
 /** The role's directives (`spec-017` §6.2): ids and titles, ascending by id, and the resolution's warnings. */
@@ -536,7 +545,7 @@ export function buildStep(step: DeducedStep, allInputs: NextInputs): Step {
   const awaiting: Awaiting | null = approvalPending
     ? { kind: 'approval', ...routeApproval(phase.approval!, inputs.dnaYaml), elements: approval.elements, recordNeeded: approval.elements.length === 0 }
     : phase.awaits !== undefined && otherMissing.length === 0
-      ? { kind: 'party', party: phase.awaits.party, evidence: checkView(phase.awaits.evidence, inputs.bindings) }
+      ? { kind: 'party', party: phase.awaits.party, evidence: checkView(phase.awaits.evidence, step, inputs.bindings) }
       : null;
   return {
     key: step.key,
@@ -551,8 +560,8 @@ export function buildStep(step: DeducedStep, allInputs: NextInputs): Step {
     ...roleDirectives(role, inputs),
     actions: step.actions.map((action) => actionView(action, step, phase, inputs)),
     checks: {
-      pre: (phase.checks?.pre ?? []).map((token) => checkView(token, inputs.bindings)),
-      post: (phase.checks?.post ?? []).map((token) => checkView(token, inputs.bindings)),
+      pre: (phase.checks?.pre ?? []).map((token) => checkView(token, step, inputs.bindings)),
+      post: (phase.checks?.post ?? []).map((token) => checkView(token, step, inputs.bindings)),
     },
     produces: step.produces,
     created: step.created,
