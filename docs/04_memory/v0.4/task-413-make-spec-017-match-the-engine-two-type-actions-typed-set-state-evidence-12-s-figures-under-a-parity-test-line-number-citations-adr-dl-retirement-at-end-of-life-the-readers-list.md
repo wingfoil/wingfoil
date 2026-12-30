@@ -422,11 +422,20 @@ First pass: `memory history` shows no earlier reject, so there is no item to re-
   `'warnings'`, which reads indirectly. `workflow-agent-role-check`'s (h) cases count only the warning-prefixed lines.
   Exact stderr is pinned elsewhere (`deduction-readers-diagnostics`, `workflow-list-show`).
 
+### done (2026-12-30)
+
+The first review passed. It noted three points that do not block, and none is changed: refactor wrote no subsection here (its checks
+are in the run record `refactor/1`, `8b79928d0`); the `stderrOf` helper of
+`test/cli/console-read-commands.integration.test.ts` turns a count into the string `'warnings'`, which reads indirectly; the (h)
+cases of `test/core/workflow-agent-role-check.test.ts` count only the warning lines, and other suites pin the exact stderr. Reviewed head `4bd82482c`, merged by `82c49df2c`.
+
 ### Retrospective
 
 - design: AC 3 offered two alternatives for a literal `produces` path, and neither survived a check against the
   repository's own history (D4: one would reopen completed work, the other contradicts six `ready` decision-logs).
   *Proposal:* when an AC leaves a choice to the design gate, it allows an option found while designing.
+- refactor: the step completed with no subsection in the Execution Notes, and only the review saw it. Proposal: the step's own
+  checks ask for the subsection.
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
