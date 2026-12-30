@@ -394,6 +394,16 @@ main merged in, `npm run test:no-identity` (`bug-616`): `Test Suites: 905 passed
 16451 total`. `tests.unchanged`: `git log --no-merges --format=%h 6e8530f837c1e1fef7972268fd0d8f3a2be0361c..HEAD --not main -- test`
 printed nothing.
 
+### refactor, second pass (developer, 2026-12-30)
+
+`git merge --no-edit main` brought in Memory and notices only, no conflict. Nothing left to extract: `checkRun` in
+`src/core/workflow-next.ts` is already the one function that fills a check's `run`, and `checkView` its only caller, so no
+source change was made in this phase. Red's test files are untouched. On the head with main merged in: `npm run lint` and
+`npm run typecheck` print no error; full suite, whole, `npm run test:no-identity`: `Test Suites: 905 passed, 905 total`;
+`Tests:       1 skipped, 16450 passed, 16451 total`.
+`tests.unchanged`: `git log --no-merges --format=%h 6e8530f837c1e1fef7972268fd0d8f3a2be0361c..HEAD --not main -- test` printed nothing.
+`gate.slot-free`: the full suite, lint and typecheck ran through the npm scripts, which take the `scripts/heavy-gate.cjs` lock.
+
 ### Retrospective
 
 - design: AC 3 asked for a `run` binding that the script runner could not have executed: it passes placeholders unfilled and
