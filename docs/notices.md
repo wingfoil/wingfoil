@@ -7,17 +7,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:confirm-trunk-dev-loop.start@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 -->
-### N-167 · 2026-12-30 · trunk:task-418-select-a-phase-s-role-from-an-element-field-dl-229
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-30T10:16:30Z
-- **Line:** trunk
-- **Element:** trunk:task-418-select-a-phase-s-role-from-an-element-field-dl-229
-- **Reason:** dev-loop.start@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 of line trunk, each launches once)
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-167 --reason "<what you checked>" [--reject]`
-
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 -->
 ### N-165 · 2026-12-30 · trunk:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160
 
@@ -244,6 +233,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 -->
+### N-167 · 2026-12-30 · trunk:task-418-select-a-phase-s-role-from-an-element-field-dl-229
+
+- **Status:** closed 2026-12-30T14:36:00Z — confirmed by the approver: stop-the-line.clear: 1 open fix of 16 open v0.4 tasks (6 %, below 30 %), so feature starts are allowed; growth.clear: 101 non-deprecated v0.4 tasks against backlog_committed 101, threshold 126.25. Its dependencies task-390, task-396 and task-407 are done.
+- **Kind:** confirm
+- **Opened:** 2026-12-30T10:16:30Z
+- **Line:** trunk
+- **Element:** trunk:task-418-select-a-phase-s-role-from-an-element-field-dl-229
+- **Reason:** dev-loop.start@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-167 --reason "<what you checked>" [--reject]`
 
 <!-- key:blocked-trunk-task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/red/5 -->
 ### N-166 · 2026-12-30 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
