@@ -50,4 +50,4 @@ still exists and means the same thing. Severity low, text only.
 
 ### Retrospective
 
-None yet.
+- fix: `spec-017` §5.1 names `APPROVER_ROLE` in `src/dna/schema.ts`, with no line number (`938f25616`). Reviewed head `4bd82482c`, merged by `82c49df2c`.
