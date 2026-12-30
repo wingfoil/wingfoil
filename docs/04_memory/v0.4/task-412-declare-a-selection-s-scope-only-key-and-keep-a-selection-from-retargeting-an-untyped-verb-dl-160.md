@@ -67,7 +67,134 @@ already past `draft` gets `W_PHASE_EXIT_STATE_UNDETERMINED` and asks for a spuri
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-30)
+
+Read at `3c1b59884` (task branch) and on `main`: `dl-160`, `bug-349`, `bug-335`, `spec-003` § "Evidence" and § "Selections",
+`spec-017` §4.2–§4.4 and §12, `src/core/workflow-exit-state.ts`, `src/core/workflow-core-checks.ts` (start states, lines
+389–406), `src/workflow/deduce.ts` (`declaresState`, `Deducer.bind`), and every selection of `.wingfoil/workflows/custom/`.
+
+**What the reading found, beyond the criteria.**
+- `reconcile-governance` has the same never-emptying half as `build-backlog`: its `where` gained `status: ready` for
+  decision-logs (`task-230`), no action moves a `ready` decision-log, and its own description says it "completes through
+  spec-017 §4.7, as build-backlog's does". AC 3's warning fires there too; AC 4 names only `build-backlog`.
+- `assign-bugs` (`dl-191`, later than `dl-160`'s scan) selects `release: [""]` and its only action is
+  `element.set_release`: its bugs leave the filter by `release`, not by `status`. A status-only computation would warn
+  there falsely.
+- AC 5 read literally ("an untyped verb that, without the selection, would move the bound element") fires on intended
+  phases: `triage-bugs` and `reconcile-governance` (`memory.approve`, release bound and in the gate state `planning`
+  after `define-scope`), and `end-of-life.deprecate` (`memory.deprecate`, legal from any state).
+- `Deducer.bind` (`deduce.ts`) seeds an element-bound instance with `firstState(workflow.element)`, and the load check
+  (`workflow-core-checks.ts` line 394) with the type's first state too.
+
+#### Rulings proposed for the design gate
+
+- **D1: the key's name and granularity (AC 1, AC 2).** (a) a phase key `scope_only:`, a map from a selected type to the
+  statuses of its `where.status` that are scope only, e.g. `scope_only: { decision-log: [ready] }`; (b) a list of types,
+  `scope_only: [decision-log]`; (c) one phase-wide key, `where_role: scope` (`dl-160`'s example). *Recommendation: (a).*
+  AC 3's computation is per type and status (a decision-log leaves `reconcile-governance` from `in-discussion`, not from
+  `ready`), so the key says exactly what the warning computes; under (b) or (c) `reconcile-governance`'s `in-discussion`
+  decision-logs, and under (c) `build-backlog`'s bugs, stop being evidence. Default: absent, every entry is evidence. A type
+  not in `where.type`, or a status not in `where.status`, is a load error, `E_PHASE_SCOPE_ONLY_UNSELECTED` (loader).
+- **D2: what "cannot move out of the filter" computes (AC 3).** (a) for each selected type `T` and each status `s` of
+  `where.status`: apply, from `s`, the phase's actions that target the selection for `T` (§4.2: the untyped verbs before
+  any `memory.add`, `<T>.set_state` with no earlier-created `T`), along `T`'s machine as §4.4 does; the entry leaves when
+  a resulting status is outside `where.status`, or when an `element.set_release(v)` targeting the selection sets `release`
+  to a literal `v` that the `where`'s `release` list does not hold (compared as written, tokens unresolved); otherwise the
+  entry cannot leave; (b) status only, as `dl-160` wrote it. *Recommendation: (a).* (b) warns on `assign-bugs`. A
+  refused transition (an approve from a non-gate state) leaves the entry where it is.
+- **D3: the warning of AC 3.** `W_PHASE_SELECTION_NEVER_EMPTIES` | warning | core | message `selection of phase
+  '<w>.<p>' cannot move <type> out of its filter from status '<s>' and does not declare it scope_only`, path
+  `phases[<i>].where`, one per (type, status), in `where.type` then `where.status` order.
+- **D4: `reconcile-governance` (AC 4).** (a) it gets `scope_only: { decision-log: [ready] }` with `build-backlog`, and its
+  description loses "completes through spec-017 §4.7"; (b) it keeps no key and the conformance test pins its warning.
+  *Recommendation: (a)*, the same case `dl-160` decides; it widens AC 4 by one phase.
+- **D5: when AC 5's warning fires (`bug-349`).** (a) when an untyped state verb (`memory.submit|approve|reject|deprecate`,
+  `element.set_state`) precedes any `memory.add` in a phase with a selection, the bound element's state there lets the
+  verb apply (§4.4), **and** the verb cannot apply to any selected (type, status) entry; (b) whenever the verb could move
+  the bound element (AC 5 literally); (c) (b), silenced by a new key. *Recommendation: (a).* A verb that can act on what
+  the author selected was meant for it (`triage-bugs` approves `open` bugs, `end-of-life.deprecate` deprecates its
+  releases); one that cannot (`bug-349`'s `memory.submit` on `scheduled` change-proposals, the last state) was meant for
+  the bound element. Under (b) this repository gets three warnings it cannot clear. Code `W_PHASE_SELECTION_CAPTURES_VERB`
+  | warning | core | message `selection of phase '<w>.<p>' captures '<verb>', which acts on none of its entries and would
+  move the bound <type> from '<state>'`, path `phases[<i>].actions[<a>]`. This repository: none.
+- **D6: the seeded start state (AC 6, `bug-335`).** (a) the element's status at the instance's **start commit**; (b) at
+  `HEAD`. *Recommendation: (a).* Under (b) the exit state moves with the element: once the first phase approves it, the
+  approve is recomputed from the approved state, is refused, and the phase falls back to undetermined. (a) is fixed for
+  the instance's life, as `task-396` fixed its configuration at the start commit. The element absent at the start commit,
+  or in a state not in its machine: the type's first state, as today. Cost: one blob read per element-bound instance, in
+  the batched read the start commit already has. The load check keeps the static computation (AC 6's last clause), and
+  for the **first phase of a startable element-bound workflow** stops raising `W_PHASE_EXIT_STATE_UNDETERMINED` when some
+  state of the machine lets every action apply, since the start is then known only per instance.
+
+#### Acceptance criteria, classified (`dl-014` T1)
+
+| AC | Class | Cases red can write from the specs, without `src/` |
+|----|-------|------|
+| 1 | documentation | The approver's amend below; no test. |
+| 2 | red-first | A fixture workflow with `scope_only: { decision-log: [ready] }`: the phase completes from its other evidence while a `ready` decision-log matches; without the key it does not; a `triaged` bug in the same selection still holds it (D1 (a)); the untyped actions still target the scope-only entries. |
+| 3 | red-first | `W_PHASE_SELECTION_NEVER_EMPTIES` with D3's message on a selection of `ready` decision-logs; none once declared; none for a `release: [""]` selection whose `element.set_release` leaves it (D2); none for an approve from a gate status. |
+| 4 | red-first | `test/core/workflow-repository-conformance.test.ts` pins the configuration loading with neither new warning, and the keys on `build-backlog` (and `reconcile-governance` under D4 (a)). Fails until the YAML carries them. |
+| 5 | red-first | `bug-349`'s step 2 as a fixture: `W_PHASE_SELECTION_CAPTURES_VERB` naming the phase and `memory.submit`; none for a `memory.approve` over `open` bugs (D5 (a)). |
+| 6 | red-first | A startable workflow bound to an element whose first phase is `memory.approve`, started on an element already `pending`: the phase is determined, completes on the approve with no `workflow finalize` record, and no `W_PHASE_EXIT_STATE_UNDETERMINED`; an element moved after the start keeps the start's seed (D6 (a)); a workflow with no bound element still raises the warning. |
+| 7 | documentation | The approver's amend below; no test. |
+
+#### Checks of the step
+
+- **`dl-015`.** `task-390` and `task-396` are `done`; their Execution Notes were read. `task-390` D4 restricts a selection
+  of a type an earlier phase adds to the instance's own documents: the scope-only rule applies to what that reading selects,
+  unchanged. `task-396` deduces a marked instance against its start commit's workflows: D6 reads the element's status at
+  the same commit. `dl-160` (`ready`) Decision and Actions read; D1 fixes the name its Action 1 leaves to `spec-003`.
+- **Tech-specs.** None is missing: `spec-003` and `spec-017` are `approved` and own the scope; both need the revisions
+  below (AC 1, AC 7). No tech-spec was added.
+- **Criteria.** AC 4 against `reconcile-governance` (D4) and AC 5 against this repository's intended phases (D5) are
+  ruled at the gate, not resolved here.
+- **Pinned build.** The task adds a key to `.wingfoil/workflows/custom/release-planning.yaml`. A clone or `git worktree`
+  for a scratch copy was refused in this headless session, so a throwaway test (removed, not committed) copied `.wingfoil/`
+  and `package.json` into a temporary git repository, committed them as is and with `scope_only: [decision-log]` added under
+  `build-backlog`'s `where`, and ran the pinned build (`wingfoil-released` 0.3.2) `workflow list` in each: both printed
+  `"diagnostics": []` and the same workflows (`npm run test -- test/scratch-412-pinned-read.test.ts`: 1 passed). The pinned
+  build's `Phase` schema is `.passthrough()` (`node_modules/wingfoil-released/dist/workflow/schema.js` line 215) and has no
+  unknown-key diagnostic, so D1 (a)'s map form is ignored the same way. No break, so no `pinned-build` bug and no
+  `KNOWN_READ_FAILURES` entry: until the pin advances, the script runner's deduction keeps today's reading of
+  `build-backlog` (§12's §4.7 completion). `npm run check:mcp` was not run.
+
+#### Pending amendments (approver)
+
+To be applied with `memory amend` before `red`, assuming every recommendation above.
+
+- **`spec-003` § "Selections"**, after "never matches a selection": "A phase may declare some entries of its selection
+  **scope only** with `scope_only:`, a map from a type of `where.type` to statuses of `where.status` (`dl-160` (B)).
+  A scope-only entry gives the phase's actions their targets and tokens and is no `selection` evidence; absent, every
+  entry is evidence. The core check `W_PHASE_SELECTION_NEVER_EMPTIES` reports an entry its actions cannot move out of the
+  filter (`spec-017` §4.3) that the key does not declare." Layer 2's phase table gains the `scope_only` row. §
+  "Diagnostics" gains `E_PHASE_SCOPE_ONLY_UNSELECTED`, `W_PHASE_SELECTION_NEVER_EMPTIES` and
+  `W_PHASE_SELECTION_CAPTURES_VERB` (D1, D3, D5) with their messages.
+- **`spec-017` §4.3**, the `selection` row: "… matches the phase's `where`, scope-only entries (`spec-003`) excluded".
+  After the table: D2's computation, as "**A selection that never empties**".
+- **`spec-017` §4.4**: "otherwise the type's first state" becomes "for an instance bound to an element by `element:`,
+  that element's status at the instance's start commit, or the type's first state when it had none there; otherwise the
+  type's first state. The load-time check, which knows no instance, skips the first phase of such a workflow when some
+  state of the machine lets its actions apply (`bug-335`)."
+- **`spec-017` §12**: the "selection that never empties" and "late decision-logs" bullets are replaced by: "`build-backlog`
+  and `reconcile-governance` declare their `ready` decision-logs scope only (`dl-160`), so each completes from its own
+  evidence."
+- Each spec: a dated Revision in Process Notes naming `task-412`, `dl-160`, `bug-349`, `bug-335`.
+
+#### Risks
+
+1. Under D6 a run started before the change reads its seed from its start commit at once; a run whose first phase was
+   completed by a record keeps that record, which still counts.
+2. D2 compares `release` values as written; a filter written with another token for the same value would warn falsely.
+3. `spec-017` is also amended for `dl-218` (`task-414`); the two amendments touch §4.3 and §12 and should be applied in one
+   pass.
+
 ### Retrospective
+
+- design: a scratch clone and `git worktree add` are refused in the headless session, though `pinned-build.reads` asks for
+  a scratch copy; a throwaway jest test did the load instead. Proposal: allow one documented command for the scratch copy.
+- design: `dl-160`'s scan (2026-10) predates `task-230` and `dl-191`, which added one more never-emptying selection and one
+  that empties by `release`; AC 3 and AC 4 were written from the scan. Proposal: `build-backlog` re-runs a decision-log's
+  stated scan when it derives criteria from it.
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
