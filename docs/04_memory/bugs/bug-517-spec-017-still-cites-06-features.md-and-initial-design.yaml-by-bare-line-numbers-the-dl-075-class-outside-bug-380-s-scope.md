@@ -55,3 +55,7 @@ Two bare line-number citations remain in `spec-017`.
      An item met while fixing goes in the fix task's own subsection; this one holds what belongs to
      the bug itself (its finding, its triage, why it took more than one task). The retrospective's
      `explore` reads this subsection first. -->
+
+- fix: `spec-017` names the `P4.8` row in place of the line number of `06_features.md`, and its citation of
+  `initial-design.yaml` by line went with §12's figures (`938f25616`); `test/docs/spec-017-text-task-413.test.ts` pins that
+  neither is cited by line. Reviewed head `4bd82482c`, merged by `82c49df2c`.
