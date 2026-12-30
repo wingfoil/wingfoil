@@ -68,3 +68,8 @@ list silently skips a phase.
 
 Captured on 2026-10-07 by `bug-ingest-rel-v0.3-w3b2-review-findings-plan`, from `task-264`'s review (W3 B2,
 `dev-loop-rel-v0.3-plan`), reproduced against `main` at `c485e433`.
+
+### Retrospective
+
+- fix: a `where.type` that is not the iterated type, or is an empty list, is `E_PHASE_WHERE_TYPE_MISMATCH`; an empty `type` list in
+  a selection is `E_PHASE_SELECTION_UNTYPED` (`6cb6417d8`, `spec-003` § "Diagnostics"). Reviewed head `73452efe9`, merged by `720bc9621`.
