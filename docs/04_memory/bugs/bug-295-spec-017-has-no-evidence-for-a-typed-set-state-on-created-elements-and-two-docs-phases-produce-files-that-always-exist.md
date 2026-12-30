@@ -73,3 +73,9 @@ their approval record. One amendment of §4.3 can settle both; they are filed to
 Captured on 2026-10-07 by `bug-ingest-rel-v0.3-w3b2-review-findings-plan`, from `task-199`'s development notes (W3
 B2, `dev-loop-rel-v0.3-plan`), checked against `main` at `c485e433`. Filed as one bug, not two: both are gaps in the
 same §4.3 table and one spec amendment covers them.
+
+### Retrospective
+
+- fix: `spec-017` §4.3 says which evidence can be false before a phase runs and what a literal `produces` path proves
+  (`938f25616`). The selection of `retrospective.approve`, on main since `868cca2f3` (`task-406`), stops matching once the
+  approval is given, and the conformance test pins it. Reviewed head `4bd82482c`, merged by `82c49df2c`.
