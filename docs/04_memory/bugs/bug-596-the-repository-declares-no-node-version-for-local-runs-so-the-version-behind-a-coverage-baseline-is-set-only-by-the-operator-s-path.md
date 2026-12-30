@@ -60,3 +60,6 @@ No local pin exists; the version is a property of the operator's environment.
   `dl-076`, `dl-077`), none about a local Node pin.
 
 ### Retrospective
+
+- fix: `.nvmrc` declares the Node version of the stored coverage baselines, `npm run check:node` exits `1` on another one, and a
+  heavy run on another version, outside CI, prints a warning line (`0793a38da`). Reviewed head `56850cda1`, merged by `8e1cc2776`.
