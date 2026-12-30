@@ -66,4 +66,5 @@ not three. The same `memory amend` of `spec-017` that settles the figures fixes 
 
 ### Retrospective
 
-None.
+- fix: `spec-017` §12 states no figure and points at `test/core/workflow-repository-conformance.test.ts`, which now pins the
+  workflows and the phases too (`938f25616`, `8abd90a6a`); its mid-release paragraph names the four records. Reviewed head `4bd82482c`, merged by `82c49df2c`.
