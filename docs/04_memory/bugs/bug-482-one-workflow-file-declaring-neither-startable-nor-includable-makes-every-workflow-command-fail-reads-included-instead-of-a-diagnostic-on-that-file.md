@@ -54,3 +54,10 @@ Every workflow command, reads included, fails on the one file.
 - `dl-211` (ready, v0.4) names this among its prototype's findings to file through `bug-ingest`.
 - Source of the finding: `docs/09_retrospectives/rl-v1/rel-v0.4-planning-feedback-triage.md`, row C-07 (reproduced on
   0.3.2).
+
+## Triage & Execution Notes
+
+### Retrospective
+
+- fix: `workflow list`, `show`, `next`, `status`, `tree` and `agent list` answer and carry
+  `E_WORKFLOW_NEITHER_STARTABLE_NOR_INCLUDABLE` in `diagnostics` when it is the only error; the commands that write refuse (`6cb6417d8`, `3dc3dcfeb`, `spec-017` §2). Reviewed head `73452efe9`, merged by `720bc9621`.
