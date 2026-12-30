@@ -380,6 +380,20 @@ After the reject of 2026-12-30 (the placeholders and the table of the Retrospect
   `test/memory/retrospective.test.ts` `Tests: 55 passed, 55 total`. Red's last test commit stays
   `6e8530f837c1e1fef7972268fd0d8f3a2be0361c`.
 
+### green, third pass (developer, 2026-12-30)
+
+Green commit `0387312db` on the task branch (`src/core/workflow-next.ts` only). `checkRun(run, token, step)` is the one function
+that builds a check's `run`: the token's own arguments through `interpolateRun`, then `{step.instance}` and `{step.key}` of the
+step; `checkView` takes the step, so the pre and post checks and an `awaits` evidence all go through it. An action binding still
+uses `runCommand`, which fills nothing of the step. `{element.path}` and `{element.<field>}` stay as written; neither copy of the
+Retrospective rule changed, since all 55 rows of `test/memory/retrospective.test.ts` passed on their first run.
+
+Both red suites, `npm run test:no-identity -- test/core/workflow-next-step-placeholders.test.ts test/memory/retrospective.test.ts`:
+`Tests: 63 passed, 63 total` (8 and 55). `npm run typecheck` and `npm run lint` clean. Full suite, whole, attached, on the head with
+main merged in, `npm run test:no-identity` (`bug-616`): `Test Suites: 905 passed, 905 total`; `Tests:       1 skipped, 16450 passed,
+16451 total`. `tests.unchanged`: `git log --no-merges --format=%h 6e8530f837c1e1fef7972268fd0d8f3a2be0361c..HEAD --not main -- test`
+printed nothing.
+
 ### Retrospective
 
 - design: AC 3 asked for a `run` binding that the script runner could not have executed: it passes placeholders unfilled and
