@@ -269,7 +269,7 @@ export function actionArgumentDiagnostics(workflows: readonly Workflow[], files:
  *   `StorageError` when git cannot answer.
  */
 export function workflowListAtHead(root: string, all: boolean): ListResult {
-  const snapshot = readDeductionSnapshotAtHead(root);
+  const snapshot = readDeductionSnapshotAtHead(root, true);
   const result = listWorkflows(snapshot.workflows, deduceWorkflowState(snapshot), all);
   return { ...result, diagnostics: [...result.diagnostics, ...actionArgumentDiagnostics(snapshot.workflows, snapshot.workflowFiles, snapshot.memoryYaml)] };
 }
@@ -491,7 +491,7 @@ function instancePlansOf(documents: DeductionSnapshot['documents']): ShowInputs[
  *   cannot answer.
  */
 export function workflowShowAtHead(root: string, ref: string): CoreResult<ShowResult> {
-  const snapshot = readDeductionSnapshotAtHead(root);
+  const snapshot = readDeductionSnapshotAtHead(root, true);
   const deduction = deduceWorkflowState(snapshot);
   const committed = snapshot.commit !== '';
   const inputs: ShowInputs = {

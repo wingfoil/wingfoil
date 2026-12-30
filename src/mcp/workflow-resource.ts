@@ -111,7 +111,7 @@ export function registerWorkflowStateResources(server: McpServer, options: Regis
     );
   };
   register('workflows.next', WORKFLOW_NEXT_URI, 'the next step of the active workflow instance, as committed at HEAD (read-only)', (root) =>
-    workflowNextAtHead(root),
+    workflowNextAtHead(root, undefined, undefined, true),
   );
   register('workflows.status', WORKFLOW_STATUS_URI, 'every open workflow instance, its pending approvals and the elements waiting at a gate, as committed at HEAD (read-only)', (root) =>
     workflowStatusAtHead(root),

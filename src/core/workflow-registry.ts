@@ -26,6 +26,7 @@ import { type CommitReader, extractFrontmatter, readDocument, readPathsAtRev } f
 import { DiagnosticsError, parseYaml } from '../validation';
 
 import {
+  blocksLoad,
   ConfigFileMissingError,
   loadDnaYaml,
   loadDnaYamlAtCommit,
@@ -96,7 +97,7 @@ function frontmatterKeys(raw: string, label: string): ReadonlySet<string> | null
 }
 
 /** Run the core checks on an accepted load, append them, and throw when one is an error. */
-function withCoreChecks(load: WorkflowsLoadResult, source: PillarSource): WorkflowsLoadResult {
+function withCoreChecks(load: WorkflowsLoadResult, source: PillarSource, tolerateBadFile = false): WorkflowsLoadResult {
   if (load.manifest === null) return load;
   const memoryYaml = source.memoryYaml();
   const dnaYaml = source.dnaYaml();
@@ -117,7 +118,7 @@ function withCoreChecks(load: WorkflowsLoadResult, source: PillarSource): Workfl
     { memoryYaml, dnaYaml, templateFields },
   );
   const diagnostics = [...load.diagnostics, ...core];
-  if (diagnostics.some((diagnostic) => diagnostic.severity === 'error')) throw new DiagnosticsError(diagnostics);
+  if (blocksLoad(diagnostics, tolerateBadFile)) throw new DiagnosticsError(diagnostics);
   return { ...load, diagnostics };
 }
 
@@ -188,6 +189,8 @@ export function loadWorkflowRegistryAtRev(
  *   pillars loaded here; `sha` by default. A caller that resolved `HEAD` to that sha passes `'HEAD'` (task-354,
  *   `bug-317`).
  * @param reader - The commit already listed and read once (`task-400`, `bug-297`); absent, every read is its own.
+ * @param tolerateBadFile - A command that only reads: a workflow file neither startable nor includable stays in
+ *   `diagnostics` and does not fail the load (`bug-482`, task-407 D6). Off by default.
  * @throws `DiagnosticsError` (`VALIDATION`) when the loader or a core check reports an error.
  */
 export function loadWorkflowRegistryAtCommit(
@@ -197,8 +200,9 @@ export function loadWorkflowRegistryAtCommit(
   pillars?: RegistryPillars,
   label: string = sha,
   reader?: CommitReader,
+  tolerateBadFile = false,
 ): WorkflowsLoadResult {
-  return withCoreChecks(loadWorkflowsYamlAtCommit(root, sha, overlay, label, reader), {
+  return withCoreChecks(loadWorkflowsYamlAtCommit(root, sha, overlay, label, reader, tolerateBadFile), {
     memoryYaml: pillars?.memoryYaml ?? (() => loadMemoryYamlAtCommit(root, sha, label, reader)),
     dnaYaml: pillars?.dnaYaml ?? (() => loadDnaYamlAtCommit(root, sha, label, reader)),
     configFiles: (relatives) => {
@@ -211,7 +215,7 @@ export function loadWorkflowRegistryAtCommit(
       const answers = new Map(read.map((raw, index) => [inside[index]!, raw as string | null]));
       return paths.map((path) => (path === null ? null : answers.get(path)!));
     },
-  });
+  }, tolerateBadFile);
 }
 
 /**

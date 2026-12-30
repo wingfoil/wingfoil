@@ -313,7 +313,7 @@ describe('spec-003 § Diagnostics — the core rows (task-194)', () => {
   it('task-199: an iterating phase\'s where is a filter, not a selection — its types put nothing in scope', () => {
     writeProject(repo, {
       [MAIN_FILE]:
-        'name: main\nkind: main\nelement: task\nphases:\n  - name: loop\n    include: sub\n    iterate_over: bug\n    where: { type: [release-line] }\n',
+        'name: main\nkind: main\nelement: task\nphases:\n  - name: loop\n    include: sub\n    iterate_over: bug\n    where: { type: [bug] }\n',
       [SUB_FILE]: 'name: sub\nkind: sub\nelement: bug\nphases:\n  - name: go\n    actions:\n      - \'memory.add(type: task, line: "{release-line.id}")\'\n',
     });
     expect(core(diagnosticsAtHead(repo))).toEqual([

@@ -185,13 +185,42 @@ export type Cadence = z.infer<typeof Cadence>;
 
 // --- task-175: phase evidence (dl-104 D3, D4; spec-003 § "Evidence") ---
 
+/** The message of a `produces` entry that matches neither shape (task-407, `bug-441`). */
+export const PRODUCES_SHAPE_MESSAGE = 'a produces entry must be a path or { type, path } with no other key';
+/** The message of an `approval` that matches neither shape (task-407, bug-441). */
+export const APPROVAL_SHAPE_MESSAGE = 'approval must be either { by_role } or { by_person } with no other key';
+const AWAITS_KEYS_MESSAGE = 'awaits takes only party and evidence';
+const FALLBACK_KEYS_MESSAGE = 'fallback takes only step and set_state';
+
+/** `message` with ` (unknown key '<key>')` appended when `input` is a map holding a key outside `allowed`. */
+function withUnknownKey(message: string, input: unknown, allowed: readonly string[]): string {
+  const unknown = isMap(input) ? Object.keys(input).find((key) => !allowed.includes(key)) : undefined;
+  return unknown === undefined ? message : `${message} (unknown key '${unknown}')`;
+}
+
+/**
+ * A pre-check refusing a map that holds a key outside `allowed`, with WingFoil's own message (task-407, bug-441),
+ * before the shape union or strict object runs: from zod 4.6 a union may report a branch's own issue, so the text
+ * would depend on the zod release the lock resolves. `suffix` follows the message when given.
+ */
+function refuseUnknownKey(allowed: readonly string[], message: string, suffix = ''): z.ZodType<unknown> {
+  return z.unknown().superRefine((input, ctx) => {
+    if (isMap(input) && Object.keys(input).some((key) => !allowed.includes(key))) {
+      ctx.addIssue({ code: 'custom', message: `${withUnknownKey(message, input, allowed)}${suffix}` });
+    }
+  });
+}
+
 /**
  * One `produces` entry (`dl-104` D3): a path pattern owned by the workflow's `element` (a string), or
  * `{ type: T, path }`, owned by the elements of type `T` the phase creates. Whether each path is a
  * path pattern, and whether the phase creates `T`, are loader checks (`E_PHASE_PRODUCES_NOT_A_PATH`,
- * `E_PHASE_PRODUCES_OWNER_NOT_CREATED`), so the rest of the file is still checked.
+ * `E_PHASE_PRODUCES_OWNER_NOT_CREATED`), so the rest of the file is still checked. Any other key is refused with
+ * WingFoil's own message (task-407, `bug-441`).
  */
-export const Produces = z.union([z.string(), z.object({ type: z.string(), path: z.string() }).strict()]);
+export const Produces = refuseUnknownKey(['type', 'path'], PRODUCES_SHAPE_MESSAGE).pipe(
+  z.union([z.string(), z.object({ type: z.string(), path: z.string() }).strict()], { error: () => PRODUCES_SHAPE_MESSAGE }),
+);
 /** Parsed shape of one {@link Produces} entry. */
 export type Produces = z.infer<typeof Produces>;
 
@@ -199,7 +228,21 @@ export type Produces = z.infer<typeof Produces>;
  * `awaits` (`dl-104` D4): the phase waits on an actor outside the project — `party` names it,
  * `evidence` is a check token (Layer 3) that observes the outcome. Evaluated from v1.0 (P4.12).
  */
-const Awaits = z.object({ party: z.string().min(1), evidence: Check }).strict();
+const Awaits = refuseUnknownKey(['party', 'evidence'], AWAITS_KEYS_MESSAGE).pipe(
+  z.object({ party: z.string().min(1), evidence: Check }).strict(),
+);
+
+/** `approval`: exactly one of `by_role` / `by_person`, no other key, with WingFoil's own message (task-407, bug-441). */
+const Approval = refuseUnknownKey(['by_role', 'by_person'], APPROVAL_SHAPE_MESSAGE).pipe(
+  z.union([z.object({ by_role: z.string() }).strict(), z.object({ by_person: z.string() }).strict()], { error: () => APPROVAL_SHAPE_MESSAGE }),
+);
+
+/** `fallback`: `step` and `set_state` only; the reject path's actions go in the fallback step (task-407, bug-305). */
+const Fallback = refuseUnknownKey(
+  ['step', 'set_state'],
+  FALLBACK_KEYS_MESSAGE,
+  ": the reject path's actions go first in the fallback step's own actions",
+).pipe(z.object({ step: z.string(), set_state: z.string().optional() }).strict());
 
 /**
  * A path pattern (spec-003 § "Evidence"): the characters `[A-Za-z0-9._/{}-]`, no whitespace — a
@@ -238,8 +281,8 @@ export const Phase = z
       .optional(),
     // task-194: exactly one of `by_role` / `by_person` (spec-003 Layer 2 `approval`, BDD P4.14 sc. 2); the
     // core checks resolve each against `dna.yaml` (E_PHASE_ROLE_UNKNOWN, E_PHASE_APPROVER_UNKNOWN).
-    approval: z.union([z.object({ by_role: z.string() }).strict(), z.object({ by_person: z.string() }).strict()]).optional(),
-    fallback: z.object({ step: z.string(), set_state: z.string().optional() }).passthrough().optional(),
+    approval: Approval.optional(),
+    fallback: Fallback.optional(),
     // task-185 (spec-003 § "Execution independence", § "Recurring phases"):
     mode: z.enum(PHASE_MODES).optional(),
     distinct_from: z.array(z.string()).optional(),
