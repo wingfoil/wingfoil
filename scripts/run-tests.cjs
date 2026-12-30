@@ -35,6 +35,9 @@
  * ended by a signal is handed to the gate as `{ status: null, signal }`, so the release records the signal
  * (`bug-508`, one rule for every gate); `npm test` still exits 1.
  *
+ * A heavy run on another Node than `.nvmrc` declares prints one `warning:` line first and goes on (`task-419`,
+ * `bug-596`); the exit status never changes.
+ *
  * Usage: node scripts/run-tests.cjs [jest args…]
  */
 'use strict';
@@ -45,6 +48,7 @@ const { resolve } = require('node:path');
 
 const { LATENCY_SUITES } = require('../test/latency-suites.cjs');
 const { gateDir, withHeavyGate } = require('./heavy-gate.cjs');
+const { declaredNode, nodeMismatch } = require('./node-version.cjs');
 
 /** The jest config holding the suites that must run alone. */
 const LATENCY_CONFIG = 'jest.latency.config.js';
@@ -140,7 +144,7 @@ function exitCode(result) {
  * @param {import('./run-tests.d.cts').RunTestsOptions} options
  * @returns {Promise<number>}
  */
-async function runTests({ args, env, spawn, gate }) {
+async function runTests({ args, env, spawn, gate, warnNode }) {
   const runs = plannedRuns(args, env);
   const runAll = (childEnv) => {
     for (const argv of runs) {
@@ -151,6 +155,7 @@ async function runTests({ args, env, spawn, gate }) {
     return 0;
   };
   if (!isHeavyRun(args)) return exitCode(runAll({ ...env }));
+  if (warnNode) warnNode();
   return exitCode(await gate({ gate: gateName(args), env, filtered: !isFullRun(args) }, runAll));
 }
 
@@ -170,7 +175,13 @@ async function main() {
   const worktree = realpathSync(repoRoot);
   const gate = (options, run) =>
     withHeavyGate({ dir: gateDir(options.env), gate: options.gate, worktree, env: options.env, filtered: options.filtered }, run);
-  return runTests({ args: process.argv.slice(2), env: process.env, spawn, gate });
+  const warnNode = () => {
+    if (process.env.CI === 'true') return;
+    const declared = declaredNode(repoRoot);
+    const mismatch = declared === null ? null : nodeMismatch(declared, process.versions.node);
+    if (mismatch !== null) process.stderr.write(`warning: ${mismatch}\n`);
+  };
+  return runTests({ args: process.argv.slice(2), env: process.env, spawn, gate, warnNode });
 }
 
 /* istanbul ignore next -- the CLI entry point. */

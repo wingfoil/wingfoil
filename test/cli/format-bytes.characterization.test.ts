@@ -7,7 +7,12 @@
  *
  * The expected bytes are stored under `test/cli/fixtures/format-bytes/` (`<name>.<format>.stdout`,
  * `<name>.<format>.stderr`, and `status.json`), captured once by qa from real runs of the code build at red's head,
- * before any green: the red notes name the capture. This suite only compares.
+ * before any green: the red notes name the capture. This suite compares; to capture the bytes again after a deliberate
+ * change of output, run the one command
+ *
+ *     WINGFOIL_UPDATE_FORMAT_BYTES=1 npm test -- test/cli/format-bytes.characterization.test.ts
+ *
+ * then read `git diff` before committing (`task-419`, `bug-595`).
  *
  * Passes on first run: it pins today's bytes, which the green must keep.
  *
@@ -20,14 +25,24 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { removeTempDir } from '../storage/helpers/git-fixture';
-import { FORMAT_BYTES_DIR, MACHINE_FORMATS, formatBytesFixture, formatBytesRuns, storedPath } from './helpers/format-bytes-fixture';
+import { FORMAT_BYTES_DIR, MACHINE_FORMATS, PINNED_ADD_SHA, captureFormatBytes, formatBytesFixture, formatBytesRuns, storedPath } from './helpers/format-bytes-fixture';
 import type { MarkFixture } from '../core/helpers/history-mark-fixture';
 
 jest.setTimeout(240_000);
 
-const STATUS = JSON.parse(readFileSync(join(FORMAT_BYTES_DIR, 'status.json'), 'utf-8')) as Record<string, Record<string, number>>;
+/** `WINGFOIL_UPDATE_FORMAT_BYTES=1` captures the stored bytes instead of comparing them (`task-419`, `bug-595`). */
+const UPDATE = process.env.WINGFOIL_UPDATE_FORMAT_BYTES === '1';
 
-describe('task-370 AC 4 — --format json and --format yaml print the bytes stored before the renderer', () => {
+/** Read only when comparing, so a missing `status.json` can be captured again. */
+const STATUS = UPDATE ? {} : (JSON.parse(readFileSync(join(FORMAT_BYTES_DIR, 'status.json'), 'utf-8')) as Record<string, Record<string, number>>);
+
+(UPDATE ? describe : describe.skip)('task-419 — capture the stored format bytes (WINGFOIL_UPDATE_FORMAT_BYTES=1)', () => {
+  it('writes the stored files from the same runs the suite compares', () => {
+    expect(captureFormatBytes(FORMAT_BYTES_DIR).length).toBeGreaterThan(0);
+  });
+});
+
+(UPDATE ? describe.skip : describe)('task-370 AC 4 — --format json and --format yaml print the bytes stored before the renderer', () => {
   let f: MarkFixture;
   let add: string;
   beforeAll(() => {
@@ -36,7 +51,7 @@ describe('task-370 AC 4 — --format json and --format yaml print the bytes stor
   afterAll(() => removeTempDir(f.root));
 
   it('the fixture is the one the bytes were captured on (its add sha)', () => {
-    expect(add).toBe('86c3df6bdad6641596eddf12518dd27ca8ca6f27');
+    expect(add).toBe(PINNED_ADD_SHA);
   });
 
   it('every stored run is a run of the list, and every run of the list is stored', () => {

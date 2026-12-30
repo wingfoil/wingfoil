@@ -234,6 +234,35 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:closed -->
 
+<!-- key:confirm-trunk-dev-loop.start@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 -->
+### N-167 · 2026-12-30 · trunk:task-418-select-a-phase-s-role-from-an-element-field-dl-229
+
+- **Status:** closed 2026-12-30T14:36:00Z — confirmed by the approver: stop-the-line.clear: 1 open fix of 16 open v0.4 tasks (6 %, below 30 %), so feature starts are allowed; growth.clear: 101 non-deprecated v0.4 tasks against backlog_committed 101, threshold 126.25. Its dependencies task-390, task-396 and task-407 are done.
+- **Kind:** confirm
+- **Opened:** 2026-12-30T10:16:30Z
+- **Line:** trunk
+- **Element:** trunk:task-418-select-a-phase-s-role-from-an-element-field-dl-229
+- **Reason:** dev-loop.start@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-167 --reason "<what you checked>" [--reject]`
+
+<!-- key:blocked-trunk-task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/red/5 -->
+### N-166 · 2026-12-30 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
+
+- **Status:** closed 2026-12-30T14:35:46Z — Nothing is broken: a tester may not read src/ and scripts/, by design (dl-134, dl-248 D13), and this pass does not need it. Red's second pass is already written and committed on the task branch: f3bd80adb adds test/core/workflow-next-step-placeholders.test.ts, 6e8530f837c1e1fef7972268fd0d8f3a2be0361c adds test/memory/retrospective.test.ts, and the entry "red, second pass (tester, 2026-12-30)" is in the Execution Notes. The failed check sources-read-only of that run is a false alarm: it counted files of src/ that came in with the merge of main 223f75e96. The two test commits touch test/ alone.
+
+What is left for this run:
+1. Merge main into the branch with git merge --no-edit main, as the phase asks. It merges without conflict and brings no file of src/. On a conflict, stop with git merge --abort and say so.
+2. Do not write the tests again, do not change them, and do not try to read src/ or scripts/.
+3. Run the two suites alone, one command each: npm run test:no-identity -- test/core/workflow-next-step-placeholders.test.ts, where 6 tests fail and 2 pass, and npm run test:no-identity -- test/memory/retrospective.test.ts, where 55 pass. The six failures are the expected red. If the numbers differ, say what you saw.
+4. Add one line with the two results to red's second-pass entry, in the task file of the line's checkout, and commit it. Red's last test commit stays 6e8530f837c1e1fef7972268fd0d8f3a2be0361c.
+5. Confirm the manual checks, each on a line of its own: "Manual check tests.exist: holds." and "Manual check tests.failing: holds.", each followed by what was run and its result. The second holds for AC 2; the table of the Retrospective rule is a characterization test and passes on its first run, as the reject asks.
+- **Kind:** blocked
+- **Opened:** 2026-12-30T10:16:12Z
+- **Line:** trunk
+- **Element:** trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
+- **Reason:** blocked (run task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/red/5): read access to the worktree's src/, scripts/ and test/ files is denied by the permission settings, so the red tests for (1) and (2) cannot be written or checked
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-166 --how "<what solved it>"`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry -->
 ### N-160 · 2026-12-29 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
 

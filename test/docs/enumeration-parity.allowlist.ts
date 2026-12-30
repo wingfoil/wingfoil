@@ -22,11 +22,12 @@ import type { ParityAllowlistEntry } from './support/enumeration-parity';
 
 /**
  * `'warn'` through v0.3; `'fail'` from v0.4 (`dl-116` Q3 (ii), the staging `dl-023` used for the e2e
- * smoke). In both modes a finding no entry lists fails, and so does an entry citing a task that does
- * not exist. `warn` reports, without failing, the `UNTRIAGED` entries, the stale ones and the `planned`
- * ones whose tasks are all `done`; `fail` fails on all three.
+ * smoke), switched by `task-419` (`bug-286`, design ruling D6). In both modes a finding no entry lists fails, and so
+ * does an entry citing a task that does not exist. `warn` reports, without failing, the `UNTRIAGED` entries, the
+ * stale ones and the `planned` ones whose tasks are all `done`; `fail` fails on all three. Owner of the list: the
+ * task whose change makes an entry stale or adds a finding fixes it on its own branch, where the gate now fails.
  */
-export const PARITY_MODE = 'warn' as 'warn' | 'fail';
+export const PARITY_MODE = 'fail' as 'warn' | 'fail';
 
 /** Named by the non-done task(s) in `plannedBy`; spent once all of them are `done`. */
 export const PLANNED = 'planned: the non-done task(s) in plannedBy build the item or amend the document';
@@ -35,9 +36,9 @@ export const PLANNED = 'planned: the non-done task(s) in plannedBy build the ite
 export const UNTRIAGED =
   'first run (task-187), untriaged: the document or the code is stale; fix it, or replace this reason with why the difference is deliberate';
 
-/** `wingfoil audit`: P5.1.3 is in `minor-v0.4`'s `features:` and no task builds it yet (`dl-046` B(a)). */
+/** `wingfoil audit`: P5.1.3 is in tier 2, which `minor-v0.4` moves to `v1.0`, and no task builds it yet (`dl-046` B(a)). */
 export const AUDIT_V04 =
-  "scheduled: P5.1.3 (wingfoil audit) is in minor-v0.4's features: list, which has no task for it yet; re-check when minor-v0.4 is planned";
+  'deferred: P5.1.3 (wingfoil audit) is in tier 2, which minor-v0.4 moves to v1.0, and no task builds it yet; re-check when a release schedules it';
 
 const SPEC_005 = 'docs/04_memory/design/specs/spec-005-cli-command-contract.md';
 const SPEC_008 = 'docs/04_memory/design/specs/spec-008-cli-grammar.md';

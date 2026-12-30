@@ -46,6 +46,7 @@
     "test:latency": "node scripts/heavy-gate.cjs latency -- jest -c jest.latency.config.js",
     "test:no-identity": "node scripts/test-no-identity.cjs",
     "wingfoil": "node node_modules/wingfoil-released/dist/cli.js",
+    "check:node": "node scripts/node-version.cjs",
     "check:mcp": "node scripts/check-mcp-registration.cjs",
     "check:governance": "node scripts/check-governance.cjs",
     "setup:hooks": "node scripts/install-hooks.cjs",

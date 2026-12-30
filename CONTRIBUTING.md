@@ -24,4 +24,7 @@ repository's own checks) over the commits you are about to push, and refuses the
 is not built. It changes nothing when another hooks path, or a hook of your own, is already set: it names it instead.
 The check on CI stays the binding one (`git-conventions` §9).
 
+The Node version the stored coverage baselines are measured on is declared in `.nvmrc`. `npm run check:node` exits `1`
+when the running Node is another one, and a run of the whole suite on another version prints one warning line and goes on.
+
 Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
