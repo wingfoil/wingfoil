@@ -372,6 +372,9 @@ After the reject of 2026-12-30 (the placeholders and the table of the Retrospect
   the heading in a fenced block, an unclosed comment, Windows line endings, with and without frontmatter. No case is forced,
   and neither copy of the rule needs a change.
 - The tests read the interface only (`workflowNext`, `workflowShowAtHead`, `hasRetrospectiveEntry`), not the implementation.
+- **Full suite**, whole, on the head with main merged in, attached, with `npm run test:no-identity` (`bug-616`): `Test Suites: 1
+  failed, 901 passed, 902 total`; `Tests:       6 failed, 16412 passed, 16418 total`. The six failures are the red-first rows of
+  `test/core/workflow-next-step-placeholders.test.ts` and no other test fails.
 
 ### Retrospective
 
