@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/red/5 -->
+### N-166 · 2026-12-30 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-30T10:16:12Z
+- **Line:** trunk
+- **Element:** trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
+- **Reason:** blocked (run task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/red/5): read access to the worktree's src/, scripts/ and test/ files is denied by the permission settings, so the red tests for (1) and (2) cannot be written or checked
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-166 --how "<what solved it>"`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 -->
 ### N-165 · 2026-12-30 · trunk:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160
 
