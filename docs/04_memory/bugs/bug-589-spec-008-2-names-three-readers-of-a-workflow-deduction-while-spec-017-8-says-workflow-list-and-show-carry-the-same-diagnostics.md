@@ -53,3 +53,6 @@ One rule covers every command whose payload carries the deduction's diagnostics:
   `grep -rli 'readers of a workflow deduction' docs/04_memory/bugs docs/04_memory/design/dls` finds nothing.
 
 ### Retrospective
+
+- fix: `workflow list` and `workflow show` write each diagnostic of their payload as a warning on stderr too (`420cf62a5`,
+  `9d436ba5e`), and `spec-008` §2 says so (`417335440`). Reviewed head `4bd82482c`, merged by `82c49df2c`.
