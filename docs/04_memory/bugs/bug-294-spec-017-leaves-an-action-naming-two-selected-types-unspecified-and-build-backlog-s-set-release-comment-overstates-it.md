@@ -72,3 +72,9 @@ the deduction rule would observe or the engine would run.
 
 Captured on 2026-10-07 by `bug-ingest-rel-v0.3-w3b2-review-findings-plan`, from `task-199`'s review (W3 B2,
 `dev-loop-rel-v0.3-plan`), checked against `main` at `c485e433`.
+
+### Retrospective
+
+- fix: `build-backlog` stamps `release` on the selected decision-logs and bugs before the adds and on the created tasks after them,
+  and its description says that an ADR or a tech-spec is stamped by hand (`420cf62a5`); `spec-017` §4.1 says that an action naming
+  several selected types is not expanded (`938f25616`). Reviewed head `4bd82482c`, merged by `82c49df2c`.
