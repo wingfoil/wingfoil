@@ -68,17 +68,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Evidence:** run task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/review/1 rejected
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-160 --reason 'Approved dev-loop.review@task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry at 1a35ae28: run task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry/review/1 rejected'`
 
-<!-- key:review-reject-trunk-task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry -->
-### N-159 · 2026-12-29 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
-
-- **Status:** open
-- **Kind:** review
-- **Opened:** 2026-12-29T22:54:23Z
-- **Line:** trunk
-- **Element:** trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
-- **Reason:** dev-loop.review@task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry rejected task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) [spec'd behaviour neither implemented nor tested] `workflow next` does not fill `{step.instance}`/`{step.key}` in a check binding's `run`, against `spec-017` §6.1 (line 720), `spec-003` Layer 3 (lines 670–671), design item 2 and the AC 2 red-first row: `checkView` (`src/core/workflow-next.ts:454
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry --reject --reason '(1) [spec'\''d behaviour neither implemented nor tested] `workflow next` does not fill `{step.instance}`/`{step.key}` in a check binding'\''s `run`, against `spec-017` §6.1 (line 720), `spec-003` Layer 3 (l'`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 -->
 ### N-135 · 2026-12-26 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
 
@@ -269,6 +258,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:review-reject-trunk-task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry -->
+### N-159 · 2026-12-29 · trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
+
+- **Status:** closed 2026-12-30T09:05:24Z — Rejected by the approver in 9897ed0ac; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2026-12-29T22:54:23Z
+- **Line:** trunk
+- **Element:** trunk:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry
+- **Reason:** dev-loop.review@task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry rejected task:task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) [spec'd behaviour neither implemented nor tested] `workflow next` does not fill `{step.instance}`/`{step.key}` in a check binding's `run`, against `spec-017` §6.1 (line 720), `spec-003` Layer 3 (lines 670–671), design item 2 and the AC 2 red-first row: `checkView` (`src/core/workflow-next.ts:454
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-416-bind-the-17-frontmatter.required-checks-to-memory-validate-and-refuse-workflow-end-on-a-plan-with-no-retrospective-entry --reject --reason '(1) [spec'\''d behaviour neither implemented nor tested] `workflow next` does not fill `{step.instance}`/`{step.key}` in a check binding'\''s `run`, against `spec-017` §6.1 (line 720), `spec-003` Layer 3 (l'`
 
 <!-- key:confirm-trunk-sw-life-cycle-1-plan-dev-loop.start@task:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194 -->
 ### N-024 · 2026-12-18 · trunk:task-405-scan-the-committed-document-for-secrets-in-memory-submit-and-memory-amend-after-the-scanner-stops-flagging-ordinary-code-dl-194
