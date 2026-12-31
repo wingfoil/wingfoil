@@ -426,7 +426,7 @@ describe('spec-003 § Diagnostics — the core rows (task-194)', () => {
   it('order: the loader diagnostics first, then the core ones in spec-003 order (file, workflow level, phases, table rows)', () => {
     writeProject(repo, {
       [MAIN_FILE]:
-        'name: main\nkind: main\nelement: task\nphases:\n  - name: loop\n    include: sub\n    iterate_over: nope\n  - name: b\n    role: ghost\n    actions:\n      - git.create_branch("bug/{bug.id}")\n      - memory.approve\n',
+        'name: main\nkind: main\nelement: task\nphases:\n  - name: loop\n    include: sub\n    iterate_over: nope\n  - name: b\n    role: ghost\n    actions:\n      - git.create_branch("bug/{bug.id}")\n      - memory.approve\n      - memory.approve\n',
       [SUB_FILE]: 'name: sub\nkind: sub\nelement: nope\nphases:\n  - name: go\n    role: phantom\n',
     });
     expect(diagnosticsAtHead(repo).map((d) => `${d.file} ${d.path} ${d.code}`)).toEqual([
