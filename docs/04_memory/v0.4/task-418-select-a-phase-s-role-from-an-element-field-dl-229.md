@@ -288,7 +288,13 @@ does (19 pass; build and run at `cccc4bd9d`):
   `--assigned-to` only; the design's item 5 said `--role`). `--assigned-to reviewer` filters on a role name.
 - The `workflow show` case reads `shown.phases`; the payload is `{ baseline, workflow: { phases }, … }` (`spec-017` §8).
 
-Amendment asked of red: the import, `--assigned-to reviewer`, and `shown.workflow.phases`.
+A fourth file: `test/core/workflow-next.test.ts` pins `Step`'s exact key list (`STEP_FIELDS`), which lacks
+`roleSelection`, the field `spec-017` §8 now gives a step; `npm test` fails that case.
+
+Full `npm test` at the last commit: three failing suites, all from these defects (`phase-role-selection`, `workflow-next`,
+and `typecheck-clean`, which reports the `SIBLING_ID` import). Every other suite passes.
+
+Amendment asked of red: the import, `--assigned-to reviewer`, `shown.workflow.phases`, and `roleSelection` in `STEP_FIELDS`.
 
 ### Retrospective
 
