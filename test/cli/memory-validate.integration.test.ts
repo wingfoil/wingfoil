@@ -167,7 +167,7 @@ describe('task-372 AC 3 — memory validate on the Scrum scaffold, against memor
     expect(outcome(wingfoil(repo, ['memory', 'validate']))).toEqual({
       status: 2,
       stdout: '',
-      stderr: 'error: missing required argument: <document>\nhint: usage: wingfoil memory validate <document>\n',
+      stderr: 'error: missing required argument: <document>\n',
     });
   });
 

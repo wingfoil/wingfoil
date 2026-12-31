@@ -14,6 +14,11 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 ## [Unreleased]
 
+- `memory validate --workflow <ref> --step <key> [--require <fields>]` checks that each element a workflow step created
+  carries its type's required fields and the listed ones, read-only and at `HEAD`; `<document>` becomes optional. The
+  workflows state the check as `frontmatter.required(fields: [...])`, the `except` clause leaving them for `memory.yaml`'s
+  `template.frontmatter.exempt`. `workflow end` refuses, before writing anything, a plan whose `### Retrospective` holds
+  no entry, when the plan or its type's template has that heading. (task-416, bug-296, bug-532)
 - `workflow list` and `workflow show` write each diagnostic of their payload as a warning on stderr, under every format,
   as `workflow next` does; stdout, the payload and the exit codes are unchanged. A script that treats any stderr from
   them as a failure sees these lines when the configuration has a diagnostic. (task-413, bug-589)

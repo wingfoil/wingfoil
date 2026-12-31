@@ -41,7 +41,8 @@ export function requireRequiredFields(
   memoryYaml: MemoryYaml,
   type: string,
   frontmatter: Readonly<Record<string, unknown>>,
-  verb: 'submit' | 'amend',
+  verb: 'submit' | 'amend' | null,
+  extra: readonly string[] = [],
 ): CoreResult<undefined> {
   const template = memoryYaml.types[type]?.template?.frontmatter;
   const id = frontmatter['id'];
@@ -49,20 +50,26 @@ export function requireRequiredFields(
   // Own properties only: a field named like an Object.prototype member (`constructor`, `toString`) is
   // an ordinary required field, never the prototype's function (task-279 review F1).
   const exemptIds = (field: string): readonly string[] => (Object.hasOwn(exempt, field) ? (exempt[field] ?? []) : []);
-  const required = (template?.required ?? []).filter((field) => !(typeof id === 'string' && exemptIds(field).includes(id)));
+  // `extra` (the step form of `memory validate`, task-416): fields a check names beyond the type's own, once each, after them.
+  const declared = template?.required ?? [];
+  const required = [...declared, ...extra.filter((field) => !declared.includes(field))].filter(
+    (field) => !(typeof id === 'string' && exemptIds(field).includes(id)),
+  );
+  // `verb` null (the step form) words the clauses without "on <verb>".
+  const on = verb === null ? '' : ` on ${verb}`;
   const missing = missingRequiredFields(frontmatter, required, template?.lists ?? []);
   const refused = notApplicableRefusals(frontmatter, required, template?.not_applicable_allowed ?? []);
   const clauses: string[] = [];
-  if (missing.length > 0) clauses.push(`missing required field on ${verb}: ${missing.join(', ')}`);
+  if (missing.length > 0) clauses.push(`missing required field${on}: ${missing.join(', ')}`);
   if (refused.length > 0) {
-    clauses.push(`not-applicable value on ${verb}: ${refused.map((refusal) => describeRefusal(type, refusal)).join(', ')}`);
+    clauses.push(`not-applicable value${on}: ${refused.map((refusal) => describeRefusal(type, refusal)).join(', ')}`);
   }
   // A field already refused as missing or not applicable is not named again (task-394 design, item 7).
   const named = new Set([...missing, ...refused.map((refusal) => refusal.field)]);
   const outside = valueRefusals(frontmatter, template?.values).filter((r) => !named.has(r.field));
   if (outside.length > 0) {
     clauses.push(
-      `value not allowed on ${verb}: ${outside.map((r) => `${r.field} ${r.value} (allowed: ${r.allowed.join(', ')})`).join(', ')}`,
+      `value not allowed${on}: ${outside.map((r) => `${r.field} ${r.value} (allowed: ${r.allowed.join(', ')})`).join(', ')}`,
     );
   }
   if (clauses.length === 0) return coreOk(undefined);

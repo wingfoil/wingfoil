@@ -25,7 +25,7 @@ phases:
     produces:
       - "docs/04_memory/change-proposals/{id}.md"
     checks:
-      post: ["frontmatter.required: [title, kind]"]   # mirrors memory.yaml `change-proposal` template.frontmatter.required
+      post: ["frontmatter.required(fields: [title, kind])"]   # mirrors memory.yaml `change-proposal` template.frontmatter.required
 
   - name: impact-analysis
     description: >-

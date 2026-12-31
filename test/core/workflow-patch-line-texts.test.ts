@@ -168,8 +168,19 @@ describe('task-305 AC 2 — release-planning names the patch eligibility test an
 
   it("the checks of advance-pinned-build, define-scope and triage-bugs are unchanged since the design's read (characterization)", () => {
     const wf = workflow('release-planning');
+    // task-416 (bug-296, spec-003 as amended): `frontmatter.required: [..] except kind for [..]` became
+    // `frontmatter.required(fields: [..])`, the exemption moving into memory.yaml. Both sides are read in the new form, so
+    // the rest of each list stays compared to the design's read.
+    const newForm = (checks: unknown): unknown => {
+      if (typeof checks === 'string') return checks.replace(/^frontmatter\.required: (\[[^\]]*\])( except .*)?$/, 'frontmatter.required(fields: $1)');
+      if (Array.isArray(checks)) return checks.map(newForm);
+      if (checks !== null && typeof checks === 'object') {
+        return Object.fromEntries(Object.entries(checks as Record<string, unknown>).map(([key, value]) => [key, newForm(value)]));
+      }
+      return checks;
+    };
     for (const name of ['advance-pinned-build', 'define-scope', 'triage-bugs']) {
-      expect(phaseOf(wf, name).checks).toEqual(phaseAtRev(DESIGN_READ_REV, 'release-planning', name).checks);
+      expect(newForm(phaseOf(wf, name).checks)).toEqual(newForm(phaseAtRev(DESIGN_READ_REV, 'release-planning', name).checks));
     }
   });
 

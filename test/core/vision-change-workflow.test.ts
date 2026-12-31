@@ -64,7 +64,7 @@ describe('AC 2 — the startable, self-creating `vision-change` workflow', () =>
     expect(visionChange?.element).toBeUndefined();
     const capture = visionChange?.phases[0];
     expect(capture?.actions).toEqual(['memory.add(type: change-proposal)', 'memory.submit']);
-    expect(capture?.checks?.post).toEqual(['frontmatter.required: [title, kind]']);
+    expect(capture?.checks?.post).toEqual(['frontmatter.required(fields: [title, kind])']);
   });
 
   it('impact-analysis is the approval gate (reject back to capture); schedule moves the element to `scheduled`', () => {

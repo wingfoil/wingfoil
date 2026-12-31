@@ -127,7 +127,7 @@ describe('the committed `service` type (task-124, dl-088)', () => {
       expect(workflow?.phases.map((phase) => phase.name)).toEqual(['capture', 'approve']);
       expect(capture?.actions).toEqual(['memory.add(type: service)', 'memory.submit']);
       expect(capture?.produces).toEqual(['docs/04_memory/services/{id}.md']);
-      expect(capture?.checks?.post).toContain(`frontmatter.required: [${REQUIRED.join(', ')}]`);
+      expect(capture?.checks?.post).toContain(`frontmatter.required(fields: [${REQUIRED.join(', ')}])`);
       expect(capture?.checks?.post?.some((check) => /spec-007/.test(check))).toBe(true);
       expect(approve).toMatchObject({
         role: 'approver',

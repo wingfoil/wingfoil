@@ -19,7 +19,7 @@ phases:
     produces:
       - { type: decision-log, path: "docs/04_memory/design/dls/{id}.md" }
     checks:
-      post: ["frontmatter.required: [title]"]
+      post: ["frontmatter.required(fields: [title])"]
 
   - name: approve
     description: "Approve the decision (approval gate; reject = back to capture)."

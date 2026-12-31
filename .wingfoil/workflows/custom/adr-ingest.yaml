@@ -20,7 +20,7 @@ phases:
     produces:
       - { type: adr, path: "docs/04_memory/design/adrs/{id}.md" }
     checks:
-      post: ["frontmatter.required: [title, sard_ref]"]
+      post: ["frontmatter.required(fields: [title, sard_ref])"]
 
   - name: approve
     description: "Accept the ADR (approval gate; reject = back to capture for revision)."

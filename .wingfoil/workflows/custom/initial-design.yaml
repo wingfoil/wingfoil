@@ -39,9 +39,9 @@ phases:
       # a bare `{release-line}` read as this workflow's element would name `rl-rl-v1` (bug-224).
       - { type: release, path: "docs/04_memory/planning/rl-{release-line.version}/{release.id}.md" }
     checks:
-      # field list mirrors memory.yaml `release` template.frontmatter.required, and the exemption
-      # release-planning's define-scope states (bug-175, release-planning-rel-v0.3-plan R20)
-      post: ["frontmatter.required: [title, kind, version, pillar, features, requirements, release-line] except kind for [minor-v0.1, minor-v0.2, minor-v0.3, minor-v0.4, minor-v1.0]"]
+      # field list mirrors memory.yaml `release` template.frontmatter.required; the releases exempt from `kind` are
+      # named once, in that template's `exempt` (bug-175, bug-296, task-416), which the command reads
+      post: ["frontmatter.required(fields: [title, kind, version, pillar, features, requirements, release-line])"]
 
   - name: seed-adrs
     description: "Optionally record the initial Architectural Decision Records for this release-line."
@@ -55,7 +55,7 @@ phases:
       - { type: adr, path: "docs/04_memory/design/adrs/{adr.id}.md" }   # dl-104 D3: the ADRs this phase adds
     checks:
       pre: ["spec-review.passed"]     # dl-022 — internal + cross-spec + BDD/vision + traceability review before accept
-      post: ["frontmatter.required: [title, sard_ref]"]
+      post: ["frontmatter.required(fields: [title, sard_ref])"]
 
   - name: seed-dls
     description: "Optionally record the initial Decision Logs capturing product/process choices behind this release-line."
@@ -68,7 +68,7 @@ phases:
     produces:
       - { type: decision-log, path: "docs/04_memory/design/dls/{decision-log.id}.md" }   # dl-104 D3: the decision-logs this phase adds
     checks:
-      post: ["frontmatter.required: [title]"]
+      post: ["frontmatter.required(fields: [title])"]
 
   - name: seed-specs
     description: >-
@@ -86,4 +86,4 @@ phases:
       - { type: tech-spec, path: "docs/04_memory/design/specs/{tech-spec.id}.md" }   # dl-104 D3: the tech-specs this phase adds
     checks:
       pre: ["spec-review.passed"]     # dl-022 — internal + cross-spec + BDD/vision + traceability review before approve
-      post: ["frontmatter.required: [title, scope]"]
+      post: ["frontmatter.required(fields: [title, scope])"]

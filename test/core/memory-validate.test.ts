@@ -98,7 +98,7 @@ describe('task-372 AC 3 — memory.memoryValidate is registered as a read on the
     expect(lookup()?.mutates).toBe(false);
   });
 
-  it('derives the CLI command `memory validate` with one required positional, `document`, and no flag or option (no --dry-run, no --full)', () => {
+  it('derives the CLI command `memory validate` with one optional positional, `document`, and the step form\'s three options (no --dry-run, no --full; task-416 D1 (a))', () => {
     const commands = buildCliCommands(CORE_MODULES as CoreModule[], { resolveRoot: () => '/fixture-root', buildParams: () => ({}) });
     const command = commands.find((candidate) => candidate.noun === 'memory' && candidate.verb === 'validate');
     expect({
@@ -107,8 +107,8 @@ describe('task-372 AC 3 — memory.memoryValidate is registered as a read on the
       positional: command?.positional?.name,
       required: command?.positional?.required,
       flags: command?.flags ?? [],
-      options: command?.options ?? [],
-    }).toEqual({ found: true, mutates: false, positional: 'document', required: true, flags: [], options: [] });
+      options: (command?.options ?? []).map((option) => option.name),
+    }).toEqual({ found: true, mutates: false, positional: 'document', required: undefined, flags: [], options: ['workflow', 'step', 'require'] });
   });
 });
 

@@ -28,7 +28,8 @@ import { missingCheckFields, type RequiredCheck, type RequiredReading } from './
 const repoRoot = join(__dirname, '..', '..');
 const planningDir = join(repoRoot, 'docs', '04_memory', 'planning');
 
-const CHECK_RE = /^frontmatter\.required: \[([^\]]*)\](?: except ([a-z][a-z-]*) for \[([^\]]*)\])?$/;
+// task-416 (bug-296, design D2 (a)): the named-argument form; the exemption is memory.yaml's, never the check's.
+const CHECK_RE = /^frontmatter\.required\(fields: \[([^\]]*)\]\)$/;
 
 function list(text: string): string[] {
   return text
@@ -42,12 +43,14 @@ function requiredCheck(workflow: string, phaseName: string): RequiredCheck {
   const { workflows } = loadWorkflowsYaml(repoRoot);
   const owner = workflows.find((w) => w.name === workflow);
   const phase = owner?.phases.find((p) => p.name === phaseName);
-  const checks = (phase?.checks?.post ?? []).filter((c) => c.startsWith('frontmatter.required:'));
+  const checks = (phase?.checks?.post ?? []).filter((c) => c.startsWith('frontmatter.required'));
   expect(checks).toHaveLength(1);
   const match = CHECK_RE.exec(checks[0]!);
   expect(match).not.toBeNull();
-  const [, fields, field, ids] = match!;
-  return { fields: list(fields!), exempt: field ? { [field]: list(ids!) } : {} };
+  const [, fields] = match!;
+  // The exemption is read where it is declared once: memory.yaml's release `template.frontmatter.exempt`.
+  const declared = (loadMemoryYaml(repoRoot).types['release']?.template?.frontmatter as Record<string, unknown> | undefined)?.['exempt'];
+  return { fields: list(fields!), exempt: (declared ?? {}) as Record<string, string[]> };
 }
 
 function defineScopeCheck(): RequiredCheck {
@@ -109,11 +112,15 @@ describe('release `kind`: memory.yaml, the define-scope check and the release do
     expect(seed.exempt).toEqual(check.exempt);
   });
 
-  it("task-279 (bug-342, D1 (a)): both checks' `except kind for [...]` equal memory.yaml's release `template.frontmatter.exempt`", () => {
+  it("task-416 (bug-296, D2 (a)): no workflow check states an `except` clause; memory.yaml's release `template.frontmatter.exempt` is the one declaration", () => {
     const declared = (loadMemoryYaml(repoRoot).types['release']?.template?.frontmatter as Record<string, unknown> | undefined)?.['exempt'];
     expect(declared).toBeDefined();
     expect(check.exempt).toEqual(declared);
-    expect(requiredCheck('initial-design', 'seed-releases').exempt).toEqual(declared);
+    for (const [workflow, phase] of [['release-planning', 'define-scope'], ['initial-design', 'seed-releases']] as const) {
+      const { workflows } = loadWorkflowsYaml(repoRoot);
+      const posts = workflows.find((w) => w.name === workflow)?.phases.find((p) => p.name === phase)?.checks?.post ?? [];
+      expect(posts.filter((c) => /\bexcept\b/.test(c))).toEqual([]);
+    }
   });
 
   it("initial-design's seed-releases action passes the `kind` its id_pattern needs (review F2)", () => {
