@@ -219,8 +219,56 @@ phase completes through `spec-017` §4.7. The amendment for `dl-218` is not in t
 `test/docs/name-resolvability.allowlist.ts` lists the three diagnostic codes, ahead of the code, in five rows planned by
 `task-412`. Red removes them, so that suite fails until green defines the codes; green changes no test file.
 
+### red (tester, 2026-12-31)
+
+Written from the ACs, `spec-003` and `spec-017` as amended, and the approver's seven points, without reading `src/`.
+Commit `447bbb3e0` on the task branch (after `git merge main`): `test/core/workflow-scope-only.test.ts` (33 cases),
+`test/core/workflow-repository-conformance.test.ts` (a `task-412 AC 4` block), and the five `task-412` rows removed from
+`test/docs/name-resolvability.allowlist.ts`. No `.wingfoil/` file changed.
+
+| AC / point | Class | Case |
+|----|----|----|
+| 2, 3 (points 3, 4, 5) | red-first | scope-only entry no `selection` evidence; `created` stays missing while one matches; every-entry-scope-only phase needs a record; `workflow show` prints the key |
+| 3 (points 1, 2) | red-first | `W_PHASE_SELECTION_NEVER_EMPTIES` message, order, `release` leaving, refused transition, `retrospective.approve` and `reconcile-governance` shapes, `adr` with `ready` skipped |
+| 4 | red-first | `build-backlog` and `reconcile-governance` carry `scope_only`; description corrected |
+| 5 (point 7) | red-first | `W_PHASE_SELECTION_CAPTURES_VERB` on `bug-349`'s shape; entry tested in the status earlier actions leave |
+| loader | red-first | `E_PHASE_SCOPE_ONLY_UNSELECTED`, three messages |
+| 6 (point 6) | red-first | first phase approving, started at the gate and in `draft`; seed kept after the element moves; load check silent; still warns when no state determines |
+| 6 | characterization | first phase submitting, started past `draft`, reads as before |
+
+Run: `npm run test -- test/core/workflow-scope-only.test.ts`: 19 failed, 14 passed. The 14 are the characterizations and
+the "none" guards (they pass before green because the code that could over-warn does not exist). Not covered: the
+`late` clause of point 5 (`spec-017` §4.7) has no observable surface I could name without reading `src/`; green and
+review should pin it. `npm run lint` clean.
+
+### green (developer, 2026-12-31)
+
+Code on the task branch (two commits after `447bbb3e0`): `src/workflow/schema.ts` (the `scope_only` key),
+`src/core/workflow-diagnostics.ts` (`E_PHASE_SCOPE_ONLY_UNSELECTED`), `src/core/workflow-exit-state.ts` (selection entries,
+their trace, `boundStartState`), `src/core/workflow-core-checks.ts` (`W_PHASE_SELECTION_NEVER_EMPTIES`,
+`W_PHASE_SELECTION_CAPTURES_VERB`, the load-time start), `src/workflow/deduce.ts` (scope-only entries out of `selection`
+evidence and `late`, `created` held open, the seed of an element-bound instance), `src/core/workflow-deduction.ts`
+(`startStatuses`, read at the start commit), `.wingfoil/workflows/custom/release-planning.yaml` 2.9 (both phases carry
+`scope_only`). `test/core/workflow-core-checks.test.ts` (not a red file): its ordering case approved once in a phase that the
+new load-time start now determines; it approves twice.
+
+Run: `npm run test -- test/core test/workflow test/docs test/lint`: 9105 passed, 3 failed before that fixture change; now
+the only failures are the two cases below. `npm run lint` clean, `npm run typecheck` clean.
+
+**Red amendment needed (2 cases of `test/core/workflow-scope-only.test.ts`).** Both expect `memory.submit` to move the bound
+`release` from `planning`. `planning` is a `gates` state of the release machine in the test's own `memory.yaml`, and
+`resolveTransitionTarget` (`src/memory/state-machine.ts` lines 282-284) refuses a `submit` from a gate (its forward edge
+needs `approve`), the engine `spec-017` §4.4 and §4.3 name ("when the machine lets the verb move the bound element"). So the
+verb cannot move the bound release there and the spec says no warning. The two cases need a verb or a bound state the machine
+lets move: `memory.approve` for the bound release at `planning` (the entry side unchanged: a `scheduled` change-proposal
+refuses it; after `element.set_state(ready)` a `ready` decision-log refuses it).
+
 ### Retrospective
 
+- green: red wrote the two `W_PHASE_SELECTION_CAPTURES_VERB` fixtures with `memory.submit` from a gate state; the state
+  engine refuses it. Proposal: red reads `resolveTransitionTarget`'s rules (`spec-001`), not only the table, before it
+  writes a transition case.
+- red: `late` (point 5) is not tested; no black-box handle in the specs.
 - design: a scratch clone and `git worktree add` are refused in the headless session, though `pinned-build.reads` asks for
   a scratch copy; a throwaway jest test did the load instead. Proposal: allow one documented command for the scratch copy.
 - design: `dl-160`'s scan (2026-10) predates `task-230` and `dl-191`, which added one more never-emptying selection and one
