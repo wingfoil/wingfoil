@@ -183,6 +183,7 @@ message }`, one array named `diagnostics`; for these codes `file` is repository-
 | `W_PROVENANCE_ORPHAN` | warning | a linkage, record or adoption in an instance's walk names a `<workflow>.<phase>` the instance's configuration does not declare and no `rekey` maps (§4.8); it is evidence of nothing. Not raised for a plan whose workflow neither the instance's configuration nor the registry at `HEAD` loads: that plan is no instance (§3.2), its walk is not read, and `W_INSTANCE_WORKFLOW_UNKNOWN` reports it |
 | `W_PROVENANCE_CONFLICT` | warning | two or more claims on one element in the walks — linkages and adoptions, at least one of them an adoption — none descending from another (§4.8); the element counts as created by none of them |
 | `W_APPROVAL_RECORD_REFUSED` | warning | a record names a step of an `approval:` phase, would otherwise count for it, and has no `Approver:` line the authority rule accepts (§4.8), while no other record completes the step. `file` is the instance's plan, `path` the record's commit, the message `record <sha> does not complete <step key>, an approval: phase: <problem>`; in §1.3's order it is a step-attached code (`bug-559`) |
+| `W_PHASE_ROLE_UNRESOLVED` | warning | a frontier step whose phase selects its role by a field (`spec-003` Layer 2) resolves to no role (§6.2). `file` is the instance's plan, `path` the step key; a step-attached code (§1.3), after the step's other ones. The message is `step <key> selects its role by field '<field>' of <type>:<id>, whose value '<value>' matches no case, and declares no default`; for a field with no value, `…, which has no single value, and declares no default`; for a phase bound to no element, `step <key> selects its role by field '<field>' but has no bound element` (`dl-229`) |
 
 An error among `spec-003`'s diagnostics makes every workflow operation exit `1` (`VALIDATION`, §10), except that
 `list`, `show`, `next`, `status`, `tree` and `agent list` (`spec-016` §5) answer when the only error is
@@ -819,6 +820,23 @@ The warnings are the step's `directiveWarnings`.
 Directive content is not inlined; it is `agent execute`'s (`spec-012` §7). A phase references
 directives only through its role (`dl-066` option 1).
 
+*A role selected by a field* (from `minor-v0.4`, `dl-229`). When the phase's `role` is a selection (`spec-003` Layer 2),
+the step's `role` is resolved here, once, from the element the phase is bound to, as it is at the commit the deduction
+reads; every reader of the step takes that one:
+- the field's value, compared as text, is a key of `cases`: that role;
+- otherwise, `default` when it is declared. This covers a field with no value: missing, blank, or anything but a text, a
+  number or a boolean (a list, a map, an unquoted date);
+- otherwise, the role is unresolved: `role` is `null`, `agentRole` is `false`, and the step has `W_PHASE_ROLE_UNRESOLVED`
+  (§2). It is unresolved, `default` or not, when the phase is bound to no element; a phase whose innermost scope is a
+  collection entry (§4.6) is one here, and the element that encloses the iteration is not read. While the bound element
+  is still to be created (§3.4), `role` is `null` and there is no warning.
+
+The step's `roleSelection` names the field, its value (`null` for none) and what chose the role: `case`, `default`, or
+`null` when it is unresolved. It is `null` itself for a phase whose `role` is a plain string or absent. `next` prints, after
+the role and its `(an agent role)`, `, selected by <field>: <value>`, with ` (default)` when the default chose it, or `, selected by default: field
+'<field>' has no value`; an unresolved role prints as `(unresolved: field '<field>')`. No case matching is an error only
+where a role is needed: `agent execute` refuses the step (`spec-016` §3.7).
+
 **6.3 Executor attributes** (`dl-134` §4 (c), `dl-135` points 3–4). `allowedModes` lists what the
 phase's `mode` allows (`fresh` always, plus the declared non-fresh mode), and `mode` is the mode that
 runs — `fresh` in every v0.3 run, because `--resume`/`--ref` are v0.4. `distinct_from` (phase names) is
@@ -972,7 +990,8 @@ with or without `--all`, and exits `0`. Each diagnostic of the payload is also a
 every format (`spec-008` §2, `bug-589`).
 
 **7.6 `show`** (P4.7). The workflow's declaration resolved: each phase with role, the role's
-directive ids (§6.2), actions and checks with their bindings (§6.1), `produces` with its owner,
+directive ids (§6.2; for a role selection, `role` is the declared object, `directives` is empty and `roleDirectives` gives
+the ids of each role it names, and `directiveWarnings` the warnings of those roles, in the selection's order, each once), actions and checks with their bindings (§6.1), `produces` with its owner,
 `approval`, `awaits`, `fallback`, `iterate_over`/`where` or the selection with its `scope_only`, `mode`/`distinct_from`,
 `cadence`, the phase's evidence kinds (§4.3), and each included sub nested under its phase,
 recursively (P4.7 sc. 2; `spec-003`'s `E_WORKFLOW_INCLUDE_CYCLE` bounds the recursion). A built-in binding's `argv` is
@@ -1268,6 +1287,7 @@ type EvidenceKind = "state" | "created" | "produces" | "selection" | "include" |
 interface Step {
   key: string; instance: string; trail: TrailEntry[]; workflow: string; phase: string;
   scope: ScopeRef | null; role: string | null; agentRole: boolean; members: Member[];
+  roleSelection: { field: string; value: string | null; by: "case" | "default" | null } | null;   // §6.2, from minor-v0.4
   directives: { id: string; title: string }[]; directiveWarnings: string[];
   actions: ActionView[]; checks: { pre: CheckView[]; post: CheckView[] };
   produces: { pattern: string; owner: string | null; resolved: string[]; exists: boolean; evidence: boolean }[];  // evidence: false for an implicit-owner entry (shown, §4.3) and a created-owned one
@@ -1335,7 +1355,9 @@ interface ListResult     { baseline: Baseline; workflows: { name: string; starta
 type TokenBinding = { kind: "wingfoil" | "manual" | "agent" | "run" | "unbound"; source: "built-in" | "project" | "none";
                  argv?: string[]; expectedCommit?: { type: string | null; verbs: string[] }; severity?: "warn" | "reject" };  // spec-003's resolution of one token
 interface CheckTokenView { token: string; binding: TokenBinding; evaluated: false }
-interface PhaseView      { name: string; description: string | null; role: string | null; optional: boolean;
+interface PhaseView      { name: string; description: string | null; optional: boolean;
+                           role: string | { by_field: string; cases: Record<string, string>; default?: string } | null;
+                           roleDirectives?: Record<string, string[]>;   // only for a role selection (§7.6): role → directive ids
                            directives: { id: string; title: string }[]; directiveWarnings: string[];
                            actions: { token: string; binding: TokenBinding }[]; checks: { pre: CheckTokenView[]; post: CheckTokenView[] };
                            produces: { pattern: string; owner: string | null; evidence: boolean }[];
@@ -2264,3 +2286,8 @@ design gate.
 `element:` (`dl-160`, `bug-349`, `bug-335`).** A workflow without `scope_only` whose phases are all determined from its
 type's first state is deduced as before, and `show`'s payload changes only for a phase that declares the key. Edited in place without a supersede or a state change (`dl-047`), by the
 approver's `memory amend` at `task-412`'s design gate.
+
+**Revision (2026-12-30, `task-418`) —
+§2, §6.2, §7.6 and §8: a step's role selected by a field of its element (`dl-229`).** `Step` gains `roleSelection`, `null` for
+a plain string role, whose steps are otherwise as before; `show` changes only for a phase that declares a selection. Edited in place without a supersede or a
+state change (`dl-047`), by the approver's `memory amend` at `task-418`'s design gate.
