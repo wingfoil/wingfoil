@@ -666,6 +666,34 @@ function readConfigurations(
   return { configurations, diagnostics };
 }
 
+/**
+ * The status each candidate instance's bound element held at the instance's start commit (`spec-017` §4.4, task-412,
+ * `bug-335`), by the instance plan's path: the plan's `element` id found among `documents` (its path at `HEAD`), read
+ * at the start commit in one batch. An instance with no `element`, or whose element has no readable status there, has
+ * no entry.
+ */
+function readStartStatuses(
+  root: string,
+  documents: readonly { readonly path: string; readonly frontmatter: Readonly<Record<string, unknown>> }[],
+  starts: readonly (readonly [string, ReadStart])[],
+): Map<string, string> {
+  const pathOfId = new Map(documents.map((document) => [text(document.frontmatter['id']), document.path] as const));
+  const planByPath = new Map(documents.map((document) => [document.path, document] as const));
+  const requests = starts.flatMap(([planPath, start]) => {
+    const id = text(planByPath.get(planPath)?.frontmatter['element']);
+    const path = id === null || id === '' ? undefined : pathOfId.get(id);
+    return path === undefined || !start.marked ? [] : [{ plan: planPath, rev: start.commit, path }];
+  });
+  const statuses = new Map<string, string>();
+  if (requests.length === 0) return statuses;
+  const contents = readRevisionPaths(root, requests.map(({ rev, path }) => ({ rev, path })));
+  requests.forEach((request, index) => {
+    const status = frontmatterStatus(contents[index]!, `${request.rev}:${request.path}`);
+    if (status !== null) statuses.set(request.plan, status);
+  });
+  return statuses;
+}
+
 /** `read`, called at most once: later calls answer the first call's value. */
 function once<T>(read: () => T): () => T {
   let done = false;
@@ -860,6 +888,7 @@ export function readDeductionSnapshotAtCommit(root: string, sha: string, label: 
 
   return {
     commit: sha,
+    startStatuses: readStartStatuses(root, documents, candidateStarts),
     configurations: configured.configurations,
     configurationDiagnostics: configured.diagnostics,
     workflows: registry.workflows,

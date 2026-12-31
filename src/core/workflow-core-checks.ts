@@ -29,13 +29,26 @@
 import { resolveDnaPath } from '../dna/path';
 import type { DnaYaml } from '../dna/schema';
 import type { MemoryYaml } from '../memory/schema';
-import { resolveStateMachine } from '../memory/state-machine';
+import { isArchivedStatus, resolveStateMachine } from '../memory/state-machine';
 import type { Diagnostic } from '../validation';
 import { collectionKeyIssues, memoryAddType, tokenName, typedStateType, type BindingsYaml } from '../workflow/bindings';
 import { declaresState } from '../workflow/deduce';
 import { workflowFacts, type Workflow } from '../workflow/schema';
 
-import { iterationStartState, machineStates, workflowExitStates, type ExitStart, type PhaseExitState } from './workflow-exit-state';
+import {
+  boundStartState,
+  entryTrace,
+  hasSelection,
+  isScopeOnly,
+  isUntypedStateAction,
+  iterationStartState,
+  machineStates,
+  movedTo,
+  selectionEntries,
+  workflowExitStates,
+  type ExitStart,
+  type PhaseExitState,
+} from './workflow-exit-state';
 
 /** What the core checks read besides the workflow files: the other pillars, from one baseline. */
 export interface WorkflowCoreInputs {
@@ -72,6 +85,8 @@ const ROWS = [
   'W_PHASE_EXIT_STATE_UNDETERMINED',
   'W_PHASE_FALLBACK_STATE_MISMATCH',
   'W_PHASE_FALLBACK_NOT_REENTRANT',
+  'W_PHASE_SELECTION_NEVER_EMPTIES',
+  'W_PHASE_SELECTION_CAPTURES_VERB',
   'W_WORKFLOW_AGENT_ROLE_UNEXECUTED',
 ] as const;
 type Row = (typeof ROWS)[number];
@@ -391,7 +406,8 @@ function contextChecks(out: Collector, registry: CheckedRegistry, memoryYaml: Me
       const element = workflow.element ?? null;
       const start: ExitStart = {
         boundType: element,
-        state: element === null ? null : iterationStartState(memoryYaml, element, undefined),
+        // `spec-017` §4.4 (`bug-335`): the type's first state, else the earliest state from which every phase is determined.
+        state: element === null ? null : boundStartState(workflow, memoryYaml, element, null, workflowsByName),
         instance: true,
       };
       visit(i, { scope: [], start }, true);
@@ -404,6 +420,56 @@ function contextChecks(out: Collector, registry: CheckedRegistry, memoryYaml: Me
     const element = workflow.element ?? null;
     visit(i, { scope: [], start: { boundType: element, state: element === null ? null : iterationStartState(memoryYaml, element, undefined), instance: false } }, false);
   });
+}
+
+/**
+ * `W_PHASE_SELECTION_NEVER_EMPTIES` and `W_PHASE_SELECTION_CAPTURES_VERB` for one phase (`spec-017` §4.3, task-412,
+ * `dl-160`, `bug-349`). The first reports each entry of the selection that `scope_only` does not name and the phase's
+ * actions cannot move out of the filter; the second each untyped state action that acts on the selection, moves no entry
+ * of it and would move the bound element.
+ */
+function selectionDiagnostics(out: Collector, i: number, p: number, workflow: Workflow, state: PhaseExitState, memoryYaml: MemoryYaml): void {
+  const phase = workflow.phases[p]!;
+  if (!hasSelection(phase)) return;
+  const entries = selectionEntries(phase, memoryYaml);
+  const statuses = new Set((phase.where!['status'] === undefined ? [] : ([] as unknown[]).concat(phase.where!['status'])).map(String));
+  const traces = entries.map((entry) => ({ entry, steps: entryTrace(phase, memoryYaml, entry, state.boundType) }));
+  for (const { entry, steps } of traces) {
+    if (isScopeOnly(phase, entry.type, entry.status)) continue;
+    const left = steps.some(
+      (step) =>
+        step.leavesByRelease ||
+        (step.after !== null && (!statuses.has(step.after) || isArchivedStatus(step.after) || isScopeOnly(phase, entry.type, step.after))),
+    );
+    if (left) continue;
+    const message = `selection of phase '${workflow.name}.${phase.name}' cannot move ${entry.type} out of its filter from status '${entry.status}' and does not declare it scope_only`;
+    out.add(i, p, 'W_PHASE_SELECTION_NEVER_EMPTIES', `phases[${p}].where`, message, message);
+  }
+
+  if (state.boundType === null || state.boundType === undefined) return;
+  let added = false;
+  (phase.actions ?? []).forEach((action, a) => {
+    if (tokenName(action) === 'memory.add') added = true;
+    if (added || !isUntypedStateAction(action)) return;
+    const from = state.actionStates[a];
+    if (from === null || from === undefined || movedTo(memoryYaml, state.boundType!, from, action) === null) return;
+    const movesEntry =
+      entries.length > 0
+        ? traces.some(({ steps }) => steps.some((step) => step.action === a && step.after !== null))
+        : selectedTypesOf(phase).some((type) => {
+            if (!Object.prototype.hasOwnProperty.call(memoryYaml.types, type)) return false;
+            return resolveStateMachine(memoryYaml, type).sequence.some((status) => movedTo(memoryYaml, type, status, action) !== null);
+          });
+    if (movesEntry) return;
+    const message = `selection of phase '${workflow.name}.${phase.name}' captures '${action}', which acts on none of its entries and would move the bound ${state.boundType} from '${from}'`;
+    out.add(i, p, 'W_PHASE_SELECTION_CAPTURES_VERB', `phases[${p}].actions[${a}]`, message, message);
+  });
+}
+
+/** The fixed types a phase's selection names, in declared order. */
+function selectedTypesOf(phase: Workflow['phases'][number]): string[] {
+  const declared = phase.where?.['type'];
+  return (declared === undefined ? [] : ([] as unknown[]).concat(declared)).map(String).filter((type) => !type.includes('{'));
 }
 
 /** `W_PHASE_EXIT_STATE_UNDETERMINED`, `W_PHASE_FALLBACK_STATE_MISMATCH`, `W_PHASE_FALLBACK_NOT_REENTRANT`. */
@@ -420,6 +486,7 @@ function stateDiagnostics(out: Collector, i: number, workflow: Workflow, states:
           : `cannot apply '${action}' to ${undetermined.type} from state '${undetermined.from}': ${undetermined.reason}`;
       out.add(i, p, 'W_PHASE_EXIT_STATE_UNDETERMINED', at(`actions[${undetermined.action}]`), message);
     }
+    selectionDiagnostics(out, i, p, workflow, state, memoryYaml);
     const fallback = phase.fallback;
     if (!fallback) return;
     const setState = fallback.set_state;

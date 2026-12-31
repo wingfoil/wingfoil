@@ -404,6 +404,12 @@ export function isImplicitOwnerProduces(workflow: Workflow, p: number, entry: st
   return adds && p !== creatingPhaseIndex(workflow) && BARE_TOKEN_RE.test(entry);
 }
 
+/** A scalar or a list as a list of strings (`undefined`: none). */
+function asStringList(value: unknown): string[] {
+  if (value === undefined) return [];
+  return (Array.isArray(value) ? value : [value]).map(String);
+}
+
 /**
  * The evidence and binding rows of one phase (spec-003 § "Diagnostics"), in table order:
  * `E_PHASE_PRODUCES_NOT_A_PATH`, `E_PHASE_PRODUCES_OWNER_NOT_CREATED`, `E_PHASE_SELECTION_UNTYPED`,
@@ -442,6 +448,25 @@ function phaseEvidenceDiagnostics(file: string, workflow: Workflow, p: number, b
     out.push(
       error(file, at('where.type'), 'E_PHASE_SELECTION_UNTYPED', 'a selection (where without iterate_over) names at least one type: its type key is an empty list'),
     );
+  }
+  if (phase.scope_only !== undefined) {
+    if (!selection) {
+      out.push(error(file, at('scope_only'), 'E_PHASE_SCOPE_ONLY_UNSELECTED', 'scope_only needs a selection (where without iterate_over)'));
+    } else {
+      const types = asStringList(whereType);
+      const statuses = asStringList(phase.where?.['status']);
+      for (const [type, named] of Object.entries(phase.scope_only)) {
+        if (!types.includes(type)) {
+          out.push(error(file, at(`scope_only.${type}`), 'E_PHASE_SCOPE_ONLY_UNSELECTED', `scope_only names type '${type}', which the selection does not select`));
+          continue;
+        }
+        for (const status of asStringList(named)) {
+          if (!statuses.includes(status)) {
+            out.push(error(file, at(`scope_only.${type}`), 'E_PHASE_SCOPE_ONLY_UNSELECTED', `scope_only names status '${status}', which the selection does not select`));
+          }
+        }
+      }
+    }
   }
   const iterated = phase.iterate_over;
   if (iterated !== undefined && !COLLECTION_REF_RE.test(iterated) && whereType !== undefined) {

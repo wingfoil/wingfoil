@@ -361,3 +361,173 @@ function compute(
   });
   return out;
 }
+
+// ---- task-412 (`dl-160`, `bug-349`, `bug-335`): the entries of a selection, and the start of an element-bound instance ----
+
+/** One **entry** of a phase's selection (`spec-017` §4.3): a type of its `where.type` with a status of its `where.status`. */
+export interface SelectionEntry {
+  /** The selected Memory type. */
+  readonly type: string;
+  /** The status of that type's machine the filter holds. */
+  readonly status: string;
+}
+
+/** What one action does to one entry (`spec-017` §4.3 "A selection that never empties"). */
+export interface EntryStep {
+  /** The action's index in the phase's `actions`. */
+  readonly action: number;
+  /** The entry's status just before the action. */
+  readonly before: string;
+  /** The status the action moves it to, or `null` when the machine refuses it (the entry stays) or the action moves no state. */
+  readonly after: string | null;
+  /** Whether the action is an `element.set_release(v)` that sets a release `where` does not hold. */
+  readonly leavesByRelease: boolean;
+}
+
+/** Whether `value` carries a `{…}` token: it names no fixed type or status. */
+const hasToken = (value: string): boolean => value.includes('{');
+
+/** Whether a phase declares a selection (`where` without `iterate_over`, no `include`). */
+export function hasSelection(phase: Workflow['phases'][number]): boolean {
+  return phase.where !== undefined && phase.iterate_over === undefined && phase.include === undefined;
+}
+
+/**
+ * The entries of `phase`'s selection, in `where.type` then `where.status` order: a pair whose status is no state of the
+ * type, a value carrying a token, a type `memory.yaml` does not register and a selection with no `status` key give none.
+ */
+export function selectionEntries(phase: Workflow['phases'][number], memoryYaml: MemoryYaml): SelectionEntry[] {
+  if (!hasSelection(phase)) return [];
+  const entries: SelectionEntry[] = [];
+  for (const type of asList(phase.where!['type'])) {
+    if (hasToken(type)) continue;
+    const machine = machineOf(memoryYaml, type);
+    if (!machine) continue;
+    const states = machineStates(machine);
+    for (const status of asList(phase.where!['status'])) {
+      if (!hasToken(status) && states.has(status)) entries.push({ type, status });
+    }
+  }
+  return entries;
+}
+
+/** Whether `phase`'s `scope_only` names `status` for `type` (a status string or a list). */
+export function isScopeOnly(phase: Workflow['phases'][number], type: string, status: string): boolean {
+  const scope = (phase as { scope_only?: Record<string, unknown> }).scope_only;
+  return scope !== undefined && Object.prototype.hasOwnProperty.call(scope, type) && asList(scope[type]).includes(status);
+}
+
+/**
+ * The status an untyped state action (`memory.submit|approve|reject|deprecate`, `element.set_state(s)`, or a typed
+ * `<T>.set_state(s)`) moves an element of `type` from `from` to, or `null` when the machine refuses it (§4.4's rules).
+ */
+export function movedTo(memoryYaml: MemoryYaml, type: string, from: string, action: string): string | null {
+  const machine = machineOf(memoryYaml, type);
+  if (!machine) return null;
+  const verb = UNTYPED_VERBS[tokenName(action)];
+  if (verb !== undefined) {
+    try {
+      return resolveTransitionTarget(machine, from, verb);
+    } catch {
+      return null;
+    }
+  }
+  const to = setStateArgument(action);
+  if (to === null || !machineStates(machine).has(to)) return null;
+  const fromIndex = machine.sequence.indexOf(from);
+  const toIndex = machine.sequence.indexOf(to);
+  return fromIndex !== -1 && toIndex !== -1 && toIndex <= fromIndex ? null : to;
+}
+
+/** Whether `action` is an untyped state action: one of the verbs, or `element.set_state`. */
+export function isUntypedStateAction(action: string): boolean {
+  const name = tokenName(action);
+  return UNTYPED_VERBS[name] !== undefined || name === 'element.set_state';
+}
+
+/**
+ * What the actions of `phase` do to `entry`, in order (`spec-017` §4.3): an action applies to it when its target (§4.2) is
+ * the selection, for its type — an untyped state action or `element.set_release` before any `memory.add`; a typed
+ * `<T>.set_state` of the entry's type unless the workflow is bound to that type — and the status moves as in §4.4.
+ *
+ * @param boundType - The type the workflow is bound to while the phase runs, or `null`.
+ */
+export function entryTrace(phase: Workflow['phases'][number], memoryYaml: MemoryYaml, entry: SelectionEntry, boundType: string | null): EntryStep[] {
+  const steps: EntryStep[] = [];
+  let status = entry.status;
+  let added = false;
+  (phase.actions ?? []).forEach((action, a) => {
+    const name = tokenName(action);
+    if (name === 'memory.add') {
+      added = true;
+      return;
+    }
+    const typed = /^([a-z][a-z0-9-]*)\.set_state$/.exec(name);
+    if (typed) {
+      if (typed[1] !== entry.type || boundType === entry.type) return;
+    } else if (added) {
+      return;
+    }
+    if (name === 'element.set_release') {
+      const release = setStateArgument(action);
+      const held = phase.where !== undefined && Object.prototype.hasOwnProperty.call(phase.where, 'release') ? asList(phase.where['release']) : null;
+      steps.push({ action: a, before: status, after: null, leavesByRelease: release !== null && held !== null && !held.includes(release) });
+      return;
+    }
+    if (!typed && !isUntypedStateAction(action)) return;
+    const after = movedTo(memoryYaml, entry.type, status, action);
+    steps.push({ action: a, before: status, after, leavesByRelease: false });
+    if (after !== null) status = after;
+  });
+  return steps;
+}
+
+/** The start states to try for an element of `type`, in order (`spec-017` §4.4): its first state, `atStart`, then every state of the sequence. */
+function startCandidates(memoryYaml: MemoryYaml, type: string, atStart: string | null): string[] {
+  const machine = machineOf(memoryYaml, type);
+  if (!machine) return [];
+  const known = atStart !== null && machine.sequence.includes(atStart) ? [atStart] : [];
+  return [...new Set([machine.sequence[0]!, ...known, ...machine.sequence])];
+}
+
+/**
+ * Whether every phase of `workflow` is **determined** for an element of `type` that starts in `state` (`spec-017` §4.4):
+ * each action that targets the bound element applies along the machine, and so does every phase of a plain `include`
+ * run on the same element. Actions on created elements do not count.
+ */
+export function determinedFrom(
+  workflow: Workflow,
+  memoryYaml: MemoryYaml,
+  type: string,
+  state: string,
+  workflows: ReadonlyMap<string, Workflow> = new Map(),
+  visiting: ReadonlySet<string> = new Set([workflow.name]),
+): boolean {
+  const states = workflowExitStates(workflow, memoryYaml, { boundType: type, state, instance: true }, workflows);
+  return states.every((exit, p) => {
+    if (exit.undetermined !== null && exit.undetermined.type === type) return false;
+    const phase = workflow.phases[p]!;
+    if (phase.include === undefined || phase.iterate_over !== undefined) return true;
+    const sub = workflows.get(phase.include);
+    if (!sub || visiting.has(sub.name) || (sub.element !== undefined && sub.element !== type) || exit.entry === null) return true;
+    return determinedFrom(sub, memoryYaml, type, exit.entry, workflows, new Set([...visiting, sub.name]));
+  });
+}
+
+/**
+ * The state an element-bound instance of `workflow` starts its first phase in (`spec-017` §4.4, `bug-335`): the first of the
+ * type's first state, `atStart` (the element's status at the instance's start commit; `null` for the load check, which knows
+ * no instance) and the earliest state of the `sequence` from which every phase is determined; the type's first state when
+ * none is. `null` when `memory.yaml` does not register `type`.
+ */
+export function boundStartState(
+  workflow: Workflow,
+  memoryYaml: MemoryYaml,
+  type: string,
+  atStart: string | null,
+  workflows: ReadonlyMap<string, Workflow> = new Map(),
+): string | null {
+  const candidates = startCandidates(memoryYaml, type, atStart);
+  if (candidates.length === 0) return null;
+  return candidates.find((state) => determinedFrom(workflow, memoryYaml, type, state, workflows)) ?? candidates[0]!;
+}
