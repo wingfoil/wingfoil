@@ -57,6 +57,130 @@ be written by hand between add and submit, the step where hand edits drift; `mem
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2026-12-31)
+
+**Read at `6f4180786`** (`<worktree>`, code read only, no prototype, no test run).
+
+- `memory add`'s options are declared once in `CORE_MODULES` (`src/core/index.ts:3314–3340`: `type`, `title`, `tags`,
+  `set`, `workflow`, `step`), so a new `field` option reaches the CLI and the MCP tool `memory.add` together (REQ-SYS-05).
+- `parseSetOptions` (`src/memory/add.ts:412`) holds the spelling refusals (exit 2); `unknownSetNames` (`:446`) the
+  "has no token" refusal, raised by `memoryAddFn` at `src/core/index.ts:1130–1138` (exit 1, code `VALIDATION`).
+- `memoryAddFn` already takes a core-only `fields` channel (`src/core/index.ts:997`, used by `workflow start` for the
+  plan's `element`, `workflow`, `phase`): written after the `--set` fields, sorted by name, through `renderAddDocument`
+  (`src/memory/add.ts:332`), which quotes every value with `JSON.stringify`. `--field` can feed the same render path.
+- `writtenFields` (`src/memory/add.ts:522`) decides "the scaffold declares the field" as a top-level key of the
+  committed scaffold's frontmatter (task-163). `--field` can use the same test.
+- `unknownReferences` (`src/core/index.ts:1017`) checks a `references` rule only for `--set` values.
+- `spec-008` §10 (`approved`) says, under "Why one option, not one per field, and why not `--field`": "`--field` is not
+  reused: §9 retired it for DNA paths under `dl-082`, and the same spelling with a different meaning on a sibling noun
+  would be a collision the grammar cannot show". That text dates from before `dl-197` (`git log -S 'why not \`--field\`'`
+  → `16fd0f021`, 2026-09-29, the move of the file). `dl-197`'s approve (`39be3f08b`, 2026-11-05) ratifies `--field` by
+  name. See D1.
+
+#### Rulings proposed for the design gate
+
+- **D1: the spelling, against `spec-008` §10 (AC 1, AC 4).** (a) `--field`, as `dl-197`'s ratified (b) names it.
+  §10's "why not `--field`" paragraph is rewritten: `dna` has had no `--field` since `dl-082`, so no live command gives
+  the spelling another meaning, and `--field` keeps the property §10 asks for (one declared option, the name inside the
+  value, disjoint from §2's globals). (b) Another spelling, which reopens `dl-197`. *Recommendation: (a).* The ratified
+  decision is newer than the paragraph and names the option. I flag the contradiction here and do not resolve it alone.
+- **D2: which names `--field` may fill (AC 1, AC 2).** (a) A top-level key of the committed scaffold's frontmatter (the
+  `writtenFields` test), except the reserved names `id`, `type`, `status`, `title`, `tags` (filled by `memory add` itself
+  or by its own option) and `tmpl_version` (the scaffold's own stamp). A reserved name is refused at exit 2 with
+  `invalid flag value: --field cannot set "<name>": memory add fills it itself or through its own option`.
+  (b) Only the template's `frontmatter.required` fields. *Recommendation: (a).* `dl-197` says "a field the type's template
+  declares (required or not)".
+- **D3: a name that is an `id_pattern` or `path` token (AC 1, AC 3).** (a) Refused at exit 1:
+  `--field <name>: '<name>' is a token of memory type '<type>''s id_pattern or path; give it with --set <name>=<value>`.
+  (b) Accepted as a synonym of `--set`. *Recommendation: (a).* The two meanings stay disjoint, which is the point of
+  `dl-197` (b), and the id and the field cannot disagree.
+- **D4: list and mapping fields (AC 1).** (a) Scalars only. A field whose scaffold value, read as YAML, is a list or a
+  mapping (`bug: []`, `depends_on: []`, `reported_by:` with items) is refused at exit 1:
+  `--field <name>: field '<name>' of memory type '<type>' is a list or a mapping; --field writes a single value`.
+  (b) A comma-separated value written as a flow list for a list field. *Recommendation: (a).* `dl-197` does not mention
+  lists, a string written into a list field changes its type silently, and `dl-214` (task-401) is reworking how lists
+  are read. (b) can come later without breaking (a).
+- **D5: spelling and the refusal of an undeclared field (AC 2).** (a) `--field` is repeatable, `<name>=<value>` split at
+  the first `=`, with `--set`'s spelling rows and the prefix `--field`, all exit 2: no `=` or nothing before it, a name
+  outside `[a-z][a-z0-9_-]*`, a blank value, the same name twice, and a name given with both `--field` and `--set`
+  (`invalid flag value: --field <name> is also given with --set`). `--set`'s path-spelling rows do not apply, because a
+  field value never enters the path. A well-formed name the committed scaffold does not declare is refused at exit 1,
+  code `VALIDATION`, before any write: `--field <name>: memory type '<type>' declares no field '<name>' in its template`.
+  Several names are joined with `; `, in the order given, like `--set`. *Recommendation: (a).*
+- **D6: order and the `references` rule.** (a) The exit-2 rows of `--set`, then `--field`. At exit 1: `--set`'s unknown
+  tokens, then `--field`'s D3, D4 and D5 rows in that order. Then the `references` check, which reads `--set` and
+  `--field` values together, since a rule names a field, not a token. The value is written as `--set`'s are
+  (`JSON.stringify`, sorted with the other fields, after the `--set` ones). The add commit still holds only the new
+  file, and its subject and trailers are unchanged. (b) `references` for `--set` only. *Recommendation: (a).*
+
+#### The design
+
+1. **Registry** (`src/core/index.ts`, `memoryAdd.options`): `{ name: 'field', repeatable: true, valueName: 'name=value',
+   description: 'write the frontmatter field <name> the type\'s template declares (repeatable; an id token takes --set)' }`.
+   The MCP tool gets it through the registry. `workflow start` gets no `--field`.
+2. **Parsing** (`src/memory/add.ts`): a `parseFieldOptions`, which shares `parseSetOptions`' row logic through a helper
+   that takes the option name and whether the path rows apply, so the two messages cannot drift. Plus
+   `RESERVED_FIELD_NAMES` (D2).
+3. **Checks** (`src/memory/add.ts`): `fieldRefusals(scaffold, values, idPattern, pathPattern, type)` returns D3–D5's exit-1
+   messages. The YAML read of the scaffold's frontmatter uses the same loader the template code uses (js-yaml, no
+   custom types).
+4. **Write** (`memoryAddFn`): the `--field` values join `writtenFields`' output before `renderAddDocument`.
+   `unknownReferences` gets the merged values.
+5. **Docs, written by `green`**: the `memory add` entry of `docs/cli-reference.md` (option, example, the `--set` / `--field`
+   difference), the user guide's `id_pattern` row (`docs/user-guide.md:255`) and a sentence where it shows `memory add`,
+   and a `CHANGELOG.md` line. The AGENTS.md mention of `--set` (§1) belongs to `align-agent-docs`.
+
+#### Acceptance criteria, classified (`dl-014` T1) and red cases
+
+| AC | Class | Cases |
+|---|---|---|
+| 1 | red-first | In a fixture with a `bug` type whose scaffold declares `severity: ""`: `memory add --type bug --title x --field severity=low` commits a file whose frontmatter has `severity: "low"`. `git show --name-only` lists only the new file. Two `--field`s, given in reverse order, are both written. `--dry-run` shows the field in its `diff`. The MCP tool `memory.add` with `field: ["severity=low"]` writes the same file. |
+| 2 | red-first | `--field colour=red` on that type exits 1 and prints `--field colour: memory type 'bug' declares no field 'colour' in its template`, with nothing committed (HEAD unchanged, `git status --short` empty). D2's reserved rows, D3's token row, D4's list row and D5's spelling rows each print their message at their exit, with nothing written. |
+| 3 | characterization | `--set severity=low` on a type with no `{severity}` token is still refused at exit 1 with `--set severity: memory type 'bug' has no token {severity} in its id_pattern or path` (the rule is already pinned by `test/core/memory-add-id-tokens.test.ts:245`, with `--set pillar` on `release-line`; it must stay green, and red adds the `bug`/`severity` case of `dl-197`'s Context). `--set release=v0.4` on a task still fills the path token and the field. |
+| 4 | documentation | The `cli-reference` parity test (`test/docs/cli-reference.test.ts`) requires the new option in the `memory add` entry. The spec-008 amendment below names `--field`. |
+
+**For `tester`.** Every AC can be tested from the command line and the committed files, without reading `src/`. The
+messages to assert are those of D2–D5, as the spec-008 amendment writes them. No AC goes back.
+
+#### Checks of the step
+
+- **`dl-015`.** `depends_on` is empty. `ref` names `dl-197` (`ready`). I read its Decision (option (b), ratified by the
+  approve `39be3f08b`: "a separate --field option that fills a field the type's template declares, recorded in the add
+  commit") and its Actions ("At v0.4 planning: rule"). The approve also says `bug-491` and `bug-493` are fixed with it:
+  `bug-491` is `closed` (in `task-346`'s `bug:` list), and `bug-493` (`triaged`, release `v0.4.1`) stays out, as this task's
+  Implementation Notes and `task-346`'s D6 say.
+- **Tech-specs.** None is missing. `spec-008` (`approved`) owns the `memory add` grammar (§10). It needs the amendment
+  below before `red`. `spec-001` and `spec-010` (`approved`) do not change: no type, pattern or frontmatter rule changes.
+- **Criteria.** The one contradiction is D1, between AC 1/AC 4 (`--field`, from the ratified `dl-197`) and `spec-008`
+  §10's older text. It goes to the gate. Nothing else contradicts a directive or a ratified element.
+- **Pinned build.** The task changes no `.wingfoil/` file and puts no new form into this repository's configuration, so
+  nothing needs loading with the pinned build.
+
+#### Pending amendments (approver)
+
+To apply with `memory amend` before `red`. They assume every recommendation above.
+
+**`spec-008-cli-grammar`**
+- §10's title becomes "Id-pattern token values and declared fields on `memory add` (`--set`, `--field`)". After the
+  `--set` row, a row: "`--field <name>=<value>` | **Repeatable** (`dl-197` (b)). Writes the frontmatter field `<name>`
+  that the type's committed template declares as a top-level key, holding a single value, and fills no token. The
+  value is recorded in the add commit, which still holds only the new file. A name that is a token takes `--set`."
+  Add the example `wingfoil memory add --type bug --title "Crash on submit" --field severity=low`.
+- The "why not `--field`" paragraph becomes "Why one option, not one per field": its first bullet is replaced with
+  D1 (a)'s reasoning. The other two bullets stay, and the paragraph says they hold for `--field` too.
+- The error table gains D2's reserved row and D5's spelling rows (exit 2), and D3's, D4's and D5's undeclared rows
+  (exit 1), with the messages above. The `references` row reads "a `--set` or `--field` value". The exit-1 paragraph
+  says the `--field` rows depend on the committed template.
+- Closing note: **Revision (2026-12-31, `task-420`): `memory add --field` (`dl-197`).** Edited in place without a
+  supersede or a state change (`dl-047`).
+
+#### Risks
+
+1. `renderAddDocument`'s setter keeps a scaffold line's trailing comment. A test should check the comment of the
+   `severity` line, so a field written by `--field` reads like one written by hand.
+2. A consumer whose template declares a field whose name is also a §2 global (`version`) is unaffected, because the
+   name stays inside the value.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
