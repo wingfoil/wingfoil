@@ -263,6 +263,22 @@ verb cannot move the bound release there and the spec says no warning. The two c
 lets move: `memory.approve` for the bound release at `planning` (the entry side unchanged: a `scheduled` change-proposal
 refuses it; after `element.set_state(ready)` a `ready` decision-log refuses it).
 
+### review (reviewer, 2026-12-31)
+
+First review: `memory history` shows no reject, so there is no previous reason to re-verify. Read at `25e105042` (task
+branch, `main` merged in).
+
+- **Handoff.** `git log main..HEAD` on red's three files lists only `447bbb3e0` (red) and `98a493369` (red amendment,
+  the `red/3` run, before green's finalize `ed45c9a73`); no green or refactor commit touches them. The amendment is
+  justified: `resolveTransitionTarget` (`src/memory/state-machine.ts` lines 282-284) refuses `submit` from a `gates` state.
+- **Gates.** `npm test`: 906 suites passed, 16490 tests passed, 1 skipped. `npm run lint`: clean. `npm run typecheck`:
+  clean. The conformance test passes with both phases of `release-planning.yaml` carrying `scope_only`.
+- **Code.** The ACs and the seven rulings are implemented where the design put them; `boundStartState` tries the three
+  starts in point 6's order, the deduction reads the start commit's status in one batch, and the loader's row checks type
+  and status. Non-blocking: point 5's `late` clause (`selected: evidenceSelected ?? selected` in `deduce.ts`) has no
+  test (red noted it, the gate asked no case for it), and `selectionDiagnostics` and `selectedTypesOf` still build their
+  lists with `concat` instead of `asList`.
+
 ### Retrospective
 
 - green: red wrote the two `W_PHASE_SELECTION_CAPTURES_VERB` fixtures with `memory.submit` from a gate state; the state
