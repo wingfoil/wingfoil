@@ -33,7 +33,7 @@ import { resolveStateMachine } from '../memory/state-machine';
 import type { Diagnostic } from '../validation';
 import { collectionKeyIssues, memoryAddType, tokenName, typedStateType, type BindingsYaml } from '../workflow/bindings';
 import { declaresState } from '../workflow/deduce';
-import { workflowFacts, type Workflow } from '../workflow/schema';
+import { roleEntries, workflowFacts, type Workflow } from '../workflow/schema';
 
 import { iterationStartState, machineStates, workflowExitStates, type ExitStart, type PhaseExitState } from './workflow-exit-state';
 
@@ -183,7 +183,10 @@ function staticChecks(out: Collector, i: number, workflow: Workflow, bindings: B
 
     if (dnaYaml) {
       const unknownRole = (role: string): string => `unknown role '${role}' (not defined in dna.yaml)`;
-      if (phase.role !== undefined && !roles.has(phase.role)) out.add(i, p, 'E_PHASE_ROLE_UNKNOWN', at('role'), unknownRole(phase.role));
+      const named = roleEntries(phase.role);
+      for (const entry of named) {
+        if (!roles.has(entry.role)) out.add(i, p, 'E_PHASE_ROLE_UNKNOWN', at(`role${entry.path}`), unknownRole(entry.role));
+      }
       const approval = phase.approval as { by_role?: string; by_person?: string } | undefined; // one of the two (schema union)
       if (approval?.by_role !== undefined && !roles.has(approval.by_role)) {
         out.add(i, p, 'E_PHASE_ROLE_UNKNOWN', at('approval.by_role'), unknownRole(approval.by_role));
@@ -192,11 +195,11 @@ function staticChecks(out: Collector, i: number, workflow: Workflow, bindings: B
       if (person !== undefined && !dnaYaml.team.members.some((member) => member.name === person || member.email === person)) {
         out.add(i, p, 'E_PHASE_APPROVER_UNKNOWN', at('approval.by_person'), `unknown approver '${person}' (no team.members[] name or email in dna.yaml)`);
       }
-      const role = phase.role;
-      if (role !== undefined && roles.has(role) && !agentExecutes(dnaYaml, role)) {
-        const a = (phase.actions ?? []).findIndex((action) => tokenName(action).startsWith(AGENT_TOKEN_PREFIX));
-        if (a !== -1) {
-          const token = tokenName(phase.actions![a]!);
+      const a = (phase.actions ?? []).findIndex((action) => tokenName(action).startsWith(AGENT_TOKEN_PREFIX));
+      if (a !== -1) {
+        const token = tokenName(phase.actions![a]!);
+        for (const role of new Set(named.map((entry) => entry.role))) {
+          if (!roles.has(role) || agentExecutes(dnaYaml, role)) continue;
           out.add(
             i,
             p,

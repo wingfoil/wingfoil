@@ -57,6 +57,7 @@ import {
   type InstanceDeduction,
   type PendingCreated,
   type ProducesView,
+  type RoleSelectionView,
   type ScopeRef,
   type TrailEntry,
 } from '../workflow/deduce';
@@ -156,6 +157,8 @@ export interface Step {
   readonly phase: string;
   readonly scope: ScopeRef | null;
   readonly role: string | null;
+  /** The field, its value and what chose the role, when the phase selects its role by a field of the element (`dl-229`); else `null`. */
+  readonly roleSelection: RoleSelectionView | null;
   /** `true` when `dna.yaml` lists the role in some `team.agents[].executes_as` (§6.3, `dl-135` point 1). */
   readonly agentRole: boolean;
   /** The members who hold the role, ascending `(name, email)` (§5.1 ordering). */
@@ -555,6 +558,7 @@ export function buildStep(step: DeducedStep, allInputs: NextInputs): Step {
     phase: step.phase,
     scope,
     role,
+    roleSelection: step.roleSelection,
     agentRole,
     members: role === null ? [] : membersHoldingRole(inputs.dnaYaml, role),
     ...roleDirectives(role, inputs),
@@ -870,7 +874,15 @@ export function stepLines(step: Step, heading: string): string[] {
   lines.push(`  trail: ${step.trail.map((entry) => `${entry.workflow}.${entry.phase}`).join(' > ')}`);
   lines.push(`  scope: ${describeScope(step.scope)}`);
   const holders = step.members.map((member) => member.name).join(', ');
-  lines.push(`  role: ${step.role ?? '(none)'}${step.agentRole ? ' (an agent role)' : ''}${holders === '' ? '' : ` — held by ${holders}`}`);
+  const selection = step.roleSelection;
+  const roleText = step.role ?? (selection === null ? '(none)' : `(unresolved: field '${selection.field}')`);
+  const chosen =
+    selection === null || selection.by === null
+      ? ''
+      : selection.value === null
+        ? `, selected by default: field '${selection.field}' has no value`
+        : `, selected by ${selection.field}: ${selection.value}${selection.by === 'default' ? ' (default)' : ''}`;
+  lines.push(`  role: ${roleText}${step.agentRole ? ' (an agent role)' : ''}${chosen}${holders === '' ? '' : ` — held by ${holders}`}`);
   lines.push(`  directives: ${step.directives.length === 0 ? '(none)' : step.directives.map((directive) => directive.id).join(', ')}`);
   if (step.actions.length > 0) lines.push('  actions:');
   for (const action of step.actions) lines.push(...actionLines(action));

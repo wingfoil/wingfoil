@@ -1765,6 +1765,15 @@ reports its `key` (`<workflow>.<phase>`, then `@<type>:<id>` for the element it 
 hold it and whether an agent runs as it (`agentRole`), the role's directives (`id` and `title` only; their
 text is what `agent execute` loads), and each action with its interpolated text and its binding:
 
+New in 0.4, a phase may select its role from a field of the element it runs on (`role: { by_field, cases, default }`).
+The step's `role` is then the resolved one, and `roleSelection` (`{ field, value, by }`, `null` for a plain role) says
+which field chose it: `by` is `case`, or `default` when no case names the value or the field has no value. The console
+prints `role: developer (an agent role), selected by kind: feature`, with ` (default)` after the value when the default
+chose it, or `selected by default: field 'kind' has no value`. A value no case names, with no `default`, and a phase
+bound to no element give `role: null`, `roleSelection.by: null`, the console line `role: (unresolved: field 'kind')` and
+a `W_PHASE_ROLE_UNRESOLVED` warning; the command still exits `0`, and `agent execute` refuses such a step unless
+`--role` is given. `--assigned-to` filters on the resolved role.
+
 - `wingfoil`: the whole command, with the step's operands filled and placeholders for what only you can
   give — `memory add` or a Memory verb, as described below;
 - `agent`: `wingfoil agent execute --workflow <instance> --step <key>`.
@@ -2087,7 +2096,8 @@ instance may be closed (a `done` plan) as well as open, and the payload then say
 `"instance": {"id", "workflow", "open"}`, `open` true for an open instance; a workflow name gives no `instance`.
 
 For each phase it prints its `role` and that role's directives (`id` and `title`, the role's own and the
-global ones, as `directives list --role` resolves them), its `actions` and `checks` with the binding each
+global ones, as `directives list --role` resolves them; new in 0.4, a `role` that selects by a field of the element is
+printed as declared, its `directives` is empty and `roleDirectives` maps each role it names to its directive ids), its `actions` and `checks` with the binding each
 token resolves to (`wingfoil`, `manual`, `agent`, `run` from `workflows/bindings.yaml`, or `unbound`;
 checks are listed, never run: `"evaluated": false`), `produces` with the Memory type that owns each path,
 `approval`, `awaits`, `fallback`, `iterate` (an `iterate_over` and its `where`) or `selection` (a `where`

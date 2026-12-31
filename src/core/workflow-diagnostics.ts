@@ -28,6 +28,7 @@ import {
   PATH_PATTERN_RE,
   producesPath,
   RESERVED_PHASE_NAMES,
+  roleEntries,
   Workflow,
   WORKFLOW_NAME_RE,
   workflowFacts,
@@ -226,13 +227,14 @@ function executorDiagnostics(
       out.push(error(file, at(`distinct_from[${k}]`), 'E_PHASE_DISTINCT_FROM_SELF', `phase '${phase.name}' names itself in distinct_from`));
     }
   });
-  if (phase.role !== undefined && INDEPENDENT_ROLES.includes(phase.role) && phase.mode !== undefined && phase.mode !== 'fresh') {
+  const independent = roleEntries(phase.role).find((entry) => INDEPENDENT_ROLES.includes(entry.role));
+  if (independent !== undefined && phase.mode !== undefined && phase.mode !== 'fresh') {
     out.push(
       error(
         file,
         at('mode'),
         'E_PHASE_MODE_NOT_INDEPENDENT',
-        `phase '${phase.name}' has role '${phase.role}' and must run fresh (mode '${phase.mode}' is not allowed)`,
+        `phase '${phase.name}' has role '${independent.role}' and must run fresh (mode '${phase.mode}' is not allowed)`,
       ),
     );
   }
