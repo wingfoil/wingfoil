@@ -63,6 +63,91 @@ per decision a comment depends on, no narrative. Existing comments are not rewri
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+#### design (architect, 2026-12-31)
+
+**Read before red (dl-015).** `depends_on: []`: no task to read. `ref: dl-126` (`ready`): Decision Q1 (A) with (C),
+Q2 (a), and Actions 2 (templates; Q16 through the catalogue's own rule), 3 (the custom directive and the built-in
+template `wingfoil init` installs), 4 (no wholesale rewrite of existing comments), all acknowledged; each maps to an
+AC below.
+
+**Tech-specs (scope check).** No new tech-spec is needed, so none is added. The task changes text inside files whose
+format already has an owner, and adds no file format, schema, constant set or module API:
+- the templates' frontmatter keeps its keys (`spec-010`); only the HTML comments and, for AC2, one `###` subsection
+  change in the bodies. `retrospective.md`'s sections and their order are `spec-021` §2 (`approved`); AC1 adds
+  comments only there, never a section. `retrospective.md` carries no Execution Notes, so AC2 does not touch it;
+- the catalogue rules (`docs/08_health/metrics.yaml` header, `scripts/release-health/catalogue.cjs`) already accept
+  `kind: trend` with `direction: down`. Read in `catalogue.cjs`: `KINDS` and the trend-direction check;
+- the built-in directive keeps its frontmatter (`spec-013`) and `DIRECTIVE_FORMAT`; one string is added to
+  `CODE_QUALITY.rules` in `src/storage/builtin-directives.ts`.
+
+**Scope gap the file list misses (AC3).** `scripts/release-health/compare.cjs`'s `COMPONENTS` must cover exactly the
+live metrics that are neither `info` nor `pending` (`test/release-health/compare.test.ts`, "COMPONENTS covers
+exactly…"). Turning Q16 into `trend` without a `COMPONENTS.Q16` entry makes that test fail. AC3 therefore also
+touches `compare.cjs` and its test. Q16's value as `measure.cjs` `q16` writes it is
+`{ words_median: { <type>: n, … }, comment_line_ratio: <pct> }`: the median is nested one level deeper than any
+`COMPONENTS` path reads today (`at(value, path)` reads one key). The decided comparison: each Memory type's
+`words_median.<type>` is a part with relative tolerance and direction `down`; `comment_line_ratio` is a `share` part
+with direction `down`. A type present on one side only has no reading and is skipped, like any part with a missing
+side. How `compare.cjs` names the nested path (for example a `words_median.*` path) is green's choice. The
+report fixtures under `test/release-health/fixtures/compare/` hold Q16 as `info`. Because the catalogue records Q16
+under `redefined`, a comparison across that version shows it `not-comparable` (`compare.cjs` header, item on
+redefined metrics). No fixture has to change for AC3.
+
+**Fixed forms (so `tester` writes the tests from this note alone, dl-134 §1).**
+- *Section guidance (AC1).* In each `.md` file under `.wingfoil/memory/templates/` (eleven today), every `## ` and
+  `### ` heading of the body is followed, before the next heading, by an HTML comment holding a line that starts
+  `Purpose:` (what the section is for) and a line that starts `Length:` naming a soft guide in words (a number
+  followed by `words`, e.g. `Length: up to 150 words`). Headings inside a fenced code block or inside an HTML comment
+  do not count. Existing guidance in a section's comment is kept and gains the two lines. `green` chooses the
+  numbers; the reviewer judges them.
+- *Outcome (AC2).* The templates that carry a `## …Execution Notes` section are `task.md`, `plan.md`, `bug.md`
+  (`## Triage & Execution Notes`), `release.md` and `release-line.md`. In each, the last `### ` subsection of that
+  section is `### Outcome`, after `### Retrospective` where there is one. Its comment carries the AC1 `Purpose:` and
+  `Length:` lines and says it is the paragraph a reader can stop at (what the work delivered, what it left). A
+  document laid out from the new task template, with `None` under `### Retrospective` and only the comment under
+  `### Outcome`, still passes `node scripts/check-retrospective.cjs <path>` with exit 0. The script closes the
+  Retrospective subsection at the next heading of level 3 or less, as its `hasRetrospectiveEntry` does today.
+- *Q16 (AC3).* `metrics.yaml`: `version: 4`; a `changes` entry `{ version: 4, source:
+  dl-126-memory-volume-and-comment-policy, redefined: [Q16] }`; Q16 `kind: trend`, `direction: down`,
+  `decision: dl-126 Q1 (C)`, the definition unchanged. `validateCatalogue` (exported by
+  `scripts/release-health/catalogue.cjs`, driven by `test/release-health/catalogue.test.ts`) reports no issue. Plus the `compare.cjs` behaviour above.
+- *Comment rule (AC4, AC5).* One bullet with three parts: a comment explains why the code is as it is and what it
+  guarantees; the history of how it got there (which task, reject or pass) belongs in the commit and the Memory
+  element; one element id per decision the comment depends on, no narrative. In
+  `.wingfoil/directives/custom/code-quality.md` the bullet may cite `dl-126`. The built-in `code-quality` rule, as
+  `templateScaffold` renders it to `.wingfoil/directives/built-in/code-quality.md`, says the same with no
+  project-specific identifier: no `dl-`, `task-` or `bug-` id, and the record is named generically ("the issue or
+  decision record"). `test/storage/builtin-directives.test.ts` already asserts that freedom per template.
+- *AC6.* `git diff --stat <integration branch>...task/<id>` lists only the files above, the tests and this task's
+  body. In a touched source file, no comment line outside the changed hunk is rewritten.
+
+**AC classification (T1, `testing` directive).**
+| AC | Class | Why |
+|---|---|---|
+| 1 | red-first | New content. A test over the eleven templates for the `Purpose:`/`Length:` form fails today; its home is `test/memory/template-wording.test.ts` |
+| 2 | red-first | New subsection. A test for `### Outcome` last in each running log fails today; the check-retrospective pass is characterization beside it |
+| 3 | red-first | `catalogue.test.ts` asserting Q16 `trend`/`down` with the v4 `changes` entry, and a `compare` test for Q16's parts, fail today |
+| 4 | red-first | A test reading the custom directive for the rule fails today |
+| 5 | red-first | A test on `templateScaffold`'s built-in `code-quality.md` for the rule fails today |
+| 6 | characterization | A verification by command (the `git diff` above) at review. No unit test |
+
+No AC needs to go back: each one can be tested from the forms above without reading the implementation.
+
+**Consistency with directives and ratified elements (dl-102 §4).** No contradiction found. The AC labels
+"(documentation)" on 1, 2 and 4 describe what kind of change each is; the T1 class above is what the testing
+directive asks for. `dl-155` (the stand-ins against the shipped templates) is not reopened: the rule goes in both
+places, as dl-126 Action 3 asks.
+
+**Risks for green.** Tests that copy a built-in directive body or role prompt verbatim may need their expected text
+updated with the new rule: `test/core/context-shipped-templates.test.ts`, `test/mcp/role-prompts.test.ts`,
+`test/core/builtin-directive-templates.test.ts`. Each template's `tmpl_version` is a date stamp: raise it on the
+branch's first edit (`doc-versioning`).
+
+**Pinned-build reads (dl-205).** No-op. The task changes no key, field or frontmatter shape in a `.wingfoil/` file,
+only Markdown body text of `.wingfoil/memory/templates/*.md` and `.wingfoil/directives/custom/code-quality.md` (and
+the `tmpl_version` values). A form the pinned build already reads stays the form. If green does change a
+frontmatter key there, the check is owed again before review.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
