@@ -7,20 +7,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 -->
-### N-170 · 2026-12-31 · trunk:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-31T10:24:26Z
-- **Line:** trunk
-- **Element:** trunk:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160
-- **Reason:** dev-loop.review@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 waits for the approver
-- **Ready:** yes
-- **Head:** 4a32ca94
-- **Evidence:** run task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-170 --reason 'Approved dev-loop.review@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 at 4a32ca94: run task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
 ### N-164 · 2026-12-30 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
 
@@ -233,6 +219,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 -->
+### N-170 · 2026-12-31 · trunk:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160
+
+- **Status:** closed 2026-12-31T11:26:05Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-31T10:24:26Z
+- **Line:** trunk
+- **Element:** trunk:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160
+- **Reason:** dev-loop.review@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 waits for the approver
+- **Ready:** yes
+- **Head:** 4a32ca94
+- **Evidence:** run task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-170 --reason 'Approved dev-loop.review@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 at 4a32ca94: run task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160 -->
 ### N-165 · 2026-12-30 · trunk:task-412-declare-a-selection-s-scope-only-key-and-keep-a-selection-from-retargeting-an-untyped-verb-dl-160
