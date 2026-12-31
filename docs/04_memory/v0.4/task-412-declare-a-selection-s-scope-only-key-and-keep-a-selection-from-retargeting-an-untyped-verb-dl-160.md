@@ -219,8 +219,31 @@ phase completes through `spec-017` §4.7. The amendment for `dl-218` is not in t
 `test/docs/name-resolvability.allowlist.ts` lists the three diagnostic codes, ahead of the code, in five rows planned by
 `task-412`. Red removes them, so that suite fails until green defines the codes; green changes no test file.
 
+### red (tester, 2026-12-31)
+
+Written from the ACs, `spec-003` and `spec-017` as amended, and the approver's seven points, without reading `src/`.
+Commit `447bbb3e0` on the task branch (after `git merge main`): `test/core/workflow-scope-only.test.ts` (33 cases),
+`test/core/workflow-repository-conformance.test.ts` (a `task-412 AC 4` block), and the five `task-412` rows removed from
+`test/docs/name-resolvability.allowlist.ts`. No `.wingfoil/` file changed.
+
+| AC / point | Class | Case |
+|----|----|----|
+| 2, 3 (points 3, 4, 5) | red-first | scope-only entry no `selection` evidence; `created` stays missing while one matches; every-entry-scope-only phase needs a record; `workflow show` prints the key |
+| 3 (points 1, 2) | red-first | `W_PHASE_SELECTION_NEVER_EMPTIES` message, order, `release` leaving, refused transition, `retrospective.approve` and `reconcile-governance` shapes, `adr` with `ready` skipped |
+| 4 | red-first | `build-backlog` and `reconcile-governance` carry `scope_only`; description corrected |
+| 5 (point 7) | red-first | `W_PHASE_SELECTION_CAPTURES_VERB` on `bug-349`'s shape; entry tested in the status earlier actions leave |
+| loader | red-first | `E_PHASE_SCOPE_ONLY_UNSELECTED`, three messages |
+| 6 (point 6) | red-first | first phase approving, started at the gate and in `draft`; seed kept after the element moves; load check silent; still warns when no state determines |
+| 6 | characterization | first phase submitting, started past `draft`, reads as before |
+
+Run: `npm run test -- test/core/workflow-scope-only.test.ts`: 19 failed, 14 passed. The 14 are the characterizations and
+the "none" guards (they pass before green because the code that could over-warn does not exist). Not covered: the
+`late` clause of point 5 (`spec-017` §4.7) has no observable surface I could name without reading `src/`; green and
+review should pin it. `npm run lint` clean.
+
 ### Retrospective
 
+- red: `late` (point 5) is not tested; no black-box handle in the specs.
 - design: a scratch clone and `git worktree add` are refused in the headless session, though `pinned-build.reads` asks for
   a scratch copy; a throwaway jest test did the load instead. Proposal: allow one documented command for the scratch copy.
 - design: `dl-160`'s scan (2026-10) predates `task-230` and `dl-191`, which added one more never-emptying selection and one
