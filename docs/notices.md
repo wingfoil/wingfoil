@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 -->
+### N-173 · 2026-12-31 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-31T13:13:48Z
+- **Line:** trunk
+- **Element:** trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
+- **Reason:** dev-loop.design@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 waits for the approver
+- **Ready:** no: open notices: N-032
+- **Head:** 990b7403
+- **Evidence:** run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-173 --reason 'Approved dev-loop.design@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 at 990b7403: run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 -->
 ### N-172 · 2026-12-31 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
 
