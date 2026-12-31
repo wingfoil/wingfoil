@@ -59,3 +59,9 @@ closed under v1.0's rule.
 
 Captured on 2026-10-07 by `bug-ingest-rel-v0.3-w3b2-review-findings-plan`, from `task-199`'s development notes (W3
 B2, `dev-loop-rel-v0.3-plan`), the count re-measured on `main` at `c485e433` (17, as the brief said).
+
+### Retrospective
+
+- fix: `memory validate --workflow <ref> --step <key> [--require <fields>]` checks the elements a step created and writes nothing
+  (`b12b7c884`); `workflow next` fills the instance and the step key in a check's `run` (`0387312db`). The binding stays
+  `manual: true` until the pinned build has the command and the script runner fills placeholders. Reviewed head `eb6f5ce52`, merged by `d2fb7f708`.
