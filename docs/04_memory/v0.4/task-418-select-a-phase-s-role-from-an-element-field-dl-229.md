@@ -270,6 +270,32 @@ fake adapter), the P5.3.2 scenario of the design, and the two `task-418` rows re
 - Not covered: the MCP `{role}-session` prompt of AC 5, which has no CLI path; green's own tests under `test/mcp/` pin it
   (red does not touch `test/mcp/session-role-resource.test.ts`). `workflow show`'s console line is untested.
 
+### green (developer, 2026-12-31)
+
+Commit `cccc4bd9d` on the task branch (`<worktree>`): the schema (`role` as a string or `{ by_field, cases, default }`,
+unknown key refused before the union), `roleEntries` for the loader and core checks, `resolveRole` in the deduction
+(`roleSelection`, `W_PHASE_ROLE_UNRESOLVED`), `workflow next`'s console and `roleSelection`, `workflow show`'s
+`roleDirectives`, the `agent execute` refusal, `docs/cli-reference.md` and `CHANGELOG.md`. No test file changed.
+
+Red's `test/cli/phase-role-selection.integration.test.ts` has three defects that stop 4 of its 23 cases whatever the code
+does (19 pass; build and run at `cccc4bd9d`):
+
+- `SIBLING_ID` is imported from `../agent/helpers/agent-execute-fixture`, which does not export it (it is in
+  `agent-execute-step-fixture`). It is `undefined`, so `project()` writes `undefined.md` and the fixture's own
+  `task-203-sibling`, which has no `kind`, is the second task: the "well-formed loads", "only a frontier step gets the
+  warning" and `--role` cases see an unresolved sibling.
+- The `--role` case runs `workflow next --role reviewer`, an option the command does not have (`spec-017` §7.3 has
+  `--assigned-to` only; the design's item 5 said `--role`). `--assigned-to reviewer` filters on a role name.
+- The `workflow show` case reads `shown.phases`; the payload is `{ baseline, workflow: { phases }, … }` (`spec-017` §8).
+
+A fourth file: `test/core/workflow-next.test.ts` pins `Step`'s exact key list (`STEP_FIELDS`), which lacks
+`roleSelection`, the field `spec-017` §8 now gives a step; `npm test` fails that case.
+
+Full `npm test` at the last commit: three failing suites, all from these defects (`phase-role-selection`, `workflow-next`,
+and `typecheck-clean`, which reports the `SIBLING_ID` import). Every other suite passes.
+
+Amendment asked of red: the import, `--assigned-to reviewer`, `shown.workflow.phases`, and `roleSelection` in `STEP_FIELDS`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
