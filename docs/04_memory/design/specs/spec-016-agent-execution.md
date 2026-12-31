@@ -658,8 +658,8 @@ In this order, each a gating read at `HEAD` (`spec-006` §6):
    collection-entry scope — runs on that plan, and its record goes to the plan's run log (§4.1). The
    context element (`spec-017` §3.5) is not taken: it never enters deduction. A step with none of these
    (no instance, a defence: every step form selects an instance, step 1) → `NO_STEP_ELEMENT`. The element must exist at `HEAD` → else `NOT_FOUND`; a short reference (`spec-008` §7) is resolved here, among the documents of the type at `HEAD`, and everything after names the full id; several matches → `CONFLICT`.
-3. **Role**: `--role` if given, else the step's `role` (P5.3.2); a step with `role: null` and no
-   `--role` → `NO_STEP_ROLE`. Without `--next`, `--workflow` or `--step`, and without `--role`, the
+3. **Role**: `--role` if given, else the step's `role` (P5.3.2), already resolved when the phase selects it by a field
+   (`spec-017` §6.2, `dl-229`), from the step's own element and never from the one `--element` gives; a step with `role: null` and no `--role` → `NO_STEP_ROLE`. Without `--next`, `--workflow` or `--step`, and without `--role`, the
    role is the `developer` default of `X_cli-cmds.md` (§ "Parameters for Agent Execution", the `--role`
    row), and a `warning:` line says so
    (approver ruling R18, 2026-09-30, `release-planning-rel-v0.3-plan`; it keeps P5.3.1 scenario 2 passing as written):
@@ -953,7 +953,7 @@ in what ends them (`dl-181`):
 | `NO_STEP_ELEMENT` (a defence: no instance to take the `plan` element of, §3.2 step 2) | `VALIDATION` | `1` | `step '<key>' has no element: give --element <type>:<id>` |
 | element absent at `HEAD` | `NOT_FOUND` | `1` | `element not found: <type>:<id>` |
 | `--element` short reference matching several elements | `CONFLICT` | `1` | `ambiguous reference: <id> matches <N> elements` (`spec-008` §6), `hint:` `give the full id, or a longer prefix of it`, `details.candidates` and one `details` line per full id, in id order |
-| `NO_STEP_ROLE` | `VALIDATION` | `1` | `step '<key>' declares no role: give --role <role>` |
+| `NO_STEP_ROLE` | `VALIDATION` | `1` | `step '<key>' declares no role: give --role <role>`; when the phase selects its role by a field and it is unresolved (`spec-017` §6.2), `step '<key>' selects its role by field '<field>', which gives no role: give --role <role>` |
 | step role not in DNA | `VALIDATION` | `1` | `step role '<r>' not defined in dna.yaml` — a defence, reached only by a step deduced without `spec-003`'s role check: against the same committed `dna.yaml` the registry already refuses such a phase at step 2 (`E_PHASE_ROLE_UNKNOWN`, `unknown role '<r>' (not defined in dna.yaml)`, the row above), which is what a repository shows and what P5.3.2 sc. 3 expects (approver ruling 2026-10-11) |
 | `--role` not in DNA | `VALIDATION` | `1` | `unknown role '<r>' (not defined in dna.yaml)` (P5.4.2 sc. 3 text) |
 | `HUMAN_ONLY_ROLE` (the role is human-only, `spec-002` § "Role binding"; its `approver` case was `APPROVER_ROLE`) | `VALIDATION` | `1` | `role '<r>' is never executed by an agent` (`dl-202` item 1) — for `approver`, `role 'approver' is never executed by an agent` (`REQ-SEC-03`), unchanged |
@@ -1881,3 +1881,7 @@ review.
 **Revision (2026-12-20, `task-399-keep-storage-inside-its-bounds-confinement-below-git-and-built-in-dirs-the-snapshot-without-the-run-registry-a-deterministic-batched-cat-file-failure`)
 — the in-root locations off-limits to Memory documents and the run log (`bug-279`).**
 Edited in place without a supersede or a state change (`dl-047`).
+
+**Revision (2026-12-30, `task-418`) —
+§3.2 and §3.7: a step whose role, selected by a field, is unresolved is refused without `--role` (`dl-229`).** Edited in place without a supersede or a
+state change (`dl-047`), by the approver's `memory amend` at `task-418`'s design gate.
