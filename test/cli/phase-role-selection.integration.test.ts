@@ -16,8 +16,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { commitAll, removeTempDir, writeFixtureFile } from '../storage/helpers/git-fixture';
-import { SIBLING_ID, TASK_ID } from '../agent/helpers/agent-execute-fixture';
-import { elementWithStatus, RELEASE_ID, seedStep, startInstance, STEP_WORKFLOWS } from '../agent/helpers/agent-execute-step-fixture';
+import { TASK_ID } from '../agent/helpers/agent-execute-fixture';
+import { elementWithStatus, RELEASE_ID, SIBLING_ID, seedStep, startInstance, STEP_WORKFLOWS } from '../agent/helpers/agent-execute-step-fixture';
 import { CLI_ENTRY, spawnCapture } from './helpers/spawn-cli';
 
 const repos: string[] = [];
@@ -198,9 +198,9 @@ describe('task-418 AC 3 — workflow next resolves the role from the element, at
     expect(stepsOf(repo).byTask[TASK_ID]).toMatchObject({ role: 'reviewer', roleSelection: { field: 'kind', value: 'fix', by: 'case' } });
   });
 
-  it('--role filters on the resolved role', () => {
+  it('--assigned-to filters on the resolved role', () => {
     const repo = project(FEATURE_FIX, { first: 'feature', second: 'fix' });
-    const run = cli(repo, ['workflow', 'next', '--role', 'reviewer', '--format', 'json']);
+    const run = cli(repo, ['workflow', 'next', '--assigned-to', 'reviewer', '--format', 'json']);
     expect(run.status).toBe(0);
     expect(run.stdout).toContain(stepKey(SIBLING_ID));
     expect(run.stdout).not.toContain(stepKey(TASK_ID));
@@ -312,8 +312,8 @@ describe('task-418 point 3 — workflow show keeps directives (empty for a selec
     const run = cli(repo, ['workflow', 'show', 'pickloop', '--format', 'json']);
     expect(run.status).toBe(0);
     const text = run.stdout;
-    const shown = JSON.parse(text) as { phases: { name: string; role: unknown; directives: string[]; roleDirectives?: Record<string, string[]> }[] };
-    const phase = shown.phases.find((p) => p.name === 'implement')!;
+    const shown = JSON.parse(text) as { workflow: { phases: { name: string; role: unknown; directives: string[]; roleDirectives?: Record<string, string[]> }[] } };
+    const phase = shown.workflow.phases.find((p) => p.name === 'implement')!;
     expect(phase.role).toEqual({ by_field: 'kind', cases: { feature: 'developer', fix: 'reviewer' } });
     expect(phase.directives).toEqual([]);
     expect(phase.roleDirectives).toMatchObject({ developer: expect.arrayContaining(['testing']), reviewer: expect.arrayContaining(['code-review']) });
