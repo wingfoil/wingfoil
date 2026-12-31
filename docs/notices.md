@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 -->
+### N-171 · 2026-12-31 · trunk:task-418-select-a-phase-s-role-from-an-element-field-dl-229
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-31T13:05:53Z
+- **Line:** trunk
+- **Element:** trunk:task-418-select-a-phase-s-role-from-an-element-field-dl-229
+- **Reason:** dev-loop.review@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 waits for the approver
+- **Ready:** yes
+- **Head:** 192d058a
+- **Evidence:** run task-418-select-a-phase-s-role-from-an-element-field-dl-229/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-171 --reason 'Approved dev-loop.review@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 at 192d058a: run task-418-select-a-phase-s-role-from-an-element-field-dl-229/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
 <!-- key:confirm-trunk-dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 -->
 ### N-135 · 2026-12-26 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
 
