@@ -64,3 +64,6 @@ adopter. Severity low: a procedure step avoids it.
      An item met while fixing goes in the fix task's own subsection; this one holds what belongs to
      the bug itself (its finding, its triage, why it took more than one task). The retrospective's
      `explore` reads this subsection first. -->
+
+- fix: `workflow end` refuses a plan whose `### Retrospective` has no entry, before it writes anything (`b12b7c884`); one table of
+  cases holds its rule and the governance check's together (`6e8530f83`). Reviewed head `eb6f5ce52`, merged by `d2fb7f708`.
