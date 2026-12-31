@@ -253,6 +253,23 @@ with no element that declares a `default`, a phase iterated over a `dna:` or `el
 `test/docs/name-resolvability.allowlist.ts` lists two names of `spec-017`, ahead of the code, in two rows planned by
 `task-418`. Red removes them, so that suite fails until green defines the names; green changes no test file.
 
+### red (tester, 2026-12-31)
+
+Commit `cdf29aadb` on the task branch: `test/cli/phase-role-selection.integration.test.ts` (23 cases, compiled CLI and the
+fake adapter), the P5.3.2 scenario of the design, and the two `task-418` rows removed from
+`test/docs/name-resolvability.allowlist.ts`. Written from the specs and the design's table, without reading `src/`. No
+`.wingfoil/` file changed.
+
+- AC 2: red-first (object form loads; `E_VALIDATION` messages; `E_PHASE_ROLE_UNKNOWN` paths and count; `E_PHASE_MODE_NOT_INDEPENDENT`);
+  characterization (passes at first run): a plain string role keeps its meaning.
+- AC 3, 4, 5, 6 and design-gate points 1, 2, 3: red-first. Point 4's "only a frontier step gets the warning" is a negative
+  case that passes today.
+- First run: 21 of 23 fail, 2 pass (the two characterization cases); every failure is the loader refusing the object form
+  (`E_VALIDATION phases[0].role … expected string, received object`) or a missing `roleSelection`. The name-resolvability
+  suite fails on the two names until green defines them.
+- Not covered: the MCP `{role}-session` prompt of AC 5, which has no CLI path; green's own tests under `test/mcp/` pin it
+  (red does not touch `test/mcp/session-role-resource.test.ts`). `workflow show`'s console line is untested.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
