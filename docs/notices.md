@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 -->
+### N-172 · 2026-12-31 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-31T13:09:57Z
+- **Line:** trunk
+- **Element:** trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+- **Reason:** dev-loop.design@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 waits for the approver
+- **Ready:** no: open notices: N-031
+- **Head:** 8b72b518
+- **Evidence:** run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-172 --reason 'Approved dev-loop.design@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 at 8b72b518: run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 -->
 ### N-171 · 2026-12-31 · trunk:task-418-select-a-phase-s-role-from-an-element-field-dl-229
 
