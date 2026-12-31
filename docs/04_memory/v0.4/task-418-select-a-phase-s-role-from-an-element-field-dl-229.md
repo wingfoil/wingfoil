@@ -231,6 +231,28 @@ assume every recommendation above.
 3. `workflow show`'s `directives` is absent for a selection and replaced by `roleDirectives`. A consumer that reads
    `directives` on every phase must handle the absence.
 
+### Design gate, the approver's rulings (2026-12-30)
+
+D1 to D4 are approved at option (a). `spec-003`, `spec-016` and `spec-017` are amended and are the text to follow; where
+the design above says something else, the specs win. The points where they differ:
+
+1. **A field with no value.** `default` applies to it, and `workflow next` says so (`selected by default: field '<field>'
+   has no value`), so a misspelt `by_field` does not go unseen.
+2. **D3, no bound element.** The role is unresolved even when a `default` is declared, and so it is on a collection entry,
+   whatever element encloses the iteration. While the element is still to be created (`spec-017` §3.4), there is no warning.
+3. **`workflow show`.** `directives` stays, empty for a selection, beside `roleDirectives`.
+4. **`roleSelection`** is there on an unresolved step too, with `by: null`. Only a frontier step gets the warning.
+5. **The refusal of `agent execute`** and the warning have one wording each, in `spec-016` §3.7 and `spec-017` §2, that
+   also fits a field with no value and a phase with no element. `--element` gives a run another element, not another role.
+6. **Counts.** One `E_PHASE_ROLE_UNKNOWN` per entry of the selection that names an unknown role, one
+   `W_WORKFLOW_AGENT_ROLE_UNEXECUTED` per role, a role named twice once.
+
+Red writes a case for each point beside the table's: for 1, a missing field with and without a `default`; for 2, a phase
+with no element that declares a `default`, a phase iterated over a `dna:` or `element:` collection, and `workflow tree --preview` of a workflow that creates its element.
+
+`test/docs/name-resolvability.allowlist.ts` lists two names of `spec-017`, ahead of the code, in two rows planned by
+`task-418`. Red removes them, so that suite fails until green defines the names; green changes no test file.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
