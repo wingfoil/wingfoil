@@ -136,7 +136,7 @@ Each **`Phase`** object:
 |-----------------|-------------------------------|----------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `name`          | string, `[a-z][a-z0-9-]*`     | yes      | Phase identifier, unique within the workflow; also the target token for `fallback.step` and for `distinct_from`. The character class is `spec-009`'s ID characters `[a-z0-9-.]` without the `.` and starting with a letter, so a phase name is a legal segment of a run id (`spec-016`) and `<workflow>.<phase>` splits at its first `.` — `E_PHASE_NAME_INVALID`. The name `adhoc` is reserved for a run without a step (`spec-016`: no `--next`, `--workflow` or `--step`) — `E_PHASE_NAME_RESERVED`. |
 | `description`   | string                        | no       | What the phase does and why.                                                                                                                                            |
-| `role`          | string (a `dna.yaml` role)    | no       | The role executing the phase; its directives auto-load (P3.6). **This is the only path by which a directive reaches a phase**: the directives in force for a phase are exactly those `roles.yaml` binds to its `role`, plus `global` (`dl-066` option 1). A phase carries no directive reference of its own, so the referrer source for P3.3 / REQ-SEC-07 clause (b) is `roles.yaml` alone, workflow phases included by transitivity. Omitted when the phase only `include:`s another workflow (the included phases carry their own roles). A phase whose `actions` hold an `agent.<x>` token under a `role` that no `team.agents` entry with an `adapter` executes is reported (`W_WORKFLOW_AGENT_ROLE_UNEXECUTED`, `dl-202` item 2) — a human-only role (`spec-002` § "Role binding") always. |
+| `role`          | string (a `dna.yaml` role) \| `{ by_field, cases, default? }` | no       | The role executing the phase; its directives auto-load (P3.6). **This is the only path by which a directive reaches a phase**: the directives in force for a phase are exactly those `roles.yaml` binds to its `role`, plus `global` (`dl-066` option 1). A phase carries no directive reference of its own, so the referrer source for P3.3 / REQ-SEC-07 clause (b) is `roles.yaml` alone, workflow phases included by transitivity. Omitted when the phase only `include:`s another workflow (the included phases carry their own roles). A phase whose `actions` hold an `agent.<x>` token under a `role` that no `team.agents` entry with an `adapter` executes is reported (`W_WORKFLOW_AGENT_ROLE_UNEXECUTED`, `dl-202` item 2) — a human-only role (`spec-002` § "Role binding") always. **A role selected by a field** (from `minor-v0.4`, `dl-229`): the object form takes the role from the frontmatter of the element the phase is bound to. `by_field` names the field, `cases` maps its values to roles, and `default`, optional, is the role for any other value and for a field with no value. The deduction resolves it at the commit it reads (`spec-017` §6.2), and each rule on a phase's `role` applies to every role the selection names: the case values in declared order, then `default`. A 0.3.x build refuses the form, so a repository adopts it once its builds read it (`dl-205`). |
 | `optional`      | boolean (default `false`)     | no       | If true the phase may be skipped without failing the workflow: in v0.3 when a later phase of the same workflow is complete (`spec-017` §4.10); from v1.0 also when its `checks.pre` are unmet (P4.12). |
 | `actions`       | string[]                      | no       | Ordered **atomic** actions (P4.10 / REQ-INT-06), each an action expression (see below). Executed in order.                                                             |
 | `include`       | string (a workflow `name`)    | no       | Compose another workflow here (P4.16). Mutually the composition counterpart of `actions`: an `include:` phase delegates its body to the named workflow. The value is a workflow **name**, never a file path (`bug-144`); it must resolve to a loaded workflow (`bug-145`) that is includable (`dl-109` K3) — see § "Diagnostics". |
@@ -175,7 +175,11 @@ const Produces = z.union([z.string(), z.object({ type: z.string(), path: z.strin
 const Phase = z.object({
   name: Name,
   description: z.string().optional(),
-  role: z.string().optional(),
+  role: z.union([z.string(), z.object({
+    by_field: z.string().min(1),
+    cases: z.record(z.string()),               // value of the field → role; at least one entry
+    default: z.string().optional(),
+  }).strict()]).optional(),
   optional: z.boolean().default(false),
   actions: z.array(z.string()).optional(),
   include: z.string().optional(),
@@ -768,16 +772,19 @@ each missing file adds one `W_WORKFLOW_CHECKS_NOT_RUN` warning, ahead of the cor
 failures keep `spec-009`'s structural codes (the manifest's is `E_INVALID_WORKFLOWS_YAML_SCHEMA`, every other file's
 `E_VALIDATION`), except the named `kind` refusal: a phase `launch` outside `interactive`, `headless` and `any`, like a
 `mode` outside its three values, is one structural `E_VALIDATION` error at `phases[<i>].launch` (`dl-183` Q1 (a)).
-An unknown key in `fallback`, `produces`, `approval` or `awaits` is one `E_VALIDATION` at that object's path, with
+An unknown key in `fallback`, `produces`, `approval`, `awaits` or an object `role` is one `E_VALIDATION` at that object's path, with
 WingFoil's own message, which names the key and the accepted shape, so it does not depend on the zod release. The
-four messages:
+five messages:
 
 - `fallback`: `fallback takes only step and set_state (unknown key '<key>'): the reject path's actions go first in the
   fallback step's own actions`;
 - `produces[<k>]`: `a produces entry must be a path or { type, path } with no other key`, then ` (unknown key '<key>')`
   when there is one;
 - `approval`: `approval must be either { by_role } or { by_person } with no other key`, then the same suffix;
-- `awaits`: `awaits takes only party and evidence (unknown key '<key>')`.
+- `awaits`: `awaits takes only party and evidence (unknown key '<key>')`;
+- `role`: `role must be a role name or { by_field, cases, default } with no other key`, then the same suffix. The message
+  without the suffix is also the one for every other malformed `role`, except an empty `cases`: `role.cases must map at
+  least one value to a role`. The first wins when both apply. Both are at `phases[<i>].role`.
 
 | Code | Severity | Runs in | Rule | Source |
 |---|---|---|---|---|
@@ -799,8 +806,8 @@ four messages:
 | `E_PHASE_FALLBACK_STEP_UNKNOWN` | error | loader | `fallback.step` names no phase of the same workflow; message `fallback step '<step>' not found in workflow` | P4.15 sc. 3 |
 | `E_PHASE_DISTINCT_FROM_UNKNOWN` | error | loader | a `distinct_from` entry names no phase of the same workflow; path `phases[<i>].distinct_from[<k>]`, message `distinct_from phase '<entry>' not found in workflow` | `dl-134` §4 |
 | `E_PHASE_DISTINCT_FROM_SELF` | error | loader | a phase names itself in `distinct_from`; path `phases[<i>].distinct_from[<k>]`, message `phase '<name>' names itself in distinct_from` | `dl-134` §4 |
-| `E_PHASE_MODE_NOT_INDEPENDENT` | error | loader | a phase whose `role` is `reviewer`, `qa` or `tester` declares `mode` other than `fresh`; path `phases[<i>].mode`, message `phase '<name>' has role '<role>' and must run fresh (mode '<mode>' is not allowed)` | `dl-135` point 3 |
-| `E_PHASE_EXECUTOR_WITHOUT_ROLE` | error | loader | a phase without `role` declares `mode`, `distinct_from` or `launch`, on the raw declaration (an absent `mode` or `launch` is not declared); one per field, in that order, path `phases[<i>].mode` / `phases[<i>].distinct_from` / `phases[<i>].launch`, message `phase '<name>' declares <field> but has no role (it has no executor)` | open question 4, settled; `launch` from v0.4 (`dl-183`) |
+| `E_PHASE_MODE_NOT_INDEPENDENT` | error | loader | a phase whose `role` is `reviewer`, `qa` or `tester` declares `mode` other than `fresh`; path `phases[<i>].mode`, message `phase '<name>' has role '<role>' and must run fresh (mode '<mode>' is not allowed)`; for a role selection, when any role it names is one of the three, with the first such role | `dl-135` point 3 |
+| `E_PHASE_EXECUTOR_WITHOUT_ROLE` | error | loader | a phase without `role` (a role selection is one) declares `mode`, `distinct_from` or `launch`, on the raw declaration (an absent `mode` or `launch` is not declared); one per field, in that order, path `phases[<i>].mode` / `phases[<i>].distinct_from` / `phases[<i>].launch`, message `phase '<name>' declares <field> but has no role (it has no executor)` | open question 4, settled; `launch` from v0.4 (`dl-183`) |
 | `E_PHASE_PRODUCES_NOT_A_PATH` | error | loader | a `produces` path is not a path pattern | `dl-104` D3 |
 | `E_PHASE_PRODUCES_OWNER_NOT_CREATED` | error | loader | a `{ type: T, path }` entry in a phase that does not `memory.add(type: T)` | `dl-104` D3 |
 | `E_PHASE_SELECTION_UNTYPED` | error | loader | `where` without `iterate_over` and without a `type` key, or with an empty `type` list (path `phases[<i>].where.type`) | § "Selections"; `dl-016` |
@@ -810,7 +817,7 @@ four messages:
 | `E_BINDING_BUILTIN_TOKEN` | error | loader | a project binding for a built-in token | `dl-090` Q5 |
 | `E_BINDING_AGENT_CHECK` | error | loader | a check bound to `wingfoil agent execute` | `dl-090` Q6 |
 | `E_BINDING_COLLECTION_KEY` | error | loader | a `bindings.yaml` collection entry with no key (a map with neither `id` nor `name`), a key outside the ID characters, or a key an earlier entry of the same collection already uses; path `collections.<name>[<i>]` | § "Collections"; approver ruling 2026-10-05 |
-| `E_PHASE_ROLE_UNKNOWN` | error | core | `role` or `approval.by_role` is not a `dna.yaml` `team.roles` name; message `unknown role '<role>' (not defined in dna.yaml)` | P3.2, P4.14 |
+| `E_PHASE_ROLE_UNKNOWN` | error | core | `role` or `approval.by_role` is not a `dna.yaml` `team.roles` name; message `unknown role '<role>' (not defined in dna.yaml)`; a role selection is checked entry by entry, one diagnostic per entry that names an unknown role, path `phases[<i>].role.cases.<value>` or `phases[<i>].role.default` | P3.2, P4.14 |
 | `E_PHASE_APPROVER_UNKNOWN` | error | core | `approval.by_person` names no `team.members[]` `name` or `email` | P4.14 sc. 2 |
 | `E_WORKFLOW_ELEMENT_TYPE_UNKNOWN` | error | core | `element`, a Memory `iterate_over`, a `memory.add(type: T)`, a `produces` owner type, the `T` of a typed `<T>.set_state(s)` or `<T>.sync_state` action (`element.set_state` / `element.sync_state` name the bound element, not a type), or a value of a selection's `where.type` (§ "Selections"; a value carrying a `{…}` token is not decided) is not a `memory.yaml` type; path `element`, `phases[<i>].iterate_over`, `phases[<i>].where.type` (`phases[<i>].where.type[<k>]` for a list), `phases[<i>].actions[<a>]` or `phases[<i>].produces[<k>].type`, visited in that order within a phase; message `unknown memory type '<T>' (not defined in memory.yaml)` | P1.13; `bug-282` |
 | `E_WORKFLOW_COLLECTION_UNRESOLVED` | error | core | a collection `iterate_over` names no list in `dna.yaml` / `bindings.yaml`, or a `dna.yaml` list it names has an entry with no key, two entries sharing a key, or a key outside the ID characters (a `bindings.yaml` collection's keys are `E_BINDING_COLLECTION_KEY`'s); or an `element:<field>` names no field (`collection '<ref>' names no frontmatter field (expected [a-z][a-z0-9_-]*)`) or sits in a workflow that declares no `element` (`collection '<ref>' reads a field of the bound element, but workflow '<w>' declares no element`) | `dl-104` D2 (b); `task-230` |
@@ -826,7 +833,7 @@ four messages:
 | `W_PHASE_SELECTION_CAPTURES_VERB` | warning | core | an untyped state action (`memory.submit\|approve\|reject\|deprecate`, `element.set_state`) that acts on the phase's selection, can move no entry of it, and would move the bound element from the state the phase starts it in (`spec-017` §4.3); path `phases[<i>].actions[<a>]`, message `selection of phase '<w>.<p>' captures '<verb>', which acts on none of its entries and would move the bound <type> from '<state>'`, `<verb>` the action as written | `bug-349` |
 | `W_PHASE_FALLBACK_STATE_MISMATCH` | warning | core | `fallback.set_state` differs from `memory.yaml`'s reject target for the gate state the phase holds its element in | P4.15; `spec-001` |
 | `W_PHASE_FALLBACK_NOT_REENTRANT` | warning | core | `fallback.step` names an earlier phase, but the reject target of the phase's gate lies forward in the `sequence`, so a reject completes the phase instead of re-entering it (`spec-017` §4.8) | P4.15 |
-| `W_WORKFLOW_AGENT_ROLE_UNEXECUTED` | warning | core | a phase whose `role` is a `team.roles` name and whose `actions` hold a token the built-in binding runs as `wingfoil agent execute` (an `agent.<x>` token, § "Action expressions"), when no `team.agents` entry that declares an `adapter` lists that role in `executes_as` — so always for a human-only role (`spec-002` § "Role binding"), and for every role when `team.agents` is absent; one per phase, at its first such action, path `phases[<i>].actions[<a>]`, message `phase '<name>' declares <token> under role '<role>', but no team.agents entry with an adapter executes as '<role>'`. A phase without `role`, or whose `role` is unknown (`E_PHASE_ROLE_UNKNOWN`), is not checked; without `dna.yaml` it is one of the role checks `W_WORKFLOW_CHECKS_NOT_RUN` names | `dl-202` item 2 |
+| `W_WORKFLOW_AGENT_ROLE_UNEXECUTED` | warning | core | a phase whose `role` is a `team.roles` name and whose `actions` hold a token the built-in binding runs as `wingfoil agent execute` (an `agent.<x>` token, § "Action expressions"), when no `team.agents` entry that declares an `adapter` lists that role in `executes_as` — so always for a human-only role (`spec-002` § "Role binding"), and for every role when `team.agents` is absent; one per phase, at its first such action, path `phases[<i>].actions[<a>]`, message `phase '<name>' declares <token> under role '<role>', but no team.agents entry with an adapter executes as '<role>'`. For a role selection, one per role it names that meets the condition, a role named twice once. A phase without `role`, or whose `role` is unknown (`E_PHASE_ROLE_UNKNOWN`), is not checked; without `dna.yaml` it is one of the role checks `W_WORKFLOW_CHECKS_NOT_RUN` names | `dl-202` item 2 |
 | `W_WORKFLOW_CHECKS_NOT_RUN` | warning | core | `dna.yaml` or `memory.yaml` is absent at the baseline, so the core checks that read it did not run; one per missing file, `dna.yaml` first, before every other core row; `file` the missing file (`dna.yaml` / `memory.yaml`), path empty, message `<file> is absent: the <checks> checks were not run` (`dna.yaml`: role, approver and dna: collection; `memory.yaml`: type, cadence event, token, exit state and fallback). None for a registry with no workflow | `bug-281` |
 
 **Unbound tokens in v0.3 are warnings** (open question 1, settled at this revision). `dl-090` Q2 (c)
@@ -1292,3 +1299,8 @@ design gate.
 § "Selections", Layer 2, its schema, § "Evidence" and § "Diagnostics": the `scope_only` key (`dl-160`, `bug-349`).** One optional
 phase key and three diagnostics; an absent key keeps today's meaning, and no `format` bump. Edited in place without a
 supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-412`'s design gate.
+
+**Revision (2026-12-30, `task-418`) —
+Layer 2, its schema and § "Diagnostics": a phase's `role` selected by a field of its element (`dl-229`).** A plain string
+keeps its meaning; no `format` bump (`dl-149`). Edited in place without a supersede or a
+state change (`dl-047`), by the approver's `memory amend` at `task-418`'s design gate.
