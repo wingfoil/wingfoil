@@ -142,6 +142,7 @@ Each **`Phase`** object:
 | `include`       | string (a workflow `name`)    | no       | Compose another workflow here (P4.16). Mutually the composition counterpart of `actions`: an `include:` phase delegates its body to the named workflow. The value is a workflow **name**, never a file path (`bug-144`); it must resolve to a loaded workflow (`bug-145`) that is includable (`dl-109` K3) — see § "Diagnostics". |
 | `iterate_over`  | string: a memory type, or a collection reference | no | With `include`, run the composed workflow **once per matching element** of this type (P4.16) instead of once; the element is bound as the included workflow's `element`. Or, per `dl-104` D2 (b), once per entry of a collection declared in versioned configuration (§ "Collections"). |
 | `where`         | map<string, scalar \| scalar[]> | no     | With `iterate_over`: the filter over the candidates, a live query over current Memory frontmatter (REQ-SYS-03) or over collection entries. Without `iterate_over`: the phase's **selection** (§ "Selections", `dl-016` §1). Each key is a frontmatter field (or entry field); a scalar value matches an equal value, a list value matches membership, and when the frontmatter field is itself a list it matches when the two share at least one element; values are compared as text, and a field the document does not carry reads as `""` (so `release: ["", "{release.version}"]` selects an element with no `release`). Values may interpolate `{<field>}` / `{element.<field>}` / `{<type>.<field>}` from the enclosing scope. Under a Memory `iterate_over`, a `type` key may only repeat the iterated type (`E_PHASE_WHERE_TYPE_MISMATCH`). |
+| `scope_only`    | map<string, string \| string[]> | no    | On a phase with a selection: the entries of its `where` that only give the phase's actions their targets and are no evidence, as a type of `where.type` mapped to statuses of `where.status` (§ "Selections", `dl-160`). Absent, every entry is evidence. |
 | `produces`      | (string \| `{ type, path }`)[] | no      | Deliverable artifact path patterns the phase creates/updates, used to deduce phase completion by artifact existence. A string entry is owned by the workflow's `element`; `{ type: T, path }` is owned by the elements of type `T` the phase creates (`dl-104` D3; § "Evidence"). Every entry's path must be a path pattern (`E_PHASE_PRODUCES_NOT_A_PATH`). |
 | `checks`        | `{ pre?: string[], post?: string[] }` | no | Guard conditions. `pre` must hold before the phase runs; `post` must hold for it to complete. Each entry is a check expression (see below).                              |
 | `approval`      | `{ by_role: string }` \| `{ by_person: string }` | no | Marks an approval gate: the phase completes only when the approval is given (P4.14). Exactly one of `by_role` (a `dna.yaml` role) or `by_person` (a `team.members[]` `name` or `email`, P4.14 sc. 2). Routing names who is asked; the authority to approve stays with the `approver` role (P1.7, REQ-SEC-03; agents never self-approve). |
@@ -183,6 +184,7 @@ const Phase = z.object({
     z.string(), z.number(), z.boolean(),
     z.array(z.union([z.string(), z.number(), z.boolean()])),
   ])).optional(),
+  scope_only: z.record(z.union([z.string(), z.array(z.string())])).optional(),
   produces: z.array(Produces).optional(),
   checks: z.object({ pre: z.array(Check).optional(), post: z.array(Check).optional() }).optional(),
   approval: z.union([
@@ -230,7 +232,7 @@ A phase's completion is deduced only from what it declares (P4.13; the deduction
 | state | a state-changing action on the workflow's element (`memory.submit`, `memory.approve`, `element.set_state`, `<type>.set_state` of the element's own type) | the element's `status` |
 | created | a `memory.add(type: T)` followed by state-changing actions on what it added | the elements of type `T` the phase created — linked by their add commit, or, from `patch-v0.3.1`, adopted into the step by a provenance record (`spec-017` §4.8, P4.21) — their `status` and their `{ type: T, path }` `produces` |
 | produces | a string `produces` entry, owned by the workflow's `element` (or by no element); an implicit-owner entry (below) is not evidence until rewritten (`spec-017` §4.3) | the path's existence |
-| selection | `where` without `iterate_over` (§ "Selections") | the selected elements' `status` |
+| selection | `where` without `iterate_over` (§ "Selections"), unless `scope_only` names all it selects | the selected elements' `status`, `scope_only` entries excluded |
 | include | `include:` | the included workflow's completion |
 | awaits | `awaits:` | its `evidence` check — evaluated from v1.0 with P4.12 |
 | record | nothing — the phase is a **checkpoint** | a commit carrying the phase-record trailers below |
@@ -282,8 +284,21 @@ itself a frontmatter field of every Memory document, a selection names the type(
 An empty `type` list names no type and is the same error.
 In the phase's action arguments, each selected type is in scope: `{bug.id}` in `build-backlog`'s
 `memory.add(type: task, …, bug: "{bug.id}")` names each selected bug (`spec-017` §4.1). A selection is
-complete when no document matches it (`spec-017` §4); an archived document (`deprecated`, or `superseded`)
+complete when no document matches it, the `scope_only` entries below excluded (`spec-017` §4); an archived document (`deprecated`, or `superseded`)
 never matches a selection (`spec-017` §4.3, §4.11).
+
+A phase may declare some entries of its selection **scope only** with `scope_only:`, a map from a type of `where.type`
+to statuses of `where.status` (`dl-160` (B)):
+
+```yaml
+where: { type: [decision-log, bug], status: [ready, triaged], release: ["", "{release.version}"] }
+scope_only: { decision-log: [ready] }     # no action here moves a ready decision-log
+```
+
+A scope-only entry still gives the phase's actions their targets and tokens, and is no `selection` evidence. The key is
+per type and status because the same phase may move one entry and not another. The core check
+`W_PHASE_SELECTION_NEVER_EMPTIES` reports each entry that the key does not name and the phase's actions cannot move out
+of the filter, or to a status the key names (`spec-017` §4.3).
 
 #### Collections (`iterate_over` over configuration, `dl-104` D2 (b))
 
@@ -789,6 +804,7 @@ four messages:
 | `E_PHASE_PRODUCES_NOT_A_PATH` | error | loader | a `produces` path is not a path pattern | `dl-104` D3 |
 | `E_PHASE_PRODUCES_OWNER_NOT_CREATED` | error | loader | a `{ type: T, path }` entry in a phase that does not `memory.add(type: T)` | `dl-104` D3 |
 | `E_PHASE_SELECTION_UNTYPED` | error | loader | `where` without `iterate_over` and without a `type` key, or with an empty `type` list (path `phases[<i>].where.type`) | § "Selections"; `dl-016` |
+| `E_PHASE_SCOPE_ONLY_UNSELECTED` | error | loader | `scope_only` on a phase with no selection: path `phases[<i>].scope_only`, message `scope_only needs a selection (where without iterate_over)`; or a type not in `where.type`, or a status not in `where.status`: path `phases[<i>].scope_only.<type>`, one per type or status in declared order (an unselected type is reported once, its statuses not checked), message `scope_only names type '<type>', which the selection does not select` or `scope_only names status '<status>', which the selection does not select` | § "Selections"; `dl-160` |
 | `E_PHASE_WHERE_TYPE_MISMATCH` | error | loader | under a Memory `iterate_over: T` (a collection `iterate_over` is not checked, and a value carrying a `{…}` token is not decided), a `where.type` value other than `T`: path `phases[<i>].where.type`, or `phases[<i>].where.type[<k>]` in a list, one per value, message `where.type '<value>' is not the iterated type '<T>'`; or an empty `type` list: path `phases[<i>].where.type`, message `where.type is an empty list: it matches no <T>` | `bug-293` |
 | `E_BINDING_PARTIAL_INTERPOLATION` | error | loader | a placeholder that is not a whole `run` element | `dl-090` Q3 |
 | `E_BINDING_BUILTIN_TOKEN` | error | loader | a project binding for a built-in token | `dl-090` Q5 |
@@ -806,6 +822,8 @@ four messages:
 | `W_PHASE_ACTION_UNTARGETED` | warning | loader | an untyped Memory action (`memory.submit\|approve\|reject\|deprecate`, `element.*`) with no element to act on: the workflow binds none, no `memory.add` precedes it in the phase, and the phase has no selection | `spec-017` §4.2 |
 | `W_PHASE_TOKEN_OUT_OF_SCOPE` | warning | core | a `{<type>.<field>}` token in `where`, `produces` or an action argument whose `<type>` is no enclosing scope's element type on some include path from a startable workflow (in an action argument, nor a type the phase's selection selects, § "Selections"), or whose `<field>` the type's template does not declare (a self-creating workflow's `{id}` before its element exists is not reported) | `spec-017` §4.1 |
 | `W_PHASE_EXIT_STATE_UNDETERMINED` | warning | core | the phase's state-changing actions cannot be applied along the element's machine from the state the previous phase leaves (`spec-017` §4.4) | `spec-001` |
+| `W_PHASE_SELECTION_NEVER_EMPTIES` | warning | core | an entry of the phase's selection that `scope_only` does not name and the phase's actions cannot move out of the filter, or to a status `scope_only` names (`spec-017` §4.3); path `phases[<i>].where`, one per entry in `where.type` then `where.status` order, message `selection of phase '<w>.<p>' cannot move <type> out of its filter from status '<s>' and does not declare it scope_only` | § "Selections"; `dl-160` |
+| `W_PHASE_SELECTION_CAPTURES_VERB` | warning | core | an untyped state action (`memory.submit\|approve\|reject\|deprecate`, `element.set_state`) that acts on the phase's selection, can move no entry of it, and would move the bound element from the state the phase starts it in (`spec-017` §4.3); path `phases[<i>].actions[<a>]`, message `selection of phase '<w>.<p>' captures '<verb>', which acts on none of its entries and would move the bound <type> from '<state>'`, `<verb>` the action as written | `bug-349` |
 | `W_PHASE_FALLBACK_STATE_MISMATCH` | warning | core | `fallback.set_state` differs from `memory.yaml`'s reject target for the gate state the phase holds its element in | P4.15; `spec-001` |
 | `W_PHASE_FALLBACK_NOT_REENTRANT` | warning | core | `fallback.step` names an earlier phase, but the reject target of the phase's gate lies forward in the `sequence`, so a reject completes the phase instead of re-entering it (`spec-017` §4.8) | P4.15 |
 | `W_WORKFLOW_AGENT_ROLE_UNEXECUTED` | warning | core | a phase whose `role` is a `team.roles` name and whose `actions` hold a token the built-in binding runs as `wingfoil agent execute` (an `agent.<x>` token, § "Action expressions"), when no `team.agents` entry that declares an `adapter` lists that role in `executes_as` — so always for a human-only role (`spec-002` § "Role binding"), and for every role when `team.agents` is absent; one per phase, at its first such action, path `phases[<i>].actions[<a>]`, message `phase '<name>' declares <token> under role '<role>', but no team.agents entry with an adapter executes as '<role>'`. A phase without `role`, or whose `role` is unknown (`E_PHASE_ROLE_UNKNOWN`), is not checked; without `dna.yaml` it is one of the role checks `W_WORKFLOW_CHECKS_NOT_RUN` names | `dl-202` item 2 |
@@ -1269,3 +1287,8 @@ design gate.
 `retrospective.approve` moves a `retrospective` (`dl-196`, `spec-021`).** Two examples; no field or token changes.
 Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-406`'s
 design gate.
+
+**Revision (2026-12-30, `task-412`) —
+§ "Selections", Layer 2, its schema, § "Evidence" and § "Diagnostics": the `scope_only` key (`dl-160`, `bug-349`).** One optional
+phase key and three diagnostics; an absent key keeps today's meaning, and no `format` bump. Edited in place without a
+supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-412`'s design gate.
