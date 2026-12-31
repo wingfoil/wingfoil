@@ -85,8 +85,8 @@ baseline rules are `spec-006` §6's.
 **1.1 One baseline.** Every operation of this spec reads the repository **as committed at `HEAD`**:
 `workflows.yaml` and the files it includes, `bindings.yaml`, `memory.yaml`, `dna.yaml`, `roles.yaml`,
 the directive files, every Memory document's frontmatter, the existence of `produces:` artefacts, and
-the commit history walk of §4.8. One input may come from an older commit: the workflows an open instance is
-deduced against (§4.8, *The instance's configuration*). The normative rule is `spec-006` §6 (`dl-080` (B)):
+the commit history walk of §4.8. Two inputs may come from an older commit: the workflows an open instance is
+deduced against (§4.8, *The instance's configuration*), and its bound element's status at its start commit (§4.4). The normative rule is `spec-006` §6 (`dl-080` (B)):
 
 - The mutating operations (`start`, `end`, `finalize`, `create`, `remove`) gate on what they read, so
   item 1 ("a read that gates resolves at `HEAD`") applies.
@@ -358,9 +358,9 @@ kind of evidence it declares is satisfied:
 | Kind | Satisfied when |
 |---|---|
 | `state` | the bound element's status is at or after the phase's exit state (§4.4) in its type's `sequence` |
-| `created` | for each type `T` the phase adds: the step created at least one element of `T` — through its add commit's linkage or an adoption record (§4.8; an adoption is `created` evidence only, never `record` or `state`, `dl-187` rule 4) — each of them is at or after the state the phase's later actions leave it in (§4.4 applied to it), and each `{ type: T, path }` entry resolves to a committed path for each of them. A step that created **no** element leaves this kind satisfied when the phase declares other evidence, and otherwise **missing**, completed only by a `record` |
+| `created` | for each type `T` the phase adds: the step created at least one element of `T` — through its add commit's linkage or an adoption record (§4.8; an adoption is `created` evidence only, never `record` or `state`, `dl-187` rule 4) — each of them is at or after the state the phase's later actions leave it in (§4.4 applied to it), and each `{ type: T, path }` entry resolves to a committed path for each of them. A step that created **no** element leaves this kind satisfied when the phase declares other evidence, and otherwise **missing**, completed only by a `record`; it is missing in the same way, whatever else the phase declares, while a `scope_only` entry of its selection matches |
 | `produces` | every string entry, resolved (§4.1), matches at least one path in `HEAD`'s tree (a pattern ending in `/` matches when a committed file lies under it). When the files an entry matches include Memory documents, only the instance's **own** documents count (below). An entry `spec-003` flags `W_PHASE_PRODUCES_OWNER_IMPLICIT` is shown but is **not evidence** until it is rewritten in the `{ type, path }` form: under `dl-104` D3's default it would name a file of the workflow's element that the phase never writes (a task-named spec), or one that exists from the start (the release-line's own file) |
-| `selection` | no Memory document at `HEAD` that the selection reads matches the phase's `where`: for a type `T` that an earlier phase of the same workflow adds (`memory.add(type: T)`), the instance's own documents (below); for any other type, every document, since such a selection sweeps the repository (`dl-016` §1); an archived document (`deprecated`, or `superseded`, §4.11) never matches |
+| `selection` | no Memory document at `HEAD` that the selection reads matches the phase's `where`, documents of a type and status `scope_only` names (`spec-003` § "Selections") excluded. The selection reads, for a type `T` that an earlier phase of the same workflow adds (`memory.add(type: T)`), the instance's own documents (below); for any other type, every document, since such a selection sweeps the repository (`dl-016` §1); an archived document (`deprecated`, or `superseded`, §4.11) never matches. When `scope_only` names every entry (below) and neither `where.type` nor `where.status` holds a `{…}` token, the phase does not declare this kind |
 | `include` | the included workflow is complete for the element(s) or entries it runs on (§4.5, §4.6) |
 | `awaits` | never in v0.3 — its `evidence` is a check, evaluated from v1.0 (P4.12); the phase completes by a `record` |
 | `record` | a phase record for the step exists (§4.8) |
@@ -378,6 +378,28 @@ that the file exists, not that the phase changed it. A phase whose files exist b
 evidence: `user-docs.align-user-docs` and `agent-docs.align-agent-docs` declare `approval:` and complete by the
 approver's record (§5.1).
 
+**A selection that never empties** (`dl-160`). An **entry** of a selection is a type of its `where.type` paired with a
+status of its `where.status`. A pair whose status is no state of that type, and a value carrying a `{…}` token, are not
+entries; a selection with no `status` key has none. At load, each entry goes through the phase's actions in order:
+- an action applies to it when its target (§4.2) is the selection, for its type; a typed `<T>.set_state(s)` also
+  applies to an entry of `T` when it targets the elements an earlier phase created, because the selection then reads those same
+  documents (`retrospective.approve`);
+- the entry's status moves as in §4.4, and an action the machine refuses leaves it where it is.
+
+The entry leaves the filter when one of these holds:
+- a status it reaches is outside `where.status`, is archived (§4.11), or is one `scope_only` names for its type;
+- an `element.set_release(v)` applies to it, `where` has a `release` key, and that key does not hold `v`, compared as written
+  and without quotes.
+
+An entry that never leaves, and that `scope_only` does not name, is `W_PHASE_SELECTION_NEVER_EMPTIES`.
+
+**A selection that captures a verb** (`bug-349`). In a phase with a selection an untyped verb before any `memory.add`
+acts on the selection, not on the bound element (§4.2), and the phase has no `state` evidence from it.
+`W_PHASE_SELECTION_CAPTURES_VERB` reports it when the machine lets the verb move the bound element from the state it is
+in there, and lets it move no entry of the selection, each taken in the status the phase's earlier actions leave it in. For
+a selection with no entries, it must move no state of a selected type. A verb that can move an entry was meant for the
+selection, and is not reported.
+
 **Own documents** (`bug-488`). A Memory document is an instance's **own** when one of these holds:
 - a counted linkage or adoption (§4.8) of the instance names it;
 - it is the bound element, or the element of an enclosing iteration, of the step;
@@ -393,14 +415,27 @@ the phase's actions that target the bound element (§4.2) in order along its mac
 starting from the state the previous phase leaves it in. The first phase of a workflow starts from:
 the lowest-`sequence` value of the governing `where.status` when the workflow runs under
 `iterate_over`; the including workflow's state at the including phase under a plain `include`; the
-type's first state at the `memory.add` of a self-creating workflow's creating phase; otherwise the
-type's first state. `element.set_state(s)` and `<T>.set_state(s)` yield `s`; `memory.submit` yields
+type's first state at the `memory.add` of a self-creating workflow's creating phase; for a startable workflow bound by
+`element:`, the state below; otherwise the type's first state. `element.set_state(s)` and `<T>.set_state(s)` yield `s`;
+`memory.submit` yields
 the target of the forward edge from the current state; `memory.approve` yields the gate's approve
 target. The same computation, applied to a created element from the type's first state at its
 `memory.add`, gives the `created` target state. A state reached by a reject edge that lies forward in
 the `sequence` (a `bug` rejected `open → closed`) is "at or after" the exit state, so the phase counts
 as complete: the decision was taken. If the exit state cannot be computed, `spec-003`'s
 `W_PHASE_EXIT_STATE_UNDETERMINED` is raised at load and the phase's `state` evidence is unsatisfied.
+
+*The start of an instance bound by `element:`* (`bug-335`). A phase is **determined** from a start state when each of its
+actions that targets the bound element (§4.2) applies along the machine; a plain `include`, when every phase its sub runs
+on the same element is. Actions on created elements do not count here. The start is the first of these from which every
+phase of the workflow is determined:
+1. the type's first state;
+2. the element's status at the instance's start commit (a preview reads `HEAD`);
+3. the earliest state of the `sequence` that does it.
+
+With none, it is the type's first state. So an instance started on an element already waiting for the first phase's
+approval needs no `record`, and the start commit, not `HEAD`, keeps the start fixed while the element moves. The load
+check knows no instance: it takes 1, then 3, and raises the warning, from the type's first state, only when neither exists.
 
 **4.5 Plain `include`.** The sub runs on the including workflow's bound element (or on none). The
 phase is complete when every phase of the sub is complete or skipped (§4.10).
@@ -469,7 +504,8 @@ from undoing finished work:
   the frontier — a bug opened while a release is in development does not reopen that release's
   planning. For an `iterate_over` phase the late candidates are the ones still eligible or entered;
   each is counted in the `late` count of `iterations` (§8), and an element (not a collection entry, which is no
-  `ElementRef`) is listed in the instance's `late`; for a selection they are the elements it matches;
+  `ElementRef`) is listed in the instance's `late`; for a selection they are the elements it matches, those
+  `scope_only` names excluded, and the phase is a live query even when it names every entry;
 - a phase that is complete only **vacuously** (an `iterate_over` with no candidate counted, a selection
   matching nothing whose only other evidence is a `created` with no element, or a plain `include` whose
   sub completed only vacuously) never makes an earlier phase complete or skipped by this rule or by §4.10.
@@ -560,7 +596,7 @@ marker is deduced against `workflows.yaml`, the files it includes and `bindings.
 commit** holds them: the newest `rekey` record of the instance in its walk, with or without `--move` (§7.12), or else
 its start commit. So a commit that renames a workflow, inserts a phase or adds evidence does not change the progress
 of a run already open. Of two such records on unrelated branches, the first in the walk's `--topo-order` counts.
-Everything else is read at `HEAD`: the Memory documents, `memory.yaml`, `dna.yaml`, `roles.yaml` and the directives.
+Everything else is read at `HEAD`, the start status of §4.4 excepted: the Memory documents, `memory.yaml`, `dna.yaml`, `roles.yaml` and the directives.
 A configuration that does not load against them is replaced by `HEAD`'s, with `W_INSTANCE_CONFIGURATION_UNREADABLE`.
 A pre-marker instance (§3.2) reads `HEAD`'s workflows. To adapt in-flight work to a restructured workflow, the
 approver writes a `rekey` (§7.12). When the old governance must stay in use meanwhile, the restructuring and those
@@ -574,7 +610,8 @@ makes one lookup per element that has a re-entry in the walk, and one batched re
 the bracketless `add` and `submit` commits that name them. The merge base is an ancestor of every
 start, so no commit any instance's walk holds is cut off. The oldest start alone would cut one off in a
 branching history: a commit on another branch that precedes the oldest start. When a record carries an `Approver:`
-line, one more batched read gives the `dna.yaml` of those records' first parents.
+line, one more batched read gives the `dna.yaml` of those records' first parents. The start statuses of §4.4 are one more
+batched read, made only when an open instance needs one.
 Nothing scales with the full history. The configuration is read at `HEAD`, and the workflows once more per
 distinct configuration commit of the open marked instances, resolved once: no loader resolves the revision again,
 the tree is listed once and filtered in memory, the manifest, the workflow files, the bindings, `memory.yaml`,
@@ -936,7 +973,7 @@ every format (`spec-008` §2, `bug-589`).
 
 **7.6 `show`** (P4.7). The workflow's declaration resolved: each phase with role, the role's
 directive ids (§6.2), actions and checks with their bindings (§6.1), `produces` with its owner,
-`approval`, `awaits`, `fallback`, `iterate_over`/`where` or the selection, `mode`/`distinct_from`,
+`approval`, `awaits`, `fallback`, `iterate_over`/`where` or the selection with its `scope_only`, `mode`/`distinct_from`,
 `cadence`, the phase's evidence kinds (§4.3), and each included sub nested under its phase,
 recursively (P4.7 sc. 2; `spec-003`'s `E_WORKFLOW_INCLUDE_CYCLE` bounds the recursion). A built-in binding's `argv` is
 the whole command of §6.1 with placeholders: `wingfoil memory submit <id>`, `wingfoil memory approve <id> --reason
@@ -1306,7 +1343,7 @@ interface PhaseView      { name: string; description: string | null; role: strin
                            awaits: { party: string; evidence: CheckTokenView } | null;
                            fallback: { step: string; setState: string | null } | null;
                            iterate: { over: string; where: Record<string, unknown> | null } | null;
-                           selection: { where: Record<string, unknown> } | null;
+                           selection: { where: Record<string, unknown>; scopeOnly?: Record<string, string[]> } | null;   // scopeOnly only when declared
                            mode: "fresh" | "resume" | "reference"; allowedModes: ("fresh" | "resume" | "reference")[];
                            distinctFrom: string[]; launch: "interactive" | "headless" | "any" | null;
                            cadence: unknown; evidence: EvidenceKind[];
@@ -1471,12 +1508,12 @@ the test in the same commit. The earlier measurements are in this file's git his
 - *Self-creating instances:* `sw-life-cycle` (`release-line`), `bug-ingest`, `decision-log-ingest`, `adr-ingest`,
   `service-ingest` and `vision-change` (`change-proposal`) bind the element their creating phase creates, so their
   later phases deduce from it and each instance can end.
-- *A selection that never empties:* `build-backlog`'s selection matches its `ready` decision-logs after the phase too
-  (`dl-017`), so its `selection` evidence is never satisfied on its own. The phase completes through §4.7 once
-  `commit-backlog`'s `state` evidence holds; until then `status` and `next` show it on the frontier (approver ruling
-  2026-10-07).
-- *Late decision-logs:* for the same reason, an instance whose release passed `commit-backlog` lists every matching
-  `ready` decision-log in its `late` (§4.7), until `dl-160`'s actions let one leave the selection.
+- *Scope-only entries:* `build-backlog` and `reconcile-governance` declare their `ready` decision-logs `scope_only`
+  (`dl-160`, from `task-412`), since no action there moves one (`dl-017`). `reconcile-governance` completes once no `in-discussion`
+  decision-log and no `pending` ADR matches. `build-backlog` completes once no `triaged` bug matches and its tasks are
+  created; with a `ready` decision-log matching and no task created, it stays open until a record or a later
+  phase completes it (§4.7). Neither lists a `ready` decision-log
+  as `late` (§4.7).
 - *Instances started mid-release:* records before an instance's start commit do not count (§4.8), so an instance
   started after some tasks are done puts each done task's four records (`dev-loop.design|red|green|refactor`) back on
   the frontier (§4.9), unless the task's state evidence completes the sub. `design`'s record needs the approver's
@@ -2221,3 +2258,9 @@ design gate.
 `retrospective.approve` selects a `retrospective` (`dl-196`, `spec-021`).** The rule and the evidence are unchanged.
 Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-406`'s
 design gate.
+
+**Revision (2026-12-30, `task-412`) —
+§1.1, §4.3, §4.4, §4.7, §4.8, §7.6, §8 and §12: scope-only entries, a selection that captures a verb and the start of an instance bound by
+`element:` (`dl-160`, `bug-349`, `bug-335`).** A workflow without `scope_only` whose phases are all determined from its
+type's first state is deduced as before, and `show`'s payload changes only for a phase that declares the key. Edited in place without a supersede or a state change (`dl-047`), by the
+approver's `memory amend` at `task-412`'s design gate.
