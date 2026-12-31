@@ -158,7 +158,7 @@ export interface Step {
   readonly scope: ScopeRef | null;
   readonly role: string | null;
   /** The field, its value and what chose the role, when the phase selects its role by a field of the element (`dl-229`); else `null`. */
-  readonly roleSelection: RoleSelectionView | null;
+  readonly roleSelection?: RoleSelectionView | null;
   /** `true` when `dna.yaml` lists the role in some `team.agents[].executes_as` (§6.3, `dl-135` point 1). */
   readonly agentRole: boolean;
   /** The members who hold the role, ascending `(name, email)` (§5.1 ordering). */
@@ -874,7 +874,7 @@ export function stepLines(step: Step, heading: string): string[] {
   lines.push(`  trail: ${step.trail.map((entry) => `${entry.workflow}.${entry.phase}`).join(' > ')}`);
   lines.push(`  scope: ${describeScope(step.scope)}`);
   const holders = step.members.map((member) => member.name).join(', ');
-  const selection = step.roleSelection;
+  const selection = step.roleSelection ?? null;
   const roleText = step.role ?? (selection === null ? '(none)' : `(unresolved: field '${selection.field}')`);
   const chosen =
     selection === null || selection.by === null
