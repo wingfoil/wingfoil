@@ -18,17 +18,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.start@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 of line trunk, each launches once)
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-163 --reason "<what you checked>" [--reject]`
 
-<!-- key:confirm-trunk-dev-loop.start@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 -->
-### N-162 · 2026-12-30 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-30T00:05:54Z
-- **Line:** trunk
-- **Element:** trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
-- **Reason:** dev-loop.start@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 of line trunk, each launches once)
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-162 --reason "<what you checked>" [--reject]`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 -->
 ### N-135 · 2026-12-26 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
 
@@ -208,6 +197,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 -->
+### N-162 · 2026-12-30 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+
+- **Status:** closed 2026-12-31T12:44:34Z — confirmed by the approver: stop-the-line.clear: 0 open fixes of 15 open v0.4 tasks (0 %, below 30 %), so feature starts are allowed; growth.clear: 101 non-deprecated v0.4 tasks against backlog_committed 101, threshold 126.25. It has no dependencies, and dl-197 is ready.
+- **Kind:** confirm
+- **Opened:** 2026-12-30T00:05:54Z
+- **Line:** trunk
+- **Element:** trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+- **Reason:** dev-loop.start@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-162 --reason "<what you checked>" [--reject]`
 
 <!-- key:confirm-trunk-dev-loop.start@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
 ### N-164 · 2026-12-30 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
