@@ -431,11 +431,19 @@ platform-conditional `it.skip` of a suite this task does not touch; the gap from
 in with the later merges. `npm run lint` and `npm run typecheck` clean. Every heavy gate ran through its npm script, under the
 `scripts/heavy-gate.cjs` lock (the typecheck printed its wait for the load average). No finding: the work is accepted.
 
+### done (2026-12-31)
+
+The second review passed with no findings, after one reject with two. The branch merged with no conflict, and outside `docs/` the
+merged tree is the one the review ran the full suite on. Reviewed head `eb6f5ce52`, merged by `d2fb7f708`.
+
 ### Retrospective
 
 - design: AC 3 asked for a `run` binding that the script runner could not have executed: it passes placeholders unfilled and
   calls the pinned CLI, which has no `memory validate` (M2, M3). The planning read `bindings.yaml` as if nothing ran it before v1.0.
   *Proposal:* a task that binds a check states who executes the binding today, and with which build.
+- red, second pass: a run was refused because the source files that a merge of main had brought in were counted as the test author's
+  own; the run after it stopped, because it tried to read source files the test author may not read. *Proposal:* a check that
+  compares a phase's files leaves out what a merge of main brings in, and a run that follows a failed check is told the reason.
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
