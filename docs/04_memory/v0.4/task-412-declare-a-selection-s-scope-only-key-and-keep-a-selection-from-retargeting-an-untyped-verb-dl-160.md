@@ -188,6 +188,37 @@ To be applied with `memory amend` before `red`, assuming every recommendation ab
 3. `spec-017` is also amended for `dl-218` (`task-414`); the two amendments touch §4.3 and §12 and should be applied in one
    pass.
 
+### Design gate, the approver's rulings (2026-12-30)
+
+D1 to D6 are approved at option (a). `spec-003` and `spec-017` are amended and are the text to follow; where the
+design above says something else, the specs win. The points where they differ:
+
+1. **D2, a typed `set_state` on elements an earlier phase created** applies to the selection's entries of that type.
+   Without it, `retrospective.approve` would get a false `W_PHASE_SELECTION_NEVER_EMPTIES`.
+2. **D2, what an entry is and when it leaves.** An entry is a type with a status of its own machine, so `adr` with
+   `ready` is skipped. An entry that reaches a status `scope_only` names has left: `reconcile-governance` moves
+   `in-discussion` to `ready`, which is still in its filter. `set_release` counts only when `where` has a `release` key.
+3. **D1, a selection whose every entry is scope only** is no `selection` evidence, so a phase with nothing else needs a
+   record. The phase is still a live query (`spec-017` §4.7).
+4. **D1, a phase that adds elements, created none and has a scope-only entry matching** stays open (`created` missing).
+   Without it, `build-backlog` would complete with `ready` decision-logs and no task.
+5. **D1, `late`** (`spec-017` §4.7) leaves scope-only entries out, and `workflow show` prints the key when it is declared.
+6. **D6, three starts, in order:** the type's first state, the status at the start commit, the earliest state of the
+   `sequence`; the first from which every phase is determined is used. A workflow determined today keeps its result, and
+   an instance started on an element still before the gate is not left undetermined for good. The load check, which knows
+   no instance, skips the second.
+7. **D5, the status an entry is tested in** is the one the phase's earlier actions leave it in.
+
+Red writes a case for each point, beside the table's: for 1 and 2, no warning on a fixture shaped like
+`retrospective.approve` and one shaped like `reconcile-governance`; for 4, `build-backlog`'s shape with and without a
+created task; for 6, a first phase that approves, started on an element in `draft` and on one at the gate, and a first
+phase that submits, started past `draft`, which reads as before the change. Green gives both phases of
+`release-planning.yaml` their `scope_only` (D4) and corrects the description of `reconcile-governance`, which says the
+phase completes through `spec-017` §4.7. The amendment for `dl-218` is not in this pass: `task-414` makes its own.
+
+`test/docs/name-resolvability.allowlist.ts` lists the three diagnostic codes, ahead of the code, in five rows planned by
+`task-412`. Red removes them, so that suite fails until green defines the codes; green changes no test file.
+
 ### Retrospective
 
 - design: a scratch clone and `git worktree add` are refused in the headless session, though `pinned-build.reads` asks for
