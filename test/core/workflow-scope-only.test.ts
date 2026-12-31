@@ -271,9 +271,9 @@ describe('task-412 AC 5 and point 7 (bug-349; spec-017 §4.3 "A selection that c
 
   it("red-first: bug-349's step 2 — a memory.submit over `scheduled` change-proposals (the last state) retargets the verb", () => {
     writeProject(repo, {
-      [MAIN_FILE]: releaseMain('  - name: close-out\n    where: { type: [change-proposal], status: [scheduled] }\n    actions:\n      - memory.submit\n'),
+      [MAIN_FILE]: releaseMain('  - name: close-out\n    where: { type: [change-proposal], status: [scheduled] }\n    actions:\n      - memory.approve\n'),
     });
-    expect(only(diagnosticsAtHead(repo), CAPTURES)).toEqual([captures('main.close-out', 'memory.submit', 'release', 'planning', 'phases[1].actions[0]')]);
+    expect(only(diagnosticsAtHead(repo), CAPTURES)).toEqual([captures('main.close-out', 'memory.approve', 'release', 'planning', 'phases[1].actions[0]')]);
   });
 
   it('red-first: a memory.approve over open bugs acts on the selection (triage-bugs\' shape): none', () => {
@@ -292,13 +292,13 @@ describe('task-412 AC 5 and point 7 (bug-349; spec-017 §4.3 "A selection that c
   });
 
   it("red-first: point 7 — an entry is tested in the status the phase's earlier actions leave it in", () => {
-    // element.set_state(ready) takes the draft entry to `ready`, where a submit moves nothing; the bound release (planning) takes it.
+    // element.set_state(ready) takes the draft entry to `ready`, where an approve moves nothing; the bound release (planning, a gate) takes it.
     writeProject(repo, {
       [MAIN_FILE]: releaseMain(
-        '  - name: finish\n    where: { type: [decision-log], status: [draft] }\n    actions:\n      - element.set_state(ready)\n      - memory.submit\n',
+        '  - name: finish\n    where: { type: [decision-log], status: [draft] }\n    actions:\n      - element.set_state(ready)\n      - memory.approve\n',
       ),
     });
-    expect(only(diagnosticsAtHead(repo), CAPTURES)).toEqual([captures('main.finish', 'memory.submit', 'release', 'planning', 'phases[1].actions[1]')]);
+    expect(only(diagnosticsAtHead(repo), CAPTURES)).toEqual([captures('main.finish', 'memory.approve', 'release', 'planning', 'phases[1].actions[1]')]);
   });
 
   it('red-first: the verb that can move an entry in the status it is in there is not reported (the same phase, submit first)', () => {
