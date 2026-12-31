@@ -165,7 +165,7 @@ function setStateArgument(token: string): string | null {
 }
 
 /** A selection's types and statuses, each a list (`spec-003` § "Selections"). */
-function asList(value: unknown): string[] {
+export function asList(value: unknown): string[] {
   if (value === undefined) return [];
   return (Array.isArray(value) ? value : [value]).map(String);
 }
