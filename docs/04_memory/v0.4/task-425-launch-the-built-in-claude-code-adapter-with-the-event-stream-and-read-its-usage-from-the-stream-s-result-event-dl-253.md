@@ -28,7 +28,7 @@ adapter leaves its journal row without those counts. The adapters in `.wingfoil/
 event stream; the shipped one, which every adopter gets from `wingfoil init`, does not.
 
 Under (b) the shipped adapter moves to the event stream, and its usage is read from the session transcript first and
-then from the stream's final result event, so the fallback `task-337` added (`dl-188`) stays.
+then from the stream's result events, summed, so the fallback `task-337` added (`dl-188`) stays.
 
 ## Acceptance Criteria
 
@@ -41,10 +41,10 @@ then from the stream's final result event, so the fallback `task-337` added (`dl
    refuses it under any other output. `src/core/builtin-integrity.ts` passes the shipped adapter, so `wingfoil init`
    writes it.
 3. (red-first) A `jsonl` usage reader beside the `json` one (`src/agent/launch.ts`) reads the usage from the stream's
-   final result event: the same keys the one document carries today. A stream with no result event, or one whose
-   result carries no usage, records `not-reported`, as the `json` reader does for a document without usage.
-4. (red-first) With the transcript absent or unreadable, a run launched with `output: jsonl` records the usage of its
-   final result event.
+   result events, summed: the same keys the one document carries today. A stream with no result event, or one whose
+   results carry no usage, records `not-reported`, as the `json` reader does for a document without usage.
+4. (red-first) With the transcript absent or unreadable, a run launched with `output: jsonl` records the summed usage of
+   its result events.
 5. (documentation) `spec-016` §2.2 and §2.6 extend `usage.from: output` to `jsonl`, and §2.8 gives the new argv,
    through an amend the approver runs, prepared in this task. `docs/user-guide.md` and `docs/cli-reference.md`
    (`agent execute`) quote the new argv. Every doc-versioning bump the edit needs is made.
@@ -247,6 +247,44 @@ assume D1 (a) and D2 (a).
    output, as `codex-cli`'s today. The CHANGELOG entry says so.
 3. AC 6 needs the Claude Code version `verified_with` names; on another version the row and `verified_with` move with the
    check, in this task.
+
+### Design gate, the approver's rulings (2027-01-01)
+
+D2 and D3 are approved at option (a). D1 is ruled otherwise: the usage is summed over the stream's events. `spec-016` §2.2,
+§2.6 and §2.8 and `dl-253` are amended, and AC 3 and AC 4 say it; where the design above says something else, the spec wins.
+
+1. **D1: every line, summed.** A run that goes on after a first result event prints one result event per part. Of 325
+   recorded headless streams of Claude Code 2.1.334 to 2.1.358, 21 hold more than one, and one stream ends with a `system`
+   event after its results. Each `result` event carries the usage of its own part only: in all 21 the sum of the events
+   equals the sum of the session transcript, in all four counts, and the last event alone is below it. The reader adds the
+   integers found at each path of `usage.fields` over every line that is a JSON object, with no new manifest key. In the
+   325 streams no other event carries a top-level `usage`.
+2. **The model** is the distinct strings at its path, sorted and joined, as for the transcript. `claude-code` declares none.
+3. **A value of the wrong type** is passed over, the other lines still counting, with one warning per path, however many
+   lines carry it; its text is in `spec-016` §2.6.
+4. **D3's scenario** is this one:
+
+   ```gherkin
+   Scenario: A headless stream run with no transcript takes its counts from the stream's result events
+     Given the agent's adapter declares "usage.from: [transcript, output]" and "launch.headless.output: jsonl"
+     And the agent writes no session transcript and prints one JSON event per line, two of them result events carrying their usage
+     When I run "wingfoil agent execute --element task:202 --role developer --headless"
+     Then the record's tokens are the sums of the stream's result events' counts
+   ```
+
+5. **The manifest's refusal** (the design's item 2) ends: `the usage is read from a headless run's JSON document or its JSON
+   events (spec-016 §2.2, §2.6)`.
+6. **AC 6 is checked here**, since a headless session cannot run `claude`. On 2027-01-01 `claude --version` of the version
+   `verified_with` names printed `2.1.353 (Claude Code)`; its `--help` lists `--output-format <format>`, "Output format (only
+   works with --print)", with `stream-json` among its choices, and `--verbose`, "Override the verbose setting". The 56 recorded
+   headless streams of that version, launched with `-p`, `--output-format stream-json` and `--verbose`, end with a `result`
+   event that carries `usage.input_tokens`, `usage.output_tokens`, `usage.cache_read_input_tokens` and
+   `usage.cache_creation_input_tokens`. `verified_with` does not move.
+
+The reader has the design's item 3 as its base, without its "keeps the last one"; its name is green's choice. Red writes a
+case for each of 1 to 3 beside the table's: two result events, whose four counts are summed; a `system` event after them,
+which changes nothing; two models; a text and a negative number at a count's path. The comments of the shipped
+adapter, the two user documents and the CHANGELOG entry say "the result events", not "the final result event".
 
 ### Retrospective
 
