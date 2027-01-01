@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/refactor/1 -->
+### N-175 · 2027-01-01 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2027-01-01T16:29:20Z
+- **Line:** trunk
+- **Element:** trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+- **Reason:** blocked (run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/refactor/1): merge commit 467da20eb lacks the trailers and task citation (amend refused in this headless run); the full `npm test` after the merge passed
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-175 --how "<what solved it>"`
+
 <!-- key:confirm-trunk-dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 -->
 ### N-135 · 2026-12-26 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
 
