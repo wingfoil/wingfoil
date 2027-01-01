@@ -136,3 +136,51 @@ describe('task-337 AC 1 — the run record reads its usage from the transcript, 
     expect(run1(root)).toMatchObject({ model: 'claude-opus-5-5', tokens: { input: 4, output: 73, cache_read: 36139, cache_write: 9580 } });
   });
 });
+
+/**
+ * task-425 AC 4 (red-first; `spec-016` §2.2, §2.6 `output` under `jsonl`; `dl-253` (b); BDD `P5.3.1-agent-execute.feature`
+ * "A headless stream run with no transcript takes its counts from the stream's result events") — the same fixture with
+ * `launch.headless.output: jsonl`; the fake prints its document as one JSON line, so one result event. The sum over several
+ * events is `test/agent/launch-usage-sources.test.ts`'s. Expected red: today the manifest refuses `output` under `jsonl`.
+ */
+const WITH_JSONL = (text: string): string => {
+  const replaced = WITH_USAGE(text).replace(/^( +output: )json$/m, '$1jsonl');
+  if (replaced === WITH_USAGE(text)) throw new Error('fixture: fake.yaml has no headless output: json to replace');
+  return replaced;
+};
+
+function streamRepo(): string {
+  const root = seed((dir) => {
+    writeFixtureFile(dir, '.wingfoil/agents/custom/fake-usage.yaml', manifest('fake-usage', WITH_JSONL));
+    writeFixtureFile(dir, '.wingfoil/dna.yaml', DNA_YAML.replace('adapter: fake', 'adapter: fake-usage'));
+  });
+  repos.push(root);
+  return root;
+}
+
+describe('task-425 AC 4 — a headless output: jsonl run reads its usage from the stream (spec-016 §2.6)', () => {
+  it('--headless, no transcript: the result event\'s counts, model not-reported, one usage.transcript warning naming no path', () => {
+    const root = streamRepo();
+    const dir = home();
+    const run = execute(root, ['--element', TASK_REF, '--role', 'developer', '--headless'], { HOME: dir, WINGFOIL_FAKE_AGENT_DOCUMENT: DOCUMENT });
+    expect(errorLine(run.stderr)).toBeUndefined();
+    expect(run.status).toBe(0);
+    expect(run1(root)).toMatchObject({ model: 'not-reported', tokens: { input: 7, output: 8, cache_read: 9, cache_write: 10 } });
+    const warnings = usageWarnings(run);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatch(/^warning: adapter 'fake-usage': usage\.transcript: .*absent/);
+    expect(warnings[0]).not.toContain(dir);
+  });
+
+  it('--headless, both: the transcript\'s values, read first, the stream not read', () => {
+    const root = streamRepo();
+    const run = execute(root, ['--element', TASK_REF, '--role', 'developer', '--headless'], {
+      HOME: home(),
+      WINGFOIL_FAKE_AGENT_TRANSCRIPT: TRANSCRIPT,
+      WINGFOIL_FAKE_AGENT_DOCUMENT: DOCUMENT,
+    });
+    expect(errorLine(run.stderr)).toBeUndefined();
+    expect(run.status).toBe(0);
+    expect(run1(root)).toMatchObject({ model: 'claude-opus-5-5', tokens: { input: 4, output: 73, cache_read: 36139, cache_write: 9580 } });
+  });
+});

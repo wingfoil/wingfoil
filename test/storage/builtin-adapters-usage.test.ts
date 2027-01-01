@@ -48,10 +48,11 @@ describe('task-337 AC 1 — the built-ins declare their usage sources (spec-016 
     });
   });
 
-  it('claude-code: the headless launch prints one JSON document, --output-format json after the prompt, output: json', () => {
+  // task-425 AC 1 (red-first; dl-253 (b), spec-016 §2.8): the headless launch moved to the event stream.
+  it('claude-code: the headless launch prints one JSON event per line, --output-format stream-json --verbose after the prompt, output: jsonl', () => {
     const headless = parsed('claude-code').launch.headless;
-    expect(headless?.args).toEqual(['-p', '{bootstrap}', '--output-format', 'json', '--mcp-config', '{mcp_config_file}']);
-    expect(headless?.output).toBe('json');
+    expect(headless?.args).toEqual(['-p', '{bootstrap}', '--output-format', 'stream-json', '--verbose', '--mcp-config', '{mcp_config_file}']);
+    expect(headless?.output).toBe('jsonl');
   });
 
   it('claude-code: verified_with names 2.1.353, the version of the latest by-hand pass (task-392 H1)', () => {

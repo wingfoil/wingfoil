@@ -226,6 +226,12 @@ Feature: P5.3.1 (US-1-03) - wingfoil agent execute [--next]
     Then the record's tokens are the result document's counts
     And an interactive run of the same agent records every count as "not-reported", never 0
 
+  Scenario: A headless stream run with no transcript takes its counts from the stream's result events
+    Given the agent's adapter declares "usage.from: [transcript, output]" and "launch.headless.output: jsonl"
+    And the agent writes no session transcript and prints one JSON event per line, two of them result events carrying their usage
+    When I run "wingfoil agent execute --element task:202 --role developer --headless"
+    Then the record's tokens are the sums of the stream's result events' counts
+
   Scenario: An agent CLI that updates itself during the run is recorded at the version that ran
     Given the agent's adapter declares "version_args"
     And the agent CLI prints version "1.0.0" before the launch and "1.0.1" after it
