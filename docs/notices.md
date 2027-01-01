@@ -112,17 +112,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 of line trunk, each launches once)
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-127 --reason "<what you checked>" [--reject]`
 
-<!-- key:confirm-trunk-dev-loop.start@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 -->
-### N-126 · 2026-12-26 · trunk:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-26T18:43:01Z
-- **Line:** trunk
-- **Element:** trunk:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219
-- **Reason:** dev-loop.start@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 of line trunk, each launches once)
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-126 --reason "<what you checked>" [--reject]`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 -->
 ### N-104 · 2026-12-24 · trunk:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214
 
@@ -225,6 +214,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 -->
+### N-126 · 2026-12-26 · trunk:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219
+
+- **Status:** closed 2027-01-01T22:55:13Z — confirmed by the approver: stop-the-line.clear: 1 open fix of 14 open v0.4 tasks (7 %, below 30 %), so feature starts are allowed; growth.clear: 102 non-deprecated v0.4 tasks against backlog_committed 102, threshold 127.5. Its dependencies are done and its decision-log is ready.
+- **Kind:** confirm
+- **Opened:** 2026-12-26T18:43:01Z
+- **Line:** trunk
+- **Element:** trunk:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219
+- **Reason:** dev-loop.start@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-126 --reason "<what you checked>" [--reject]`
 
 <!-- key:confirm-trunk-dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 -->
 ### N-120 · 2026-12-26 · trunk:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184
