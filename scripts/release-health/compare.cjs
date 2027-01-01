@@ -125,6 +125,7 @@ const COMPONENTS = Object.freeze({
   Q13: [share('closure_ratio', 'up'), rel('open_unassigned', 'down')],
   Q14: [rel('count', 'down'), rel('median_age_days', 'down')],
   Q15: [share('', 'down')],
+  Q16: [rel(`words_median.${ALL_KEYS}`, 'down'), share('comment_line_ratio', 'down')],
   Q17: [bool()],
   Q18: [share('', 'down')],
   Q19: [share('fix_share', 'down')],
@@ -236,13 +237,20 @@ function partsOf(def, current, previous) {
   const direction = def.direction === 'down' ? 'down' : 'up';
   const parts = declared ?? (typeof current === 'boolean' ? [bool()] : isNumber(current) ? [rel('', direction)] : current && typeof current === 'object' ? [rel(ALL_KEYS, direction)] : []);
   return parts.flatMap((p) => {
-    if (p.path !== ALL_KEYS) return [p];
-    const keys = [...new Set([...Object.keys(current ?? {}), ...Object.keys(previous ?? {})])].sort();
-    return keys.map((key) => part(key, p.unit, p.direction));
+    if (p.path !== ALL_KEYS && !p.path.endsWith(`.${ALL_KEYS}`)) return [p];
+    // `*` is every key of the value; `<key>.*` is every key of the object under `<key>`.
+    const prefix = p.path === ALL_KEYS ? '' : p.path.slice(0, -2);
+    const side = (value) => {
+      const inner = prefix === '' ? value : at(value, prefix);
+      return inner && typeof inner === 'object' ? Object.keys(inner) : [];
+    };
+    const keys = [...new Set([...side(current), ...side(previous)])].sort();
+    return keys.map((key) => part(prefix === '' ? key : `${prefix}.${key}`, p.unit, p.direction));
   });
 }
 
-const at = (value, path) => (path === '' ? value : value && typeof value === 'object' ? value[path] : undefined);
+/** The value at `path`, `.` stepping into an object; `''` is the value itself. */
+const at = (value, path) => (path === '' ? value : path.split('.').reduce((v, key) => (v && typeof v === 'object' ? v[key] : undefined), value));
 
 /** One part's movement: `better` | `worse` | `same` | `null` (no reading on a side). */
 function movement(p, current, previous, def, defaults) {

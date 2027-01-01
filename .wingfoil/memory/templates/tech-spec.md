@@ -9,7 +9,7 @@ release: ""            # optional — implementation release this spec is assign
 contributor: ""        # optional — who originated this contribution, if not the git author (dl-020); credited for AI-generated work derived from it
 credit: ""             # optional — free-text credit note (dl-020)
 reported_by: []        # optional — LIST of consumer feedback notes this element answers, as provenance only (dl-163 S3c), each "<service id>/F-<nnn>@<sha>": the full id of an active kind: repository service with a feedback_inbox, the note's id in that inbox, and the full sha of the consumer commit read; restate the note in this element, never copy it; a GitHub issue gets contributor + credit instead (COLLABORATION.md)
-tmpl_version: 261010   # Orignal template version
+tmpl_version: 270101   # Orignal template version
 ---
 
 <!-- `wingfoil memory add` copies this scaffold, setting only `id`, `title` and `status` (and any
@@ -20,21 +20,28 @@ tmpl_version: 261010   # Orignal template version
 
 ## Context
 
-<!-- Why this artefact needs a spec: what produces/consumes it, what breaks without a single
+<!-- Purpose: why the artefact needs a spec.
+     Length: up to 150 words.
+     Why this artefact needs a spec: what produces/consumes it, what breaks without a single
      shared definition (e.g. divergent regex constants, re-implemented parsing per task). -->
 
 ## Specification
 
-<!-- The artefact definition itself: schema, file format, constant values, or module API surface. -->
+<!-- Purpose: the artefact definition: schema, file format, constant values or module API surface.
+     Length: up to 600 words. -->
 
 ## Consequences
 
-<!-- What follows from this spec: which tasks/workflow steps depend on it being stable, and what
+<!-- Purpose: what depends on the spec staying stable and what changes if it is revised.
+     Length: up to 150 words.
+     What follows from this spec: which tasks/workflow steps depend on it being stable, and what
      changes (in code or in this document) if it is later revised. -->
 
 ## Process Notes
 
-<!-- Optional running log, not the spec itself. Was this discovered proactively by
+<!-- Purpose: an optional log of how the spec was found and approved; not the spec.
+     Length: up to 100 words.
+     Optional running log, not the spec itself. Was this discovered proactively by
      release-planning/identify-specs or reactively by dev-loop/design (and if reactive, why did
      identify-specs miss it — worth feeding back into planning)? Revisions requested during
      approval; tasks that later hit a gap in it (candidate for a future spec that supersedes it). -->

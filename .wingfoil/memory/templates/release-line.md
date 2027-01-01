@@ -4,7 +4,7 @@ type: release-line
 title: ""              # REQUIRED — e.g. "WingFoil v1 — MVP"
 status: draft          # auto-set by wingfoil
 version: ""            # REQUIRED — e.g. "v1"
-tmpl_version: 261006   # Orignal template version
+tmpl_version: 270101   # Orignal template version
 ---
 
 <!-- `wingfoil memory add` copies this scaffold, setting only `id`, `title` and `status` (and any
@@ -15,26 +15,42 @@ tmpl_version: 261006   # Orignal template version
 
 ## Scope
 
-<!-- What this major version line delivers, at a level above any single minor release —
+<!-- Purpose: what the major version line delivers, above any single release.
+     Length: up to 250 words.
+     What this major version line delivers, at a level above any single minor release —
      the overall arc its releases (v{version}.1, v{version}.2, ...) will cover. -->
 
 ## Success Criteria
 
-<!-- Measurable criteria that mark the whole release-line as complete/done — i.e. worth cutting
+<!-- Purpose: the measurable bar that marks the line done.
+     Length: up to 150 words.
+     Measurable criteria that mark the whole release-line as complete/done — i.e. worth cutting
      the next one. Individual releases have their own; this is the release-line-level bar. -->
 
 ## Execution Notes
 
-<!-- Running log of what actually happened across this release-line's workflow — filled in
+<!-- Purpose: the running log across the line, written as the work happens.
+     Length: up to 300 words.
+     Running log of what actually happened across this release-line's workflow — filled in
      incrementally, not written after the fact. Raw material for future planning of the next
      release-line, not a retrospective itself (each release still has its own). -->
 
 ### Initial Design (seed-adrs / seed-dls / seed-specs)
 
-<!-- Decisions/specs formalized up front for this release-line; anything discovered late that
+<!-- Purpose: what was formalized up front, and what should have been.
+     Length: up to 150 words.
+     Decisions/specs formalized up front for this release-line; anything discovered late that
      should have been seeded here instead of during a release's identify-specs. -->
 
 ### Delivery (per release)
 
-<!-- Cross-release patterns: recurring blockers, releases that slipped and why, whether the
+<!-- Purpose: cross-release patterns: blockers, slips, revisions of the roadmap.
+     Length: up to 200 words.
+     Cross-release patterns: recurring blockers, releases that slipped and why, whether the
      release roadmap seeded here needed revision mid-line. -->
+
+### Outcome
+
+<!-- Purpose: the paragraph a reader can stop at: what the work delivered and what it left undone.
+     Length: up to 80 words.
+     Written last, once the work is done; the log above is for the reader who needs the detail. -->

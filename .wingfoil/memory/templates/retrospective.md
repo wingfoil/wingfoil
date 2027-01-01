@@ -7,7 +7,7 @@ version: ""            # REQUIRED — the release version this retrospective clo
 contributor: ""        # optional — who originated this contribution, if not the git author (dl-020); credited for AI-generated work derived from it
 credit: ""             # optional — free-text credit note (dl-020)
 reported_by: []        # optional — LIST of consumer feedback notes this element answers, as provenance only (dl-163 S3c), each "<service id>/F-<nnn>@<sha>": the full id of an active kind: repository service with a feedback_inbox, the note's id in that inbox, and the full sha of the consumer commit read; restate the note in this element, never copy it; a GitHub issue gets contributor + credit instead (COLLABORATION.md)
-tmpl_version: 261227   # Orignal template version
+tmpl_version: 270101   # Orignal template version
 ---
 
 <!-- `wingfoil memory add` copies this scaffold, setting only `id`, `title` and `status` (and any
@@ -18,11 +18,14 @@ tmpl_version: 261227   # Orignal template version
 
 ## Context
 
-<!-- The release this retrospective closes and what the friction inventory showed. -->
+<!-- Purpose: the release the retrospective closes and what the friction inventory showed.
+     Length: up to 150 words. -->
 
 ## Release health
 
-<!-- The comparison table copied from each release-health report `explore` read, then the disposition
+<!-- Purpose: the comparison table and the disposition of each regression.
+     Length: up to 250 words.
+     The comparison table copied from each release-health report `explore` read, then the disposition
      table below: one row per RH proposal of every report read (spec-021 §3, the contract
      scripts/release-health/compare.cjs reads; settlement rules in docs/08_health/report-layout.md).
      First cell: the proposal id (RH-v<version>-NN); second: one of covered | element | restated |
@@ -33,7 +36,9 @@ tmpl_version: 261227   # Orignal template version
 
 ## Consumer feedback
 
-<!-- One row per consumer feedback note ruled at additional-points (spec-021 §4): the cite
+<!-- Purpose: one row per consumer note ruled at additional-points.
+     Length: up to 150 words.
+     One row per consumer feedback note ruled at additional-points (spec-021 §4): the cite
      `<service id>/F-<nnn>@<sha>`, the ruled outcome among covered | element | restated | superseded |
      declined | needs-info, the element ids, and the target release. -->
 
@@ -42,13 +47,17 @@ tmpl_version: 261227   # Orignal template version
 
 ## Decision
 
-<!-- What was decided. State it directly, in the present tense. Do NOT mark the body as unratified:
+<!-- Purpose: what was decided, in the present tense.
+     Length: up to 250 words.
+     What was decided. State it directly, in the present tense. Do NOT mark the body as unratified:
      `status:` already says whether the retrospective is `in-discussion` or `ready`. -->
 
 ## Rationale
 
-<!-- Why these decisions over the alternatives. Include the key trade-offs considered. -->
+<!-- Purpose: why these decisions over the alternatives, with the key trade-offs.
+     Length: up to 200 words. -->
 
 ## Actions
 
-<!-- Optional: follow-up actions that result, with owners and deadlines. -->
+<!-- Purpose: optional: the follow-up actions that result, with owners and deadlines.
+     Length: up to 100 words. -->

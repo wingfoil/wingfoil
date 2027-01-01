@@ -24,7 +24,7 @@
 # Components of the Determinism Index (dl-131 Decision 3): D01 is O (outcome equivalence, reported, never
 # promised); P01–P07 are P (process conformance, REQ-STATE-10); I (input) is a requirement verified by
 # tests (REQ-SYS-07, REQ-STATE-09) and is not measured here.
-version: 3
+version: 4
 defaults:
   tolerance: { share: 2pp, relative: 10% }
   small_sample: 30
@@ -51,6 +51,12 @@ changes:
     redefined: [G02]
     notes: >-
       G02 leaves a `wf()` commit with no body out of the share, from both sides; one with a body still counts.
+  - version: 4
+    source: dl-126-memory-volume-and-comment-policy
+    redefined: [Q16]
+    notes: >-
+      Q16 becomes a trend going down, and counts the words of a document outside its HTML comments, so the
+      template guidance does not read as growth. The stored reports keep the count they were written with.
 
 metrics:
   # ── G — git history ──────────────────────────────────────────────────────────────────────────────────
@@ -306,9 +312,12 @@ metrics:
   - id: Q16
     name: Memory volume
     definition: >-
-      Words in Memory documents, median per type; comment-line ratio in `paths.sources`.
+      Words in Memory documents outside their HTML comments, median per type; comment-line ratio in `paths.sources`.
+      Every `<!--` up to the next `-->` is a comment, and a `<!--` with no `-->` after it is text.
     scope: snapshot
-    kind: info
+    kind: trend
+    direction: down
+    decision: dl-126 Q1 (C) (trend from catalogue v4; v1–v3 info, words counted with comments)
   - id: Q17
     name: Install command
     definition: >-
