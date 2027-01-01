@@ -181,6 +181,27 @@ To apply with `memory amend` before `red`. They assume every recommendation abov
 2. A consumer whose template declares a field whose name is also a §2 global (`version`) is unaffected, because the
    name stays inside the value.
 
+### Design gate, the approver's rulings (2027-01-01)
+
+D1 to D6 are approved at option (a). `spec-008` §10 is amended, with one row each of `spec-001` and `spec-010` that the
+design took as unchanged, and is the text to follow; where the design above says
+something else, the spec wins. The points where they differ:
+
+1. **The value is always text.** `--field` writes a quoted YAML string, whatever the value looks like.
+2. **D4 covers every field that is not text.** A field whose template value, read as YAML, is a list, a mapping, a number,
+   a boolean or a date is refused, with one message: `--field <name>: field '<name>' of memory type '<type>' is not a text
+   field in its template; --field writes text only`. So is a field the type's `template.frontmatter.lists` names, such as a
+   release's `features`. Any other empty value (`name:` or `name: ""`) is text.
+3. **`references`.** The message starts with the option the value came with.
+4. **D3, a token `memory add` fills itself** (`n` in any width, `slug`, `date`, `author`). The refusal does not send the user
+   to `--set`, which refuses these names: `--field <name>: '<name>' is a token of memory type '<type>''s id_pattern or
+   path; memory add fills it itself`. In a type without that token, a template field of that name can be filled.
+5. **Order.** `spec-008` §10 says in which order the checks run, at exit 2 and at exit 1.
+
+Red writes a case for each point beside the table's: for 1, `--field severity=3` written as `severity: "3"`; for 2, a list, a
+mapping, a number, a boolean, a date, an empty field and a field named by `lists`; for 3, a `references` refusal through `--field`; for 4, `slug`,
+and `n` where the pattern holds `{n:3}`; for 5, `--field title=`, and an undeclared `--field` beside an unknown `--set` token.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
