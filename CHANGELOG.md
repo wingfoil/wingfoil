@@ -14,6 +14,15 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 ## [Unreleased]
 
+- A phase with a selection may declare `scope_only`, a map from a type of `where.type` to statuses of `where.status`: those entries still
+  give the phase's actions their targets, are no longer evidence that keeps the phase open, and are not listed as late by `workflow
+  status`. One case stays open: a phase that adds elements and has added none, while such an entry still matches. Without the key the
+  evidence is read as before. A type or status the selection does not select is refused at load, and so is the key on a phase with no
+  selection (`E_PHASE_SCOPE_ONLY_UNSELECTED`). Two new warnings: `W_PHASE_SELECTION_NEVER_EMPTIES`, an entry that `scope_only` does not
+  name and that the phase's actions can move neither out of the filter nor to a status `scope_only` names;
+  `W_PHASE_SELECTION_CAPTURES_VERB`, an untyped verb that acts on the selection, can move none of its entries and would move the
+  workflow's own element. An instance started on an element already at the first phase's gate no longer needs a `workflow finalize`
+  record for that phase, when the later phases also apply from there. (task-412, dl-160, bug-349, bug-335)
 - `memory validate --workflow <ref> --step <key> [--require <fields>]` checks that each element a workflow step created
   carries its type's required fields and the listed ones, read-only and at `HEAD`; `<document>` becomes optional. The
   workflows state the check as `frontmatter.required(fields: [...])`, the `except` clause leaving them for `memory.yaml`'s
