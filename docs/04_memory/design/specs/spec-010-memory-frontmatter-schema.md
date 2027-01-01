@@ -147,7 +147,7 @@ grounds for the departure:
 
 | Operation           | Fields it may change                                                        |
 |----------------------|-------------------------------------------------------------------------------|
-| `memory.add`         | `id` (from placeholder), `title` (from `--title`), `status` (the head of the type's machine; `draft` for every type declared here), `tags` (when `--tags` is given), any field the specific add action pins (`--set`, e.g. `version` for a `release-line`); everything else, `type` and `tmpl_version` included, stays as the scaffold has it |
+| `memory.add`         | `id` (from placeholder), `title` (from `--title`), `status` (the head of the type's machine; `draft` for every type declared here), `tags` (when `--tags` is given), any field the specific add action pins (`--set`, e.g. `version` for a `release-line`), and the fields given with `--field` (`spec-008` §10); everything else, `type` and `tmpl_version` included, stays as the scaffold has it |
 | `memory.submit`      | `title`, all other required type-specific fields, `status` (→ the type's post-submit state), body content, and clears `rejection_reason` if present (removes the key). The verb itself writes only `status` and `rejection_reason`; the other fields and the body are the author's uncommitted edits, which the commit carries and its body declares (`Carries content: …`, `spec-008` §2; `dl-106` W1 (a)) |
 | `memory.approve`     | `status` only (frontmatter); approver identity + reason live in the commit message, not frontmatter. When it fires the `supersedes:` trigger, the superseded element's `status` (→ `superseded`) changes too, in a `finalize` commit of its own (below) |
 | `memory.reject`      | `status` (frontmatter) and `rejection_reason` (set to the `--reason` text); approver identity + reason also live in the commit message per P1.7 — the frontmatter copy is a convenience, not a replacement |
@@ -370,3 +370,7 @@ design gate.
 the `retrospective` type (`dl-196`, `spec-021`).** Its scaffold adds one required field, `version`, the token of its id.
 Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-406`'s
 design gate.
+
+**Revision (2027-01-01, `task-420`) —
+the field-write table: `memory add` also writes the fields given with `--field` (`dl-197`).** Edited in place without a
+supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-420`'s design gate.
