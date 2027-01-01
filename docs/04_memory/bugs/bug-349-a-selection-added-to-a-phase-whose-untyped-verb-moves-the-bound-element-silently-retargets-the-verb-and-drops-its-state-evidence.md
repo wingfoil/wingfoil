@@ -55,4 +55,5 @@ follow-ups (`dev-loop-rel-v0.3-plan`), re-checked on `main` at `0da232cb` with t
 
 ### Retrospective
 
-None.
+- fix: `W_PHASE_SELECTION_CAPTURES_VERB` warns when a selection takes a verb that can move none of its entries and would move the bound
+  element (`spec-017` §4.3). Reviewed head `25e105042`, merged by `42dcebb72`.
