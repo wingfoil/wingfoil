@@ -60,6 +60,140 @@ frozen after its submit, the governance check and `memory approve` refuse an und
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2027-01-02)
+
+Read at `84574b102` (`main`) and on the task branch cut from it. No code was written or prototyped in this step.
+
+#### Checks of the step
+
+- **`dl-015`.** `depends_on` names `task-398` (`done`): its Execution Notes were read in full. What binds here: a new
+  verb check joins `spec-020` §4 with its `since`, its marker in `scripts/check-governance.cjs` `CHECKS` (§6.1 step 3,
+  otherwise the script exits `2` on the verb's new id) and its row in §4.12 and §7's `checks` list; a check is tested
+  through the git reader where the in-memory helper could pass with the source unchanged; `spec-020`'s T-30 parity is
+  recorded by `green`; two tasks taking the same `version:` of one file is a known collision (its Retrospective).
+  The `bug-616` note there is void: `task-430` is `done` and `package.json` still has `test:no-identity`, so `npm test`
+  runs as it is. `ref:` names `dl-184` (`ready`): its Decision and Actions were read, and `memory history` shows the
+  approver's ratification of (A) at `513ca40f7` ("a gated element's body is frozen after its submit, so the governance
+  check and memory approve refuse an undeclared edit and memory amend stays the declared route").
+- **Tech-specs.** None is missing: the check is a new section of `spec-020` (§5.3 foresees it), the approve refusal a
+  rule of `spec-008`, the bootstrap sentence a literal of `spec-016` §2.4. All three are `approved` and need the
+  revisions below, which the approver applies with `memory amend` before `red`, as for `task-398`. No new file
+  format, schema or constant set is introduced.
+- **Criteria.** AC 1 and AC 2 leave four points open that the specs must fix before `tester` can write black-box
+  cases; AC 4 leaves its spec to the design gate. They are the rulings D1–D4 below. None contradicts a ratified
+  decision; D1 keeps AC 1's "last submit" only where a submit entered the state.
+- **Pinned build.** No file under `.wingfoil/` changes shape, and no new form is used: the frozen states are read from
+  the existing `gates` of `memory.yaml`, with no new field (D1 (a)). Nothing to load with the pinned build.
+
+#### What the repository does today (read, not measured in full)
+
+- Releases in `planning` and in `in-development` are corrected with `wf(release): amend` (`git log -- docs/04_memory/planning/rl-v1/minor-v0.4.md`:
+  three `amend [planning → planning]` before the approve `2d397c087`); the plain `docs(…)` edits of a release in
+  `planning` are from v0.3 (`c05bb757e`, `235322f26`).
+- Tasks: since `dl-242` the task branch carries the body and never the frontmatter, so on the task branch the task
+  stays `in-progress` while `main` holds `in-review`; review's notes land on the branch, and `done`'s merge brings them
+  to `main` when the task is `approved`, not a gated state. The design notes of `task-420` (`8a7ff9b7b`, `f564da088`)
+  were committed on `main` while it was `in-progress`.
+- Bugs: the `docs(memory): bug-<n> — retrospective entry (task-<m>'s done)` commits (e.g. `967177885`, `8b99685a5`)
+  edit bugs in `in-progress`, not gated.
+- So no known workflow edits the body of an element in a gated state with a plain commit today, but this was not
+  counted over the whole history: `green` measures the new check on this repository (T-53) and reports the history
+  findings; they are history for the script (its own marker's introduction) and never gated.
+
+#### Rulings proposed for the design gate
+
+- **D1: which states are frozen, and against which body.** (a) every state that is a key of the type's `gates` in the
+  `memory.yaml` §4.1 reads (the states whose forward edge needs `approve`): the reference body is the one the commit
+  that moved the element into that state left (a `submit` for a task's `pending` and `in-review`, a release's
+  `planning`, an adr's `pending`; an `approve` or a `sync` for a bug's `triaged`); (b) only the state a `submit`
+  enters, as AC 1 reads literally; (c) an opt-in per type (`frozen: true` in `memory.yaml`). *Recommendation: (a).*
+  It is `dl-184`'s "an element in a gated state" and needs no schema field, so the pinned build reads it. (b) leaves a
+  bug `triaged` free to edit; (c) changes `memory.yaml`'s shape (`pinned-build.reads`) for one flag `dl-184` did not ask.
+- **D2: what "body" is.** (a) the Markdown after the frontmatter, byte for byte after `splitFrontmatter` (`src/storage`);
+  (b) the whole document except `status` and `rejection_reason`. *Recommendation: (a)*, `dl-184`'s word. A frontmatter
+  field changed by a plain commit while gated (a `needs:` entry, say) stays unjudged; `assign` (`wf()`) already declares
+  the one field that moves legitimately. (b) would judge those and is the stricter reading.
+- **D3: which commits `verify` judges.** (a) every non-merge commit other than `wf(<type>): amend` that changes the body
+  (D2) of a document whose status at the first parent is a frozen state (D1) — a plain commit and a `wf()` commit of
+  any other verb alike (an `approve` carrying a body change is the same smuggle), merges excluded as §0 excludes them
+  (`dl-241` (b)); (b) only the "other commits" of §0, as `status-outside-wf`. *Recommendation: (a)*, one finding per
+  document, category `state`, check id `frozen-body`, `since` `0.4.0` (`0.4.0` is not released, so it ships with the
+  others, §5.3), verdict "ships" in §4.12 (a commit the shipped verbs write passes it by construction: `submit`,
+  `approve`, `reject`, `deprecate`, `park`, `sync` change no body, `amend` is declared).
+- **D4: which spec states the frozen body (AC 4).** (a) `spec-008` §2, beside the verb list: it owns what each verb
+  writes and refuses, and the approve refusal is one of them; (b) `spec-001`, beside `gates`: it owns the schema,
+  which gains no field. *Recommendation: (a)*; `spec-001` gains one cross-reference sentence under `gates`.
+
+#### The design (assuming D1–D4 (a))
+
+1. **One predicate**, in `src/memory/` (beside `describeCommittedSubmitContent`, pure, no git): `frozenBodyChanged(machine,
+   beforeRaw, afterRaw)` — true when the status before is a `gates` key and the two bodies (D2) differ. Used by both
+   readers below, so the rule exists once (`spec-020` §4.13).
+2. **`memory approve`** (`src/core/memory-transition.ts`, in the `approve` path before the commit, beside
+   `requireUnmodifiedDocument`): find the commit that moved the document into its current state (the newest entry of
+   `reconstructMemoryTransitions` whose `to` is the current status and whose `from` differs), read the body there and at
+   `HEAD`; when they differ, refuse with a new code `E_BODY_CHANGED_AFTER_SUBMIT` (exit `1`, `VALIDATION`) naming the
+   commits that changed the body since, oldest first (`git log --no-follow --format=%h <entry>..HEAD -- <path>` filtered to
+   those whose body differs from their parent's), and the declared routes: `memory amend` by the approver, or `memory
+   reject` and a new `submit`. An `amend` commit in between moves the reference: the body it leaves is the new reference
+   (so an approve after an amend passes). Message (pinned in `spec-008`):
+   `error: E_BODY_CHANGED_AFTER_SUBMIT: <id>'s body changed after it entered '<state>' at <sha>, in <sha>, <sha>: approve
+   what was submitted, record the correction with memory amend, or reject it and submit again (dl-184)`.
+3. **`wingfoil verify`**, check `frozen-body` (`src/core/governance-check.ts`, a `CheckFn` of one commit and the
+   `HistoryReader`, reusing the blob reads `carries-content` already makes): message
+   `<path>: its body changed while it was '<state>', a gated state, in a commit that is not a wf() amend (dl-184)`.
+   Listed in `CHECK_IDS` after `approver-line`; §7's `checks` gains `{ "check": "frozen-body", "rule": "state",
+   "since": "0.4.0" }`. The mark of `memory history` (§4.13) picks it up with no code of its own, which answers
+   `dl-184`'s "`memory history` lists that commit as operation `null`" by marking it.
+4. **`scripts/check-governance.cjs`**: `CHECKS` gains `'frozen-body': 'governance-check:frozen-body'`, so its
+   introduction is this task's commit and older history is history (AC 3).
+5. **Bootstrap** (`src/agent/execute.ts`, `{handoff_line}` or `{attribution_line}` of `spec-016` §2.4): one sentence
+   appended to `{attribution_line}`: `Once you have submitted an element, do not edit it: a correction goes through the
+   approver's memory amend, or a reject and a new submit (dl-184).` A revision of the **I** component (`dl-131`), so
+   `spec-016` §2.4's literal changes with it and the bootstrap's golden tests move.
+
+#### Acceptance criteria, classified (`dl-014` T1) and cases for `tester`
+
+| AC | Class | Cases (black-box: the CLI or `governanceCheck` on a fixture repository) |
+|---|---|---|
+| 1 | red-first | a task submitted to `pending`, its body changed by a plain commit: `memory approve` exits `1` with `E_BODY_CHANGED_AFTER_SUBMIT` naming that commit; the file unchanged, no commit written. Same for `in-review`. |
+| 1 | red-first | the same with an `amend` after the plain edit: approve passes (the amend is the new reference). |
+| 1 | characterization | no edit after the submit, and a frontmatter-only edit (D2 (a)): approve passes as today. |
+| 2 | red-first | `verify --base` over a plain commit changing a `pending` task's body: one gated `state`/`frozen-body` finding; over a `wf(task): approve` that also changes the body: the same finding. |
+| 2 | characterization | a `memory amend` in `pending`; a body edit in `draft` or `in-progress`; a merge bringing a body change: no `frozen-body` finding. |
+| 3 | characterization | `npm run check:governance` on a fixture with the plain edit reports `frozen-body` through the verb (the marker present; without it the script exits `2`, as §6.1 step 3 pins). Characterization of the seam: the script forwards any verb check with a marker. |
+| 4 | documentation | the bootstrap literal (golden test of `agent execute`'s bootstrap) and the spec text; the golden test is red-first in `red`. |
+
+Nothing in these cases needs the implementation read: the code, the message and the check id are pinned above and go
+into the specs by amendment.
+
+#### Pending amendments (approver)
+
+To be applied with `memory amend` before `red`; they assume D1–D4 (a). Text here because the step may leave no
+uncommitted file.
+
+- **`spec-020`**: a new §4.17 `frozen-body` (category `state`) — `dl-184`, from `task-403`, with D3 (a)'s predicate and
+  item 3's message; §4.12 row `frozen-body | ships | dl-184 (A): a gated element's body is what was submitted; the
+  shipped verbs change no body but amend's`; §7's `checks` list gains the entry of item 3; §9 T-53 (a plain body edit
+  of a `pending` task: the finding; an amend: none; a merge: none) and T-54 (this repository's history at the task's
+  head: the findings listed, all history for the script); §10 AC-17; Process Notes: **Revision (2027-01-02,
+  `task-403`) — §4.17 `frozen-body` (`dl-184` (A)).** Edited in place (`dl-047`).
+- **`spec-008`** §2: after the verb table, a paragraph **The frozen body (`dl-184`)**: an element in a state that is a
+  key of its type's `gates` keeps the body the commit that entered that state left; only `memory amend` changes it
+  there, or a `reject` and a new `submit`; `memory approve` refuses otherwise with item 2's pinned message; §6 lists
+  `E_BODY_CHANGED_AFTER_SUBMIT`.
+- **`spec-016`** §2.4: `{attribution_line}`'s literal gains item 5's sentence; Process Notes record the revision.
+- **`spec-001`**, under `gates`: "A gated state freezes the element's body (`spec-008` §2, `dl-184`)."
+
+#### Risks
+
+1. The approve-time check adds one history walk of the document per approve (not measured here); `green` checks
+   whether the approve path already walks the document's history and reuses that walk if so.
+2. A project that edits elements in a gated state by hand today starts failing `verify --base` on its next push; the
+   `since` and `--introduced-at` cover older history (§5.3), and the approve refusal names the two declared routes.
+3. `task-408`, `task-409` and `task-411` also add to `spec-020` and `governance-check.ts` in this wave; `task-409` and
+   `task-411` amend §4.4. The section number §4.17 and T-53/T-54 may collide: the later amendment renumbers.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
