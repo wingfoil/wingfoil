@@ -304,6 +304,17 @@ and `-headless.test.ts` (AC 1, moved), `test/agent/manifest-usage.test.ts` (AC 2
   with no newline are in the in-process suite.
 - The test names of the gate's points: two results summed, `system` after them, two models, wrong types (one warning per path).
 
+### green (developer, 2027-01-01)
+
+- Code commit on the task branch: `feat(task-425): launch the shipped Claude Code adapter with the event stream and read its usage from the result events`.
+  Files: `src/agent/launch.ts` (`jsonlUsageReader`, the sums over every JSON-object line, a line over 1 MiB passed over,
+  one warning per path for a value of the wrong type, the one warning for a stream with no object line; wired into
+  `postRunFacts` as `outputUsage`), `src/agent/manifest.ts` (`output` legal under `json` or `jsonl`),
+  `src/storage/builtin-adapters.ts` and `.wingfoil/agents/built-in/claude-code.yaml` (`stream-json --verbose`, `output: jsonl`).
+- No test file touched. `npm run test -- test/storage test/agent test/cli/agent-execute-usage.integration.test.ts`: 104 suites,
+  1337 tests passed; `npm run lint` and `npm run typecheck` printed no problem.
+- Left for refactor (AC 5): `docs/user-guide.md`, `docs/cli-reference.md`, the CHANGELOG entry and the doc-versioning bumps.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
