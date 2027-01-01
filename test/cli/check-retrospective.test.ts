@@ -57,12 +57,17 @@ function fill(template: string, fields: Readonly<Record<string, string>>): strin
   return out;
 }
 
-/** Append an entry after the `### Retrospective` heading's comment (the template's last block). */
+/**
+ * Append an entry under `### Retrospective`, after its comment and before the `### Outcome` that follows it
+ * (dl-126 Q1 (A): the template's last heading is `### Outcome`); a document without `### Outcome` takes it at the end.
+ */
 function withEntry(document: string, entry: string): string {
-  return `${document.trimEnd()}\n\n${entry}\n`;
+  const at = document.indexOf('### Outcome');
+  if (at < 0) return `${document.trimEnd()}\n\n${entry}\n`;
+  return `${document.slice(0, at).trimEnd()}\n\n${entry}\n\n${document.slice(at)}`;
 }
 
-/** Remove the `### Retrospective` subsection (the heading and everything after it). */
+/** Remove the `### Retrospective` subsection (the heading and everything after it, `### Outcome` included). */
 function withoutSubsection(document: string): string {
   return `${document.slice(0, document.indexOf('### Retrospective')).trimEnd()}\n`;
 }

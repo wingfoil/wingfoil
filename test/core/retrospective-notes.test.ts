@@ -61,13 +61,15 @@ describe('AC 1 — the task, bug and plan templates end their running log with #
     const template = atHead(`.wingfoil/memory/templates/${type}.md`);
     const found = headings(body(template));
     expect(found.filter((h) => h.startsWith('## ')).at(-1)).toBe(section);
-    expect(found.at(-1)).toBe('### Retrospective');
+    // dl-126 Q1 (A): the Execution Notes end with the short Outcome paragraph, so ### Retrospective is followed by ### Outcome.
+    expect(found.slice(-2)).toEqual(['### Retrospective', '### Outcome']);
     expect(found.filter((h) => h === '### Retrospective')).toHaveLength(1);
   });
 
   it.each(TEMPLATES)('%s.md: the subsection asks for one line per item with its evidence, and says "None" is valid', (type) => {
     const template = atHead(`.wingfoil/memory/templates/${type}.md`);
-    const subsection = template.slice(template.indexOf('\n### Retrospective\n'));
+    const from = template.indexOf('\n### Retrospective\n');
+    const subsection = template.slice(from, template.indexOf('\n### Outcome\n', from));
     expect(subsection).toMatch(/one line per item/i);
     expect(subsection).toMatch(/evidence/);
     expect(subsection).toMatch(/"None" is a valid entry/);
@@ -151,6 +153,6 @@ describe('AC 3 — memory add copies the subsection verbatim (dist/cli.js, a thr
     const { path } = JSON.parse(run.stdout) as { path: string };
     const scaffolded = readFileSync(join(repo, path), 'utf-8');
     expect(body(scaffolded)).toBe(body(atHead(`.wingfoil/memory/templates/${type}.md`)));
-    expect(headings(body(scaffolded)).at(-1)).toBe('### Retrospective');
+    expect(headings(body(scaffolded)).slice(-2)).toEqual(['### Retrospective', '### Outcome']);
   });
 });
