@@ -67,7 +67,7 @@ import { pathPatternRegExp } from '../storage/memory-path';
 import { isIdPiece, isNumericToken, patternToSource, type Diagnostic, type ValidationError } from '../validation';
 // The modules, not the `../core` barrel: `src/core` imports this one.
 import { creatingPhaseIndex, isImplicitOwnerProduces } from '../core/workflow-diagnostics';
-import { iterationStartState, workflowExitStates, type ExitStart, type PhaseExitState } from '../core/workflow-exit-state';
+import { boundStartState, isScopeOnly, iterationStartState, selectionEntries, workflowExitStates, type ExitStart, type PhaseExitState } from '../core/workflow-exit-state';
 
 import type { DnaYaml } from '../dna/schema';
 
@@ -301,6 +301,11 @@ export interface DeductionSnapshot {
   readonly configurations?: ReadonlyMap<string, InstanceConfiguration>;
   /** `W_INSTANCE_CONFIGURATION_UNREADABLE` warnings of the instances whose configuration did not load (§2, task-396), in instance order. */
   readonly configurationDiagnostics?: readonly Diagnostic[];
+  /**
+   * The status each candidate instance's bound element held at the instance's start commit (`spec-017` §4.4, task-412,
+   * `bug-335`), by the instance plan's path. An instance whose element is absent there has no entry. Absent: none read.
+   */
+  readonly startStatuses?: ReadonlyMap<string, string>;
 }
 
 /** The workflows an open instance reads, as its configuration commit holds them (`spec-017` §4.8, task-396). */
@@ -434,6 +439,52 @@ export interface StepAddition {
   readonly candidates: readonly ElementRef[];
 }
 
+/**
+ * `W_PHASE_ROLE_UNRESOLVED` (`spec-017` §2, §6.2, `dl-229`): a frontier step whose phase selects its role by a field
+ * resolves to no role.
+ */
+export const W_PHASE_ROLE_UNRESOLVED = 'W_PHASE_ROLE_UNRESOLVED';
+
+/** How a phase's role selection resolved: the field, its value as text (`null` for none) and what chose the role. */
+export interface RoleSelectionView {
+  readonly field: string;
+  readonly value: string | null;
+  readonly by: 'case' | 'default' | null;
+}
+
+/**
+ * The role of a step (`spec-017` §6.2, `dl-229`): a plain role as declared; a selection resolved from the innermost
+ * frame's element. `problem` is the end of the warning's message when the selection is unresolved and the warning is
+ * due (none while the bound element is still to be created, §3.4).
+ */
+function resolveRole(
+  declared: Phase['role'],
+  frame: Frame | undefined,
+): { role: string | null; selection: RoleSelectionView | null; problem: string | null } {
+  if (declared === undefined) return { role: null, selection: null, problem: null };
+  if (typeof declared === 'string') return { role: declared, selection: null, problem: null };
+  const field = declared.by_field;
+  const unresolved = (value: string | null, problem: string | null): { role: null; selection: RoleSelectionView; problem: string | null } => ({
+    role: null,
+    selection: { field, value, by: null },
+    problem,
+  });
+  if (frame?.kind === 'element' && frame.pending) return unresolved(null, null);
+  if (frame?.kind !== 'element' || frame.element === null) return unresolved(null, ' but has no bound element');
+  const value = scalarText(frame.element.frontmatter[field]);
+  const named = `of ${frame.element.type}:${frame.element.id}`;
+  if (value !== null && Object.prototype.hasOwnProperty.call(declared.cases, value)) {
+    return { role: declared.cases[value]!, selection: { field, value, by: 'case' }, problem: null };
+  }
+  if (declared.default !== undefined) return { role: declared.default, selection: { field, value, by: 'default' }, problem: null };
+  return unresolved(
+    value,
+    value === null
+      ? ` ${named}, which has no single value, and declares no default`
+      : ` ${named}, whose value '${value}' matches no case, and declares no default`,
+  );
+}
+
 /** A leaf step on an instance's frontier (`spec-017` §4.9; the part of §8's `Step` deduction decides). */
 export interface DeducedStep {
   /** `<workflow>.<phase>`, then `@<type>:<id>` or `@<collection>#<key>` when the step runs on a scope. */
@@ -443,7 +494,10 @@ export interface DeducedStep {
   readonly workflow: string;
   readonly phase: string;
   readonly scope: ScopeRef | null;
+  /** The step's role: the phase's, or the one its `role` selection picked from the bound element (`dl-229`); `null` for none. */
   readonly role: string | null;
+  /** The field, its value and what chose the role; `null` unless the phase's `role` is a selection (`spec-017` §6.2). */
+  readonly roleSelection: RoleSelectionView | null;
   readonly optional: boolean;
   readonly produces: readonly ProducesView[];
   /** The elements this step created (§4.8 linkage), ascending `(type, id)`. */
@@ -1373,7 +1427,8 @@ class Deducer {
       complete,
       // A selection that matches nothing, with no other evidence than an empty `created` (§4.7).
       vacuous: complete && selection && leaf.step.created.length === 0 && kinds.every((kind) => kind === 'selection' || kind === 'created'),
-      liveQuery: selection,
+      // A selection is a live query even when `scope_only` names every entry (`spec-017` §4.7).
+      liveQuery: selection || (workflow.phases[p]!.where !== undefined && workflow.phases[p]!.iterate_over === undefined),
       frontier: [leaf.step],
       diagnostics: leaf.diagnostics,
       late: [],
@@ -1646,8 +1701,15 @@ class Deducer {
 
     // selection — no Memory document at HEAD matches the phase's `where` (for a type an earlier phase adds, only the
     // instance's own documents); an archived one never does (§4.11).
+    // A scope-only entry (`spec-003` § "Selections", task-412) gives the actions their targets and is no evidence; a
+    // selection whose every entry is scope only declares no `selection` kind (`spec-017` §4.3).
+    let scopeOnlyMatching = 0;
+    let evidenceSelected: ElementRef[] | null = null;
     if (phase.where !== undefined && phase.iterate_over === undefined) {
-      kinds.push('selection');
+      const entries = selectionEntries(phase, this.snapshot.memoryYaml!);
+      const tokened = [phase.where['type'], phase.where['status']].some((value) => asStrings(value).some((item) => item.includes('{')));
+      const everyScopeOnly = !tokened && entries.length > 0 && entries.every((entry) => isScopeOnly(phase, entry.type, entry.status));
+      if (!everyScopeOnly) kinds.push('selection');
       const wanted = this.wanted(phase, p, frames, report);
       if (wanted !== null) {
         // A type an earlier phase of this workflow adds is read for the instance's own documents only (§4.3, `bug-488`).
@@ -1661,8 +1723,12 @@ class Deducer {
           )
           .map(refOf);
       }
-      if (wanted === null || selected.length > 0) missing.push('selection');
+      evidenceSelected = selected.filter((ref) => !isScopeOnly(phase, ref.type, ref.status));
+      scopeOnlyMatching = selected.length - evidenceSelected.length;
+      if (!everyScopeOnly && (wanted === null || evidenceSelected.length > 0)) missing.push('selection');
     }
+    // A step that added nothing while a scope-only entry still matches stays open on `created` (`spec-017` §4.3).
+    if (kinds.includes('created') && created.length === 0 && scopeOnlyMatching > 0 && !missing.includes('created')) missing.push('created');
 
     // awaits — evaluated from v1.0 (P4.12); the step completes by a record (§5.4).
     if (phase.awaits !== undefined) kinds.push('awaits');
@@ -1693,6 +1759,18 @@ class Deducer {
       }
     }
 
+    // The role: a plain string as declared, or the one a selection picks from the bound element's field (`dl-229`).
+    const picked = resolveRole(phase.role, last);
+    if (picked.problem !== null && missing.length > 0) {
+      diagnostics.push({
+        code: W_PHASE_ROLE_UNRESOLVED,
+        severity: 'warning',
+        file: this.findAny(instanceId)?.path ?? '',
+        path: key,
+        message: `step ${key} selects its role by field '${picked.selection!.field}'${picked.problem}`,
+      });
+    }
+
     const pendingCreated = missing.includes('created') ? this.pendingCreated(exit, created, missingPaths) : [];
     const actions = this.actionsOf(instanceId, startCommit, workflow, p, frames, exit, scope, created, selected, report);
     const additions = this.additionsOf(phase, frames, created);
@@ -1720,7 +1798,8 @@ class Deducer {
         workflow: workflow.name,
         phase: phase.name,
         scope,
-        role: phase.role ?? null,
+        role: picked.role,
+        roleSelection: picked.selection,
         optional: phase.optional,
         produces,
         created: created.map(refOf),
@@ -1734,7 +1813,8 @@ class Deducer {
         additions,
       },
       diagnostics,
-      selected,
+      // The late elements (§4.7) leave the scope-only entries out.
+      selected: evidenceSelected ?? selected,
       ...(node === undefined ? {} : { node }),
     };
   }
@@ -1960,9 +2040,13 @@ class Deducer {
     const id = scalarText(plan.frontmatter['element']);
     if (workflow.element !== undefined) {
       const element = id === null ? null : this.find(workflow.element, id);
+      // `spec-017` §4.4 (`bug-335`): the type's first state, the element's status at the start commit, or the earliest
+      // state from which every phase is determined — the first that determines them all.
+      const atStart = this.snapshot.startStatuses?.get(plan.path) ?? (startCommit === '' ? (element?.status ?? null) : null); // a preview reads HEAD
+      const state = boundStartState(workflow, this.snapshot.memoryYaml!, workflow.element, atStart, this.byName) ?? this.firstState(workflow.element);
       return {
         frames: [{ kind: 'element', type: workflow.element, element, pending: false }],
-        start: { boundType: workflow.element, state: this.firstState(workflow.element), instance: true },
+        start: { boundType: workflow.element, state, instance: true },
         element,
         context: null,
       };

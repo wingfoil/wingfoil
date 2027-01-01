@@ -257,6 +257,38 @@ export function producesPath(entry: Produces): string {
 
 // --- end task-175 ---
 
+/** The message of a `role` that matches neither shape (task-418, `dl-229`). */
+export const ROLE_SHAPE_MESSAGE = 'role must be a role name or { by_field, cases, default } with no other key';
+const ROLE_CASES_MESSAGE = 'role.cases must map at least one value to a role';
+
+/**
+ * A phase's `role` selected by a field of the element (`dl-229`, spec-003 Layer 2): `by_field` names the frontmatter
+ * field, `cases` maps each value to a role, `default` is the role for any other value. An unknown key is refused
+ * before the union with WingFoil's own message (task-407).
+ */
+const RoleSelection = z
+  .object({
+    by_field: z.string().min(1),
+    cases: z.record(z.string(), z.string()).refine((cases) => Object.keys(cases).length > 0, { message: ROLE_CASES_MESSAGE }),
+    default: z.string().optional(),
+  })
+  .strict();
+/** Parsed shape of a {@link RoleSelection}. */
+export type RoleSelection = z.infer<typeof RoleSelection>;
+
+/** A phase's `role`: a role name, or a {@link RoleSelection}; the unknown-key refusal comes before the union (task-407). */
+const PhaseRole = refuseUnknownKey(['by_field', 'cases', 'default'], ROLE_SHAPE_MESSAGE).pipe(
+  z.union([z.string(), RoleSelection], { error: () => ROLE_SHAPE_MESSAGE }),
+);
+
+/** Every role a phase's `role` names, with its path below `role` (`''` for a string): case values in declared order, then `default`. */
+export function roleEntries(role: Phase['role']): { readonly path: string; readonly role: string }[] {
+  if (role === undefined) return [];
+  if (typeof role === 'string') return [{ path: '', role }];
+  const entries = Object.entries(role.cases).map(([value, name]) => ({ path: `.cases.${value}`, role: name }));
+  return role.default === undefined ? entries : [...entries, { path: '.default', role: role.default }];
+}
+
 /**
  * One `phases[]` entry of a Layer-2 workflow definition (spec-003) — a named step with its optional
  * `role`, `actions`, `include`, `iterate_over`/`where`, `produces`, `awaits` (task-175), `checks`,
@@ -267,12 +299,14 @@ export const Phase = z
   .object({
     name: z.string(),
     description: z.string().optional(),
-    role: z.string().optional(),
+    role: PhaseRole.optional(),
     optional: z.boolean().default(false),
     actions: Actions.optional(),
     include: z.string().optional(),
     iterate_over: z.string().optional(),
     where: z.record(z.string(), WhereValue).optional(),
+    // task-412 (`dl-160` (B), spec-003 § "Selections"): the entries of the selection that only give the actions their targets.
+    scope_only: z.record(z.string(), z.union([z.string(), z.array(z.string())])).optional(),
     produces: z.array(Produces).optional(), // task-175: string | { type, path } (dl-104 D3)
     awaits: Awaits.optional(), // task-175: dl-104 D4
     checks: z

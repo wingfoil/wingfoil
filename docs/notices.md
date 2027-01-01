@@ -7,33 +7,16 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 -->
-### N-172 · 2026-12-31 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+<!-- key:blocked-trunk-task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/refactor/1 -->
+### N-175 · 2027-01-01 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
 
 - **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-31T13:09:57Z
+- **Kind:** blocked
+- **Opened:** 2027-01-01T16:29:20Z
 - **Line:** trunk
 - **Element:** trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
-- **Reason:** dev-loop.design@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 waits for the approver
-- **Ready:** no: open notices: N-031
-- **Head:** 8b72b518
-- **Evidence:** run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-172 --reason 'Approved dev-loop.design@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 at 8b72b518: run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
-
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 -->
-### N-171 · 2026-12-31 · trunk:task-418-select-a-phase-s-role-from-an-element-field-dl-229
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-31T13:05:53Z
-- **Line:** trunk
-- **Element:** trunk:task-418-select-a-phase-s-role-from-an-element-field-dl-229
-- **Reason:** dev-loop.review@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 waits for the approver
-- **Ready:** yes
-- **Head:** 192d058a
-- **Evidence:** run task-418-select-a-phase-s-role-from-an-element-field-dl-229/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-171 --reason 'Approved dev-loop.review@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 at 192d058a: run task-418-select-a-phase-s-role-from-an-element-field-dl-229/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+- **Reason:** blocked (run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/refactor/1): merge commit 467da20eb lacks the trailers and task citation (amend refused in this headless run); the full `npm test` after the merge passed
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-175 --how "<what solved it>"`
 
 <!-- key:confirm-trunk-dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 -->
 ### N-135 · 2026-12-26 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
@@ -214,6 +197,62 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 -->
+### N-171 · 2026-12-31 · trunk:task-418-select-a-phase-s-role-from-an-element-field-dl-229
+
+- **Status:** closed 2027-01-01T15:47:41Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-31T13:05:53Z
+- **Line:** trunk
+- **Element:** trunk:task-418-select-a-phase-s-role-from-an-element-field-dl-229
+- **Reason:** dev-loop.review@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 waits for the approver
+- **Ready:** yes
+- **Head:** 192d058a
+- **Evidence:** run task-418-select-a-phase-s-role-from-an-element-field-dl-229/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-171 --reason 'Approved dev-loop.review@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 at 192d058a: run task-418-select-a-phase-s-role-from-an-element-field-dl-229/review/1 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 -->
+### N-172 · 2026-12-31 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+
+- **Status:** closed 2027-01-01T15:47:41Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-31T13:09:57Z
+- **Line:** trunk
+- **Element:** trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+- **Reason:** dev-loop.design@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 waits for the approver
+- **Ready:** no: open notices: N-031
+- **Head:** 8b72b518
+- **Evidence:** run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-172 --reason 'Approved dev-loop.design@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 at 8b72b518: run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 -->
+### N-173 · 2026-12-31 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
+
+- **Status:** closed 2027-01-01T15:47:41Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-31T13:13:48Z
+- **Line:** trunk
+- **Element:** trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
+- **Reason:** dev-loop.design@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 waits for the approver
+- **Ready:** no: open notices: N-032
+- **Head:** 990b7403
+- **Evidence:** run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-173 --reason 'Approved dev-loop.design@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 at 990b7403: run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
+### N-174 · 2026-12-31 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
+
+- **Status:** closed 2027-01-01T15:47:41Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-31T13:19:22Z
+- **Line:** trunk
+- **Element:** trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
+- **Reason:** dev-loop.design@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 waits for the approver
+- **Ready:** no: open notices: N-033
+- **Head:** 834b99dd
+- **Evidence:** run task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-174 --reason 'Approved dev-loop.design@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 at 834b99dd: run task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
 
 <!-- key:confirm-trunk-dev-loop.start@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 -->
 ### N-163 · 2026-12-30 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126

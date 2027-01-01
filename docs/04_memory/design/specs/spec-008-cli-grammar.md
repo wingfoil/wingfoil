@@ -665,7 +665,7 @@ and dry-run terminal warnings, the run registry's and `--log`'s, the start-up hi
 | any command, per configuration file with a key its schema does not declare (`spec-009` §2) | `<file>: unknown field(s) kept but not used: <paths>` — a `<file>` label naming a commit the command resolved from `HEAD` reads `HEAD:`, never the sha (`bug-317`); `agent execute` prints each distinct one once (`spec-016` §3.3) |
 | `agent execute`, per post-run lookup that fails or reports a value of the wrong type, and per `version_args` read before the launch (`spec-016` §2.6) | `adapter '<name>': the usage lookup failed (<cause>): model and tokens not read from it`, `adapter '<name>': the session lookup failed (<cause>): session recorded as not-reported`, `adapter '<name>': version_args <read> before the launch: agent_version recorded as not-reported`, `adapter '<name>': version_args <read> after the run: agent_version_after recorded as not-reported` (`<read>` is `failed (<cause>)` or `printed nothing`), `adapter '<name>': the session lookup's session id is not a non-empty string: recorded as not-reported`, or `adapter '<name>': the usage lookup's <field> is not a non-negative integer: not read from it` (`model`: `is not a non-empty string`). A usage source's warning says what was not read from that source, never what the record holds, since a later source of `usage.from` may supply the value (`spec-016` §2.6); `<cause>` is `exited <n>`, `timed out after <ms> ms`, `ended by <signal>`, `printed more than 1 MiB on stdout or stderr`, `could not start: <code>` or `printed no JSON` |
 | `agent execute`, when `version_args` read before the launch and after the run print different versions (`spec-016` §2.6) | `adapter '<name>': the agent CLI changed during the run: version_args printed '<before>' before the launch and '<after>' after it` |
-| `agent execute`, per headless output that `usage.from` names `output` for and that yields no usage (`spec-016` §2.6) | `adapter '<name>': <reason>: model and tokens not read from it`, `<reason>` being `the headless output is not one JSON document` or `the headless output is over 1 MiB`; or `adapter '<name>': the headless output's <key> is not a non-negative integer: not read from it` (`model`: `the headless output's model is not a non-empty string: not read from it`) |
+| `agent execute`, per headless output that `usage.from` names `output` for and that yields no usage (`spec-016` §2.6) | `adapter '<name>': <reason>: model and tokens not read from it`, `<reason>` being `the headless output is not one JSON document` or `the headless output is over 1 MiB` under `json`, `the headless output has no JSON object line` under `jsonl`; or `adapter '<name>': the headless output's <key> is not a non-negative integer: not read from it` (`model`: `the headless output's model is not a non-empty string: not read from it`), under `jsonl` `adapter '<name>': the headless output's <key> is not a non-negative integer in a line: that line not counted` (`model`: `the headless output's model is not a string in a line: that line not read`) |
 | `agent execute`, per headless output that `session.id: output` reads and that yields no session id (`spec-016` §2.6) | `adapter '<name>': <reason>: session recorded as not-reported`, `<reason>` being `the headless output carries no session id`, `the headless output is not one JSON document` or `the headless output is over 1 MiB` |
 | `agent execute`, per transcript source (`usage.from` names `transcript`) that yields no usage or a value of the wrong type (`spec-016` §2.6) | `adapter '<name>': usage.transcript: ` followed by `the session id is not-reported: the transcript is not read`, `the path does not render as an absolute path: the transcript is not read`, `the transcript of session <session> <reason>` (`<reason>` is `is absent`, `is unreadable (<code>)` or `was not read within <ms> ms`), `<key> is not a non-negative integer in a message: not read from it` or `model is not a string in a message: not read from it` |
 | `verify` with neither `--base` nor `--introduced-at` (`spec-020` §5.1, §8.2) | `W_VERIFY_WHOLE_HISTORY: no --base and no --introduced-at, so every commit reachable from HEAD is judged and gated; pass --base <rev> to judge a range, or --introduced-at <rev> to report older history without failing` — raised once `HEAD` is resolved and before the range is read, so it precedes the report and the `E_VERIFY_FINDINGS` line; an unborn `HEAD` is refused without it |
@@ -895,7 +895,7 @@ the whole file, as before. What it prints, and when it refuses:
 The `wingfoil://dna/{section}` Resource reads the same paths, percent-encoded into its one variable
 (`spec-004` §2.1).
 
-### 10. Id-pattern token values on `memory add` (`--set <name>=<value>`)
+### 10. Id-pattern token values and declared fields on `memory add` (`--set`, `--field`)
 
 `spec-001-memory-yaml-schema`'s `id_pattern` section (as amended 2026-09-29) gives every token other
 than `{n}`, `{slug}`, `{date}` and `{author}` its value from a **frontmatter field of the same name**,
@@ -910,13 +910,21 @@ wingfoil memory add --type plan --title "Dev-loop — rel-v0.2.3" \
                     --set workflow=dev-loop --set phase=rel-v0.2.3 --set scope=rl-v1/rel-v0.2.3
 ```
 
+A second declared, repeatable option fills a field that is no token (`dl-197` (b)):
+
+```
+wingfoil memory add --type bug --title "Crash on submit" --field severity=low
+```
+
 | Part | Meaning |
 |------|---------|
 | `--set <name>=<value>` | **Repeatable**; one field per occurrence. `<name>` is split from `<value>` at the **first** `=`, so a value may itself contain `=`. `<name>` must name a token of the type's committed `id_pattern` or `path` (other than `{id}`); the value fills that token, and `memory add` also writes it into the frontmatter field of that name, so the id and the field cannot disagree. A context token (`workflow`, `phase`, `scope`) is written only where the type's template declares a field of that name (`plan` declares `workflow` and `phase`, not `scope`); every other token is always written. |
+| `--field <name>=<value>` | **Repeatable**; split at the first `=`, as `--set`. `<name>` must be a top-level key of the frontmatter of the type's committed template whose value there, read as YAML, is text or empty, and no token of the type's `id_pattern` or `path`: a token takes `--set`. The value is recorded in the add commit, which still holds only the new file, and it is always written as text, a quoted YAML string, so `--field wave=3` writes `wave: "3"`. A field whose template value is anything else (a list, a mapping, a number, a boolean, a date) is refused, because a string written there would change the field's type; so is a field the type's `template.frontmatter.lists` names, whatever its template value. Any other empty value does not say its type and is taken as text. |
 
-**Why one option, not one per field, and why not `--field`.**
-- `--field` is not reused: §9 retired it for DNA paths under `dl-082`, and the same spelling with a
-  different meaning on a sibling noun would be a collision the grammar cannot show.
+**Why one option, not one per field.** The second and the third reason hold for `--field` too.
+- `--set` and `--field` are two options because they do two things: `--set` gives the id or the path a token, `--field`
+  writes a field the template declares (`dl-197` (b)). No name is accepted by both. §9 retired `--field` for DNA paths
+  under `dl-082`, so no live command gives the spelling another meaning.
 - One option per field (`--version v0.3`, `--kind patch`) is the **derived namespace** §9 had to fence
   off with the `entry-` prefix, here in its worst form: the field names come from the project's own
   `memory.yaml`, not from a WingFoil schema, and the very first one this option exists for, `version`,
@@ -927,7 +935,11 @@ wingfoil memory add --type plan --title "Dev-loop — rel-v0.2.3" \
   of the action.
 
 **Error cases.** The rows with exit `2` are properties of how the argument is spelled, decided before
-anything is read, so they are usage errors (§5), each with its own message:
+anything is read, so they are usage errors (§5), each with its own message. The first four rows apply to `--field` too,
+with `--field` in place of `--set` in the message; the rows on a value's path spelling do not, since a field's value
+never enters the path. `--set`'s rows are decided first, then `--field`'s. For one `--field` the checks run in this order:
+no `=`, the name's form, a reserved name, a blank value, a repeated name; the first occurrence that fails, in the order
+given, is reported. A name given with both options is checked last:
 
 | Case | Message | Exit |
 |------|---------|------|
@@ -938,29 +950,39 @@ anything is read, so they are usage errors (§5), each with its own message:
 | A name `memory add` fills itself or through its own option: `id`, `type`, `status`, `title`, `tags`, `n`, `slug` | `error: invalid flag value: --set cannot set "<name>": memory add fills it itself or through its own option` | `2` |
 | `date`, whose value is the add commit's author date (`spec-001`'s `{date}` row) | `error: invalid flag value: --set cannot set "date": memory add fills {date} from the add commit's author date (GIT_AUTHOR_DATE, or the clock)` | `2` |
 | `author`, whose value is the git author name (`spec-001`'s `{author}` row) | `error: invalid flag value: --set cannot set "author": memory add fills {author} from the git author name` | `2` |
+| A `--field` name `memory add` fills itself or through its own option, or the template's own stamp: `id`, `type`, `status`, `title`, `tags`, `tmpl_version` | `error: invalid flag value: --field cannot set "<name>": memory add fills it itself or through its own option` | `2` |
+| A `<name>` given with both `--set` and `--field` | `error: invalid flag value: --field <name> is also given with --set` | `2` |
 | A `<value>` that, read as a path, is absolute — it starts with `/` or `\`, or a drive letter and `:` — for every `<name>`, since which names are `path` tokens is known only from the committed `memory.yaml` (`bug-325`) | `error: invalid flag value: --set <name> must be a relative path, got "<value>"` | `2` |
 | A `<value>` with an empty segment (split on `/` and `\`: `a//b`, a trailing `/`) | `error: invalid flag value: --set <name> holds an empty path segment: "<value>"` | `2` |
 | A `<value>` with a `.` or `..` segment | `error: invalid flag value: --set <name> holds a '.' or '..' path segment: "<value>"` | `2` |
 | A `--title` whose first word, once slugged, is longer than 40 characters, the most the `{slug}` token holds — only for a type whose committed `id_pattern` holds `{slug}`; `workflow start --title` is refused the same way | `error: invalid flag value: --title starts with a word of <N> characters once slugged; the {slug} token holds at most 40` | `2` |
 | A well-formed `<name>` the type's committed `id_pattern` and `path` do not contain | `error: --set <name>: memory type '<type>' has no token {<name>} in its id_pattern or path` | `1` |
+| A `--field` name that is a token `memory add` fills itself (`n` in any width, `slug`, `date`, `author`) in the type's committed `id_pattern` or `path` | `error: --field <name>: '<name>' is a token of memory type '<type>''s id_pattern or path; memory add fills it itself` | `1` |
+| A `--field` name that is any other token of the type's committed `id_pattern` or `path` | `error: --field <name>: '<name>' is a token of memory type '<type>''s id_pattern or path; give it with --set <name>=<value>` | `1` |
+| A `--field` name whose value in the committed template is neither text nor empty, or that the type's `template.frontmatter.lists` names (`spec-001`) | `error: --field <name>: field '<name>' of memory type '<type>' is not a text field in its template; --field writes text only` | `1` |
+| A well-formed `--field` name the committed template does not declare | `error: --field <name>: memory type '<type>' declares no field '<name>' in its template` | `1` |
 | An `id_pattern` token with no `--set` value | `error: missing value for token {<name>}: give it with --set <name>=<value>` | `1` |
 | A value that would take the id outside `[a-z0-9-.]` (`spec-009` §1) | `error: value for token {<name>} is not a valid [a-z0-9-.] piece: "<value>"` | `1` |
 | An `{author}` token whose git author name has no `[a-z0-9]` character once slugged | `error: value for token {author} is empty once the git author name "<name>" is slugged` | `1` |
 | A `{date}` token while `GIT_AUTHOR_DATE` holds a date git cannot parse | `error: E_GIT_READ_FAILED: git var GIT_AUTHOR_IDENT failed in <root>: fatal: invalid date format: <value>` | `1` |
-| A `--set` value for a field the type's `references` rule names (`spec-001`) that no document of the named type committed at `HEAD` and not `deprecated` holds in the named field | `error: --set <name>: no committed <type> has <field> "<value>" (known: <values>)`, the known values sorted, without repeats, `(known: none)` with none — for this repository's `release`, `--set release-line: no committed release-line has version "v9" (known: v1)` | `1` |
+| A `--set` or `--field` value for a field the type's `references` rule names (`spec-001`) that no document of the named type committed at `HEAD` and not `deprecated` holds in the named field; the message starts with the option the value came with, `--set <name>` or `--field <name>` | `error: --set <name>: no committed <type> has <field> "<value>" (known: <values>)`, the known values sorted, without repeats, `(known: none)` with none — for this repository's `release`, `--set release-line: no committed release-line has version "v9" (known: v1)` | `1` |
 | A segment of the rendered path longer than 255 bytes in UTF-8 (a long `--set` value or git author name), checked before the path is resolved on disk | `error: the document's path holds a name of <N> bytes, over the limit of 255: "<its first 40 characters>…" (path '<path>', id_pattern '<id_pattern>')` | `1` |
 | The committed `path`, rendered and normalized, leaves the type's folder — the part of `path` up to the last `/` before its first `{` — while staying in the project root (a token value that carries the rendered path out of the folder; a `path` holding a literal `..` is refused when `memory.yaml` loads, `spec-001`) | `error: E_PATH_OUTSIDE_TYPE_FOLDER: Memory entries must reside in their type's folder: '<rendered>' resolves to '<normalized>', outside '<folder>' (path '<path>': {<token>}="<value>", …)` | `1` |
 | The committed `path`, rendered, textually or once symbolic links are resolved, lies in an off-limits location (REQ-SEC-06) | `error: cannot write '<path>': it lies in '<location>', which is off-limits to Memory documents and the run log. Nothing has been written; change memory.yaml types.<type>.path.` | `1` |
 
 The Memory transition verbs refuse a document in such a location with the same message.
 
-The rows with exit `1` depend on the committed `memory.yaml` (`dl-080` (B): a gating read at `HEAD`), which
+When several `--field` names are refused at exit `1`, every one of them is named, joined with `; `: the tokens first, then
+the fields that are not text, then the undeclared ones, each group in the order given. They are decided after `--set`'s unknown tokens (when one of those is refused, only
+they are reported) and before the `references` row, and nothing is written.
+
+The rows with exit `1` depend on the committed `memory.yaml`, and `--field`'s on the committed template too (`dl-080` (B): a gating read at `HEAD`), which
 is what separates them from the rows with exit `2` — the same malformed-versus-unresolvable line §5 draws for a
 DNA path. The `--title` row depends on it too, to know whether the title is in the id, and keeps exit `2` because
 what is wrong is the title's spelling. A `path` token with no value keeps its existing storage refusal (exit `1`,
 naming the token), and a
 document outside the project root keeps `E_PATH_ESCAPES_ROOT` (REQ-SEC-06, exit `1`), checked before the
-type's folder. `workflow start --set` applies the same spelling rows (§12).
+type's folder. `workflow start --set` applies the same spelling rows (§12); `workflow start` has no `--field`.
 There is no free-form `--id`: an id a type's pattern cannot express is `spec-001`'s per-action
 `id_pattern` override on a workflow's `memory.add` action (`dl-107` S3 (a)), not a CLI option.
 
@@ -2041,3 +2063,9 @@ change (`dl-047`).
 §1, §2, §6, §7 and §11: `memory resume`, and `memory park` into a side state (`dl-224`).** `resume` is the twelfth declared verb.
 Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-402`'s
 design gate.
+
+**Revision (2027-01-01, `task-420`) —
+§2 and §10: `memory add --field`, which fills a text field the type's template declares (`dl-197`).** §2's warning table also
+gains the texts of a headless event stream (`task-425`, `spec-016` §2.6). The paragraph that refused
+the spelling predates `dl-197`. Edited in place without a supersede or a state change (`dl-047`), by the approver's
+`memory amend` at `task-420`'s design gate.

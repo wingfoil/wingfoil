@@ -41,3 +41,12 @@ Feature: P5.3.2 (US-2-07) - Agent Role Selection per Step
     When an agent executes the "Deploy" step
     Then execution does not start
     And the message is "role 'tech-lead' is never executed by an agent"
+
+  # dl-229: one phase, two roles, selected by a field of the element.
+  Scenario: A phase selects its role from a field of the element
+    Given a workflow phase whose role is selected by the field "kind": "feature" runs as developer, "fix" as tester
+    And two tasks at that phase, one with kind "feature" and one with kind "fix"
+    When I run "wingfoil workflow next" for each task
+    Then the first step's role is "developer", selected by kind: feature
+    And the second step's role is "tester", selected by kind: fix
+    And "wingfoil agent execute" on each step loads the directives of that step's role

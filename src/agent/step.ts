@@ -114,6 +114,9 @@ export function stepTargetElement(step: Step, instance: Instance | null, overrid
  */
 export function resolveStepRole(dna: DnaYaml, step: Step, override: string | undefined): CoreResult<string> {
   if (override !== undefined) return coreOk(override);
+  if (step.role === null && step.roleSelection !== undefined && step.roleSelection !== null) {
+    return coreErr({ code: 'VALIDATION', message: `step '${step.key}' selects its role by field '${step.roleSelection.field}', which gives no role: give --role <role>` });
+  }
   if (step.role === null) return coreErr({ code: 'VALIDATION', message: `step '${step.key}' declares no role: give --role <role>` });
   if (!isRoleDefined(dna, step.role)) return coreErr({ code: 'VALIDATION', message: `step role '${step.role}' not defined in dna.yaml` });
   return coreOk(step.role);

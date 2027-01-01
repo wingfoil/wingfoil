@@ -11,6 +11,7 @@
  * per file, in `include` order).
  */
 import { closestName } from './closest-name';
+import { asList } from './workflow-exit-state';
 import type { Diagnostic } from '../validation';
 import {
   BINDINGS_FILE,
@@ -28,6 +29,7 @@ import {
   PATH_PATTERN_RE,
   producesPath,
   RESERVED_PHASE_NAMES,
+  roleEntries,
   Workflow,
   WORKFLOW_NAME_RE,
   workflowFacts,
@@ -226,13 +228,14 @@ function executorDiagnostics(
       out.push(error(file, at(`distinct_from[${k}]`), 'E_PHASE_DISTINCT_FROM_SELF', `phase '${phase.name}' names itself in distinct_from`));
     }
   });
-  if (phase.role !== undefined && INDEPENDENT_ROLES.includes(phase.role) && phase.mode !== undefined && phase.mode !== 'fresh') {
+  const independent = roleEntries(phase.role).find((entry) => INDEPENDENT_ROLES.includes(entry.role));
+  if (independent !== undefined && phase.mode !== undefined && phase.mode !== 'fresh') {
     out.push(
       error(
         file,
         at('mode'),
         'E_PHASE_MODE_NOT_INDEPENDENT',
-        `phase '${phase.name}' has role '${phase.role}' and must run fresh (mode '${phase.mode}' is not allowed)`,
+        `phase '${phase.name}' has role '${independent.role}' and must run fresh (mode '${phase.mode}' is not allowed)`,
       ),
     );
   }
@@ -442,6 +445,25 @@ function phaseEvidenceDiagnostics(file: string, workflow: Workflow, p: number, b
     out.push(
       error(file, at('where.type'), 'E_PHASE_SELECTION_UNTYPED', 'a selection (where without iterate_over) names at least one type: its type key is an empty list'),
     );
+  }
+  if (phase.scope_only !== undefined) {
+    if (!selection) {
+      out.push(error(file, at('scope_only'), 'E_PHASE_SCOPE_ONLY_UNSELECTED', 'scope_only needs a selection (where without iterate_over)'));
+    } else {
+      const types = asList(whereType);
+      const statuses = asList(phase.where?.['status']);
+      for (const [type, named] of Object.entries(phase.scope_only)) {
+        if (!types.includes(type)) {
+          out.push(error(file, at(`scope_only.${type}`), 'E_PHASE_SCOPE_ONLY_UNSELECTED', `scope_only names type '${type}', which the selection does not select`));
+          continue;
+        }
+        for (const status of asList(named)) {
+          if (!statuses.includes(status)) {
+            out.push(error(file, at(`scope_only.${type}`), 'E_PHASE_SCOPE_ONLY_UNSELECTED', `scope_only names status '${status}', which the selection does not select`));
+          }
+        }
+      }
+    }
   }
   const iterated = phase.iterate_over;
   if (iterated !== undefined && !COLLECTION_REF_RE.test(iterated) && whereType !== undefined) {

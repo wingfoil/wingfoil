@@ -8,7 +8,7 @@ pillar: "P5"
 features: [P1.14, P4.18, P4.19, P4.20, P4.21, P5.1.1, P5.1.4, P5.1.5, P5.2.3]
 requirements: "docs/03_backlog/04_backlog/by-release/v0.4.json"
 release-line: "v1"
-backlog_committed: 101   # optional — set at release-planning's commit-backlog: the count of the release's tasks then (dl-100 §2); the growth threshold's baseline (memory.yaml `release.growth_threshold`)
+backlog_committed: 102   # optional — set at release-planning's commit-backlog: the count of the release's tasks then (dl-100 §2); the growth threshold's baseline (memory.yaml `release.growth_threshold`)
 waves: [w0, w1, w2]          # optional — the release's wave keys, e.g. [w0] (dl-100 §1 (a)); a non-empty list fixed at commit-backlog; each later wave is appended at the previous wave's re-plan (every listed wave runs at once)
 tmpl_version: 260703
 ---
@@ -171,6 +171,13 @@ failures that keep `ci.yml` red on `main` (`bug-608`, `bug-609`), one for the ti
 | Task | From | Admitted at | Count vs backlog_committed |
 |---|---|---|---|
 | `task-432` (1 task, `fix`, `wave: w2`, `bug: [bug-608, bug-609]`) and `task-433` (1 task, `fix`, `wave: w2`, `bug: [bug-601]`) | `bug-608` and `bug-609`, recorded on 2026-12-16; `bug-601`, met again at `task-396`'s refactor on 2026-12-23 | during `w2`, by the approver's ruling of 2026-12-24 | 101 task files carry `release: "v0.4"` (`grep -lE '^release: "v0\.4"' docs/04_memory/v0.4/task-*.md \| wc -l`), against the new baseline 101 |
+
+Recorded during `w2`, before its re-plan checkpoint, by the approver's ruling of 2027-01-01: one small fix task for the `js-yaml` advisory
+that turns `ci.yml` red on `main` (`bug-621`). `backlog_committed` moves from 101 to 102.
+
+| Task | From | Admitted at | Count vs backlog_committed |
+|---|---|---|---|
+| `task-434` (1 task, `fix`, `wave: w2`, `bug: [bug-621]`) | `bug-621`, found by the CI run of 2026-12-31 on `main` | during `w2`, by the approver's ruling of 2027-01-01 | 102 task files carry `release: "v0.4"` (`grep -lE '^release: "v0\.4"' docs/04_memory/v0.4/task-*.md \| wc -l`), against the new baseline 102 |
 
 ## Execution Notes
 

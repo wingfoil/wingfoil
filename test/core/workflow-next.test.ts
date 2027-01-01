@@ -526,6 +526,7 @@ describe('task-216 AC 3 — NextResult and Step carry exactly spec-017 §8 field
     'reentered',
     'reentryCommit',
     'role',
+    'roleSelection',
     'scope',
     'trail',
     'workflow',

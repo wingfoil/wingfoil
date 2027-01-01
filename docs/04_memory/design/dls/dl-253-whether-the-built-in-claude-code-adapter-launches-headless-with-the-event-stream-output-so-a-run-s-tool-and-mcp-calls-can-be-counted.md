@@ -85,3 +85,11 @@ session id.
   with the by-hand check of the flags recorded in its notes. Under (b) the same task amends `spec-016` §2.2/§2.6
   (approver) and adds the `jsonl` usage reader.
 - After (c): the adapter's comment and `spec-016` §2.8 gain the reason, in the same kind of task.
+
+## Amendment (2027-01-01, at `task-425`'s design gate)
+
+Option (b) says that the usage is read from "the stream's final result event". It is read from every result event and
+summed. Of 325 recorded headless streams, 21 hold more than one: a run that goes on after its first result prints one
+result event per part, each with the usage of its own part only. In all 21 the sums equal the counts of the session
+transcript, and the last event alone is below them (289 output tokens instead of 32,982 in one run). The rest of (b)
+stands. `spec-016` §2.6 holds the rule.
