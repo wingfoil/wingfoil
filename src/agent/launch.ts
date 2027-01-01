@@ -564,6 +564,51 @@ function jsonDocumentReader(): OutputReader<OutputDocument> {
   };
 }
 
+/**
+ * Splits a stream into lines at a newline and hands each whole line's text to `onLine`, in order. A line over
+ * {@link OUTPUT_MAX_BYTES} is dropped whole; the stream as a whole has no size limit. Once `done()` is true no further
+ * line is read. `end` reads the last, unterminated line.
+ */
+function boundedLineReader(onLine: (text: string) => void, done: () => boolean = () => false): { write: (chunk: Buffer) => void; end: () => void } {
+  let line: Buffer[] = [];
+  let lineSize = 0;
+  let skipping = false;
+  const append = (piece: Buffer): void => {
+    if (skipping || piece.length === 0) return;
+    lineSize += piece.length;
+    if (lineSize > OUTPUT_MAX_BYTES) {
+      skipping = true;
+      line = [];
+    } else {
+      line.push(piece);
+    }
+  };
+  const close = (): void => {
+    if (!skipping && lineSize > 0) onLine(Buffer.concat(line).toString('utf-8'));
+    line = [];
+    lineSize = 0;
+    skipping = false;
+  };
+  return {
+    write: (chunk) => {
+      let from = 0;
+      while (!done()) {
+        const newline = chunk.indexOf(0x0a, from);
+        if (newline === -1) {
+          append(chunk.subarray(from));
+          return;
+        }
+        append(chunk.subarray(from, newline));
+        close();
+        from = newline + 1;
+      }
+    },
+    end: () => {
+      if (!done()) close();
+    },
+  };
+}
+
 /** A `jsonl` headless stream's usage, or why there is none (one phrase, for a warning). */
 type OutputUsage = { ok: true; usage: SourceUsage } | { ok: false; reason: string };
 
@@ -581,9 +626,6 @@ function jsonlUsageReader(fields: UsageFieldPaths): OutputReader<OutputUsage> {
   const models = new Set<string>();
   const wrong = new Set<string>();
   let seenObject = false;
-  let line: Buffer[] = [];
-  let lineSize = 0;
-  let skipping = false;
   const read = (text: string): void => {
     let value: unknown;
     try {
@@ -608,38 +650,11 @@ function jsonlUsageReader(fields: UsageFieldPaths): OutputReader<OutputUsage> {
       } else if (found !== undefined) wrong.add('model');
     }
   };
-  const append = (piece: Buffer): void => {
-    if (skipping || piece.length === 0) return;
-    lineSize += piece.length;
-    if (lineSize > OUTPUT_MAX_BYTES) {
-      skipping = true;
-      line = [];
-    } else {
-      line.push(piece);
-    }
-  };
-  const close = (): void => {
-    if (!skipping && lineSize > 0) read(Buffer.concat(line).toString('utf-8'));
-    line = [];
-    lineSize = 0;
-    skipping = false;
-  };
+  const lines = boundedLineReader(read);
   return {
-    write: (chunk) => {
-      let from = 0;
-      for (;;) {
-        const newline = chunk.indexOf(0x0a, from);
-        if (newline === -1) {
-          append(chunk.subarray(from));
-          return;
-        }
-        append(chunk.subarray(from, newline));
-        close();
-        from = newline + 1;
-      }
-    },
+    write: lines.write,
     end: () => {
-      close();
+      lines.end();
       if (!seenObject) return { ok: false, reason: 'the headless output has no JSON object line' };
       const label = "the headless output's";
       const warnings: string[] = [];
@@ -695,41 +710,16 @@ function sessionOutputReader(output: 'json' | 'jsonl', field: string): SessionOu
     };
   }
   let id: string | undefined;
-  let line: Buffer[] = [];
-  let lineSize = 0;
-  let skipping = false;
-  const append = (piece: Buffer): void => {
-    if (skipping || piece.length === 0) return;
-    lineSize += piece.length;
-    if (lineSize > OUTPUT_MAX_BYTES) {
-      skipping = true;
-      line = [];
-    } else {
-      line.push(piece);
-    }
-  };
-  const close = (): void => {
-    if (!skipping && lineSize > 0) id = sessionIdIn(Buffer.concat(line).toString('utf-8'), field);
-    line = [];
-    lineSize = 0;
-    skipping = false;
-  };
-  return {
-    write: (chunk) => {
-      let from = 0;
-      while (id === undefined) {
-        const newline = chunk.indexOf(0x0a, from);
-        if (newline === -1) {
-          append(chunk.subarray(from));
-          return;
-        }
-        append(chunk.subarray(from, newline));
-        close();
-        from = newline + 1;
-      }
+  const lines = boundedLineReader(
+    (text) => {
+      id = sessionIdIn(text, field);
     },
+    () => id !== undefined,
+  );
+  return {
+    write: lines.write,
     end: () => {
-      if (id === undefined) close();
+      lines.end();
       return id === undefined ? { ok: false, reason: NO_SESSION_ID } : { ok: true, id };
     },
   };
