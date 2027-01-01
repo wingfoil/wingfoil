@@ -37,7 +37,8 @@ per decision a comment depends on, no narrative. Existing comments are not rewri
    stop at (`dl-126`).
 3. (red-first) `docs/08_health/metrics.yaml`'s Q16 becomes a `trend` metric with `direction: down`, through the
    catalogue's own rule (a `version` bump and a `changes` entry citing the decision-log), and the catalogue check
-   accepts it (`dl-126`).
+   accepts it (`dl-126`). Q16 counts the words of a document outside its HTML comments (the approver's ruling of
+   2027-01-01, in the Execution Notes).
 4. (documentation) `.wingfoil/directives/custom/code-quality.md` gains the comment rule of Q2 (a) (`dl-126`).
 5. (red-first) The built-in `code-quality` template that `wingfoil init` installs carries the same comment rule, so a
    new project inherits it (`dl-126`).
@@ -147,6 +148,27 @@ branch's first edit (`doc-versioning`).
 only Markdown body text of `.wingfoil/memory/templates/*.md` and `.wingfoil/directives/custom/code-quality.md` (and
 the `tmpl_version` values). A form the pinned build already reads stays the form. If green does change a
 frontmatter key there, the check is owed again before review.
+
+### Design gate, the approver's rulings (2027-01-01)
+
+The design is approved, with one addition to AC 3. Where the design above says something else (the definition unchanged; a
+comparison across the version `not-comparable`), this ruling wins.
+
+1. **Q16 counts the words outside HTML comments.** `scripts/release-health/measure.cjs` (`q16`) counts every word of a
+   document's body, comments included, and a task or a release keeps its template's comments (every v0.4 task does). The
+   `Purpose:` and `Length:` lines of AC 1 would therefore raise the median of those types with no change in what people
+   write, and the new trend would report it as a regression. Markdown is not parsed: every `<!--` up to the next `-->`, over
+   one line or several, in code too, is a comment, and it is replaced by a space before the words are counted. A `<!--`
+   with no `-->` after it is text. `comment_line_ratio` does not change.
+2. **The catalogue.** Q16's definition says "outside HTML comments", so it does change, and `redefined: [Q16]` covers both
+   changes. The note of the `changes` entry names them.
+3. **A comparison across the version.** `compare.cjs` measures the earlier release again with the current catalogue, so its
+   Q16 is counted the same way; `not-comparable` is only the answer when that measurement fails or is switched off. The
+   trend history is built from the stored reports, which are never rewritten, so its earlier values keep the old count.
+
+Files added to the task's list: `scripts/release-health/measure.cjs`, `scripts/release-health/compare.cjs` and their tests.
+Red writes two cases for point 1 beside the design's: a document whose comments hold words, over one line and over
+several, has the median of its other words only (`a<!-- x -->b` counts as two), and a comment never closed is counted.
 
 ### Retrospective
 
