@@ -67,6 +67,163 @@ workflow is read. The routed reject goes through the same agent refusal `dl-212`
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2027-01-02)
+
+Read at `0d91b132f`: `dl-221` (ratified at (a) with (c)'s load-time check, approve `b0d9b22ce`), `src/core/approval-authority.ts`,
+`memoryRejectFn` in `src/core/index.ts`, `routeApproval` and `approvalDiagnostics` in `src/core/workflow-next.ts`, `HeldGate` and
+`PhaseExitState` in `src/core/workflow-exit-state.ts`, `awaitingElements` in `src/workflow/deduce.ts`, `checkBody` and
+`checkAuthority` in `src/core/governance-check.ts`, `spec-017` §5.1 and OQ-5, `spec-020` §4.4, REQ-SEC-03.
+
+What exists: `memory reject` calls `requireApprovalAuthority` (session check, then `approver` in `HEAD`'s `dna.yaml`) and
+writes `Approver: … (approver)`. `approvalDiagnostics` warns `W_APPROVAL_ROLE_WITHOUT_AUTHORITY` per step and member.
+`approverGrammarMessages` refuses any role but `approver`, and `authorityMessages` needs `approver` at the first parent.
+The core checks already compute, per phase, the gate states it holds an element in (`PhaseExitState.held`, each with its
+`reject` target), which is what §5.1 calls the carried elements that await the approval.
+
+#### Rulings proposed for the design gate
+
+- **D1: what "a routing that cannot decide" is (AC 3).** (a) a phase declaring `approval: { by_role: R }`, `R` not
+  `approver`, whose computed exit state holds no gate (`held` empty) and is determined (no `undetermined` action): its
+  approval can only be a `workflow finalize` record, which needs `approver`, so `R` can do nothing; (b) also refuse when
+  some member holding `R` lacks `approver` on a phase that holds gates. *Recommendation: (a).* Every `HeldGate` has a
+  reject target by construction, so a phase that holds one can be rejected by `R`; (b) would refuse the routing the
+  ruling allows. A phase whose exit state is undetermined already carries `W_PHASE_EXIT_STATE_UNDETERMINED` and is not
+  judged, since its `held` list may be incomplete.
+- **D2: the per-step warning.** (a) `W_APPROVAL_ROLE_WITHOUT_AUTHORITY` is no longer raised for a `by_role` routing (the
+  routed member may reject, and the routing that cannot decide is refused at load); it stays, unchanged, for a
+  `by_person` routing to a member without `approver`; (b) drop it for both; (c) keep it for both. *Recommendation: (a).*
+  AC 3 replaces the per-step warning for `by_role`; `dl-221` does not rule on `by_person`, where the named member still
+  cannot decide anything.
+- **D3: how `verify` judges a routed reject (AC 4).** (a) for a `reject` whose `Approver:` role is not `approver`, the
+  check deduces at the commit's first parent (`readDeductionSnapshotAtCommit`, the function `workflow tree` uses) and
+  applies the same rule as the verb; (b) the verb also writes `WingFoil-Instance:` / `WingFoil-Step:` trailers and
+  `verify` checks only that step's phase routing, without a deduction. *Recommendation: (a).* It is "the same rule"
+  literally, writes no new trailer, and its cost falls only on routed rejects (none on this repository today:
+  `grep -rn "by_role" .wingfoil/workflows` finds only `by_role: approver`). (b) would accept a reject of a step the
+  frontier had not reached.
+- **D4: the spec revisions** under *Pending amendments*.
+
+#### The design
+
+1. **A new module, `src/core/routed-reject.ts`** (not `approval-authority.ts`: `workflow-next.ts` imports
+   `APPROVER_ROLE` from there, so a deduction import back would close a cycle). It exports
+   `findRoutedRejectRole(snapshot, deduction, element: { type, id }, email): { role, instance, step } | null`, pure: the
+   first frontier step, in §1.3 order, whose `awaiting` is an approval, whose phase (read from the step's own instance's
+   workflows, task-396) declares `by_role: R` with `R` not `approver`, whose `awaiting.elements` include the element, and
+   where the `dna.yaml` member matching `email` (case-insensitive, `resolveMemberRoles`) holds `R`. `null` otherwise.
+2. **`memory reject`** (`memoryRejectFn`). Order unchanged up to the authority step, which becomes
+   `requireRejectAuthority(root, type, id, identity, agent)` in `routed-reject.ts`:
+   - the session check first (`refuseAgentContext`, `'memory reject'`), unchanged (AC 1: `dl-212` applies as before);
+   - then `requireApprovalAuthority` as today; on success the role is `approver` and no deduction runs;
+   - on its `user not authorized …` refusal only (not the unreadable or uncommitted `dna.yaml` refusals), when the member
+     holds at least one role, `deduceWorkflowStateAtHead(root)` and `findRoutedRejectRole`. A match returns its `role`; no
+     match, or a deduction that throws, returns the original refusal unchanged (fail closed; a throw appends
+     ` (the pending approvals at HEAD could not be read: <message>)`).
+   - The commit writes `Approver: <name> <<email>> (<role>)`. Nothing else in the commit changes.
+3. **`memory approve`, `amend`, `workflow finalize`, `adopt --apply`, `rekey`**: untouched (AC 2).
+4. **Load-time error (D1 (a))**: a core check in `src/core/workflow-core-checks.ts`, a new row after
+   `E_PHASE_ROLE_UNKNOWN`: `E_APPROVAL_ROUTING_CANNOT_DECIDE`, error, `file` the workflow file, `path`
+   `phases[<p>].approval.by_role`, message `phase '<w>.<p>' routes its approval to role '<R>', which may only reject, but
+   the phase holds no element at a gate: only an approver may record it (dl-221)`. As a core check it fails `workflow list`
+   and every workflow read (AC 3).
+5. **`approvalDiagnostics` (D2 (a))**: skip steps whose phase routes `by_role`. `Step.awaiting` carries `byRole` already
+   (`workflow-next.ts:136`); the check reads it.
+6. **Governance check (D3 (a))**: in `approverGrammarMessages`, a role other than `approver` is accepted when the caller
+   says the commit is a `reject` (new parameter `routedRole: boolean`); `checkBody` passes it for `op === 'reject'`, and
+   every other caller passes `false`. `checkAuthority`, for such a reject, skips `authorityMessages`' `approver` test and
+   instead deduces at the first parent: the author holds the line's role in that `dna.yaml`, the line names the author,
+   and `findRoutedRejectRole` on the rejected element returns that role. Otherwise one `authority` finding: `the reject is
+   recorded as '<role>', but no pending approval at its first parent routes '<type>:<id>' to that role (dl-221)`. The
+   deduction runs once per such commit; a reader cache keyed by first parent serves repeats.
+7. **Docs, for green**: REQ-SEC-03 (below), `P4.14-approval-routing.feature` (the scenarios below), `docs/cli-reference.md`
+   (`memory reject`: who may run it) and `CHANGELOG.md`.
+
+**Scenarios to add to `P4.14-approval-routing.feature`** (AC 5, a documentation criterion; red writes the tests from them):
+- *A member routed a gate by role rejects it*: a phase `approval: { by_role: reviewer }` holding a task at `in-review`, a
+  member whose only role is `reviewer`; `memory reject <task> --reason …` exits 0, the task is `in-progress`, the body's
+  first line is `Approver: <name> <<email>> (reviewer)`.
+- *The routed member cannot approve*: the same member's `memory approve` exits 1 with `user not authorized to approve type
+  'task'`.
+- *A routing that cannot decide is refused when read*: a phase `approval: { by_role: reviewer }` that holds no gate;
+  `workflow list` exits 1 naming `E_APPROVAL_ROUTING_CANNOT_DECIDE`.
+
+#### Acceptance criteria, classified (`dl-014` T1) and red cases
+
+Each case runs through the CLI or a registered operation on a fixture repository with committed `dna.yaml`,
+`memory.yaml` and a workflow started with `workflow start`, and pins its own git identity (`npm run test:no-identity --
+<files>` when a suite runs a mutating verb in a launched session, `task-391`'s note); no case needs `src/`.
+
+| AC | Class | Cases |
+|----|-------|-------|
+| 1 | red-first | A `reviewer`-only member rejects a task held at a `by_role: reviewer` gate of an open run: exit 0, state moved to the reject target, `rejection_reason` set, `Approver: … (reviewer)`, `memory history` reports that approver. |
+| 1 | red-first | Refused, with `user not authorized to approve type 'task'` and the state unchanged: the run not started (no pending approval); the gate routed `by_role: approver`; the element not carried by the pending step; the member holding another role. |
+| 1 | characterization | With an agent marker set, the routed member's reject is refused with `E_AGENT_CONTEXT` naming `memory reject`, before any read. An `approver`'s reject still writes `(approver)`, also when they hold the routed role too. |
+| 2 | characterization | The routed member's `memory approve` on the same pending gate exits 1 with `user not authorized to approve type 'task'`, state unchanged. |
+| 3 | red-first | A `by_role: reviewer` phase holding no gate: `workflow list`, `show`, `next` and `status` exit 1 with `E_APPROVAL_ROUTING_CANNOT_DECIDE`, its file, path and message. The same phase holding a gate loads. `by_role: approver` with no gate loads. |
+| 3 | red-first | On a loaded `by_role: reviewer` gate, `workflow next` and `status` print no `W_APPROVAL_ROLE_WITHOUT_AUTHORITY`. |
+| 3 | characterization | A `by_person` routing to a non-approver member still prints `W_APPROVAL_ROLE_WITHOUT_AUTHORITY` (D2 (a)). This repository's configuration loads with no new error. |
+| 4 | red-first | `wingfoil verify` over a range holding the routed reject of AC 1 reports no `body` or `authority` finding. |
+| 4 | red-first | `verify` reports an `authority` finding for a hand-written reject with `(reviewer)` when no pending approval at its first parent routes the element to `reviewer`, and a `body` finding for an `approve` with `(reviewer)`. |
+| 5 | documentation | The approver's amends below, REQ-SEC-03's text and the feature scenarios; no test beyond the documentation-parity suites. |
+
+All criteria can be tested black-box from this table; none is sent back.
+
+#### Checks of the step
+
+- **`dl-015`.** `task-390` (done): the `Approver:` grammar and authority predicates now live in `approval-authority.ts`
+  and are shared by `verify` and the deduction's approval records; item 6 changes them only for `reject`, which is a
+  Memory commit, not a workflow record, so the deduction's `approvalProblem` is unaffected. `task-391` (done): approval
+  authority is the role and the session check, no author rule; item 2 keeps that. `task-396` (done): a step's phase is
+  read from its own instance's configuration and `dna.yaml` from `HEAD`; item 1 follows both. `dl-221` Actions 2 and 3 are
+  items 1–6 and the amendments. Also read: `dl-212` (the session check stays first), `dl-220` (non-gate authority, not
+  touched).
+- **Tech-specs.** None is missing: the commit body is `spec-008` §2 and `spec-020` §4.4, the diagnostic `spec-003` and
+  `spec-017` §2, the routing `spec-017` §5.1, the session check `spec-018` §3, all `approved`. Each needs the revision below.
+- **Criteria.** No contradiction with a directive, a spec or a decision-log once the amendments land; `spec-017` §5.1 and
+  REQ-SEC-03 contradict AC 1 today, which is what `dl-221` Action 2 amends.
+- **Pinned build.** No `.wingfoil/` file changes, so there is nothing to load.
+
+#### Pending amendments (approver)
+
+To be applied with `memory amend` before `red`; text here because this step leaves no uncommitted file. They assume
+D1–D3 (a). Each spec gets a dated Process Notes line naming `task-411` and `dl-221`.
+
+- **`spec-017` §5.1**, replace "Routing reports who is asked and does not change who may decide: … by `next` and `status`
+  alike)." with: "Routing reports who is asked. Passing the gate stays with the `approver` role (REQ-SEC-03,
+  `APPROVER_ROLE`); a member holding the role `R` a `by_role` routing names may also **reject** an element the pending
+  approval carries, and `memory reject` records `Approver: … (<R>)` (`dl-221`). A `by_role` routing to a role other than
+  `approver` on a phase that holds no element at a gate cannot be decided by that role and is refused when the
+  workflow is read (`E_APPROVAL_ROUTING_CANNOT_DECIDE`, `spec-003`). A `by_person` routing to a member without
+  `approver` is flagged `W_APPROVAL_ROLE_WITHOUT_AUTHORITY` (`file` `.wingfoil/dna.yaml`, `path`
+  `team.members[<i>].roles`, one per step and member, by `next` and `status` alike)."
+- **`spec-017` §2 table**, the `W_APPROVAL_ROLE_WITHOUT_AUTHORITY` row: "a member a `by_person` approval is routed to does
+  not hold the `approver` role (§5.1)".
+- **`spec-017` OQ-5**: "authority to pass stays with `approver`; a `by_role` routing lets its role reject, and a routing
+  that cannot decide is refused at load (`dl-221`); a `by_person` routing to a non-approver is flagged by
+  `W_APPROVAL_ROLE_WITHOUT_AUTHORITY` (§5.1)."
+- **`spec-003`, Diagnostics**, after `E_PHASE_ROLE_UNKNOWN`: "`E_APPROVAL_ROUTING_CANNOT_DECIDE` | error | core |
+  `approval.by_role` names a role other than `approver` and the phase, its exit state determined, holds no element at a
+  gate | `dl-221`", with item 4's message.
+- **`spec-020` §4.4**, the role row: "the role is not `approver`, on any approval but a `reject`" (same message); and a
+  new `authority` row: "a `reject` whose role is not `approver`: the author holds that role at the first parent, the
+  line names the author, and a pending approval deduced at the first parent routes the rejected element to that role"
+  with item 6's message. The `body` row of the Context's table of checks reads "`Approver: Name <email> (approver)`, or `(<routed role>)` on a
+  routed `reject` (`dl-221`)".
+- **`spec-008` §2**, under the reject commit format: "A member who is not an approver may reject when a pending approval
+  routes the element's gate to a role they hold (`spec-017` §5.1); the line then names that role."
+- **REQ-SEC-03** (green, on the task branch; the SARD file declares no version): Description, after "and an agent never
+  exercises one.", add "A `reject` may also be exercised by a member holding the role a pending approval routes the gate
+  to (`dl-221`); passing the gate stays with the approver role." Fit Criterion: add "except a `reject` of an element a
+  pending approval routes to a role the principal holds". Traceability: "The routed reject since `dl-221` (`task-411`)."
+
+#### Risks
+
+1. `memory reject` by a non-approver now runs a full deduction at `HEAD`; an approver's reject does not. The latency
+   suites are not affected (they time `next`), so no REQ-PERF check binds; green measures one routed reject on this
+   repository and records it.
+2. `verify` deduces at the first parent of each routed reject; cost grows with their number, zero on this repository.
+3. A routed member who also holds `approver` is recorded as `approver`; a test pins it.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
