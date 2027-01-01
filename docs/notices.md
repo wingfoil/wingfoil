@@ -7,20 +7,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
-### N-179 · 2027-01-01 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2027-01-01T20:52:59Z
-- **Line:** trunk
-- **Element:** trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
-- **Reason:** dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 waits for the approver
-- **Ready:** no: the last run task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253/review/1 ended rejected; open notices: N-178, N-033
-- **Head:** 930fdaeb
-- **Evidence:** run task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253/review/1 rejected
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-179 --reason 'Approved dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 at 930fdaeb: run task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253/review/1 rejected'`
-
 <!-- key:review-reject-trunk-task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
 ### N-178 · 2027-01-01 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
 
@@ -31,20 +17,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Element:** trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
 - **Reason:** dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 rejected task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) Class "acceptance criterion left undone at a handoff", here AC 5: `docs/user-guide.md:881` and `docs/cli-reference.md:2670` still say "its `--output-format json` result", `docs/cli-reference.md:2736` still quotes `claude -p … --output-format json …`, there is no unreleased-0.4 entry in `CHANGELO
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 --reject --reason '(1) Class "acceptance criterion left undone at a handoff", here AC 5: `docs/user-guide.md:881` and `docs/cli-reference.md:2670` still say "its `--output-format json` result", `docs/cli-reference.md:27'`
-
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 -->
-### N-177 · 2027-01-01 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2027-01-01T19:10:41Z
-- **Line:** trunk
-- **Element:** trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
-- **Reason:** dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 waits for the approver
-- **Ready:** no: the last run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/1 ended rejected; open notices: N-176, N-032
-- **Head:** 0eff5d6b
-- **Evidence:** run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/1 rejected
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-177 --reason 'Approved dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 at 0eff5d6b: run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/1 rejected'`
 
 <!-- key:review-reject-trunk-task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 -->
 ### N-176 · 2027-01-01 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
@@ -159,6 +131,34 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 -->
+### N-177 · 2027-01-01 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
+
+- **Status:** closed 2027-01-01T22:56:23Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2027-01-01T19:10:41Z
+- **Line:** trunk
+- **Element:** trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
+- **Reason:** dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 waits for the approver
+- **Ready:** no: the last run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/1 ended rejected; open notices: N-176, N-032
+- **Head:** 0eff5d6b
+- **Evidence:** run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-177 --reason 'Approved dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 at 0eff5d6b: run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/1 rejected'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
+### N-179 · 2027-01-01 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
+
+- **Status:** closed 2027-01-01T22:56:23Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2027-01-01T20:52:59Z
+- **Line:** trunk
+- **Element:** trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
+- **Reason:** dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 waits for the approver
+- **Ready:** no: the last run task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253/review/1 ended rejected; open notices: N-178, N-033
+- **Head:** 930fdaeb
+- **Evidence:** run task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-179 --reason 'Approved dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 at 930fdaeb: run task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253/review/1 rejected'`
 
 <!-- key:confirm-trunk-dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 -->
 ### N-135 · 2026-12-26 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
