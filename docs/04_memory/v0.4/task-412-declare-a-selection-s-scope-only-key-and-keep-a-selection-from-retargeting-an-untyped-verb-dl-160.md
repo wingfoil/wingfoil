@@ -279,6 +279,12 @@ branch, `main` merged in).
   test (red noted it, the gate asked no case for it), and `selectionDiagnostics` and `selectedTypesOf` still build their
   lists with `concat` instead of `asList`.
 
+### done (2027-01-01)
+
+The first review passed with no blocking finding. The branch merged with no conflict, and outside `docs/` the merged tree is the one the
+review ran the full suite on. The branch had no `CHANGELOG.md` entry: it was added on main after the merge, as ruled at the review gate.
+The review's two open points (no test of the `late` clause, helpers that repeat `asList`) go in a bug of their own. Reviewed head `25e105042`, merged by `42dcebb72`.
+
 ### Retrospective
 
 - green: red wrote the two `W_PHASE_SELECTION_CAPTURES_VERB` fixtures with `memory.submit` from a gate state; the state
@@ -290,6 +296,8 @@ branch, `main` merged in).
 - design: `dl-160`'s scan (2026-10) predates `task-230` and `dl-191`, which added one more never-emptying selection and one
   that empties by `release`; AC 3 and AC 4 were written from the scan. Proposal: `build-backlog` re-runs a decision-log's
   stated scan when it derives criteria from it.
+- review: the missing `CHANGELOG.md` entry of a new workflow key was found at the approver's gate, not by the review. *Proposal:* the
+  review reads the branch's diff for the documents a user-visible change needs, the changelog first.
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
