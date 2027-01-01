@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 -->
+### N-186 · 2027-01-01 · trunk:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2027-01-01T23:53:28Z
+- **Line:** trunk
+- **Element:** trunk:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221
+- **Reason:** dev-loop.design@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 waits for the approver
+- **Ready:** yes
+- **Head:** 9c5bd813
+- **Evidence:** run task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-186 --reason 'Approved dev-loop.design@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 at 9c5bd813: run task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
 ### N-185 · 2027-01-01 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
 
