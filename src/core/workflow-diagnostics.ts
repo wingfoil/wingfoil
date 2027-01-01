@@ -11,6 +11,7 @@
  * per file, in `include` order).
  */
 import { closestName } from './closest-name';
+import { asList } from './workflow-exit-state';
 import type { Diagnostic } from '../validation';
 import {
   BINDINGS_FILE,
@@ -442,6 +443,25 @@ function phaseEvidenceDiagnostics(file: string, workflow: Workflow, p: number, b
     out.push(
       error(file, at('where.type'), 'E_PHASE_SELECTION_UNTYPED', 'a selection (where without iterate_over) names at least one type: its type key is an empty list'),
     );
+  }
+  if (phase.scope_only !== undefined) {
+    if (!selection) {
+      out.push(error(file, at('scope_only'), 'E_PHASE_SCOPE_ONLY_UNSELECTED', 'scope_only needs a selection (where without iterate_over)'));
+    } else {
+      const types = asList(whereType);
+      const statuses = asList(phase.where?.['status']);
+      for (const [type, named] of Object.entries(phase.scope_only)) {
+        if (!types.includes(type)) {
+          out.push(error(file, at(`scope_only.${type}`), 'E_PHASE_SCOPE_ONLY_UNSELECTED', `scope_only names type '${type}', which the selection does not select`));
+          continue;
+        }
+        for (const status of asList(named)) {
+          if (!statuses.includes(status)) {
+            out.push(error(file, at(`scope_only.${type}`), 'E_PHASE_SCOPE_ONLY_UNSELECTED', `scope_only names status '${status}', which the selection does not select`));
+          }
+        }
+      }
+    }
   }
   const iterated = phase.iterate_over;
   if (iterated !== undefined && !COLLECTION_REF_RE.test(iterated) && whereType !== undefined) {

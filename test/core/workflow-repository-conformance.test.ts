@@ -326,6 +326,29 @@ describe('task-413 — spec-017 §12 states no figure: the conformance test pins
   });
 });
 
+describe('task-412 AC 4 (dl-160, design gate D4 (a)) — release-planning declares its ready decision-logs scope only', () => {
+  const phase = (name: string) =>
+    registry().workflows.find((w) => w.name === 'release-planning')!.phases.find((p) => p.name === name)! as unknown as Record<string, unknown>;
+
+  it('red-first: build-backlog carries scope_only: { decision-log: [ready] }', () => {
+    expect(phase('build-backlog')['scope_only']).toEqual({ 'decision-log': ['ready'] });
+  });
+
+  it('red-first: reconcile-governance carries the same key', () => {
+    expect(phase('reconcile-governance')['scope_only']).toEqual({ 'decision-log': ['ready'] });
+  });
+
+  it("red-first: reconcile-governance's description no longer says it completes through spec-017 §4.7", () => {
+    expect(String(phase('reconcile-governance')['description']).replace(/\s+/g, ' ')).not.toMatch(/completes through/);
+  });
+
+  it('characterization: the registry raises neither new warning (it holds today because the codes do not exist; green keeps it)', () => {
+    const codes = registry().diagnostics.map((d) => d.code);
+    expect(codes).not.toContain('W_PHASE_SELECTION_NEVER_EMPTIES');
+    expect(codes).not.toContain('W_PHASE_SELECTION_CAPTURES_VERB');
+  });
+});
+
 describe('task-413 AC 2 — release-planning.build-backlog stamps the release before and after it adds tasks (D2 (a), bug-294)', () => {
   const STAMP = 'element.set_release("{release.version}")';
   const buildBacklog = () => registry().workflows.find((w) => w.name === 'release-planning')!.phases.find((p) => p.name === 'build-backlog')!;

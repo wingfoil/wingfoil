@@ -273,6 +273,8 @@ export const Phase = z
     include: z.string().optional(),
     iterate_over: z.string().optional(),
     where: z.record(z.string(), WhereValue).optional(),
+    // task-412 (`dl-160` (B), spec-003 § "Selections"): the entries of the selection that only give the actions their targets.
+    scope_only: z.record(z.string(), z.union([z.string(), z.array(z.string())])).optional(),
     produces: z.array(Produces).optional(), // task-175: string | { type, path } (dl-104 D3)
     awaits: Awaits.optional(), // task-175: dl-104 D4
     checks: z
