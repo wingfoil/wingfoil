@@ -54,4 +54,7 @@ Captured on 2026-10-11 by `bug-ingest-rel-v0.3-w3b5-review-findings-plan` (item 
 
 ### Retrospective
 
-None.
+- fix: an instance bound to an element starts from the first of these from which every action on that element applies, in every phase:
+  the type's first state, the element's status at the start commit, the earliest state that does; when none does, from the type's first
+  state (`spec-017` §4.4). So approving an element already at the first gate needs no record when the later phases apply from there too.
+  Reviewed head `25e105042`, merged by `42dcebb72`.
