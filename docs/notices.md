@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:review-reject-trunk-task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 -->
+### N-176 · 2027-01-01 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
+
+- **Status:** open
+- **Kind:** review
+- **Opened:** 2027-01-01T19:10:25Z
+- **Line:** trunk
+- **Element:** trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
+- **Reason:** dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 rejected task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) stale description, docs/case-study.md:122 still says "One metric differs: G02" although the new Q16 paragraph at line 127 adds a second metric that differs; rewrite the sentence to name both. (2) Directive diverges from the ratified decision: the custom code-quality.md rule says "touch the ones 
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 --reject --reason '(1) stale description, docs/case-study.md:122 still says "One metric differs: G02" although the new Q16 paragraph at line 127 adds a second metric that differs; rewrite the sentence to name both. (2) '`
+
 <!-- key:blocked-trunk-task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/refactor/1 -->
 ### N-175 · 2027-01-01 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
 
