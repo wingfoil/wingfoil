@@ -134,7 +134,7 @@ without its MCP registration.
 | `launch.interactive.args` | string[] | yes | Argv template for the interactive launch (§2.3). |
 | `launch.interactive.terminal` | `required` \| `optional` | no (default `required`) | Whether the interactive launch needs a terminal on stdin and stdout (§3.3 step 12, `NO_TERMINAL`). `required` for every agent CLI that owns a terminal session, and for every built-in. `optional` declares an executable that runs to completion on inherited, non-terminal stdio; the fake adapter declares it, which is how the interactive success path runs under Jest and CI with no pseudo-terminal (§2.7). |
 | `launch.headless.args` | string[] | no | Argv template for the headless launch (§2.3). Read from v0.4 by the work run (§3.5, `dl-181`); an adapter without it cannot launch headless (§3.7 `NO_LAUNCH_KIND`, `dl-183` Q3 (a)). |
-| `launch.headless.output` | `json` \| `jsonl` \| `none` | with `headless` | How stdout is read after a headless run: `json`, one JSON document; `jsonl`, one JSON value per line; `none`, not read. The v0.4 work run reads from it only the session id under `session.id: output` (§2.6, §3.5). |
+| `launch.headless.output` | `json` \| `jsonl` \| `none` | with `headless` | How stdout is read after a headless run: `json`, one JSON document; `jsonl`, one JSON value per line; `none`, not read. The v0.4 work run reads from it only the session id under `session.id: output` and the usage when `usage.from` names `output` (§2.6, §3.5). |
 | `launch.interactive.permissions` | string[] \| map | no | The permission posture of the interactive launch (`dl-223` (b)): either one argv fragment, for every role, or a map from a role name to an argv fragment, which declares a `default` entry, the fragment of every role the map does not name. Any other shape is a manifest validation error: a scalar, a map without `default`, a value that is not a list of strings. It holds no placeholder (§2.3). §3.3 step 14 appends the run's fragment to `launch.interactive.args`. Absent, nothing is appended and the agent CLI keeps its own posture. A map's keys name roles only to pick a fragment for a run whose role is already resolved (§3.2); they are not checked against `team.roles`, since a built-in ships to projects with any role set. |
 | `launch.headless.permissions` | string[] \| map | no | The same, for the headless launch: what a headless agent may do without asking (`dl-181` Q2 (a), refined per role by `dl-223` (b)), never wider than the step's role needs (`dl-181`'s ratification). Appended to `launch.headless.args` (§3.3 step 14). |
 | `launch.interactive.trust`, `launch.headless.trust` | `implied` \| `prompt` \| string[] | no | How the agent CLI treats a launch directory it has not been told to trust (`bug-500`, `task-353`): `implied`, that launch never stops to ask (the CLI trusts the directory for that kind of launch, or does not check it); `prompt`, the CLI may stop at its start-up to ask whether to trust the directory; an argv fragment, the CLI's own option that tells it to trust the launch directory, appended after the permission fragment (§3.3 step 14), holding no placeholder (§2.3). Read from the agent CLI's help, of a version the manifest's comments or this spec name. Absent: nothing is declared, nothing is appended, and no start-up hint is given (§3.3 step 16). |
@@ -148,7 +148,7 @@ without its MCP registration.
 | `session.lookup_args` | string[] | `lookup`: yes | Argv run after the agent exits. Its stdout is one JSON value. |
 | `session.field` | JSON path | `output`/`lookup`: yes | Where the id sits in that JSON. |
 | `session.resume` | `{ supported: bool, args?: string[] }` | yes | Resume support and argv, with `{session_id}` (`dl-135` point 5). `args` is required with `supported: true`. Read from v0.4 (§7). |
-| `usage.from` | `output` \| `lookup` \| `transcript` \| `none`, or a list of `output`, `lookup` and `transcript`, each at most once | yes | Where token usage and model come from (`dl-114` Q3 (i), `dl-188` part 1 (c)): one source, or several tried in the list's order (§2.6). `output` is legal only with `launch.headless.output: json`. |
+| `usage.from` | `output` \| `lookup` \| `transcript` \| `none`, or a list of `output`, `lookup` and `transcript`, each at most once | yes | Where token usage and model come from (`dl-114` Q3 (i), `dl-188` part 1 (c)): one source, or several tried in the list's order (§2.6). `output` is legal only with `launch.headless.output: json` or `jsonl` (`dl-253` (b)). |
 | `usage.lookup_args` | string[] | with `lookup`: yes | As `session.lookup_args`; may be the same argv. |
 | `usage.fields` | map | with `output` or `lookup`: yes | JSON paths, in the lookup's document or the headless output's, for `model`, `input`, `output`, `cache_read`, `cache_write`. A path not declared, or absent in the JSON, yields `not-reported`, never `0`. |
 | `usage.transcript.path` | string | with `transcript`: yes | Where the agent CLI writes its session transcript on the host, a JSON Lines file (`dl-188` part 1 (a)): an absolute path once its placeholders `{home}`, `{launch_dir_slug}` and `{session_id}` are rendered (§2.3). Read after the agent exits (§2.6); never committed, and never named in the record or in a message. |
@@ -392,10 +392,23 @@ component (`dl-131`).
   it are not read, and values of two sources are never mixed. A source that yields nothing passes to the next; when
   none yields, the model and the counts are `not-reported`.
   - **`lookup`**: `usage.lookup_args`, run and read as a lookup, its values at the paths `usage.fields` declares.
-  - **`output`**: the stdout of a headless run whose adapter declares `launch.headless.output: json`, kept as for
-    the session id (at most 1 MiB, one JSON document), its values at the paths `usage.fields` declares. An
-    interactive launch yields nothing from it, silently, because stdout belongs to the agent; invalid JSON or more
-    than 1 MiB yield nothing and one `warning:` line.
+  - **`output`**: the stdout of a headless run whose adapter declares `launch.headless.output: json` or `jsonl`, its
+    values at the paths `usage.fields` declares. An interactive launch yields nothing from it, silently, because
+    stdout belongs to the agent.
+    - Under `json`, kept as for the session id (at most 1 MiB, one JSON document); invalid JSON or more than 1 MiB
+      yield nothing and one `warning:` line.
+    - Under `jsonl` (`dl-253` (b)), read line by line, every line that is a JSON object; a line that is not one, or is
+      over 1 MiB, is passed over, and the stream as a whole has no size limit. Each count is the sum of the non-negative
+      integers found at its path over those lines, because a run that goes on after a first result event prints one per part,
+      each with the usage of its own part only. A count no line carries is `not-reported`, never `0`. The model is the
+      distinct non-empty strings found at its path, sorted and joined with `, `. A value of the wrong type (a
+      count that is not a non-negative integer, a model that is not a string) is passed over, the other lines still
+      counting, with one `warning:` line per path: `adapter '<name>': the headless output's <key> is not a non-negative
+      integer in a line: that line not counted` (`model`: `the headless output's model is not a string in a line: that
+      line not read`). An empty model is passed over silently. Lines that carry no value at the declared paths yield nothing,
+      silently; a stream with no line that is a JSON object yields nothing and one `warning:` line, `adapter '<name>':
+      the headless output has no JSON object line: model and tokens not read from it`. An adapter whose events carry
+      running totals at a path does not declare it here, since the sum would count them more than once.
   - **`transcript`**: the lookup over the agent's session transcript (`dl-188` part 1 (a)), the file at
     `usage.transcript.path`, rendered with the session id the record holds, read after the agent exits, line by
     line, under the same 10 s limit. A line that is not JSON is passed over; the selected lines
@@ -492,12 +505,13 @@ one MCP read that a by-hand pass saw reach the model whole (`bug-573`, `task-392
 table's Read from column names, keeping `prompt.via: arg` (the bootstrap is the CLI's positional prompt in both launches) and
 the MCP registration of its interactive launch, and declaring `output: none`, since the work run reads nothing
 from stdout (§2.2), except `codex-cli`, which declares `output: jsonl`: its work run's stdout is read for the session
-id only (§2.6, `task-356`), and `claude-code`, which declares `output: json` from `task-337` on: its work run's stdout
-is one JSON result document, read for the usage when the transcript yields none (§2.6, the usage table below):
+id only (§2.6, `task-356`), and `claude-code`, which declares `output: jsonl` from `task-425` on (`output: json` from
+`task-337`): its work run's stdout is one JSON event per line, whose `result` events are read for the usage when the
+transcript yields none (§2.6, the usage table below):
 
 | `name` | `launch.headless` | Read from | `verified_with` |
 |---|---|---|---|
-| `claude-code` | `args: [-p, "{bootstrap}", --output-format, json, --mcp-config, "{mcp_config_file}"]`, `output: json` (`-p`/`--print`, "print response and exit"; `--output-format json`, which works only with `--print`, added by `task-337`; the prompt before `--mcp-config` for the reason of the interactive launch; `session.assign_args` still closes the list) | `claude --help` of `2.1.310 (Claude Code)`, which still lists every flag of the interactive launch, `--session-id` and `--resume` | `2.1.353 (Claude Code)` (`task-392`'s pass H1; the by-hand pass of the headless role map ran on `2.1.322 (Claude Code)`, `task-339`) |
+| `claude-code` | `args: [-p, "{bootstrap}", --output-format, stream-json, --verbose, --mcp-config, "{mcp_config_file}"]`, `output: jsonl` (`-p`/`--print`, "print response and exit"; `--output-format stream-json`, which works only with `--print`, and `--verbose`, `task-425`; the prompt before `--mcp-config` for the reason of the interactive launch; `session.assign_args` still closes the list) | `claude --help` of `2.1.310 (Claude Code)`, which still lists every flag of the interactive launch, `--session-id` and `--resume`; `--output-format` with `stream-json`, and `--verbose`, in the help of `2.1.353 (Claude Code)` | `2.1.353 (Claude Code)` (`task-392`'s pass H1; the by-hand pass of the headless role map ran on `2.1.322 (Claude Code)`, `task-339`) |
 | `codex-cli` | `args: [exec, --json, -c, "{mcp_config}", "{bootstrap}"]`, `output: jsonl` (`codex exec`, "run Codex non-interactively", which takes `-c` and the prompt as its positional; `--json` prints its events to stdout as JSONL, the source of the session id, `task-356`) | `codex exec --help` of `codex-cli 0.145.0` | `codex-cli 0.171.0` (`task-392`'s pass H1) |
 
 The by-hand pass of a headless launch, as `task-236` and `task-237` made for the interactive one (the agent starts
@@ -537,12 +551,12 @@ directory. A built-in whose by-hand pass finds one declares it, and the row says
 
 **The usage of the built-ins (v0.4, `task-337`; `dl-188` part 1 (c)).** `claude-code` reads its run's token counts and
 model from the session transcript first, which every launch kind writes and whose name the assigned session id fixes,
-and from a headless run's JSON result only when the transcript yields none (§2.6). `codex-cli` keeps `usage.from:
+and from the `result` events of a headless run's event stream only when the transcript yields none (§2.6). `codex-cli` keeps `usage.from:
 none`: no source of its usage was checked.
 
 | `name` | `usage` | Read from |
 |---|---|---|
-| `claude-code` | `from: [transcript, output]`; `transcript`: `path: "{home}/.claude/projects/{launch_dir_slug}/{session_id}.jsonl"`, `select: { field: type, equals: assistant }`, `message_id: message.id`, `fields: { model: message.model, input: message.usage.input_tokens, output: message.usage.output_tokens, cache_read: message.usage.cache_read_input_tokens, cache_write: message.usage.cache_creation_input_tokens }`; `fields` (the headless result): `{ input: usage.input_tokens, output: usage.output_tokens, cache_read: usage.cache_read_input_tokens, cache_write: usage.cache_creation_input_tokens }`, no model path | the transcript's place and its assistant messages' `usage` keys as `dl-188` describes them, checked with Claude Code 2.1.301; both, and the headless result's `usage`, re-checked by hand on `2.1.322 (Claude Code)`, the pass recorded in `task-337`'s Execution Notes |
+| `claude-code` | `from: [transcript, output]`; `transcript`: `path: "{home}/.claude/projects/{launch_dir_slug}/{session_id}.jsonl"`, `select: { field: type, equals: assistant }`, `message_id: message.id`, `fields: { model: message.model, input: message.usage.input_tokens, output: message.usage.output_tokens, cache_read: message.usage.cache_read_input_tokens, cache_write: message.usage.cache_creation_input_tokens }`; `fields` (the stream's `result` events, the only ones with a top-level `usage`): `{ input: usage.input_tokens, output: usage.output_tokens, cache_read: usage.cache_read_input_tokens, cache_write: usage.cache_creation_input_tokens }`, no model path | the transcript's place and its assistant messages' `usage` keys as `dl-188` describes them, checked with Claude Code 2.1.301; both, and the headless result's `usage`, re-checked by hand on `2.1.322 (Claude Code)`, the pass recorded in `task-337`'s Execution Notes; the `result` events, checked on recorded streams of `2.1.353 (Claude Code)`, in `task-425`'s |
 | `codex-cli` | `from: none` | — |
 
 The transcript's folder follows the launch directory (`{launch_dir_slug}`), so a run launched in a linked worktree
@@ -1885,3 +1899,9 @@ Edited in place without a supersede or a state change (`dl-047`).
 **Revision (2026-12-30, `task-418`) —
 §3.2 and §3.7: a step whose role, selected by a field, is unresolved is refused without `--role` (`dl-229`).** Edited in place without a supersede or a
 state change (`dl-047`), by the approver's `memory amend` at `task-418`'s design gate.
+
+**Revision (2027-01-01, `task-425`) —
+§2.2, §2.6 and §2.8: the `output` usage source reads a `jsonl` stream, and `claude-code` launches headless with the event
+stream (`dl-253` (b)).** The counts are summed over the stream's events. Every manifest valid before stays valid, so the
+`format` does not change. Edited in place without a supersede or a state change (`dl-047`), by the approver's
+`memory amend` at `task-425`'s design gate.
