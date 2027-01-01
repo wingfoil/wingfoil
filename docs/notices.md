@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:confirm-trunk-dev-loop.start@task:task-434-move-js-yaml-past-its-high-advisory-in -->
+### N-180 · 2027-01-01 · trunk:task-434-move-js-yaml-past-its-high-advisory-in
+
+- **Status:** open
+- **Kind:** confirm
+- **Opened:** 2027-01-01T20:54:27Z
+- **Line:** trunk
+- **Element:** trunk:task-434-move-js-yaml-past-its-high-advisory-in
+- **Reason:** dev-loop.start@task:task-434-move-js-yaml-past-its-high-advisory-in waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-434-move-js-yaml-past-its-high-advisory-in of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-180 --reason "<what you checked>" [--reject]`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
 ### N-179 · 2027-01-01 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
 
