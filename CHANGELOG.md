@@ -14,6 +14,11 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 ## [Unreleased]
 
+- A phase's `role` may select the role from a field of the element: `role: { by_field: <field>, cases: { <value>: <role>, … },
+  default: <role> }`, declared once and resolved by `workflow next` from the committed element; a plain string keeps its
+  meaning. `workflow next` prints the resolved role and the field that chose it (`roleSelection`), reports a value no case
+  names, with no `default`, as `W_PHASE_ROLE_UNRESOLVED`, and `agent execute` refuses such a step without `--role`.
+  `workflow show` adds `roleDirectives`. A 0.3.x build refuses the object form with `E_VALIDATION`. (task-418, dl-229)
 - A phase with a selection may declare `scope_only`, a map from a type of `where.type` to statuses of `where.status`: those entries still
   give the phase's actions their targets, are no longer evidence that keeps the phase open, and are not listed as late by `workflow
   status`. One case stays open: a phase that adds elements and has added none, while such an entry still matches. Without the key the

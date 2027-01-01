@@ -439,6 +439,52 @@ export interface StepAddition {
   readonly candidates: readonly ElementRef[];
 }
 
+/**
+ * `W_PHASE_ROLE_UNRESOLVED` (`spec-017` §2, §6.2, `dl-229`): a frontier step whose phase selects its role by a field
+ * resolves to no role.
+ */
+export const W_PHASE_ROLE_UNRESOLVED = 'W_PHASE_ROLE_UNRESOLVED';
+
+/** How a phase's role selection resolved: the field, its value as text (`null` for none) and what chose the role. */
+export interface RoleSelectionView {
+  readonly field: string;
+  readonly value: string | null;
+  readonly by: 'case' | 'default' | null;
+}
+
+/**
+ * The role of a step (`spec-017` §6.2, `dl-229`): a plain role as declared; a selection resolved from the innermost
+ * frame's element. `problem` is the end of the warning's message when the selection is unresolved and the warning is
+ * due (none while the bound element is still to be created, §3.4).
+ */
+function resolveRole(
+  declared: Phase['role'],
+  frame: Frame | undefined,
+): { role: string | null; selection: RoleSelectionView | null; problem: string | null } {
+  if (declared === undefined) return { role: null, selection: null, problem: null };
+  if (typeof declared === 'string') return { role: declared, selection: null, problem: null };
+  const field = declared.by_field;
+  const unresolved = (value: string | null, problem: string | null): { role: null; selection: RoleSelectionView; problem: string | null } => ({
+    role: null,
+    selection: { field, value, by: null },
+    problem,
+  });
+  if (frame?.kind === 'element' && frame.pending) return unresolved(null, null);
+  if (frame?.kind !== 'element' || frame.element === null) return unresolved(null, ' but has no bound element');
+  const value = scalarText(frame.element.frontmatter[field]);
+  const named = `of ${frame.element.type}:${frame.element.id}`;
+  if (value !== null && Object.prototype.hasOwnProperty.call(declared.cases, value)) {
+    return { role: declared.cases[value]!, selection: { field, value, by: 'case' }, problem: null };
+  }
+  if (declared.default !== undefined) return { role: declared.default, selection: { field, value, by: 'default' }, problem: null };
+  return unresolved(
+    value,
+    value === null
+      ? ` ${named}, which has no single value, and declares no default`
+      : ` ${named}, whose value '${value}' matches no case, and declares no default`,
+  );
+}
+
 /** A leaf step on an instance's frontier (`spec-017` §4.9; the part of §8's `Step` deduction decides). */
 export interface DeducedStep {
   /** `<workflow>.<phase>`, then `@<type>:<id>` or `@<collection>#<key>` when the step runs on a scope. */
@@ -448,7 +494,10 @@ export interface DeducedStep {
   readonly workflow: string;
   readonly phase: string;
   readonly scope: ScopeRef | null;
+  /** The step's role: the phase's, or the one its `role` selection picked from the bound element (`dl-229`); `null` for none. */
   readonly role: string | null;
+  /** The field, its value and what chose the role; `null` unless the phase's `role` is a selection (`spec-017` §6.2). */
+  readonly roleSelection: RoleSelectionView | null;
   readonly optional: boolean;
   readonly produces: readonly ProducesView[];
   /** The elements this step created (§4.8 linkage), ascending `(type, id)`. */
@@ -1710,6 +1759,18 @@ class Deducer {
       }
     }
 
+    // The role: a plain string as declared, or the one a selection picks from the bound element's field (`dl-229`).
+    const picked = resolveRole(phase.role, last);
+    if (picked.problem !== null && missing.length > 0) {
+      diagnostics.push({
+        code: W_PHASE_ROLE_UNRESOLVED,
+        severity: 'warning',
+        file: this.findAny(instanceId)?.path ?? '',
+        path: key,
+        message: `step ${key} selects its role by field '${picked.selection!.field}'${picked.problem}`,
+      });
+    }
+
     const pendingCreated = missing.includes('created') ? this.pendingCreated(exit, created, missingPaths) : [];
     const actions = this.actionsOf(instanceId, startCommit, workflow, p, frames, exit, scope, created, selected, report);
     const additions = this.additionsOf(phase, frames, created);
@@ -1737,7 +1798,8 @@ class Deducer {
         workflow: workflow.name,
         phase: phase.name,
         scope,
-        role: phase.role ?? null,
+        role: picked.role,
+        roleSelection: picked.selection,
         optional: phase.optional,
         produces,
         created: created.map(refOf),

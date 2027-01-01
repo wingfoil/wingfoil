@@ -35,7 +35,7 @@ import {
   type TokenBinding,
 } from '../workflow/bindings';
 import { declaresState, deduceWorkflowState, type Baseline, type Deduction, type DeductionSnapshot, type EvidenceKind } from '../workflow/deduce';
-import { workflowFacts, type Cadence, type LaunchKind, type Phase, type PhaseMode, type Workflow } from '../workflow/schema';
+import { roleEntries, workflowFacts, type Cadence, type LaunchKind, type Phase, type PhaseMode, type Workflow } from '../workflow/schema';
 
 import { resolveRoleDirectives } from './context';
 import { loadDirectivesAtCommit, loadRolesYamlAtCommit, type DirectiveFile } from './loaders';
@@ -114,10 +114,13 @@ export interface CheckTokenView extends TokenView {
 export interface PhaseView {
   readonly name: string;
   readonly description: string | null;
-  readonly role: string | null;
+  /** The role as declared: a role name, or the `{ by_field, cases, default }` selection (`dl-229`). */
+  readonly role: Phase['role'] | null;
   readonly optional: boolean;
-  /** The role's directives, role-bound and global, ascending by id (`spec-012` §5); empty without a role. */
+  /** The role's directives, role-bound and global, ascending by id (`spec-012` §5); empty without a role or for a selection. */
   readonly directives: readonly { readonly id: string; readonly title: string }[];
+  /** For a selection: the directive ids of each role it names (`dl-229`); absent for a plain role. */
+  readonly roleDirectives?: Readonly<Record<string, readonly string[]>>;
   /** That resolution's warnings (`resolveRoleDirectives`), or why none was made. */
   readonly directiveWarnings: readonly string[];
   readonly actions: readonly TokenView[];
@@ -360,6 +363,19 @@ class Resolver {
     return { boundType: type, state: type !== null && type === here.boundType ? here.entry : null, instance: false };
   }
 
+  /** `directives` of a plain role; for a selection `directives` is empty and `roleDirectives` holds each named role's ids (`dl-229`). */
+  private roleView(role: Phase['role']): Pick<PhaseView, 'directives' | 'directiveWarnings' | 'roleDirectives'> {
+    if (role === undefined || typeof role === 'string') return this.directives(role);
+    const roleDirectives: Record<string, string[]> = {};
+    const directiveWarnings: string[] = [];
+    for (const name of new Set(roleEntries(role).map((entry) => entry.role))) {
+      const view = this.directives(name);
+      roleDirectives[name] = view.directives.map((directive) => directive.id);
+      for (const warning of view.directiveWarnings) if (!directiveWarnings.includes(warning)) directiveWarnings.push(warning);
+    }
+    return { directives: [], directiveWarnings, roleDirectives };
+  }
+
   private directives(role: string | undefined): Pick<PhaseView, 'directives' | 'directiveWarnings'> {
     if (role === undefined) return { directives: [], directiveWarnings: [] };
     if (this.inputs.rolesYaml === null) {
@@ -404,7 +420,7 @@ class Resolver {
         description: phase.description ?? null,
         role: phase.role ?? null,
         optional: phase.optional,
-        ...this.directives(phase.role),
+        ...this.roleView(phase.role),
         actions: (phase.actions ?? []).map((token) => this.action(token)),
         checks: { pre: (phase.checks?.pre ?? []).map((token) => this.check(token)), post: (phase.checks?.post ?? []).map((token) => this.check(token)) },
         produces: (phase.produces ?? []).map((entry) => {
