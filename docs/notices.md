@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:review-reject-trunk-task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
+### N-178 · 2027-01-01 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
+
+- **Status:** open
+- **Kind:** review
+- **Opened:** 2027-01-01T20:52:48Z
+- **Line:** trunk
+- **Element:** trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
+- **Reason:** dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 rejected task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) Class "acceptance criterion left undone at a handoff", here AC 5: `docs/user-guide.md:881` and `docs/cli-reference.md:2670` still say "its `--output-format json` result", `docs/cli-reference.md:2736` still quotes `claude -p … --output-format json …`, there is no unreleased-0.4 entry in `CHANGELO
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 --reject --reason '(1) Class "acceptance criterion left undone at a handoff", here AC 5: `docs/user-guide.md:881` and `docs/cli-reference.md:2670` still say "its `--output-format json` result", `docs/cli-reference.md:27'`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 -->
 ### N-177 · 2027-01-01 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
 
