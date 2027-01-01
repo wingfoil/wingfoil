@@ -63,6 +63,122 @@ as phase records. Closing a plan without the engine stays with `bug-442`; `dl-21
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+### design (architect, 2027-01-02)
+
+**Read at `9da010a69`** (`<worktree>`, code read only, no prototype, no test run).
+
+**What the code does today.**
+
+- `MEMORY_OPERATIONS` (`src/memory/audit.ts:214`) is the closed verb list, in `spec-008` §2's order, and has no `decide`.
+  `parseMemoryOperation` (`:266`) returns `null` for a verb outside it.
+- `memory amend` (`memoryAmendFn`, `src/core/index.ts:2291`) is the model for an approver verb that moves no state:
+  `requireReason(options, { approval: true })`, then `beginMemoryTransition(root, ref, 'amend', { resolveReference: true })`,
+  then `requireApprovalAuthority(…, 'memory amend')`, then `formatMemoryCommitMessage({ op: 'amend', transition: { from, to },
+  approver, reason })`. `prepareMemoryTransition` sets `to = from` for `amend` without a machine lookup
+  (`src/core/memory-transition.ts:492`). `GATED_TRANSITIONS` (`:722`, `approve`, `reject`, `amend`) chooses the gated agent
+  context, which refuses an agent's session (`spec-018` §3).
+- An empty commit is already written for the `workflow finalize` record: `git commit --only --allow-empty` with no
+  pathspec (`src/storage/commit.ts:290–310`).
+- `memory history` (`memoryHistoryFn`, `src/core/index.ts:1536`) reads `reconstructMemoryTransitions(root, path)`, a
+  `git log --follow -- <path>` walk (`src/memory/history.ts:374`). **A commit that touches no file is not in that walk.** So
+  an empty `decide` commit and a `workflow:` record (an empty commit too) cannot show up unless history also reads commits
+  that are not on the path. This is the main design point (D2).
+- The governance check (`src/core/governance-check.ts`) has `APPROVAL_VERBS` (`:282`, `approve`, `reject`, `amend`: Approver
+  line, Reason block, authority), `EDGE_EXEMPT_VERB = 'amend'` (`:290`, skips the machine-edge check) and the `amend`
+  bracket row (`:400`). `checkState` adds `no document it touches is named by its subject` (`:679`) when the commit touches
+  no named document, which an empty `decide` commit would always get. D3 exempts it.
+
+**`depends_on` and `ref:` read (dl-015).**
+
+- `task-398` (`done`). What constrains this task: (i) every `git log` of one path in `src/` passes `--no-follow`, except the
+  `--follow` readers of `src/memory/history.ts` (its AC 8, `bug-560`). The new history reads (D2) take no pathspec, so they
+  need no `--no-follow`, and the `--follow` walk stays as it is. (ii) `scripts/check-governance.cjs` reads the bracket only
+  through `dist.memory.parseBracketHops` (its AC 4), so the `decide` bracket rule goes into `src/core/governance-check.ts`
+  and the script needs no change. (iii) Its note about `npm run test:no-identity` was for the time before `task-430`;
+  `task-430` is `done`, so red and green run `npm test` / `npm run test -- <files>`.
+- `dl-219` (`ready`), Decision (a), Actions 2–3: the verb `memory decide`, with approver authority as for `approve`, the commit
+  `wf({type}): decide {id} [s → s]` with `Approver:` and `Reason:` and no content change, `decide` added to the closed list,
+  and `memory history <plan>` listing the `workflow:` records whose `WingFoil-Instance:` is the plan, marked as phase
+  records. Closing a plan without the engine stays with `bug-442`: not in scope here.
+
+**Tech-specs.** No new tech-spec. The grammar is `spec-008` §2 (`approved`), the phase records are `spec-017` §7.9
+(`approved`), and `dl-219` Action 2 says to amend both. AC 5 does that in this task, as `task-420` did for `spec-008` §10. Two
+more approved specs list the approval verbs by name and would be wrong once `decide` ships: `spec-020` §4 (the `bracket`,
+`body` and authority rows, `:78–79`, `:302`, `:309`, `:318`, `:350`) and `spec-018` §3 (the verbs refused in an agent's
+session). See D1.
+
+**`pinned-build.reads`.** The task changes no `.wingfoil/` file's shape and adds no configuration form. D1 (b) would edit
+the text of `git-conventions.md` and `wingfoil-cli.md`, not their frontmatter or structure. The pinned build (0.3.2) reads
+a `decide` commit as an unknown verb (`parseMemoryOperation` → `null`), which is how it reads every verb outside its list,
+so nothing breaks. No scratch load is needed, and no `pinned-build` bug.
+
+#### Rulings proposed for the design gate
+
+- **D1: the documentation scope (AC 5).** (a) AC 5 as written: `spec-008` §2, `spec-017` §7.9, `docs/cli-reference.md`.
+  (b) Also `spec-020` §4 (the `decide` rows of `bracket`, `body`, authority and `state`, see D3), `spec-018` §3 (`decide`
+  among the verbs refused in an agent's session), the verb lists of `git-conventions` §4 and §7 (`:238`, `:282`, `:386`,
+  `:408`, `decide` is an approval commit with no agent pair), `wingfoil-cli` §1 and `.wingfoil/README.md:22`, and a
+  `CHANGELOG.md` line. AGENTS.md §1, §5.1 and the command count (43 → 44) stay with `align-agent-docs`. *Recommendation:
+  (b).* `spec-020` §4's authority table, the `git-conventions` list of approval commits and the agent refusal would otherwise
+  name three approval verbs while the code checks four.
+- **D2: how `memory history` finds commits that touch no file (AC 3, AC 4).** (a) One more `git log` from `HEAD` with no
+  pathspec, `--fixed-strings --grep=<full id>`, keeping only (i) a `wf(<type>): decide …` subject whose id list
+  (`parseMemoryOperation` and the same id-list parse the governance check uses) contains the full id, and (ii) a
+  `workflow: finalize|adopt|rekey` subject (`WORKFLOW_RECORD_RE`) whose **final** trailer paragraph has `WingFoil-Instance:`
+  equal to the full id (`git-conventions` §8: only the final paragraph counts). These join the `--follow` walk, de-duplicated by
+  sha, in git's default log order, oldest first. (b) Give `decide` a trailer (`WingFoil-Element: <type>:<id>`) and grep for
+  that. *Recommendation: (a).* The subject already names the id, and a second key would be one more thing that can disagree.
+  (a) also matches a `decide` written by hand in the documented format.
+- **D3: how the governance check judges `decide` (AC 2).** (a) `decide` is in `APPROVAL_VERBS` (an `Approver:` first line,
+  a `Reason:` block, the approver's authority) and brackets `[s → s]` like `amend`, with the message `'decide' brackets the
+  unchanged state, [s → s]`. The edge check skips it, as it skips `amend` (the edge-exempt verb becomes a set). In
+  `checkState`, instead of `no document it touches is named by its subject`, there are two findings: `'decide' changes no
+  file` when the commit touches any path, and `<id> is not in state <s> at this commit` when the named element's document at
+  that commit has another `status`. *Recommendation: (a).*
+- **D4: how a phase record and a `decide` entry look in the history (AC 3, AC 4).** (a) A `decide` entry is an ordinary entry:
+  `operation: "decide"`, `from` = `to` = the element's `status` at that commit, `approver` and `reason` parsed as for
+  `amend`. A phase record has `operation: null` (it is not a Memory operation, AGENTS.md §5.1), `from: null`, `to: null`,
+  `approver` and `reason` parsed from its body (`null` when it has none), and an extra key `record: "phase"`. That key is
+  present only on phase records, as `unverified` and `unreadable` are present only when they apply. The console row shows
+  `(phase record)` before the subject. The `wingfoil verify` marks (`unverifiedFindings`) cover the new entries the same way.
+  (b) Fill `operation` with the record's verb (`finalize`, `adopt`, `rekey`). *Recommendation: (a).* A `finalize` in
+  `operation` would read like the Memory verb `wf(plan): finalize`, which is exactly the confusion `dl-219` describes.
+- **D5: where `decide` applies.** (a) Any type, in any state the committed document holds, including `deprecated` and
+  `done`, with no `amendable` requirement and no WIP slot (`to === from`). A document with uncommitted changes gets the same
+  refusal `approve` gives (the preamble's `bug-076` check), and the commit never takes them. *Recommendation: (a).* A
+  decision about a closed element is still a decision.
+
+#### The design
+
+1. **Verb list** (`src/memory/audit.ts`): `decide` goes into `MEMORY_OPERATIONS` right after `amend`, in the order the
+   amended `spec-008` §2 gives. `memory-transition.ts`: `decide` resolves like `amend` (`to = from`, no machine lookup,
+   no slot), and joins `GATED_TRANSITIONS`.
+2. **Command** (`src/core/index.ts`, `memoryDecideFn`, registered in `CORE_MODULES` next to `amend`, so the CLI and the MCP
+   tool `memory.decide` come from one entry): missing id → exit 2; `requireReason(options, { approval: true })` → exit 2 when
+   blank or missing; `beginMemoryTransition(…, 'decide', { resolveReference: true })`; `requireConfinedWriteTarget`;
+   `requireApprovalAuthority(…, 'memory decide')`; message `formatMemoryCommitMessage({ op: 'decide', transition: { from,
+   to: from }, approver, reason })`; an empty commit written with the `workflow finalize` form (`--only --allow-empty`, no
+   pathspec, `--cleanup=whitespace`). The post-condition checks that the commit touches no path. Result `{ id, path, from,
+   to }`, like `amend`.
+3. **History** (`src/memory/history.ts` or `git-log.ts`, and `memoryHistoryFn`): D2's second read and the merge, D4's
+   entry shape.
+4. **Governance check** (`src/core/governance-check.ts`): D3.
+5. **Docs** (written by `green`): AC 5 and, if D1 (b) is ruled, its list. BDD scenarios in
+   `P1.10-memory-history.feature` for AC 3 and AC 4.
+
+#### Acceptance criteria, classified (`dl-014` T1) and red cases
+
+All five can be tested black-box from the criteria and the rulings above, through the CLI, the core API and the governance
+check's public function. None needs the implementation (dl-134 §1).
+
+| AC | Class | Cases |
+|---|---|---|
+| 1 | red-first | In a fixture where the git identity holds `approver`: `memory decide <id> --reason "spend ok"` exits 0. `HEAD`'s subject is `wf(<type>): decide <id> [s → s]` (s = the committed status), the body has `Approver: <name> <email> (approver)` and `Reason: spend ok`, then the `WingFoil-Version:` paragraph, with no `Co-Authored-By:`. `git show --name-only HEAD` lists no file, and the document is byte-identical. A short reference resolves to the full id. A non-approver identity gets `requireApprovalAuthority`'s refusal (exit 1). An agent context (`WINGFOIL_AGENT_*`) gets `E_AGENT_CONTEXT`. `--reason ""`, `--reason "  "` and no `--reason` exit 2. In every refusal `HEAD` does not change. |
+| 2 | red-first | `MEMORY_OPERATIONS` contains `decide` and `parseMemoryOperation('wf(task): decide task-1-x [backlog → backlog]') === 'decide'`. The governance check passes a well-formed `decide` commit and flags each of D3's cases: no `Approver:`, a non-approver `Approver:`, no `Reason:`, `[a → b]` with a ≠ b, a commit that changes a file, a bracket state that is not the element's status at that commit. |
+| 3 | red-first | After AC 1's commit, `memory history <id> --format json` has an entry with `operation: "decide"`, `from` = `to` = s, and the approver and reason, in commit order between its neighbours. The console output shows the same entry. |
+| 4 | red-first | In a fixture with a started instance (plan P) and a `workflow finalize P <step> --reason …` by the approver: `memory history P --format json` lists that record with `record: "phase"`, `operation: null`, its approver and reason, in commit order with P's `add` and `submit`. A `workflow:` record of another instance, and one whose `WingFoil-Instance: P` is not in the final paragraph, are not listed. The console marks the row `(phase record)`. |
+| 5 | documentation | No test of its own beyond the doc parity gates (`test/docs/cli-reference.test.ts` needs an entry for `memory decide`). |
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
