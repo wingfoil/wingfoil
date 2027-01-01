@@ -91,9 +91,10 @@ function crossFieldIssues(manifest: ManifestInput, source: AdapterSource): Valid
     if (sources.includes(source)) required(usage.fields !== undefined, 'usage.fields', named(source));
   }
   if (sources.includes('transcript')) required(usage.transcript !== undefined, 'usage.transcript', named('transcript'));
-  // D13: a declared source that can never be read is a manifest defect — `output` is a headless JSON document (§2.6).
-  if (sources.includes('output') && manifest.launch.headless?.output !== 'json') {
-    issue('usage.from', "'output' is legal only with launch.headless.output: json: the usage is read from a headless run's one JSON document (spec-016 §2.2, §2.6)");
+  // D13: a declared source that can never be read is a manifest defect — `output` is a headless JSON document or JSON events (§2.6).
+  const headlessOutput = manifest.launch.headless?.output;
+  if (sources.includes('output') && headlessOutput !== 'json' && headlessOutput !== 'jsonl') {
+    issue('usage.from', "'output' is legal only with launch.headless.output: json or jsonl: the usage is read from a headless run's JSON document or its JSON events (spec-016 §2.2, §2.6)");
   }
   return issues;
 }

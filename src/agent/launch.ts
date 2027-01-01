@@ -78,11 +78,11 @@ import { coreErr, coreOk, type CoreResult } from '../core/types';
 
 import type { TimeBound } from './duration';
 import type { AdapterManifest } from './schema';
-import { deriveNotesField, NOT_REPORTED, recordRun, START_UP_HINT_NOTES, type RunRecord, type RunTokens } from './run-log';
+import { deriveNotesField, NOT_REPORTED, recordRun, RUN_TOKEN_KEYS, START_UP_HINT_NOTES, type ReportedCount, type RunRecord, type RunTokens } from './run-log';
 import { sessionSalt } from './session-salt';
 import { activeRunPath, registerRun, REGISTRY_NOT_IGNORED_WARNING, removeRun, rewriteRunPid, type ActiveRunEntry } from './active-runs';
 import { lineSplitter, logNotIgnoredWarning, notIgnoredInRepository, openLog, type OpenLog } from './output';
-import { documentUsage, readJsonPath, readTranscriptLines, renderTranscriptPath, transcriptAccumulator, yieldsUsage, type SourceUsage } from './usage';
+import { documentUsage, readJsonPath, readTranscriptLines, renderTranscriptPath, transcriptAccumulator, yieldsUsage, type SourceUsage, type UsageFieldPaths } from './usage';
 
 /**
  * How much one post-run lookup may print before it is stopped (§2.6): `execFile`'s `maxBuffer`, which
@@ -564,6 +564,98 @@ function jsonDocumentReader(): OutputReader<OutputDocument> {
   };
 }
 
+/** A `jsonl` headless stream's usage, or why there is none (one phrase, for a warning). */
+type OutputUsage = { ok: true; usage: SourceUsage } | { ok: false; reason: string };
+
+/**
+ * Under `launch.headless.output: jsonl` (§2.6 `output`, `dl-253` (b)): every line that is a JSON object is read at
+ * `fields`' paths. Each count is the sum of the non-negative integers found at its path (a run that goes on after a
+ * first result event prints one per part, each with its own part's usage); a count no line carries is `not-reported`.
+ * The model is the distinct non-empty strings, sorted and joined with `, `. A value of the wrong type is passed over
+ * with one warning per path. A line that is not a JSON object, or is over {@link OUTPUT_MAX_BYTES}, is passed over; the
+ * stream as a whole has no size limit. A pure function of the bytes written, in their order.
+ */
+function jsonlUsageReader(fields: UsageFieldPaths): OutputReader<OutputUsage> {
+  const keys = RUN_TOKEN_KEYS;
+  const sums = new Map<keyof RunTokens, number>();
+  const models = new Set<string>();
+  const wrong = new Set<string>();
+  let seenObject = false;
+  let line: Buffer[] = [];
+  let lineSize = 0;
+  let skipping = false;
+  const read = (text: string): void => {
+    let value: unknown;
+    try {
+      value = JSON.parse(text) as unknown;
+    } catch {
+      return;
+    }
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return;
+    seenObject = true;
+    for (const key of keys) {
+      const path = fields[key];
+      if (path === undefined) continue;
+      const found = readJsonPath(value, path);
+      if (found === undefined) continue;
+      if (typeof found === 'number' && Number.isSafeInteger(found) && found >= 0) sums.set(key, (sums.get(key) ?? 0) + found);
+      else wrong.add(key);
+    }
+    if (fields.model !== undefined) {
+      const found = readJsonPath(value, fields.model);
+      if (typeof found === 'string') {
+        if (found !== '') models.add(found);
+      } else if (found !== undefined) wrong.add('model');
+    }
+  };
+  const append = (piece: Buffer): void => {
+    if (skipping || piece.length === 0) return;
+    lineSize += piece.length;
+    if (lineSize > OUTPUT_MAX_BYTES) {
+      skipping = true;
+      line = [];
+    } else {
+      line.push(piece);
+    }
+  };
+  const close = (): void => {
+    if (!skipping && lineSize > 0) read(Buffer.concat(line).toString('utf-8'));
+    line = [];
+    lineSize = 0;
+    skipping = false;
+  };
+  return {
+    write: (chunk) => {
+      let from = 0;
+      for (;;) {
+        const newline = chunk.indexOf(0x0a, from);
+        if (newline === -1) {
+          append(chunk.subarray(from));
+          return;
+        }
+        append(chunk.subarray(from, newline));
+        close();
+        from = newline + 1;
+      }
+    },
+    end: () => {
+      close();
+      if (!seenObject) return { ok: false, reason: 'the headless output has no JSON object line' };
+      const label = "the headless output's";
+      const warnings: string[] = [];
+      const count = (key: keyof RunTokens): ReportedCount => {
+        if (wrong.has(key)) warnings.push(`${label} ${key} is not a non-negative integer in a line: that line not counted`);
+        const sum = sums.get(key);
+        return sum === undefined || !Number.isSafeInteger(sum) ? NOT_REPORTED : sum;
+      };
+      const tokens: RunTokens = { input: count('input'), output: count('output'), cache_read: count('cache_read'), cache_write: count('cache_write') };
+      if (wrong.has('model')) warnings.push(`${label} model is not a string in a line: that line not read`);
+      const model = models.size > 0 ? [...models].sort().join(', ') : NOT_REPORTED;
+      return { ok: true, usage: { model, tokens, warnings } };
+    },
+  };
+}
+
 /** The non-empty string at `field` of `document`, else `undefined` (no such value, another type). */
 function sessionIdAt(document: unknown, field: string): string | undefined {
   const value = readJsonPath(document, field);
@@ -671,6 +763,8 @@ interface PostRunInput {
   readonly output: OutputSession | undefined;
   /** The headless run's stdout as one JSON document, for the `output` usage source (§2.6); `undefined` when not kept. */
   readonly outputDocument: OutputDocument | undefined;
+  /** The headless `output: jsonl` stream's usage, for the `output` usage source (§2.6, `dl-253` (b)); `undefined` when not kept. */
+  readonly outputUsage: OutputUsage | undefined;
   /** `agent_version`, read before the launch (§2.6): compared with the read after the run. */
   readonly agentVersion: string;
   /** The home directory `{home}` renders to (§2.3). */
@@ -762,6 +856,13 @@ async function postRunFacts(input: PostRunInput): Promise<PostRunFacts> {
       }
       case 'output': {
         // An interactive launch's stdout belongs to the agent: nothing, silently (`outputDocument` is not kept).
+        if (input.outputUsage !== undefined) {
+          if (!input.outputUsage.ok) {
+            warn(`${input.outputUsage.reason}: model and tokens not read from it`);
+            return undefined;
+          }
+          return input.outputUsage.usage;
+        }
         if (input.outputDocument === undefined) return undefined;
         if (!input.outputDocument.ok) {
           warn(`${input.outputDocument.reason}: model and tokens not read from it`);
@@ -1092,7 +1193,8 @@ async function launchRun(
       : undefined;
   // §2.6 `output`: a headless `output: json` run's stdout, kept whole for the usage when `usage.from` names it (task-337).
   const document = headlessOutput === 'json' && usageSources(manifest.usage.from).includes('output') ? jsonDocumentReader() : undefined;
-  const stdoutReaders = [reader?.write, document?.write].filter((write): write is (chunk: Buffer) => void => write !== undefined);
+  const stream = headlessOutput === 'jsonl' && usageSources(manifest.usage.from).includes('output') ? jsonlUsageReader(manifest.usage.fields ?? {}) : undefined;
+  const stdoutReaders = [reader?.write, document?.write, stream?.write].filter((write): write is (chunk: Buffer) => void => write !== undefined);
   try {
     const ran = await runAgent(
       host.spawn ?? spawn,
@@ -1130,6 +1232,7 @@ async function launchRun(
       timeoutMs: lookupTimeoutMs,
       output: reader?.end(),
       outputDocument: document?.end(),
+      outputUsage: stream?.end(),
       agentVersion,
       homeDir: host.homeDir ?? homedir(),
     });
