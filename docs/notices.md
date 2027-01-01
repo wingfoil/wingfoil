@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
+### N-185 · 2027-01-01 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2027-01-01T23:49:41Z
+- **Line:** trunk
+- **Element:** trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
+- **Reason:** dev-loop.design@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 waits for the approver
+- **Ready:** no: open notices: N-050
+- **Head:** 65eff037
+- **Evidence:** run task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-185 --reason 'Approved dev-loop.design@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 at 65eff037: run task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 -->
 ### N-184 · 2027-01-01 · trunk:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219
 
