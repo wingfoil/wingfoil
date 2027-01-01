@@ -68,17 +68,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 rejected task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) stale description, docs/case-study.md:122 still says "One metric differs: G02" although the new Q16 paragraph at line 127 adds a second metric that differs; rewrite the sentence to name both. (2) Directive diverges from the ratified decision: the custom code-quality.md rule says "touch the ones 
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 --reject --reason '(1) stale description, docs/case-study.md:122 still says "One metric differs: G02" although the new Q16 paragraph at line 127 adds a second metric that differs; rewrite the sentence to name both. (2) '`
 
-<!-- key:blocked-trunk-task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/refactor/1 -->
-### N-175 · 2027-01-01 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2027-01-01T16:29:20Z
-- **Line:** trunk
-- **Element:** trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
-- **Reason:** blocked (run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/refactor/1): merge commit 467da20eb lacks the trailers and task citation (amend refused in this headless run); the full `npm test` after the merge passed
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-175 --how "<what solved it>"`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 -->
 ### N-135 · 2026-12-26 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
 
@@ -258,6 +247,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/refactor/1 -->
+### N-175 · 2027-01-01 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+
+- **Status:** closed 2027-01-01T22:22:37Z — The approver accepts merge commit 467da20eb as it is: the signature check and the governance check pass on the branch, and the full suite passed after it (909 suites, 16,570 tests, 1 skipped). Do not amend it. If main has moved, merge it with `git merge --no-commit --no-ff main`, then `git commit` with the task citation and the trailer pair in the message, so that no amend is needed. A merge commit without them is not a reason to return blocked. The manual checks: gate.slot-free, each heavy gate waits for the lock of scripts/heavy-gate.cjs, and the npm scripts take it; tests.unchanged(since: red), `git log --no-merges --format=%h 3c04ea001..HEAD --not main -- test` prints nothing.
+- **Kind:** blocked
+- **Opened:** 2027-01-01T16:29:20Z
+- **Line:** trunk
+- **Element:** trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+- **Reason:** blocked (run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/refactor/1): merge commit 467da20eb lacks the trailers and task citation (amend refused in this headless run); the full `npm test` after the merge passed
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-175 --how "<what solved it>"`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 -->
 ### N-171 · 2026-12-31 · trunk:task-418-select-a-phase-s-role-from-an-element-field-dl-229
