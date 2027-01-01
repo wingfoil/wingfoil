@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 -->
+### N-182 · 2027-01-01 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2027-01-01T23:37:48Z
+- **Line:** trunk
+- **Element:** trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+- **Reason:** dev-loop.review@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 waits for the approver
+- **Ready:** no: the last run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/review/1 ended rejected; open notices: N-181, N-031
+- **Head:** ae547f68
+- **Evidence:** run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-182 --reason 'Approved dev-loop.review@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 at ae547f68: run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/review/1 rejected'`
+
 <!-- key:review-reject-trunk-task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 -->
 ### N-181 · 2027-01-01 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
 
