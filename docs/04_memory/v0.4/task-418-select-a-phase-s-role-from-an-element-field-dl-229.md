@@ -296,7 +296,25 @@ and `typecheck-clean`, which reports the `SIBLING_ID` import). Every other suite
 
 Amendment asked of red: the import, `--assigned-to reviewer`, `shown.workflow.phases`, and `roleSelection` in `STEP_FIELDS`.
 
+### done (2027-01-01)
+
+The first review passed with no blocking finding. It noted that criterion 5 has no new test of the `{role}-session` prompt, which the
+approver accepted at the review gate: the prompt takes its role from the caller, and `test/mcp/role-prompts.test.ts` and
+`role-prompt-context.test.ts` cover it. The merge conflicted with `task-412`'s in two files; the four source files both tasks change
+merged by themselves. In `test/docs/name-resolvability.allowlist.ts` the four conflicting rows, two planned by each task, are dropped: the
+code now has the names. In `CHANGELOG.md` both entries stay. The full suite passed on the same tree outside `docs/`. Reviewed head `69a27d39e`, merged by `23e908b0e`.
+
 ### Retrospective
+
+- red: three defects in its new test file (an import from the wrong fixture, an option `workflow next` does not have, a payload path) and
+  a pinned key list it had not updated (`STEP_FIELDS`) blocked the first green run (`green/1`); a third red run (`dd35e603b`) and a second
+  green run followed. *Proposal:* red type-checks its test files and checks each option and payload path it uses against `--help` and
+  `spec-017` §8 before it closes.
+- red: its first run (`red/1`) failed `sources-read-only` on source files that its own commit `cdf29aadb` does not touch, as in
+  `task-416`. *Proposal:* the one recorded there.
+- refactor and review: neither run wrote a note in this file. The run log holds only the names and results of their checks, so the
+  review's one note was nowhere in the repository until the gate. *Proposal:* each of the two phases writes its note here, and a check of
+  the phase fails when the note is missing.
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
