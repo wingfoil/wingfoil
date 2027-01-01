@@ -286,6 +286,24 @@ case for each of 1 to 3 beside the table's: two result events, whose four counts
 which changes nothing; two models; a text and a negative number at a count's path. The comments of the shipped
 adapter, the two user documents and the CHANGELOG entry say "the result events", not "the final result event".
 
+### red (tester, 2027-01-01)
+
+Written from the ACs, `spec-016` as amended and the gate rulings, without reading `src/`. Red commit on the task branch:
+`test(task-425): red cases for the jsonl usage reader, the manifest rule and the stream argv`. Files: `test/storage/builtin-adapters-usage.test.ts`
+and `-headless.test.ts` (AC 1, moved), `test/agent/manifest-usage.test.ts` (AC 2), `test/agent/launch-usage-sources.test.ts`
+(ACs 3 and 4, D1 to D3 of the gate), `test/cli/agent-execute-usage.integration.test.ts` (AC 4 on the CLI),
+`P5.3.1-agent-execute.feature` (the D3 scenario, the ruled text).
+
+- Class: ACs 1 to 4 red-first; AC 5 documentation and AC 6 manual (checked at the gate), no test.
+- First run of the five files: 18 fail, 27 pass. Fails: the argv and `output` of the shipped adapter, the manifest refusal
+  text and `jsonl` acceptance, every `jsonl` reader case that has a value to read, and both CLI cases (manifest refused).
+- Pass on first run, as guards of the ruled behaviour: a stream with no result event or a result with no usage (every count
+  `not-reported`, no warning), which today reads nothing; they fail only if the reader invents a count or a warning.
+- The CLI cases use the fake agent, which prints one JSON line, so they pin one result event; the sum of several events, a
+  `system` event after them, two models, a text and a negative number at a count path, a line over 1 MiB and a last line
+  with no newline are in the in-process suite.
+- The test names of the gate's points: two results summed, `system` after them, two models, wrong types (one warning per path).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
