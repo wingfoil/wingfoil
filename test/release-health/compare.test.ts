@@ -245,6 +245,37 @@ describe('classifyMetric — the verdict per metric (dl-089 §3)', () => {
     expect(result.flags).toContain(`not-measurable: ${reason}`);
   });
 
+  describe('Q16 — Memory volume, a trend going down (task-421 AC 3, dl-126 Q1 (C))', () => {
+    const q16 = (words: Record<string, number>, ratio: number): MetricEntry => measured('Q16', { words_median: words, comment_line_ratio: ratio });
+
+    it('a median per type grown by more than 10 % is regressed; shrunk by more than 10 % improved; within it stable', () => {
+      const { classifyMetric } = loadCompare();
+      const prev = q16({ task: 1000, bug: 200 }, 20);
+      expect(classifyMetric(def('Q16'), q16({ task: 1100, bug: 200 }, 20), prev, DEFAULTS).verdict).toBe('stable');
+      expect(classifyMetric(def('Q16'), q16({ task: 1101, bug: 200 }, 20), prev, DEFAULTS).verdict).toBe('regressed');
+      expect(classifyMetric(def('Q16'), q16({ task: 899, bug: 200 }, 20), prev, DEFAULTS).verdict).toBe('improved');
+    });
+
+    it('the comment-line ratio is a share: more than 2 points up is regressed, more than 2 down improved', () => {
+      const { classifyMetric } = loadCompare();
+      const prev = q16({ task: 1000 }, 20);
+      expect(classifyMetric(def('Q16'), q16({ task: 1000 }, 22), prev, DEFAULTS).verdict).toBe('stable');
+      expect(classifyMetric(def('Q16'), q16({ task: 1000 }, 22.01), prev, DEFAULTS).verdict).toBe('regressed');
+      expect(classifyMetric(def('Q16'), q16({ task: 1000 }, 17.99), prev, DEFAULTS).verdict).toBe('improved');
+    });
+
+    it('one type regressed and another improved is regressed', () => {
+      const { classifyMetric } = loadCompare();
+      expect(classifyMetric(def('Q16'), q16({ task: 2000, bug: 100 }, 20), q16({ task: 1000, bug: 200 }, 20), DEFAULTS).verdict).toBe('regressed');
+    });
+
+    it('a type present on one side only has no reading and does not move the verdict', () => {
+      const { classifyMetric } = loadCompare();
+      expect(classifyMetric(def('Q16'), q16({ task: 1000, plan: 5000 }, 20), q16({ task: 1000 }, 20), DEFAULTS).verdict).toBe('stable');
+      expect(classifyMetric(def('Q16'), q16({ task: 1000 }, 20), q16({ task: 1000, plan: 5000 }, 20), DEFAULTS).verdict).toBe('stable');
+    });
+  });
+
   it('a previous value that is absent or not measurable makes the metric new', () => {
     const { classifyMetric } = loadCompare();
     expect(classifyMetric(def('G02'), measured('G02', 30), { id: 'G02', status: 'not-measurable', reason: 'no relevant commit in the window (total: 0)' }, DEFAULTS).verdict).toBe('new');
