@@ -91,20 +91,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Evidence:** run task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-183 --reason 'Approved dev-loop.design@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 at 9257d1f4: run task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 -->
-### N-182 · 2027-01-01 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2027-01-01T23:37:48Z
-- **Line:** trunk
-- **Element:** trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
-- **Reason:** dev-loop.review@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 waits for the approver
-- **Ready:** no: the last run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/review/1 ended rejected; open notices: N-181, N-031
-- **Head:** ae547f68
-- **Evidence:** run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/review/1 rejected
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-182 --reason 'Approved dev-loop.review@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 at ae547f68: run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/review/1 rejected'`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 -->
 ### N-104 · 2026-12-24 · trunk:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214
 
@@ -207,6 +193,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 -->
+### N-182 · 2027-01-01 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+
+- **Status:** closed 2027-01-02T07:27:20Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2027-01-01T23:37:48Z
+- **Line:** trunk
+- **Element:** trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+- **Reason:** dev-loop.review@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 waits for the approver
+- **Ready:** no: the last run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/review/1 ended rejected; open notices: N-181, N-031
+- **Head:** ae547f68
+- **Evidence:** run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-182 --reason 'Approved dev-loop.review@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 at ae547f68: run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/review/1 rejected'`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 -->
 ### N-190 · 2027-01-02 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
