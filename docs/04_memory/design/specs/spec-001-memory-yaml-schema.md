@@ -148,6 +148,9 @@ const StateMachine = z.object({
   and writes nothing (`bug-334`).
 - a state MAY be **both** in `waiting` and a key in `gates`: its forward edge is verb-less (picked up
   automatically) while it still exposes a manual `reject`/decline path.
+- a state in `gates` and **not** in `waiting` — the states `approve` leaves — is a **frozen state**: an element in it
+  keeps the body it entered with, and only `memory amend` changes it there (`spec-008` §2, `dl-184`). A state that is in
+  both is not one: nothing approves the element there. No key declares it.
 - a state that is a key in `returns` also has a backward edge, to `returns.<state>`, taken by
   `wingfoil memory park` (whatever else the state is).
 - a state that is the `from` of a side state has an edge into it, taken by `wingfoil memory park`; the side state's one
@@ -194,6 +197,7 @@ const MemoryTypeEntry = z.object({
   template:    TemplateConfig.optional(),
   states:      StateMachine.optional(),          // absent ⇒ defaults.states applies (REQ-STATE-08)
   amendable:   z.boolean().optional(),           // absent ⇒ false: `memory amend` refuses the type (dl-108 A3)
+  deprecate:   z.object({ by_role: z.literal('approver') }).strict().optional(),  // absent ⇒ `memory deprecate` needs no role (dl-027); declared ⇒ the approver (dl-220 Q1 (a))
   references:  z.record(z.string(), z.object({ type: z.string(), field: z.string() }).passthrough()).optional(),  // field -> the element field its value must match (bug-229)
 }).passthrough();
 
@@ -234,6 +238,15 @@ type at exit `1`. Absent means `false` so that amending is a choice made per typ
 decision is never an amendment: for an `adr` it is a new element, even where `adr` is amendable.
 The key is read from the `memory.yaml` committed at `HEAD`, like the state machine (`dl-080` (B)).
 There is no `defaults.amendable`: the choice is never inherited.
+
+**`deprecate` — whether retiring the type's documents needs the approver** (`dl-220` Q1 (a), `task-409`, from
+`minor-v0.4`). `deprecate: { by_role: approver }` makes `memory deprecate` on the type's documents run the shared
+approver check (`spec-018` §3, the agent-context refusal included), require `--reason` and record an `Approver:` line
+(`spec-008` §2); `wingfoil verify` holds such a commit to the approver (`spec-020` §4.4). `approver` is the only value:
+any other, another key beside it, or a value that is no map, is one `E_VALIDATION` issue at `types.<type>.deprecate`,
+`deprecate.by_role must be 'approver'`. Absent, any team member deprecates and the reason is optional (`dl-027`). The
+key is read from the `memory.yaml` committed at `HEAD`, like the state machine (`dl-080` (B)). `defaults`
+takes no such key: the choice is never inherited.
 
 **`not_applicable_allowed` — which required fields may say "does not apply"** (`dl-124` Q2 (a),
 `task-168`). A field listed here may hold the reserved not-applicable value `"n/a — <reason>"`
@@ -777,3 +790,8 @@ design gate.
 **Revision (2027-01-01, `task-420`) —
 the `{<field>}` row names `--set`, and says what `--field` does (`dl-197`).** No key of the schema changes. Edited in
 place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-420`'s design gate.
+
+**Revision (2027-01-02, `task-403`, `task-409`) — the frozen states (`dl-184`) and the `deprecate` key (`dl-220` Q1
+(a)).** The key is optional and an older build ignores it, so the file kind's `format` is not raised; the frozen states
+are read from `gates` and `waiting`. Edited in place without a supersede or a state change (`dl-047`), by the approver's
+`memory amend` at the tasks' design gates.
