@@ -75,9 +75,9 @@ reasons):
 | Check (rule) | What it judges | Where | Ships / stays |
 |--------------|----------------|-------|---------------|
 | `subject` | a `wf()` commit's subject is `wf({type}): {verb} {ids}` with a declared verb (`assign` in its canonical form) and `{type}` a type of `memory.yaml`; configuration scopes and `workflow:`/`agent:` records are not Memory operations | `:7-14`, `checkSubjectAndBracket` `:478-503` | ships |
-| `bracket` | no bracket on `add`/`submit`/`assign`; the canonical `[from → to]` elsewhere; only `sync` chains; `deprecate` ends in `deprecated`; `amend` is `[s → s]`; `park` and `resume` are one hop between two states | `:15-18`, `:504-530` | ships |
-| `body` | `approve`/`reject`/`amend` carry `Approver: Name <email> (approver)` as the first body line and a `Reason:` block; `park` and `resume` a `Reason:` block; `assign` no `Approver:`; any `Reason:` recordable under `dl-067`; at most one of each key line | `:19-25`, `checkBodyAndAuthority` `:533-561`, `approverGrammarFindings` `:564-571` | ships |
-| `authority` | a commit recording an approval: its author holds `approver` in the first parent's `dna.yaml`, and its `Approver:` line names that author (`dl-094`) | `:26-29`, `authorityFindings` `:574-588` | ships |
+| `bracket` | no bracket on `add`/`submit`/`assign`; the canonical `[from → to]` elsewhere; only `sync` chains; `deprecate` ends in `deprecated`; `amend` and `decide` are `[s → s]`; `park` and `resume` are one hop between two states | `:15-18`, `:504-530` | ships |
+| `body` | `approve`/`reject`/`amend`/`decide`, and a `deprecate` its type gates (`dl-220`), carry `Approver: Name <email> (approver)` — or `(<routed role>)` on a routed `reject` (`dl-221`) — as the first body line and a `Reason:` block; `park` and `resume` a `Reason:` block; `assign` no `Approver:`; any `Reason:` recordable under `dl-067`; at most one of each key line | `:19-25`, `checkBodyAndAuthority` `:533-561`, `approverGrammarFindings` `:564-571` | ships |
+| `authority` | a commit recording an approval: its author holds `approver` in the first parent's `dna.yaml`, and its `Approver:` line names that author (`dl-094`); a routed `reject`'s author holds the role a pending approval routes the gate to (`dl-221`) | `:26-29`, `authorityFindings` `:574-588` | ships |
 | `state` | a bracket matches the frontmatter and every hop is an edge of the machine; a single hop is an edge (`park`'s a `returns` edge or one into a side state, `resume`'s the one out of it); `submit` moves along an edge, `add` leaves the initial state, `assign` leaves status unchanged; a touched document the subject does not name keeps its status; a gated commit whose `memory.yaml` is missing or invalid is a finding | `:30-45`, `:779-936` | ships |
 | `verb-edge` (state) | `approve` a forward edge, `start` a forward edge not into the last state, `finalize` the forward edge into it, `reject` a `gates` reject edge; a `sync` across a reject edge cites the reject commit by sha (`dl-061` B.1); a named document gone at `HEAD` still has its bracket compared | `:48-53`, `verbEdgeFinding` `:434-446`, `:939-978` | ships |
 | `status-outside-wf` (state) | a non-merge commit that is not a Memory `wf()` operation changes no Memory document's `status` and creates none (`dl-139` (a)) | `:54-57`, `:1092-1125` | ships |
@@ -252,7 +252,8 @@ the parity; rewording them for consumers is a later revision, not v0.4. `.wingfo
 - **`dna.yaml` at the first parent**, for `authority` and `workflow-record-authority`: a commit cannot grant itself
   the role it exercises (the script, `:26-29`, `:747`). A root commit has no parent: no `dna.yaml`.
 - **`memory.yaml` at the first parent**, for the subject's type, the machine and the content roots (`subject`,
-  `state`, `verb-edge`, `status-outside-wf`, `supersedes-pair`). This **changes** the script, which reads it at the
+  `state`, `verb-edge`, `status-outside-wf`, `supersedes-pair`, `frozen-body`) and for the types whose `deprecate` is
+  gated (`body`, `authority`). This **changes** the script, which reads it at the
   commit itself (`:747`, `:1094`). The verb that wrote a commit read `memory.yaml` at `HEAD`, which was the commit's
   parent (the `command-baseline` read half, spec-008 §11); judging against the commit's own `memory.yaml` lets one
   hand commit widen a machine and move a document along the new edge, which no verb can do. A `memory.yaml` change is
@@ -299,30 +300,34 @@ Same commits; only when the verb parsed (`:504-530`).
 | the same with no bracket at all | `'<verb>' needs a [from → to] bracket` |
 | more than two states, verb not `sync` | `only 'sync' may chain states; '<verb>' brackets one hop` |
 | `deprecate` not ending in `deprecated` | `'deprecate' ends in 'deprecated'` |
-| `amend` not `[s → s]` | `'amend' brackets the unchanged state, [s → s]` |
+| `amend` or `decide` not `[s → s]` | `'<verb>' brackets the unchanged state, [s → s]` |
 | `park` not one hop between two different states | `'park' brackets one hop between two different states, [from → to]` |
 | `resume` not one hop between two different states | `'resume' brackets one hop between two different states, [from → to]` |
 
 #### 4.4 `body` and `authority` (categories `body`, `authority`)
 
 Same commits; only when the verb parsed (`checkBodyAndAuthority`, `:533-561`). A commit **records an approval** when
-its verb is `approve`, `reject` or `amend`, or when it has a line starting `Approver:` (any case).
+its verb is `approve`, `reject`, `amend` or `decide`, when it is a **gated `deprecate`** — its type declares
+`deprecate: { by_role: approver }` (`spec-001`) in the `memory.yaml` of §4.1 —, or when it has a line starting
+`Approver:` (any case). A **routed `reject`** is a `reject` whose `Approver:` line names a role other than `approver`.
 
 | Predicate | Category | Message |
 |-----------|----------|---------|
 | `assign` with an `Approver:` line | body | `'assign' is not an approval: it carries no Approver: line` |
 | records an approval, no `Approver:` line | body | `'<verb>' needs an Approver: line` |
 | `parseApprovalMetadata` fails (not the first body line, or not `Name <email> (role)`) | body | ``the Approver: line must be the first body line, as `Approver: Name <email> (role)` `` |
-| the role is not `approver` | body | `the Approver: role is '<role>', not 'approver'` |
+| the role is not `approver`, on any commit but a `reject` | body | `the Approver: role is '<role>', not 'approver'` |
 | more than one `Approver:` line | body | `<n> Approver: lines; an approval records one` |
-| `approve`/`reject`/`amend` with no `Reason:` line; `park` or `resume` with none | body | `'<verb>' needs a Reason: block` |
+| `approve`/`reject`/`amend`/`decide` or a gated `deprecate` with no `Reason:` line; `park` or `resume` with none | body | `'<verb>' needs a Reason: block` |
 | more than one `Reason:` line | body | `<n> Reason: lines; a commit records one Reason: block` |
 | a `Reason:` key not spelled `Reason:` | body | ``the Reason: key is written `Reason:` `` |
 | the `Reason:` block is blank or has a `dl-067` defect (`reasonRefusalMessage`) | body | `the Reason: block <refusal without its "invalid flag value: --reason " prefix> (dl-067)` |
 | records an approval (not `assign`), no `dna.yaml` at the first parent | authority | `no .wingfoil/dna.yaml is committed before this commit, so no approval authority can be established` |
 | … `dna.yaml` there does not validate | authority | `the .wingfoil/dna.yaml committed before this commit does not validate (<first issue>)` |
-| … the author's email holds no `approver` role in `team.members` (`hasApproverRole`) | authority | `the author <<email>> holds no approver role in team.members (dl-094)` |
+| … the author's email holds no `approver` role in `team.members` (`hasApproverRole`), on any commit but a routed `reject` | authority | `the author <<email>> holds no approver role in team.members (dl-094)` |
+| … a routed `reject`, for each id of its subject that no pending approval at the first parent lets the author reject as `<role>` (below) | authority | `the reject is recorded as '<role>', but no pending approval at its first parent routes '<type>:<id>' to that role (dl-221)` |
 | … the `Approver:` email differs from the author's, ignoring case | authority | `the Approver: line names <<approver email>>, but <<author email>> authored the commit (dl-094)` |
+| a gated `deprecate` with no `Approver:` line | authority | `'deprecate' of type '<type>' needs the approver (memory.yaml declares deprecate.by_role at the first parent), yet it has no Approver: line` |
 
 The `dl-067` row interpolates `reasonRefusalMessage`, so every refusal of `spec-008` §2's reason rule is a `body`
 finding on a recorded `Reason:` block too. The refusal of a reason that states nothing — a single `<…>` placeholder,
@@ -331,12 +336,20 @@ release, so the check's `since` stays `0.4.0`: `the Reason: block must state a r
 <placeholder> (dl-067)`. No `Reason:` block reachable from any ref of this repository is such a reason (T-41), so the
 row adds no finding to its history.
 
-**Routed and opt-in authority.** `dl-221` (a) (`ready`, v0.4) lets a role a workflow routes a gate to `reject`, with
-an `Approver:` line naming that role, and `dl-220` Q1 (a) (`ready`, v0.4) lets a type declare who may `deprecate`.
-Under this section both commits are findings (`the Approver: role is …`, `holds no approver role`), because the
-check knows only the `approver` role. The task that implements either decision amends this section in the same task —
-the role the parent's committed configuration authorizes for that verb and type, read at the first parent as here —
-so the verb never fails a commit a shipped verb wrote (§10, AC-12).
+**Routed and opt-in authority** (from `task-409` and `task-411`). The check applies the rule of the verb that writes the
+commit, read at the first parent, so it never fails a commit the verb of the same version wrote (§10, AC-12); an
+older build knows neither declaration.
+
+- *A gated `deprecate`* (`dl-220` Q1 (a)) is an approval like the others: every row above applies. One with neither an
+  `Approver:` nor a `Reason:` line gives the two `body` findings and the last `authority` row, and, when its author is
+  no approver, the `holds no approver role` row too. A `deprecate` of a type that declares nothing there — no
+  `memory.yaml` committed, or one that does not validate, included — is judged on its `Approver:` line when it has one,
+  and on nothing otherwise.
+- *A routed `reject`* (`dl-221` (a)) passes when the workflow state deduced at the first parent has a pending approval
+  that carries the element, routed `by_role` to the role the line names, and the author holds that role in the
+  `dna.yaml` there (`spec-017` §5.1). Every id of the subject is judged. The deduction runs for a routed `reject` only,
+  behind the history reader (§4.13); one that cannot be made there routes nothing. A `reject` whose line names
+  `approver` is judged by the approver's row.
 
 #### 4.5 `state` (category `state`)
 
@@ -347,7 +360,7 @@ token of the subject equals its file's basename or is a prefix of it followed by
 | Predicate | Message |
 |-----------|---------|
 | a gated commit whose `memory.yaml` is absent or does not validate | `<why>: its state cannot be checked`, `<why>` one of `no .wingfoil/memory.yaml is committed at this commit`, `the .wingfoil/memory.yaml committed at this commit does not validate (<issue>)` |
-| a single-hop bracket, verb not `amend`, `park` or `resume`, that is no edge of the machine (`isMachineEdge`) | `<from> → <to> is not an edge of the '<type>' machine at this commit` |
+| a single-hop bracket, verb not `amend`, `decide`, `park` or `resume`, that is no edge of the machine (`isMachineEdge`) | `<from> → <to> is not an edge of the '<type>' machine at this commit` |
 | a `park` hop that is neither `returns.<from>` nor the edge from a side state's `from` into it (`spec-001`) | `<from> → <to> is not a returns edge of the '<type>' machine at this commit` |
 | a `resume` hop that is not from a side state to its `from` | `<from> → <to> is not the way back from a side state of the '<type>' machine at this commit` |
 | `verifyTransitionConsistency` on a named document, bracketed subject: `mismatch` | `<path>: the bracket declares <a> → <b>, the frontmatter went <c> → <d>` |
@@ -357,13 +370,17 @@ token of the subject equals its file's basename or is a prefix of it followed by
 | `assign` that changed status | `<path>: 'assign' never changes status, yet it went <from> → <to>` |
 | `add` leaving a state other than the machine's first | `<path>: 'add' leaves it in the initial state '<initial>', not '<to>'` |
 | `submit` moving along no edge | `<path>: 'submit' moved it <from> → <to>, not an edge of the '<type>' machine at this commit` |
+| a `decide` that changes a path, whatever the path | `'decide' changes no file` |
+| a `decide`, for each id of its subject that is the basename of no Memory document at this commit | `<id> is no document at this commit` |
+| a `decide`, for each other id whose document has a `status` at this commit other than `<s>`, the bracket's first state | `<id> is not in state <s> at this commit` |
 
 The messages that say "at this commit" — the first row's two `<why>` texts and every "machine at this commit" — keep
 the script's wording for parity, as §4.2's does; under §4.1 they mean "in force when this commit was written", the
 first parent's `memory.yaml`.
 
 What is **not judged** is listed, never failed, in the report's `stateUnchecked` with its reason (`:781`, `:787-794`,
-`:843`, `:854`, `:888`): history with no machine, no touched document named by the subject, a named document gone at
+`:843`, `:854`, `:888`): history with no machine, no touched document named by the subject (a `decide`, which touches
+none, excepted: its own rows judge it), a named document gone at
 `HEAD` under a verb whose bracket cannot be compared, a revision that does not parse or is in a newer format.
 
 #### 4.6 `verb-edge` (category `state`)
@@ -446,7 +463,7 @@ gates only commits after its introduction") does not carry over to the verb: the
 say so (Consequences). The predicate: on every **non-merge** commit of the
 range whose message (subject and body) has a line starting `Approver:` (any letter case), each line matching
 `^(co-authored-by|ai-model):` (any letter case), anywhere in the message, is one finding naming the key as written
-(`:1039-1059`). Keyed on the `Approver:` line, not on a verb list, so `approve`, `reject`, `amend`, a gated
+(`:1039-1059`). Keyed on the `Approver:` line, not on a verb list, so `approve`, `reject`, `amend`, `decide`, a gated
 `deprecate` (`dl-220` Q1 (a)), a routed `reject` (`dl-221` (a)) and every `workflow:` record with an `Approver:` line
 are covered with no change to the rule.
 
@@ -527,6 +544,7 @@ script as an extension").
 | `carries-content` | ships | the `Carries content:` line is `spec-008` §2's declaration of a submit, which `memory submit` writes from the comparison the check repeats (`describeDocumentChanges`): a commit the shipped verbs write passes it by construction (§4.14, `bug-287`) |
 | `subject-id` | ships | `spec-008` §7: every commit subject carries the full id, never a short reference, and the shipped verbs write it so (§4.15, `bug-458`) |
 | `approver-line` | ships | an `Approver:` line makes any commit an approval commit (`spec-018` §0), so its grammar and authority are P1.7's and `dl-094`'s wherever it is written; the shipped verbs write it only as §4.4 and §4.10 judge it (§4.16, `bug-467`) |
+| `frozen-body` | ships | what the approver accepts is what was submitted (`dl-184`, `spec-008` §2): of the shipped verbs only `amend` commits a body change in a frozen state, and it is the declared one (§4.17) |
 | `config-version` | stays | the once-per-branch version bump is this repository's `doc-versioning` directive (`test/lint/version-bump.test.ts`); a consumer's configuration has no such rule, and the verbs' own 0.1 raise (`dl-174`) is a writer behaviour, not a range rule |
 | `plan-retrospective` | stays | the `### Retrospective` subsection is this repository's plan template and `dl-115` Q2 (a) |
 | `co-author-identity` | stays | `git-conventions` §7 "Which name" (`bug-240`: the identity is the `team.agents` entry's `name` and `email`) and §9's rule (`bug-475`, `bug-535`) restrict every `Co-Authored-By:` to a team entry, declared at the commit's first parent or at the base of the range (`bug-617`), and forbid a repeated pair; a project may credit contributors outside its team in that trailer, and the verbs guarantee only the trailers they write (`spec-018` §2). Open question OQ-5 |
@@ -567,9 +585,11 @@ the consistency walk is computed from the frontmatter walk of the same path (`tr
 with `gated: true`, the whole-history mode of §5.1 (the verb with neither option): a commit made before any
 `memory.yaml` was committed is marked as §4.5's first row says. An entry is marked when the checks return at least
 one finding for its commit, the findings de-duplicated and ordered as §3 orders one commit's; a `stateUnchecked`
-reason is not a mark. `memory search --verify` calls the same function once per match. So the entry the mark names
-is the commit on which `wingfoil verify` with neither option reports a finding about the commit or the element
-(T-34, T-36, T-37).
+reason is not a mark. The commits `memory history` lists include those that change no file, a `decide` and an instance's
+phase records (`spec-008` §2, `task-408`): they are judged as any other, the `decide` rows of §4.5 on the element alone
+when the subject lists several ids. `memory search --verify` calls the same function once per match. So the entry the
+mark names is the commit on which `wingfoil verify` with neither option reports a finding about the commit or the
+element (T-34, T-36, T-37).
 
 **A check that needs the whole commit** (`task-377`). Each check is told, beside `gated`, whether its reader reports
 every path of a commit or only the element's: the mark runs every check with the second. `subject-id`'s second row
@@ -628,7 +648,7 @@ transitions with no line, 584 submits without the line written before it existed
 the line written after it (`7a48bc2f0`, a plan submitted by hand on 2026-10-11) and one line naming items no writer
 writes (`0aa55f0c0`, `frontmatter fields 'version', …`) (T-41).
 
-`since` is `0.4.0`, the release that ships it with the other eleven (§5.3).
+`since` is `0.4.0`, the release that ships it with the others (§5.3).
 
 #### 4.15 `subject-id` (category `subject`) — `bug-458`, from `task-377`
 
@@ -639,7 +659,7 @@ paths, a rename as both paths):
 | Predicate | Message |
 |-----------|---------|
 | an id that is a short form (a prefix followed by `-`) of the file basename of one or more touched `.md` paths, none of which has the id as its basename | `the subject names '<id>', not the full id of the document the commit changes: '<full ids, "', '"-joined, sorted>' (spec-008 §7, bug-458)` |
-| on a commit that touches at least one `.md` path, an id that is neither the basename nor a short form of the basename of any of them (not judged by the mark, §4.13; a commit touching none is `state`'s `stateUnchecked` entry, §4.5) | `the subject names '<id>', which is no document the commit changes (spec-008 §7, bug-458)` |
+| on a commit that touches at least one `.md` path, an id that is neither the basename nor a short form of the basename of any of them (not judged by the mark, §4.13; a commit touching none is `state`'s `stateUnchecked` entry, a `decide` excepted, §4.5) | `the subject names '<id>', which is no document the commit changes (spec-008 §7, bug-458)` |
 
 One finding per id, in subject order. `memory history` keeps reading such a commit by its path (`bug-458`). Over this
 repository's history at `ffad37db8`, among 7755 Memory `wf()` commits, 90 ids are short forms of the one document their
@@ -661,6 +681,27 @@ commit are judged alike: an `Approver:` line makes any commit an approval commit
 write one only on the commits §4.4 and §4.10 judge. Over this repository's history at `ffad37db8`, two such commits
 carry a line starting `Approver:`, each inside prose that wraps onto it (`339420aab`, before `fcd435695`; `89432fb24`,
 after it); the script gates the check from its marker's introduction, so both are history there. `since` is `0.4.0`.
+
+#### 4.17 `frozen-body` (category `state`) — `dl-184`, from `task-403`
+
+Judges every non-merge commit of the range, whatever its subject, on each document it changes that is a Memory document
+both at the first parent (at its path there, a rename followed) and at the commit. A finding when the document's status
+at the first parent is a **frozen state** of its type — in `gates` and not in `waiting` (`spec-001`), under §4.1's
+`memory.yaml` — and its body, the Markdown after the frontmatter block, differs between the two, byte for byte, unless
+the commit is a `wf(<type>): amend` whose subject names the document (§4.5's naming rule):
+
+`<path>: its body changed while it was '<state>', a gated state, in a commit that is not a wf() amend (dl-184)`
+
+One finding per document. So a plain commit is judged, and a Memory `wf()` commit of any other verb too: an `approve`
+that also changes the body records a decision on a text nobody submitted. Not judged: a change of frontmatter alone; an
+edit in a state no `approve` leaves, a state both in `gates` and `waiting` included; and what a merge changes itself
+(§0). A body edit that reaches the line by a merge is judged on its own commit, in the state its first parent records:
+one made on a branch where the element was not yet in the frozen state is no finding here, and `memory approve` refuses
+it (`spec-008` §2).
+
+Over this repository's history at `3dbf1dc59`, about 400 of the 14720 non-merge commits change about 430 such documents,
+385 of them tasks in `in-review`; the last is of 2026-12-17 (`598f7bf00`). The script gates the check from its marker's introduction
+(§6.1 step 3), so all are history there. `since` is `0.4.0`.
 
 ### 5. Starting mode
 
@@ -831,7 +872,8 @@ order; camelCase, as the script's report and `workflow list`'s `executableNow`:
     { "check": "trailer-paragraph", "rule": "body", "since": "0.4.0" },
     { "check": "carries-content", "rule": "body", "since": "0.4.0" },
     { "check": "subject-id", "rule": "subject", "since": "0.4.0" },
-    { "check": "approver-line", "rule": "body", "since": "0.4.0" }
+    { "check": "approver-line", "rule": "body", "since": "0.4.0" },
+    { "check": "frozen-body", "rule": "state", "since": "0.4.0" }
   ],
   "commits": { "range": 0, "memory": 0, "other": 0, "gated": 0 },
   "findings": [
@@ -999,6 +1041,12 @@ in a child process with the `spec-018` §1 environment markers removed. "Gated" 
 | T-53 | the script with `--base` declaring a `team.agents` entry: a commit signed with it on a branch cut before the entry; the same without `--base`; a commit signed with it after the range removed the entry | none; `co-author-identity` with the message unchanged; none (§6.1 step 4) |
 | T-54 | the script with `--base` not declaring the entry: the commit that adds the entry and signs with it; a co-author declared nowhere | `co-author-identity` on both, the message naming `--base` |
 | T-55 | the script with a `--base` that has no `dna.yaml`, or one that does not validate: an unknown co-author; one the first parent declares | one `co-author-identity` finding and none about the base; none |
+| T-56 | (`task-403`) on a task in `pending`: a `docs:` commit that changes its body; a `wf(task): approve` that also changes it; a `docs:` commit that changes only another frontmatter field; a `memory amend`; then, on a type with a state both in `gates` and `waiting`, a `docs:` body edit in that state; a `docs:` body edit in `backlog`; a merge that brings a body edit made on a branch where the task was not yet `pending` | `frozen-body`, the §4.17 message, on the first two; none on the others |
+| T-57 | this repository at the task's merge candidate: `frozen-body` over the whole history, with the script's introduction | findings in the measure §4.17 gives, the exact number recorded in the task's notes, none gated by the script |
+| T-58 | (`task-408`) `memory decide` by an approver; by hand, each on its own commit: a `decide` with no `Approver:` line, with no `Reason:` block, by a non-approver, bracketed `[a → b]` on an edge that is no reject, one that changes a file that is no `.md`, one whose bracket state is not the element's, one naming no document | none on the first, and no `stateUnchecked` entry; one finding of its own row on each other: §4.4's two `body` rows, its `holds no approver role` row, §4.3's self-loop row, §4.5's three `decide` rows (the `[a → b]` one also has a §4.5 row when `a` is not the element's state) |
+| T-59 | (`task-409`) on a type whose parent `memory.yaml` declares `deprecate.by_role`: `memory deprecate` by the approver; a plain `wf(<type>): deprecate` with no body by an approver, then by another member; one with the two lines by a non-approver; then a plain `deprecate` of an undeclared type, and one of the declared type made before the declaration | none; `'deprecate' needs an Approver: line`, `'deprecate' needs a Reason: block` and §4.4's last `authority` row; the same three and `holds no approver role`; `holds no approver role` alone; none; none |
+| T-60 | (`task-411`) a routed `reject` written by the verb; the same subject and body by hand when no open run awaits the element, and when the author does not hold the role; an `approve` whose line names the routed role | none; the routed `authority` row, alone, on the second and the third; on the `approve` the role row of `body`, and `holds no approver role` |
+| T-61 | `memory history` of T-58's task, and of a plan with a `workflow finalize` record on an `approval:` phase, then with one written by hand without its `Approver:` line | the `decide` entries are listed, those with a finding marked; the plan's records are listed, the second marked with §4.10's finding |
 
 ### 10. Acceptance criteria
 
@@ -1041,6 +1089,12 @@ The w1 task(s) built from this spec take these, each classified red-first or cha
 16. **AC-16** (`task-398`) §4.6's short form and linking field, and §4.16's merges, as their sections say (T-50 to T-52).
 17. **AC-17** (`task-431`) `co-author-identity` reads the base's `dna.yaml` beside the first parent's, as §6.1 step 4 says
     (T-53 to T-55).
+18. **AC-18** (`task-403`) `frozen-body` judges exactly the commits §4.17 names, with its marker in the script's
+    `CHECKS` in the same commit (§6.1 step 3), and shares its predicate with `memory approve`'s refusal (T-56, T-57).
+19. **AC-19** (`task-408`) The `decide` rows of §4.3 to §4.5 and the mark of the entries that change no file (T-58,
+    T-61).
+20. **AC-20** (`task-409`) The gated `deprecate` of §4.4, read at the first parent (T-59).
+21. **AC-21** (`task-411`) The routed `reject` of §4.4, by the rule `memory reject` applies (T-60).
 
 ## Consequences
 
@@ -1112,8 +1166,8 @@ check or exit code is a breaking change, released as such (`CHANGELOG.md`).
   and `.githooks/pre-push` comments (§6.4), the moved tests.
 
 **Revision triggers:** a check added or removed (with its `since`, §5.3); a message reworded for consumers; OQ-4
-revisited if range runs prove insufficient (a project with no `--base` available in its CI); `dl-220`/`dl-221`'s
-authority (§4.4); L1 signed approvals (the `authority` check then reads a signature); OQ-6 (the build).
+revisited if range runs prove insufficient (a project with no `--base` available in its CI); another verb or role with
+approval authority (§4.4); L1 signed approvals (the `authority` check then reads a signature); OQ-6 (the build).
 
 ## Process Notes
 
@@ -1320,3 +1374,9 @@ approver's `memory amend` at `task-431`'s design gate.
 §4.3 to §4.5: `resume`, and `park` into a side state (`dl-224`).** The check's verb list follows `MEMORY_OPERATIONS`.
 Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-402`'s
 design gate.
+
+**Revision (2027-01-02, `task-403`, `task-408`, `task-409`, `task-411`) — §4.1, §4.3 to §4.5, §4.9, §4.12, §4.13, §4.17,
+§7, §9 and §10: the `frozen-body` check (`dl-184`), `decide` (`dl-219`), the gated `deprecate` (`dl-220` Q1 (a)) and the
+routed `reject` (`dl-221`).** §4.4 said the tasks that implement the last two amend it; its closing paragraph now states
+their rule. T-56 to T-61 and AC-18 to AC-21 are added. Edited in place without a supersede or a state change (`dl-047`),
+by the approver's `memory amend` at the tasks' design gates.
