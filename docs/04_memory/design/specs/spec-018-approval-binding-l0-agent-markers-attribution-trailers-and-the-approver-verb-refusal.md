@@ -79,10 +79,11 @@ commit-message contract `spec-008` §2 and `git-conventions` §7 must quote, not
 - **Agent trailer** — a message line whose key, in any letter case, is `Co-Authored-By` or `AI-Model`, anywhere in the
   commit message (body or trailer paragraph). The definition is the existing check's pattern
   (`scripts/check-governance.cjs:137`), on purpose: the verb and the check agree by construction.
-- **Approval commit** — a commit whose message has a line starting `Approver:` (any letter case): today `wf(…):
-  approve|reject|amend`, the `workflow: finalize` record of an `approval:` phase, the `workflow: adopt` records of a
-  bulk adoption and the `workflow: rekey` record (`src/core/provenance-record.ts:10`, `:47`); tomorrow a gated
-  `deprecate` (`dl-220` Q1 (a)) and a routed `reject` (`dl-221` (a)).
+- **Approval commit** — a commit whose message has a line starting `Approver:` (any letter case): `wf(…):
+  approve|reject|amend|decide` (`decide` from `dl-219`), a routed `reject` included (`dl-221` (a)), a **gated
+  `deprecate`** — one of a type whose `memory.yaml` entry declares `deprecate: { by_role: approver }` (`spec-001`,
+  `dl-220` Q1 (a)) —, the `workflow: finalize` record of an `approval:` phase, the `workflow: adopt` records of a
+  bulk adoption and the `workflow: rekey` record (`src/core/provenance-record.ts:10`, `:47`).
 - **Approver-gated operation** — an operation whose pre-flight calls the shared approver check of §3.
 
 ### 1. The agent markers
@@ -140,8 +141,9 @@ WingFoil's own code sets it (criterion (i)); a Tool call is made by an MCP clien
 What follows from it, with no code of the approver check's own:
 
 - **The approver-gated operations refuse every Tool call** that reaches the approver check: `memory.approve`,
-  `memory.reject` and `memory.amend` are listed Tools (`spec-004` §4.1, §4.2's bijection holds) whose every such call is
-  `E_AGENT_CONTEXT` (§3.2), whatever git identity the server runs as. The order is the CLI's (§3.1, `spec-006` §7): the
+  `memory.reject`, `memory.amend` and `memory.decide` are listed Tools (`spec-004` §4.1, §4.2's bijection holds) whose
+  every such call is `E_AGENT_CONTEXT` (§3.2), whatever git identity the server runs as, and so is every such call of
+  `memory.deprecate` on a type that declares `deprecate.by_role`. The order is the CLI's (§3.1, `spec-006` §7): the
   Tool's argument check first, a usage refusal (`spec-004` §4.3), then the operation's pre-flight — identity,
   membership, transition legality — then the refusal. All of them refuse and write nothing.
 - **Every other Tool commit carries the agent trailers** (§2.1). A Tool takes neither `--co-author` nor `--ai-model`
@@ -172,12 +174,11 @@ with `CLAUDE_CODE_CHILD_SESSION` set lists both, in §1's order.
 #### 2.1 Which commits
 
 Every commit a mutating operation writes in an agent context carries the agent trailers — `memory add`, `submit`,
-`deprecate` (ungated), `park`, `resume`; `dna set|add|update|remove`; `directive create|assign|remove`; `workflow start`, `end`,
-`create`, `remove`, `adopt` (single form), `finalize` on a phase without `approval:`; and any operation registered
-`mutates: true` later. The approver-gated operations never write one: they refuse first (§3), and on them the
-trailer half of §2.3–§2.5 does not run at all (§2.6). `init` writes none (there is no committed `team.agents` to
-read), nor does `agent execute` (§1.1). A commit written outside an agent context is byte-for-byte what it is today
-(§6, T-10).
+`deprecate` (ungated, §0), `park`, `resume`; `dna set|add|update|remove`; `directive create|assign|remove`; `workflow
+start`, `end`, `create`, `remove`, `adopt` (single form), `finalize` on a phase without `approval:`; and any operation
+registered `mutates: true` later. The approver-gated operations never write one: they refuse first (§3), and on them the
+trailer half of §2.3–§2.5 does not run at all (§2.6). `init` writes none (there is no committed `team.agents` to read),
+nor does `agent execute` (§1.1). A commit written outside an agent context is byte-for-byte what it is today (§6, T-10).
 
 The author and committer stay the git identity of the session (`spec-006` §7, "One identity, never two"); the agent
 appears only as a co-author. `dl-169` (whether `team.agents` entries count as authors) is `in-discussion`, deferred to
@@ -254,7 +255,7 @@ A Tool call takes no `--ai-model` (§1.2): its model is the `WINGFOIL_AGENT_MODE
 
 #### 2.5 Refusals of the trailer half
 
-All exit `1`, `VALIDATION`, except the blank-value usage check (exit `2`, last bullet), before anything is read past the pre-flight and before anything is written:
+All exit `1`, `VALIDATION`, except the blank-value usage check (exit `2`, last bullet), before anything is read past the pre-flight (for `memory deprecate`, past the document and its type, §2.6) and before anything is written:
 
 - `--co-author` or `WINGFOIL_AGENT` names no entry: `unknown team.agents entry '<name>' (from <--co-author|WINGFOIL_AGENT>): the committed dna.yaml declares <comma-separated names, or "none">`.
 - The signing entry declares no `email` (`dl-158` Rule 2 (ii), `git-conventions` §7: no form of `Co-Authored-By:`
@@ -271,7 +272,11 @@ never re-read (`dl-064` B.1): to the approver check (§3) and to the commit prim
 It reads `env` as a parameter (the CLI passes `process.env`, the MCP registrar the server's environment and the Tools
 channel of row 5, §1.2), so it is a pure function of its inputs and of `HEAD`.
 
-`gated` is `true` for an approver-gated operation (§0), declared by the operation, not inferred. There it computes
+`gated` is `true` for an approver-gated operation (§0), declared by the operation, not inferred. For two of them the
+declaration depends on what the operation is run on, so the call comes later than `requireGitIdentity`: `workflow
+finalize`'s on the step's phase (`spec-017` §7.9), and `memory deprecate`'s on the type's `deprecate.by_role`, once the
+document is located (`spec-008` §2). So on every type a `deprecate` in an agent's session is told that its document does
+not exist or is already deprecated before §2.5's refusals and §2.3's warning. When `gated` is `true`, it computes
 `markers` only: `attribution` is `null`, `team.agents` is not read, no §2.5 refusal fires and no §2.3 warning is
 printed. An agent context on a gated operation is therefore told `E_AGENT_CONTEXT` (§3.2) and nothing else —
 `WINGFOIL_AGENT=Nobody memory approve …` does not get `unknown team.agents entry 'Nobody'`, which would print the
@@ -294,12 +299,13 @@ either function reaches the check without them. The authority refusal itself sta
 approve type '<type>'`, `dl-063` clause B); `<command>` feeds only the `E_AGENT_CONTEXT` message.
 
 Through the shared check, the refusal covers, with no code of their own: `memory approve`, `memory reject`,
-`memory amend`, `workflow finalize` on an `approval:` phase (via `requireApprovalAuthority`), `workflow adopt --plan
---apply`, `workflow rekey`; and every operation that gains the approver requirement later. Two v0.4 decisions reuse it
-by construction: `dl-220` Q1 (a)'s gated `deprecate` "reuses the shared check (so it inherits `dl-212`'s agent
-refusal)", and `dl-221` (a)'s routed `reject`, whose routed-role check is not the approver check: it calls
-`refuseAgentContext` first, itself, as its ratification requires (`b0d9b22ce`: "the routed reject goes through the
-same agent refusal"). Any future authority check that records a decision does the same.
+`memory amend`, `memory decide` (`dl-219`), `workflow finalize` on an `approval:` phase (via
+`requireApprovalAuthority`), `workflow adopt --plan --apply`, `workflow rekey`, `memory deprecate` on a type that
+declares `deprecate.by_role` (`dl-220` Q1 (a): it "reuses the shared check (so it inherits `dl-212`'s agent refusal)");
+and every operation that gains the approver requirement later. One case needs code of its own, `dl-221` (a)'s routed
+`reject`, whose routed-role check is not the approver check: it calls `refuseAgentContext` first, itself, as its
+ratification requires (`b0d9b22ce`: "the routed reject goes through the same agent refusal"). Any future authority check
+that records a decision does the same.
 
 The position in each verb's order is the shared check's position today (`spec-006` §7 step 4: after transition
 legality, `src/core/index.ts:1557`); the refusal does not move earlier. An agent attempting an illegal approval is told
@@ -318,8 +324,8 @@ hint: run '<command>' yourself, from a terminal no agent started — not through
 ```
 
 - `<command>` is the command as the grammar names it: `memory approve`, `memory reject`, `memory amend`,
-  `workflow finalize`, `workflow adopt --plan --apply`, `workflow rekey`. The approver check takes it from its caller,
-  beside the existing `refusal` text.
+  `memory decide`, `memory deprecate`, `workflow finalize`, `workflow adopt --plan --apply`, `workflow rekey`. The
+  approver check takes it from its caller, beside the existing `refusal` text.
 - `<markers>` lists each present marker in §1's order, `, `-joined: `WINGFOIL_AGENT is set`, `--co-author was given`,
   `CLAUDE_CODE_CHILD_SESSION is set`, `CODEX_SANDBOX is set`, `the call came through the MCP server`. A variable's value
   is never printed.
@@ -357,9 +363,9 @@ replacing `approval-ai-trailer`'s scope (`scripts/check-governance.cjs:66-69`, `
 
 - **`approval-agent-trailer`**: on every non-merge commit of the range, if the message has a line starting
   `Approver:` (any case), each line matching `^(co-authored-by|ai-model):` (any case), anywhere in the message, is one
-  finding, naming the key. It covers `wf(…): approve|reject|amend`, a gated `deprecate`, a routed `reject`, and every
-  `workflow:` record with an `Approver:` line — the set §0 defines, keyed on the `Approver:` line, not on a verb list,
-  so an approver-gated verb added later is covered without a change to the rule.
+  finding, naming the key. It covers `wf(…): approve|reject|amend|decide`, a gated `deprecate`, a routed `reject`, and
+  every `workflow:` record with an `Approver:` line — the set §0 defines, keyed on the `Approver:` line, not on a verb
+  list, so an approver-gated verb added later is covered without a change to the rule.
 - **Starting mode.** In the verb, the population is the invocation's (`spec-020` §5.1): every finding of a `--base`
   range is gated, `--introduced-at <rev>` makes `<rev>` and its ancestors history, and a whole-history run gates every
   commit and warns. In this repository's script, the extension of the verb, the rule keeps its per-check introduction
@@ -401,7 +407,7 @@ names. Fixture: a repository whose committed `dna.yaml` makes the git identity a
 | T-6 | `CLAUDECODE=1 memory approve …` | exit 0: approved, the commit carries no agent trailer |
 | T-7 | `WINGFOIL_AGENT=Nobody memory approve …`; and `CLAUDE_CODE_CHILD_SESSION=1 memory approve …` with `team.agents: []` | exit 1, `E_AGENT_CONTEXT` only: no `unknown team.agents entry`, no agent name printed, no `W_NO_AGENT_ENTRY` or `W_AGENT_ENTRY_GUESSED` on stderr (§2.6) |
 | T-8 | `WINGFOIL_AGENT=Claude CODEX_SANDBOX=1 memory reject …` | exit 1, markers listed in §1 order |
-| T-9 | each of `memory reject`, `memory amend`, `workflow finalize` (approval phase), `workflow adopt --plan --apply`, `workflow rekey` under `WINGFOIL_AGENT=Claude` | exit 1, `E_AGENT_CONTEXT` with that `<command>`; one parametrized test over a list asserted equal to the shared check's call sites outside its own module (`grep -rn "requireApproverAuthority(\|requireApprovalAuthority(" src \| grep -v '^src/core/approval-authority.ts:'`, six lines today), so a new caller without a case fails |
+| T-9 | each of `memory reject`, `memory amend`, `memory decide`, `memory deprecate` (a type that declares `deprecate.by_role`), `workflow finalize` (approval phase), `workflow adopt --plan --apply`, `workflow rekey` under `WINGFOIL_AGENT=Claude` | exit 1, `E_AGENT_CONTEXT` with that `<command>`; one parametrized test over a list asserted equal to the shared check's call sites outside its own module (`grep -rn "requireApproverAuthority(\|requireApprovalAuthority(" src \| grep -v '^src/core/approval-authority.ts:'`, eight lines once `task-408` and `task-409` are in: `memory approve` and one per case here), so a new caller without a case fails |
 | T-10 | no marker: `memory approve`, `memory submit`, `memory add` | exit 0; commit message byte-identical to the pre-L0 fixture (no agent trailer, no body line) |
 | T-11 | `WINGFOIL_AGENT=Claude memory submit <id>` | exit 0; final paragraph `WingFoil-Version: …`, `Co-Authored-By: Claude <…>`, `AI-Model: not-reported`, one paragraph (`git log -1 --format='%(trailers:key=Co-Authored-By)'` reads it) |
 | T-12 | `WINGFOIL_AGENT=Claude memory submit <id> --co-author Other --ai-model m-1` | `Co-Authored-By: Other <…>`, `AI-Model: m-1` (`--co-author` wins over the environment) |
@@ -547,3 +553,8 @@ state change (`dl-047`), pending the approver's `memory amend`.
 §2.1 names `memory resume` (`dl-224`).** It is ungated, as `memory park` is.
 Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at `task-402`'s
 design gate.
+
+**Revision (2027-01-02, `task-408`, `task-409`, `task-411`) — §0, §1.2, §2.1, §2.6, §3.1, §3.2, §4 and §6 (T-9): `memory
+decide` (`dl-219`), the gated `deprecate` (`dl-220` Q1 (a)) and the routed `reject` (`dl-221`) under the refusal.** No
+marker, trailer or message changes. Edited in place without a supersede or a state change (`dl-047`), by the approver's
+`memory amend` at the tasks' design gates.
