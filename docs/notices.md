@@ -46,17 +46,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Evidence:** run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-190 --reason 'Approved dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 at b111faf1: run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
 
-<!-- key:decision-trunk-task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204/design/1 -->
-### N-189 · 2027-01-02 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
-
-- **Status:** open
-- **Kind:** decision
-- **Opened:** 2027-01-02T00:03:26Z
-- **Line:** trunk
-- **Element:** trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
-- **Reason:** decision (run task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204/design/1): Under criterion 5 (bug-570), how should `spec-017` treat a step's created element that is later archived: (A1) any archived created element counts as handled (recommended), (A2) only one deprecated with a `Reason:`, or (B) a new `workflow unlink` verb writes a record that removes it from the step?
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-189 --reason "<ruling>" [--reject]`
-
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 -->
 ### N-188 · 2027-01-02 · trunk:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216
 
@@ -268,6 +257,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:decision-trunk-task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204/design/1 -->
+### N-189 · 2027-01-02 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
+
+- **Status:** closed 2027-01-02T07:26:17Z — approved by the approver: Ruled (A1): any created element that is later archived (deprecated, or superseded for adr and tech-spec) counts as handled in the step's created evidence; no reason is required, since dl-027 keeps it optional, and no new verb is added. When every created element of a type is archived, the step counts as having created none of it. AC 3 is a characterization, as the design notes say. Put the proposed spec-017 and dl-187 texts in the Execution Notes under pending amendments, and leave no file uncommitted: the approver applies them with memory amend before red.
+- **Kind:** decision
+- **Opened:** 2027-01-02T00:03:26Z
+- **Line:** trunk
+- **Element:** trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
+- **Reason:** decision (run task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204/design/1): Under criterion 5 (bug-570), how should `spec-017` treat a step's created element that is later archived: (A1) any archived created element counts as handled (recommended), (A2) only one deprecated with a `Reason:`, or (B) a new `workflow unlink` verb writes a record that removes it from the step?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-189 --reason "<ruling>" [--reject]`
 
 <!-- key:blocked-trunk-task-434-move-js-yaml-past-its-high-advisory-in/design/1 -->
 ### N-193 · 2027-01-02 · trunk:task-434-move-js-yaml-past-its-high-advisory-in
