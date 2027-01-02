@@ -8,18 +8,149 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 <!-- runner:open -->
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 -->
-### N-177 · 2027-01-01 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
+### N-190 · 2027-01-02 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
 
 - **Status:** open
 - **Kind:** gate
-- **Opened:** 2027-01-01T19:10:41Z
+- **Opened:** 2027-01-02T01:26:49Z
 - **Line:** trunk
 - **Element:** trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
 - **Reason:** dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 waits for the approver
-- **Ready:** no: the last run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/1 ended rejected; open notices: N-176, N-032
-- **Head:** 0eff5d6b
-- **Evidence:** run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/1 rejected
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-177 --reason 'Approved dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 at 0eff5d6b: run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/1 rejected'`
+- **Ready:** no: open notices: N-176, N-032
+- **Head:** b111faf1
+- **Evidence:** run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-190 --reason 'Approved dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 at b111faf1: run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:decision-trunk-task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204/design/1 -->
+### N-189 · 2027-01-02 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
+
+- **Status:** open
+- **Kind:** decision
+- **Opened:** 2027-01-02T00:03:26Z
+- **Line:** trunk
+- **Element:** trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
+- **Reason:** decision (run task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204/design/1): Under criterion 5 (bug-570), how should `spec-017` treat a step's created element that is later archived: (A1) any archived created element counts as handled (recommended), (A2) only one deprecated with a `Reason:`, or (B) a new `workflow unlink` verb writes a record that removes it from the step?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-189 --reason "<ruling>" [--reject]`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 -->
+### N-188 · 2027-01-02 · trunk:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2027-01-02T00:00:39Z
+- **Line:** trunk
+- **Element:** trunk:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216
+- **Reason:** dev-loop.design@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 waits for the approver
+- **Ready:** yes
+- **Head:** fdeb8e3f
+- **Evidence:** run task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-188 --reason 'Approved dev-loop.design@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 at fdeb8e3f: run task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 -->
+### N-187 · 2027-01-01 · trunk:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2027-01-01T23:57:19Z
+- **Line:** trunk
+- **Element:** trunk:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218
+- **Reason:** dev-loop.design@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 waits for the approver
+- **Ready:** yes
+- **Head:** 80af80d8
+- **Evidence:** run task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-187 --reason 'Approved dev-loop.design@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 at 80af80d8: run task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 -->
+### N-186 · 2027-01-01 · trunk:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2027-01-01T23:53:28Z
+- **Line:** trunk
+- **Element:** trunk:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221
+- **Reason:** dev-loop.design@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 waits for the approver
+- **Ready:** yes
+- **Head:** 9c5bd813
+- **Evidence:** run task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-186 --reason 'Approved dev-loop.design@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 at 9c5bd813: run task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
+### N-185 · 2027-01-01 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2027-01-01T23:49:41Z
+- **Line:** trunk
+- **Element:** trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
+- **Reason:** dev-loop.design@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 waits for the approver
+- **Ready:** no: open notices: N-050
+- **Head:** 65eff037
+- **Evidence:** run task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-185 --reason 'Approved dev-loop.design@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 at 65eff037: run task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 -->
+### N-184 · 2027-01-01 · trunk:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2027-01-01T23:46:01Z
+- **Line:** trunk
+- **Element:** trunk:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219
+- **Reason:** dev-loop.design@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 waits for the approver
+- **Ready:** yes
+- **Head:** 1a791a37
+- **Evidence:** run task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-184 --reason 'Approved dev-loop.design@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 at 1a791a37: run task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 -->
+### N-183 · 2027-01-01 · trunk:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2027-01-01T23:42:38Z
+- **Line:** trunk
+- **Element:** trunk:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184
+- **Reason:** dev-loop.design@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 waits for the approver
+- **Ready:** yes
+- **Head:** 9257d1f4
+- **Evidence:** run task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-183 --reason 'Approved dev-loop.design@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 at 9257d1f4: run task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184/design/1 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 -->
+### N-182 · 2027-01-01 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2027-01-01T23:37:48Z
+- **Line:** trunk
+- **Element:** trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+- **Reason:** dev-loop.review@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 waits for the approver
+- **Ready:** no: the last run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/review/1 ended rejected; open notices: N-181, N-031
+- **Head:** ae547f68
+- **Evidence:** run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-182 --reason 'Approved dev-loop.review@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 at ae547f68: run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/review/1 rejected'`
+
+<!-- key:review-reject-trunk-task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 -->
+### N-181 · 2027-01-01 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+
+- **Status:** open
+- **Kind:** review
+- **Opened:** 2027-01-01T23:37:33Z
+- **Line:** trunk
+- **Element:** trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+- **Reason:** dev-loop.review@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 rejected task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) doc-versioning: docs/01_vision/X_cli-cmds.md (Version 3.7) was edited in a73961594 with no bump, date or revision entry; raise it to 3.8, set the date and add a "Version 3.8" revision entry citing task-420 and dl-197. The class is a versioned document edited without its once-per-branch bump; the
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 --reject --reason '(1) doc-versioning: docs/01_vision/X_cli-cmds.md (Version 3.7) was edited in a73961594 with no bump, date or revision entry; raise it to 3.8, set the date and add a "Version 3.8" revision entry citing'`
+
+<!-- key:review-reject-trunk-task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
+### N-178 · 2027-01-01 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
+
+- **Status:** open
+- **Kind:** review
+- **Opened:** 2027-01-01T20:52:48Z
+- **Line:** trunk
+- **Element:** trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
+- **Reason:** dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 rejected task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) Class "acceptance criterion left undone at a handoff", here AC 5: `docs/user-guide.md:881` and `docs/cli-reference.md:2670` still say "its `--output-format json` result", `docs/cli-reference.md:2736` still quotes `claude -p … --output-format json …`, there is no unreleased-0.4 entry in `CHANGELO
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 --reject --reason '(1) Class "acceptance criterion left undone at a handoff", here AC 5: `docs/user-guide.md:881` and `docs/cli-reference.md:2670` still say "its `--output-format json` result", `docs/cli-reference.md:27'`
 
 <!-- key:review-reject-trunk-task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 -->
 ### N-176 · 2027-01-01 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
@@ -31,94 +162,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Element:** trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
 - **Reason:** dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 rejected task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) stale description, docs/case-study.md:122 still says "One metric differs: G02" although the new Q16 paragraph at line 127 adds a second metric that differs; rewrite the sentence to name both. (2) Directive diverges from the ratified decision: the custom code-quality.md rule says "touch the ones 
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 --reject --reason '(1) stale description, docs/case-study.md:122 still says "One metric differs: G02" although the new Q16 paragraph at line 127 adds a second metric that differs; rewrite the sentence to name both. (2) '`
-
-<!-- key:blocked-trunk-task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/refactor/1 -->
-### N-175 · 2027-01-01 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2027-01-01T16:29:20Z
-- **Line:** trunk
-- **Element:** trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
-- **Reason:** blocked (run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/refactor/1): merge commit 467da20eb lacks the trailers and task citation (amend refused in this headless run); the full `npm test` after the merge passed
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-175 --how "<what solved it>"`
-
-<!-- key:confirm-trunk-dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 -->
-### N-135 · 2026-12-26 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-26T20:21:03Z
-- **Line:** trunk
-- **Element:** trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
-- **Reason:** dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 of line trunk, each launches once)
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-135 --reason "<what you checked>" [--reject]`
-
-<!-- key:confirm-trunk-dev-loop.start@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 -->
-### N-133 · 2026-12-26 · trunk:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-26T19:19:10Z
-- **Line:** trunk
-- **Element:** trunk:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216
-- **Reason:** dev-loop.start@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 of line trunk, each launches once)
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-133 --reason "<what you checked>" [--reject]`
-
-<!-- key:confirm-trunk-dev-loop.start@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 -->
-### N-132 · 2026-12-26 · trunk:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-26T19:19:09Z
-- **Line:** trunk
-- **Element:** trunk:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218
-- **Reason:** dev-loop.start@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 of line trunk, each launches once)
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-132 --reason "<what you checked>" [--reject]`
-
-<!-- key:confirm-trunk-dev-loop.start@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 -->
-### N-129 · 2026-12-26 · trunk:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-26T18:49:33Z
-- **Line:** trunk
-- **Element:** trunk:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221
-- **Reason:** dev-loop.start@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 of line trunk, each launches once)
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-129 --reason "<what you checked>" [--reject]`
-
-<!-- key:confirm-trunk-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
-### N-127 · 2026-12-26 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-26T18:43:01Z
-- **Line:** trunk
-- **Element:** trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
-- **Reason:** dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 of line trunk, each launches once)
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-127 --reason "<what you checked>" [--reject]`
-
-<!-- key:confirm-trunk-dev-loop.start@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 -->
-### N-126 · 2026-12-26 · trunk:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-26T18:43:01Z
-- **Line:** trunk
-- **Element:** trunk:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219
-- **Reason:** dev-loop.start@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 of line trunk, each launches once)
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-126 --reason "<what you checked>" [--reject]`
-
-<!-- key:confirm-trunk-dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 -->
-### N-120 · 2026-12-26 · trunk:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184
-
-- **Status:** open
-- **Kind:** confirm
-- **Opened:** 2026-12-26T08:24:58Z
-- **Line:** trunk
-- **Element:** trunk:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184
-- **Reason:** dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 of line trunk, each launches once)
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-120 --reason "<what you checked>" [--reject]`
 
 <!-- key:confirm-trunk-dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 -->
 ### N-104 · 2026-12-24 · trunk:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214
@@ -222,6 +265,133 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 -->
+### N-177 · 2027-01-01 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
+
+- **Status:** closed 2027-01-01T22:56:23Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2027-01-01T19:10:41Z
+- **Line:** trunk
+- **Element:** trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
+- **Reason:** dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 waits for the approver
+- **Ready:** no: the last run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/1 ended rejected; open notices: N-176, N-032
+- **Head:** 0eff5d6b
+- **Evidence:** run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-177 --reason 'Approved dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 at 0eff5d6b: run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/1 rejected'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
+### N-179 · 2027-01-01 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
+
+- **Status:** closed 2027-01-01T22:56:23Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2027-01-01T20:52:59Z
+- **Line:** trunk
+- **Element:** trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
+- **Reason:** dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 waits for the approver
+- **Ready:** no: the last run task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253/review/1 ended rejected; open notices: N-178, N-033
+- **Head:** 930fdaeb
+- **Evidence:** run task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253/review/1 rejected
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-179 --reason 'Approved dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 at 930fdaeb: run task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253/review/1 rejected'`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 -->
+### N-135 · 2026-12-26 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
+
+- **Status:** closed 2027-01-01T22:55:40Z — confirmed by the approver: stop-the-line.clear: 1 open fix of 14 open v0.4 tasks (7 %, below 30 %), so feature starts are allowed; growth.clear: 102 non-deprecated v0.4 tasks against backlog_committed 102, threshold 127.5. Its dependencies are done and its decision-log is ready.
+- **Kind:** confirm
+- **Opened:** 2026-12-26T20:21:03Z
+- **Line:** trunk
+- **Element:** trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
+- **Reason:** dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-135 --reason "<what you checked>" [--reject]`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 -->
+### N-133 · 2026-12-26 · trunk:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216
+
+- **Status:** closed 2027-01-01T22:55:38Z — confirmed by the approver: stop-the-line.clear: 1 open fix of 14 open v0.4 tasks (7 %, below 30 %), so feature starts are allowed; growth.clear: 102 non-deprecated v0.4 tasks against backlog_committed 102, threshold 127.5. Its dependencies are done and its decision-log is ready.
+- **Kind:** confirm
+- **Opened:** 2026-12-26T19:19:10Z
+- **Line:** trunk
+- **Element:** trunk:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216
+- **Reason:** dev-loop.start@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-133 --reason "<what you checked>" [--reject]`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 -->
+### N-132 · 2026-12-26 · trunk:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218
+
+- **Status:** closed 2027-01-01T22:55:35Z — confirmed by the approver: stop-the-line.clear: 1 open fix of 14 open v0.4 tasks (7 %, below 30 %), so feature starts are allowed; growth.clear: 102 non-deprecated v0.4 tasks against backlog_committed 102, threshold 127.5. Its dependencies are done and its decision-log is ready.
+- **Kind:** confirm
+- **Opened:** 2026-12-26T19:19:09Z
+- **Line:** trunk
+- **Element:** trunk:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218
+- **Reason:** dev-loop.start@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-414-keep-an-iterate-over-phase-open-for-later-candidates-and-never-return-a-completed-iteration-dl-218 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-132 --reason "<what you checked>" [--reject]`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 -->
+### N-129 · 2026-12-26 · trunk:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221
+
+- **Status:** closed 2027-01-01T22:55:33Z — confirmed by the approver: stop-the-line.clear: 1 open fix of 14 open v0.4 tasks (7 %, below 30 %), so feature starts are allowed; growth.clear: 102 non-deprecated v0.4 tasks against backlog_committed 102, threshold 127.5. Its dependencies are done and its decision-log is ready.
+- **Kind:** confirm
+- **Opened:** 2026-12-26T18:49:33Z
+- **Line:** trunk
+- **Element:** trunk:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221
+- **Reason:** dev-loop.start@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-411-let-a-gate-routed-to-another-role-reject-or-decide-and-refuse-a-routing-that-cannot-decide-dl-221 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-129 --reason "<what you checked>" [--reject]`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 -->
+### N-127 · 2026-12-26 · trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
+
+- **Status:** closed 2027-01-01T22:55:15Z — confirmed by the approver: stop-the-line.clear: 1 open fix of 14 open v0.4 tasks (7 %, below 30 %), so feature starts are allowed; growth.clear: 102 non-deprecated v0.4 tasks against backlog_committed 102, threshold 127.5. Its dependencies are done and its decision-log is ready.
+- **Kind:** confirm
+- **Opened:** 2026-12-26T18:43:01Z
+- **Line:** trunk
+- **Element:** trunk:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1
+- **Reason:** dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-409-add-an-opt-in-approver-authority-on-memory-deprecate-and-update-wingfoil-verify-s-authority-check-with-it-dl-220-q1 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-127 --reason "<what you checked>" [--reject]`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 -->
+### N-126 · 2026-12-26 · trunk:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219
+
+- **Status:** closed 2027-01-01T22:55:13Z — confirmed by the approver: stop-the-line.clear: 1 open fix of 14 open v0.4 tasks (7 %, below 30 %), so feature starts are allowed; growth.clear: 102 non-deprecated v0.4 tasks against backlog_committed 102, threshold 127.5. Its dependencies are done and its decision-log is ready.
+- **Kind:** confirm
+- **Opened:** 2026-12-26T18:43:01Z
+- **Line:** trunk
+- **Element:** trunk:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219
+- **Reason:** dev-loop.start@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-126 --reason "<what you checked>" [--reject]`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 -->
+### N-120 · 2026-12-26 · trunk:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184
+
+- **Status:** closed 2027-01-01T22:55:10Z — confirmed by the approver: stop-the-line.clear: 1 open fix of 14 open v0.4 tasks (7 %, below 30 %), so feature starts are allowed; growth.clear: 102 non-deprecated v0.4 tasks against backlog_committed 102, threshold 127.5. Its dependencies are done and its decision-log is ready.
+- **Kind:** confirm
+- **Opened:** 2026-12-26T08:24:58Z
+- **Line:** trunk
+- **Element:** trunk:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184
+- **Reason:** dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-403-freeze-a-gated-element-s-body-after-submit-memory-approve-and-wingfoil-verify-refuse-an-edit-dl-184 of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-120 --reason "<what you checked>" [--reject]`
+
+<!-- key:confirm-trunk-dev-loop.start@task:task-434-move-js-yaml-past-its-high-advisory-in -->
+### N-180 · 2027-01-01 · trunk:task-434-move-js-yaml-past-its-high-advisory-in
+
+- **Status:** closed 2027-01-01T22:55:07Z — confirmed by the approver: stop-the-line.clear: the task is kind fix, never blocked by the rule (1 open fix of 14 open v0.4 tasks, 7 %, below 30 %); growth.clear: 102 non-deprecated v0.4 tasks against backlog_committed 102, threshold 127.5. It has no dependencies.
+- **Kind:** confirm
+- **Opened:** 2027-01-01T20:54:27Z
+- **Line:** trunk
+- **Element:** trunk:task-434-move-js-yaml-past-its-high-advisory-in
+- **Reason:** dev-loop.start@task:task-434-move-js-yaml-past-its-high-advisory-in waits for the approver to confirm its manual checks: stop-the-line.clear, growth.clear (one confirmation for every dev-loop.start@task:task-434-move-js-yaml-past-its-high-advisory-in of line trunk, each launches once)
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-180 --reason "<what you checked>" [--reject]`
+
+<!-- key:blocked-trunk-task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/refactor/1 -->
+### N-175 · 2027-01-01 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+
+- **Status:** closed 2027-01-01T22:22:37Z — The approver accepts merge commit 467da20eb as it is: the signature check and the governance check pass on the branch, and the full suite passed after it (909 suites, 16,570 tests, 1 skipped). Do not amend it. If main has moved, merge it with `git merge --no-commit --no-ff main`, then `git commit` with the task citation and the trailer pair in the message, so that no amend is needed. A merge commit without them is not a reason to return blocked. The manual checks: gate.slot-free, each heavy gate waits for the lock of scripts/heavy-gate.cjs, and the npm scripts take it; tests.unchanged(since: red), `git log --no-merges --format=%h 3c04ea001..HEAD --not main -- test` prints nothing.
+- **Kind:** blocked
+- **Opened:** 2027-01-01T16:29:20Z
+- **Line:** trunk
+- **Element:** trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+- **Reason:** blocked (run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/refactor/1): merge commit 467da20eb lacks the trailers and task citation (amend refused in this headless run); the full `npm test` after the merge passed
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-175 --how "<what solved it>"`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-418-select-a-phase-s-role-from-an-element-field-dl-229 -->
 ### N-171 · 2026-12-31 · trunk:task-418-select-a-phase-s-role-from-an-element-field-dl-229

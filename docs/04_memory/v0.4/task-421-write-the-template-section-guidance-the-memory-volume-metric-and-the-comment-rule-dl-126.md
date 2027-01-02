@@ -170,6 +170,95 @@ Files added to the task's list: `scripts/release-health/measure.cjs`, `scripts/r
 Red writes two cases for point 1 beside the design's: a document whose comments hold words, over one line and over
 several, has the median of its other words only (`a<!-- x -->b` counts as two), and a comment never closed is counted.
 
+#### red (tester, first pass, written 2027-01-02 from the commits)
+
+- **Tests and first result** (`097ab1fd2`): `test/memory/template-guidance.test.ts` (AC 1, 2, 4, 5),
+  `test/release-health/measure-q16-comments.test.ts` and additions to `catalogue.test.ts` and `compare.test.ts` (AC 3).
+  AC 1 to 5 red-first, failing on first run. Characterization, passing on first run: a comment never closed is counted,
+  `comment_line_ratio` unchanged, a document laid out from the new task template passes `check-retrospective.cjs`.
+  AC 6 is a verification by command at review, no unit test.
+- **Red changed tests after green, twice, each asked by green.** `080f6352e`: the live catalogue is at version 4, so the
+  compare fixture's own `changes` entry had to be version 5, not 4. `15e8d9d5e`: dl-126 Q1 (A) ends the running log with
+  `### Outcome`, so `check-retrospective.test.ts`, `check-governance-plan-retrospective.test.ts` and
+  `retrospective-notes.test.ts` expect `### Retrospective` then `### Outcome` and append entries before it. Red's first
+  tests had not anticipated either.
+- **Three compare fixtures and `measure.test.ts` moved to catalogue version 4** (`4bea9a687`, green):
+  `test/release-health/fixtures/compare/release-health-v0.{1,2,3}.json` and `measure.test.ts`. The design said no
+  fixture has to change; the bump to version 4 made their catalogue version stale, so the design note was wrong there.
+- **`docs/case-study.md` edited outside the file list** (`4bea9a687`): it quotes the catalogue's metrics and their
+  version, and Q16's change to a trend made the text stale. Not in the design's file list.
+- **AC 6.** `git diff --stat main...HEAD` lists 28 files: the templates, `.wingfoil/directives/custom/code-quality.md`,
+  `docs/08_health/metrics.yaml`, `docs/case-study.md`, `compare.cjs`, `measure.cjs`, `src/storage/builtin-directives.ts`,
+  their tests and fixtures; 612 insertions, 99 deletions.
+
+#### red (tester, second pass after the reject at `be933f6fa`, 2027-01-02)
+
+Red writes no new test: the reject's items are text in `docs/case-study.md`, the custom `code-quality.md` and
+`CHANGELOG.md`, and in these notes, and the behaviour they describe is already pinned by the first-pass tests (the
+reviewed suite passed: 909 suites, 16558 passed, 1 skipped). Red commits no test file, so `tests.unchanged(since: red)`
+keeps `15e8d9d5e` as red's last commit.
+- Item 1 (case-study sentence): green's; shown resolved by `grep -n "One metric differs" docs/case-study.md` printing nothing, at green.
+- Item 2 (custom code-quality, Action 4): green's; shown by `grep -n "next touched" .wingfoil/directives/custom/code-quality.md`, at green.
+- Item 3 (CHANGELOG entry): green's; shown by `grep -n "Q16" CHANGELOG.md` listing the `[Unreleased]` entry, at green.
+- Item 4 (Execution Notes): red's part is this section; shown by `grep -n "^#### red" <task file>`.
+
+#### green (developer, first pass, written 2027-01-02 from the commits)
+
+- The first pass made red's tests pass (`4bea9a687`): the eleven templates with `Purpose:`/`Length:` and `### Outcome`,
+  Q16 as a trend at catalogue version 4 with `measure.cjs` counting words outside HTML comments and `compare.cjs`
+  reading Q16's parts, the custom and built-in `code-quality` comment rule. It moved the three compare fixtures and
+  `measure.test.ts` to version 4 and edited `docs/case-study.md`, for the reasons in red's first-pass entry.
+
+#### green (developer, second pass after the reject at `be933f6fa`, 2027-01-02)
+
+Code is unchanged and red's tests are untouched (`tests.unchanged(since: red)`: last red commit `15e8d9d5e`). Commit `9981e8c9f` on the task branch.
+- Item 1: `grep -n "Two metrics differ" docs/case-study.md` prints line 122, naming G02 and Q16; `grep -n "One metric differs" docs/case-study.md` prints nothing.
+- Item 2: `grep -n "next touched" .wingfoil/directives/custom/code-quality.md` prints line 31, "a comment already in a file is brought in line with this rule when that file is next touched"; `grep -n "in the hunk" .wingfoil/directives/custom/code-quality.md` prints nothing. The same narrowing occurs nowhere else: `grep -rn "in the hunk" .wingfoil src docs` finds none.
+- Item 3: `grep -n "Q16" CHANGELOG.md` lists the `[Unreleased]` entry (catalogue version 4, outside HTML comments, trend going down, built-in directive).
+- Item 4: green's entries are these two sections.
+- Targeted run, `npm run test:no-identity -- test/memory/template-guidance.test.ts test/docs test/lint test/core/builtin-directive-templates.test.ts`: `Tests: 1074 passed, 1074 total`.
+
+#### refactor (developer, first pass, written 2027-01-02 from the commits)
+
+- The first pass refactored nothing beyond green's work: no code changed after `4bea9a687`; the template text and the
+  comment rule were already in their final form.
+
+#### refactor (developer, second pass after the reject at `be933f6fa`, 2027-01-02)
+
+Code unchanged, red's test files untouched: `git diff --stat 15e8d9d5e HEAD -- test/memory/template-guidance.test.ts
+test/release-health test/core/check-retrospective.test.ts` printed nothing (`tests.unchanged(since: red)`). The
+integration branch had moved: `git merge --no-edit main` merged it (Memory and run-log files only).
+- Item 1: green's, resolved at `9981e8c9f`: `grep -n "Two metrics differ" docs/case-study.md` prints line 122.
+- Item 2: green's, resolved at `9981e8c9f`: `grep -n "next touched" .wingfoil/directives/custom/code-quality.md` prints line 31.
+- Item 3: green's, resolved at `9981e8c9f`: `grep -n "Q16" CHANGELOG.md` lists the `[Unreleased]` entry.
+- Item 4: red's, green's and this entry are the notes; `grep -n "^#### " <task file>` lists red, green and refactor for both passes.
+- Full run after the merge, `npm run test:no-identity`: `Test Suites: 909 passed, 909 total`; `Tests:       1 skipped, 16558 passed, 16559 total`.
+
+#### review (reviewer, second pass after the reject at `be933f6fa`, 2027-01-02)
+
+Reviewed head `9a4f317c1`. One line per item of the reject (`aadf4064f`):
+- Item 1: `git diff be933f6fa HEAD -- docs/case-study.md` changes line 122 to "Two metrics differ: **G02** and **Q16**",
+  the paragraph after it gives Q16's version 2 against version 4; `grep -n "One metric differs" docs/case-study.md`
+  prints nothing.
+- Item 2: `grep -n "next touched" .wingfoil/directives/custom/code-quality.md` prints line 31, "brought in line with
+  this rule when that file is next touched", which is dl-126 Action 4 (`grep -n "next touched"` on dl-126 prints line
+  116). `grep -rn "in the hunk" .wingfoil src docs/case-study.md` prints nothing, so no other copy of the narrower
+  wording is left. The built-in rule (`src/storage/builtin-directives.ts` line 58) states Q2 (a) without the
+  transition clause and names no project id, as the design's fixed form asks.
+- Item 3: `CHANGELOG.md` `[Unreleased]` opens with the task's entry: the built-in `code-quality` comment rule, the
+  templates' guidance and `### Outcome`, Q16 a trend going down counting words outside HTML comments (catalogue
+  version 4), `(task-421, dl-126)`, in the form of the catalogue version 3 entry (task-395).
+- Item 4: `grep -n "^#### " <task file>` lists red, green and refactor for the first pass and this pass; red's
+  first-pass entry carries the tests and their first result, the two amendments (`080f6352e`, `15e8d9d5e`) and why,
+  the fixtures and `measure.test.ts` at version 4, `docs/case-study.md` outside the file list, and AC 6's
+  `git diff --stat` (28 files, 612 insertions, 99 deletions); the Retrospective subsection holds one entry.
+- Git handoff: `git log --oneline 15e8d9d5e..HEAD -- test` lists only merges of `main` and other tasks' commits;
+  `git diff --stat main...HEAD` lists 29 files, the task's own, with no test file changed since red.
+- AC 6: `git diff --stat main...HEAD` shows no source file outside the task's list; the one source hunk
+  (`src/storage/builtin-directives.ts`, 1 insertion) rewrites no existing comment.
+- Full run, `npm run test:no-identity`: `Test Suites: 909 passed, 909 total`; `Tests:       1 skipped, 16558 passed, 16559 total`.
+- Verdict: accepted.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -177,3 +266,5 @@ several, has the median of its other words only (`a<!-- x -->b` counts as two), 
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- Red had to amend its tests twice after green (`080f6352e`, `15e8d9d5e`): the design note said no fixture changes and did not name the Outcome effect on the retrospective tests. Proposal: a design that adds a subsection or bumps a catalogue version lists the tests that assert the old shape.
