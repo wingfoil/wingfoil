@@ -9,7 +9,7 @@ release: ""            # optional — implementation release this ADR is assigne
 contributor: ""        # optional — who originated this contribution, if not the git author (dl-020); credited for AI-generated work derived from it
 credit: ""             # optional — free-text credit note (dl-020)
 reported_by: []        # optional — LIST of consumer feedback notes this element answers, as provenance only (dl-163 S3c), each "<service id>/F-<nnn>@<sha>": the full id of an active kind: repository service with a feedback_inbox, the note's id in that inbox, and the full sha of the consumer commit read; restate the note in this element, never copy it; a GitHub issue gets contributor + credit instead (COLLABORATION.md)
-tmpl_version: 261010   # Orignal template version
+tmpl_version: 270101   # Orignal template version
 ---
 
 <!-- `wingfoil memory add` copies this scaffold, setting only `id`, `title` and `status` (and any
@@ -20,22 +20,29 @@ tmpl_version: 261010   # Orignal template version
 
 ## Context
 
-<!-- Why this decision was needed: the forces, constraints, and alternatives considered.
+<!-- Purpose: why the decision was needed: the forces, the constraints, the alternatives.
+     Length: up to 200 words.
+     Why this decision was needed: the forces, constraints, and alternatives considered.
      Include what would happen without this decision. -->
 
 ## Decision
 
-<!-- What was decided, stated clearly and directly. -->
+<!-- Purpose: what was decided, stated clearly and directly.
+     Length: up to 100 words. -->
 
 ## Consequences
 
-<!-- What follows from this decision:
+<!-- Purpose: what follows from this decision.
+     Length: up to 150 words.
+     What follows from this decision:
      - positive: what it enables
      - negative: trade-offs and constraints introduced
      - neutral: things that change but are neither good nor bad -->
 
 ## Process Notes
 
-<!-- Optional running log, not the decision rationale (that belongs above): how the review
+<!-- Purpose: an optional log of how the review went; the rationale stays above.
+     Length: up to 100 words.
+     Optional running log, not the decision rationale (that belongs above): how the review
      actually went — alternatives raised during approval, reject/reopen rounds and why, tasks that
      later hit a gap this ADR didn't cover (candidate for a future ADR that supersedes this one). -->

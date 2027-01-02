@@ -8,7 +8,7 @@ release: ""            # optional — implementation release this DL is assigned
 contributor: ""        # optional — who originated this contribution, if not the git author (dl-020); credited for AI-generated work derived from it
 credit: ""             # optional — free-text credit note (dl-020)
 reported_by: []        # optional — LIST of consumer feedback notes this element answers, as provenance only (dl-163 S3c), each "<service id>/F-<nnn>@<sha>": the full id of an active kind: repository service with a feedback_inbox, the note's id in that inbox, and the full sha of the consumer commit read; restate the note in this element, never copy it; a GitHub issue gets contributor + credit instead (COLLABORATION.md)
-tmpl_version: 261017   # Orignal template version
+tmpl_version: 270101   # Orignal template version
 ---
 
 <!-- `wingfoil memory add` copies this scaffold, setting only `id`, `title` and `status` (and any
@@ -19,11 +19,14 @@ tmpl_version: 261017   # Orignal template version
 
 ## Context
 
-<!-- The situation or question that prompted this decision. -->
+<!-- Purpose: the situation or question that prompted the decision.
+     Length: up to 200 words. -->
 
 ## Decision
 
-<!-- What was decided. State it directly, in the present tense.
+<!-- Purpose: what was decided, in the present tense.
+     Length: up to 200 words.
+     What was decided. State it directly, in the present tense.
      Do NOT mark the body as unratified (no "proposed, not yet ratified" preamble): `status:` already
      says whether the decision is `in-discussion` or `ready`, and a body marker cannot be corrected by
      `memory.approve`, which per AGENTS.md §5.1 may change only `status`. The result is a `ready`
@@ -33,8 +36,10 @@ tmpl_version: 261017   # Orignal template version
 
 ## Rationale
 
-<!-- Why this option was chosen over alternatives. Include the key trade-offs considered. -->
+<!-- Purpose: why this option over the alternatives, with the key trade-offs.
+     Length: up to 200 words. -->
 
 ## Actions
 
-<!-- Optional: follow-up actions that result from this decision, with owners and deadlines. -->
+<!-- Purpose: optional: the follow-up actions that result, with owners and deadlines.
+     Length: up to 100 words. -->

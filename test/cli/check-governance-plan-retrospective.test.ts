@@ -48,7 +48,10 @@ function planDocument(id: string, status: string, entry: string | null): string 
     release: '"v9.9"',
   };
   for (const [key, value] of Object.entries(fields)) out = out.replace(new RegExp(`^${key}:.*$`, 'm'), `${key}: ${value}`);
-  return entry === null ? out : `${out.trimEnd()}\n\n${entry}\n`;
+  if (entry === null) return out;
+  // dl-126 Q1 (A): the entry goes under ### Retrospective, before the ### Outcome that ends the template.
+  const at = out.indexOf('### Outcome');
+  return at < 0 ? `${out.trimEnd()}\n\n${entry}\n` : `${out.slice(0, at).trimEnd()}\n\n${entry}\n\n${out.slice(at)}`;
 }
 
 const roots: string[] = [];

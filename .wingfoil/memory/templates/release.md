@@ -12,7 +12,7 @@ requirements: ""       # REQUIRED — path to per-release backlog JSON, e.g. "do
 release-line: ""       # REQUIRED — version of the parent release-line, e.g. "v1"; the file sits under the release-line's id, planning/rl-v1/ (memory.yaml `release` path)
 backlog_committed:     # optional — set at release-planning's commit-backlog: the count of the release's tasks then (dl-100 §2); the growth threshold's baseline (memory.yaml `release.growth_threshold`)
 waves: []              # optional — the release's wave keys, e.g. [w0] (dl-100 §1 (a)); a non-empty list fixed at commit-backlog; each later wave is appended at the previous wave's re-plan (every listed wave runs at once)
-tmpl_version: 261012   # Original template version
+tmpl_version: 270101   # Original template version
 ---
 
 <!-- `wingfoil memory add` copies this scaffold, setting only `id`, `title` and `status` (and any
@@ -23,20 +23,26 @@ tmpl_version: 261012   # Original template version
 
 ## Scope
 
-<!-- What this release delivers: primary pillar focus, key features shipped. -->
+<!-- Purpose: what the release delivers: the pillar focus and the key features shipped.
+     Length: up to 250 words. -->
 
 ## Pillar Focus
 
-<!-- Describe the pillar and why it is the focus for this release wave. -->
+<!-- Purpose: the pillar in focus and why.
+     Length: up to 100 words. -->
 
 ## Success Criteria
 
-<!-- Measurable criteria that mark this release as complete.
+<!-- Purpose: the measurable criteria that mark the release complete.
+     Length: up to 150 words.
+     Measurable criteria that mark this release as complete.
      Reference the MVP Canvas if applicable (docs/01_vision/08_mvp-canvas.md). -->
 
 ## Scope changes
 
-<!-- One row per task added after commit-backlog (dl-100 §2), written at the wave's re-plan checkpoint
+<!-- Purpose: one row per task added after commit-backlog.
+     Length: up to 100 words.
+     One row per task added after commit-backlog (dl-100 §2), written at the wave's re-plan checkpoint
      that admitted it: the task, the element it came from (a bug, a decision-log, a review finding),
      the checkpoint (`wave.re-plan` of which wave), and the count against `backlog_committed`. A patch
      also records here the consumer notes triaged into it outside the retrospective (dl-163 R6). -->
@@ -46,21 +52,35 @@ tmpl_version: 261012   # Original template version
 
 ## Execution Notes
 
-<!-- Running log of what actually happened during this release's workflow — filled in
+<!-- Purpose: the running log of the release, written as the work happens.
+     Length: up to 300 words.
+     Running log of what actually happened during this release's workflow — filled in
      incrementally as each phase runs, not written after the fact. Raw material for the
      retrospective (docs/04_memory/design/dls/{id}.md), not the retrospective itself: capture
      what happened here; save "why it matters going forward" for the retrospective. -->
 
 ### Planning (release-planning)
 
-<!-- identify-specs: artefacts discovered late or missed; build-backlog: scope/estimation
+<!-- Purpose: what planning found late: specs, scope, estimation, bugs.
+     Length: up to 150 words.
+     identify-specs: artefacts discovered late or missed; build-backlog: scope/estimation
      surprises, bugs selected for this release and their derived fix tasks. -->
 
 ### Implementation (dev-loop, per task)
 
-<!-- Recurring blockers across tasks, tech-specs revised mid-release, review rejections and why,
+<!-- Purpose: recurring blockers, revised specs, rejections, deviations.
+     Length: up to 200 words.
+     Recurring blockers across tasks, tech-specs revised mid-release, review rejections and why,
      anything that deviated from the plan in Scope/Pillar Focus above. -->
 
 ### Submit & Publishing
 
-<!-- pre-release-checks failures and fixes, approve-release rejections, publishing issues. -->
+<!-- Purpose: pre-release check failures, approval rejections, publishing issues.
+     Length: up to 100 words.
+     pre-release-checks failures and fixes, approve-release rejections, publishing issues. -->
+
+### Outcome
+
+<!-- Purpose: the paragraph a reader can stop at: what the work delivered and what it left undone.
+     Length: up to 80 words.
+     Written last, once the work is done; the log above is for the reader who needs the detail. -->

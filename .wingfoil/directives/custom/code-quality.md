@@ -25,6 +25,10 @@ Custom stand-in directive (TypeScript / Node.js). Applies to anyone writing code
 - Respect complexity limits; prefer small, single-responsibility functions.
 - No dead code, no commented-out blocks, no `any` without justification (TypeScript).
 - Match surrounding code style, naming, and idioms.
+- Comments (`dl-126` Q2 (a)): a comment explains why the code is as it is and what it guarantees; the history of
+  how it got there (which task, reject or pass) belongs in the commit and the Memory element, cited by one id per
+  decision the comment depends on, with no narrative. Existing comments are not rewritten wholesale: a comment
+  already in a file is brought in line with this rule when that file is next touched.
 - All public APIs typed; validate external input with Zod at boundaries.
 - Use conventional commit messages; every state change is a single git commit carrying author +
   timestamp (REQ-SEC-02). Relocated here from the former `dna.yaml`

@@ -15,7 +15,7 @@ bug: []                # optional — LIST of bug ids this task closes (dl-045).
                        # dev-loop keeps the source bug's state in sync with this task via bug.sync_state
 wave: ""               # optional — the release wave this task runs in, one of its release's `waves:` keys (dl-100 §1 (a)); set at build-backlog or when the task is admitted
 depends_on: []         # optional — ids of tasks whose Execution Notes constrain this one (dl-015); authored at planning time, may be appended during design
-tmpl_version: 261012   # Original template version
+tmpl_version: 270101   # Original template version
 ---
 
 <!-- `wingfoil memory add` copies this scaffold, setting only `id`, `title` and `status` (and any
@@ -26,21 +26,28 @@ tmpl_version: 261012   # Original template version
 
 ## Description
 
-<!-- What needs to be built and why. Reference the user story if applicable:
+<!-- Purpose: what to build and why.
+     Length: up to 200 words.
+     What needs to be built and why. Reference the user story if applicable:
      "As <persona>, I want <action> so that <benefit>." -->
 
 ## Acceptance Criteria
 
-<!-- Reference the Gherkin feature file, or inline the key scenarios.
+<!-- Purpose: the numbered, testable criteria, each with its class.
+     Length: up to 250 words.
+     Reference the Gherkin feature file, or inline the key scenarios.
      e.g. "See docs/02_requirements/02_bdd/features/p1-memory/P1.1-git-backed-storage.feature" -->
 
 ## Implementation Notes
 
-<!-- Optional: known constraints, design hints, or links to relevant ADRs. -->
+<!-- Purpose: optional: constraints, files, design hints, related elements.
+     Length: up to 150 words. -->
 
 ## Execution Notes
 
-<!-- Running log of what actually happened while working this task through dev-loop — filled in
+<!-- Purpose: the running log of the task through dev-loop, written as the work happens.
+     Length: up to 400 words.
+     Running log of what actually happened while working this task through dev-loop — filled in
      incrementally per phase, not written after the fact. Raw material for the release's Execution
      Notes / the retrospective, not the retrospective itself.
      - design: tech-specs found missing/needing revision (dev-loop/design safety net).
@@ -51,8 +58,16 @@ tmpl_version: 261012   # Original template version
 
 ### Retrospective
 
-<!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
+<!-- Purpose: friction for the release retrospective, one line per item.
+     Length: up to 100 words.
+     Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+### Outcome
+
+<!-- Purpose: the paragraph a reader can stop at: what the work delivered and what it left undone.
+     Length: up to 80 words.
+     Written last, once the work is done; the log above is for the reader who needs the detail. -->

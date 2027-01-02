@@ -10,7 +10,7 @@ feature: ""            # optional — related feature ID, e.g. "P1.6"
 contributor: ""        # optional — who originated this contribution, if not the git author (dl-020); credited for AI-generated work derived from it
 credit: ""             # optional — free-text credit note (dl-020)
 reported_by: []        # optional — LIST of consumer feedback notes this element answers, as provenance only (dl-163 S3c), each "<service id>/F-<nnn>@<sha>": the full id of an active kind: repository service with a feedback_inbox, the note's id in that inbox, and the full sha of the consumer commit read; restate the note in this element, never copy it; a GitHub issue gets contributor + credit instead (COLLABORATION.md)
-tmpl_version: 261010   # Orignal template version
+tmpl_version: 270101   # Orignal template version
 ---
 
 <!-- `wingfoil memory add` copies this scaffold, setting only `id`, `title` and `status` (and any
@@ -21,30 +21,40 @@ tmpl_version: 261010   # Orignal template version
 
 ## Summary
 
-<!-- One-sentence description of the defect. -->
+<!-- Purpose: the defect in one sentence.
+     Length: up to 40 words. -->
 
 ## Steps to Reproduce
 
-<!-- Numbered list of exact steps to trigger the bug.
+<!-- Purpose: the exact steps that trigger the bug.
+     Length: up to 100 words.
+  Numbered list of exact steps to trigger the bug.
   1. ...
   2. ...
   3. ... -->
 
 ## Expected Behavior
 
-<!-- What should happen. -->
+<!-- Purpose: what should happen.
+     Length: up to 60 words. -->
 
 ## Actual Behavior
 
-<!-- What actually happens. Include error messages or stack traces if available. -->
+<!-- Purpose: what happens instead, with the error text.
+     Length: up to 100 words.
+     What actually happens. Include error messages or stack traces if available. -->
 
 ## Notes
 
-<!-- Optional: environment details, related ADRs, suspected root cause, or workaround. -->
+<!-- Purpose: optional: environment, suspected cause, workaround.
+     Length: up to 100 words.
+     Optional: environment details, related ADRs, suspected root cause, or workaround. -->
 
 ## Triage & Execution Notes
 
-<!-- Running log, not the retrospective itself.
+<!-- Purpose: the running log of triage and the fix, written as the work happens.
+     Length: up to 300 words.
+     Running log, not the retrospective itself.
      - triage (bug-ingest): severity call, wontfix/duplicate rationale if rejected to `closed`.
      - fix: once fix task(s) exist (release-planning/build-backlog), day-to-day execution notes
        live on those tasks (docs/04_memory/{release}/{id}.md, `bug: {this id}`, their own
@@ -53,9 +63,17 @@ tmpl_version: 261010   # Orignal template version
 
 ### Retrospective
 
-<!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
+<!-- Purpose: friction for the release retrospective, one line per item.
+     Length: up to 100 words.
+     Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
      reconstructed afterwards. One line per item: what happened, the evidence (a command and what it
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      An item met while fixing goes in the fix task's own subsection; this one holds what belongs to
      the bug itself (its finding, its triage, why it took more than one task). The retrospective's
      `explore` reads this subsection first. -->
+
+### Outcome
+
+<!-- Purpose: the paragraph a reader can stop at: what the work delivered and what it left undone.
+     Length: up to 80 words.
+     Written last, once the work is done; the log above is for the reader who needs the detail. -->

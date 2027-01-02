@@ -173,9 +173,22 @@ describe("this repository's catalogue (AC 1, AC 2, characterization)", () => {
     expect(location).toBe('docs/08_health/metrics.yaml');
   });
 
-  it('passes the catalogue rules and is version 3 (task-395, dl-189)', () => {
+  it('passes the catalogue rules and is version 4 (task-421, dl-126)', () => {
     expect(validateCatalogue(doc)).toEqual([]);
-    expect(doc['version']).toBe(3);
+    expect(doc['version']).toBe(4);
+  });
+
+  it('task-421 AC 3: Q16 is a trend metric going down, redefined in version 4 by dl-126, counting outside HTML comments', () => {
+    const q16 = byId.get('Q16')!;
+    expect(q16['kind']).toBe('trend');
+    expect(q16['direction']).toBe('down');
+    expect(String(q16['decision'])).toContain('dl-126');
+    expect(String(q16['definition'])).toMatch(/outside (its |their )?HTML comments/);
+    const changes = doc['changes'] as Record<string, unknown>[];
+    const entry = changes.find((c) => c['version'] === 4)!;
+    expect(entry['source']).toBe('dl-126-memory-volume-and-comment-policy');
+    expect(entry['redefined']).toEqual(['Q16']);
+    expect(changes[changes.length - 1]).toBe(entry);
   });
 
   it('holds G01–G16, Q01–Q20, D01, P01–P07 and E01–E05, in that order', () => {

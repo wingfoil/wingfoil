@@ -14,6 +14,11 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 ## [Unreleased]
 
+- The built-in `code-quality` directive that `wingfoil init` installs gains the comment rule: a comment explains why the
+  code is as it is and what it guarantees, and the history of how it got there belongs in the commit and the Memory
+  element. The memory templates state what each section is for with a soft length guide, and the running log ends with
+  an `### Outcome` paragraph. Release-health Q16 (Memory volume) becomes a trend going down that counts the words of a
+  document outside its HTML comments (catalogue version 4). (task-421, dl-126)
 - A phase's `role` may select the role from a field of the element: `role: { by_field: <field>, cases: { <value>: <role>, … },
   default: <role> }`, declared once and resolved by `workflow next` from the committed element; a plain string keeps its
   meaning. `workflow next` prints the resolved role and the field that chose it (`roleSelection`), reports a value no case

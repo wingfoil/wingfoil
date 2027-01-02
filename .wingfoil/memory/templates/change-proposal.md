@@ -10,7 +10,7 @@ release: ""            # optional — the release the change is assigned to, sta
 contributor: ""        # optional — who originated this contribution, if not the git author (dl-020); credited for AI-generated work derived from it
 credit: ""             # optional — free-text credit note (dl-020)
 reported_by: []        # optional — LIST of consumer feedback notes this element answers, as provenance only (dl-163 S3c), each "<service id>/F-<nnn>@<sha>": the full id of an active kind: repository service with a feedback_inbox, the note's id in that inbox, and the full sha of the consumer commit read; restate the note in this element, never copy it; a GitHub issue gets contributor + credit instead (COLLABORATION.md)
-tmpl_version: 261012   # Orignal template version
+tmpl_version: 270101   # Orignal template version
 ---
 
 <!-- `wingfoil memory add` copies this scaffold, setting only `id`, `title` and `status` (and any
@@ -24,13 +24,17 @@ tmpl_version: 261012   # Orignal template version
 
 ## The change
 
-<!-- What changes in the vision, and why. For `kind: feature`: the feature, the persona and journey it
+<!-- Purpose: what changes in the vision and why.
+     Length: up to 250 words.
+     What changes in the vision, and why. For `kind: feature`: the feature, the persona and journey it
      serves, and the row it adds to docs/01_vision/06_features.md. For `kind: vision`: the documents
      and sections it edits (docs/01_vision/00_index.md names them). -->
 
 ## Impact analysis
 
-<!-- The reverse walk of the traceability chain (feature → user story → BDD scenario → SARD requirement
+<!-- Purpose: the reverse walk of the traceability chain, one subsection per layer.
+     Length: up to 100 words.
+     The reverse walk of the traceability chain (feature → user story → BDD scenario → SARD requirement
      → task), one subsection per layer. Name what the change adds or amends at that layer, by id and
      file. A layer the change does not touch says "no impact" with one line of why: a skipped layer is
      then a decision, not an omission (dl-132 Q2 (ii)), and vision-change's downcast runs only the
@@ -38,36 +42,50 @@ tmpl_version: 261012   # Orignal template version
 
 ### Features (P*)
 
-<!-- Feature ids added or edited in docs/01_vision/06_features.md, and the sequencer / MVP canvas
+<!-- Purpose: the feature ids added or edited, or no impact.
+     Length: up to 80 words.
+     Feature ids added or edited in docs/01_vision/06_features.md, and the sequencer / MVP canvas
      entries they move; or "no impact". -->
 
 ### User stories (US-*)
 
-<!-- Stories added or amended under docs/02_requirements/01_user_story_map/ (user-story-mapping);
+<!-- Purpose: the stories added or amended, or no impact.
+     Length: up to 80 words.
+     Stories added or amended under docs/02_requirements/01_user_story_map/ (user-story-mapping);
      or "no impact". -->
 
 ### BDD scenarios
 
-<!-- Feature files and scenarios added or amended under docs/02_requirements/02_bdd/features/
+<!-- Purpose: the feature files and scenarios added or amended, or no impact.
+     Length: up to 80 words.
+     Feature files and scenarios added or amended under docs/02_requirements/02_bdd/features/
      (specification-by-examples); or "no impact". -->
 
 ### SARD requirements (REQ-*)
 
-<!-- Requirements added or amended under docs/02_requirements/03_sard/ (volere-requirements); or
+<!-- Purpose: the requirements added or amended, or no impact.
+     Length: up to 80 words.
+     Requirements added or amended under docs/02_requirements/03_sard/ (volere-requirements); or
      "no impact". -->
 
 ### Tasks, ADRs and tech-specs already delivered
 
-<!-- Elements already delivered against the layers above that the change contradicts or extends
+<!-- Purpose: the delivered elements the change contradicts or extends, or no impact.
+     Length: up to 120 words.
+     Elements already delivered against the layers above that the change contradicts or extends
      (tasks, ADRs, tech-specs, by id); the follow-up each needs; or "no impact". -->
 
 ## Target release
 
-<!-- The release the change should land in, and why (proposal D13). vision-change's schedule step
+<!-- Purpose: the release the change should land in and why.
+     Length: up to 80 words.
+     The release the change should land in, and why (proposal D13). vision-change's schedule step
      assigns it: an entry in docs/01_vision/07_sequencer.md and this element's `release`; that release's
      release-planning define-scope then sweeps the change's feature ids into the release's `features:`.
      A change that is accepted but not assigned is not done (dl-132 element 4). -->
 
 ## Notes
 
-<!-- Optional: alternatives considered, related decision-logs, open questions for the approver. -->
+<!-- Purpose: optional: alternatives, related decision-logs, open questions.
+     Length: up to 100 words.
+     Optional: alternatives considered, related decision-logs, open questions for the approver. -->

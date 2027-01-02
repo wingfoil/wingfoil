@@ -104,7 +104,7 @@
  *   task whose `bug:` names it (a bug absorbed by a feature task is judged on its own commits, not the feature's);
  *   with no such commit it is unclassified; a changed line under `paths.sources` that is blank or starts a comment
  *   (`//`, `/*`, `*`) is not executable;
- * - Q16 words are the whitespace-separated tokens of a document's body; a comment line is a non-blank line of
+ * - Q16 words are the whitespace-separated tokens of a document's body outside its HTML comments; a comment line is a non-blank line of
  *   `paths.sources` whose every character lies in a comment;
  * - Q18, Q19 a task of the release has `release:` equal to its version (deprecated ones included); before v0.3 it is
  *   a fix when an id segment is `fix` or its `bug:` names a bug (`dl-133` §1's backfill); from v0.3 by the field and
@@ -2151,7 +2151,8 @@ function q18q19(root, point, release, docs, memoryYaml, smallSample) {
 /** Q16 — words per Memory document (median per type), and the comment-line ratio of the sources. */
 function q16(docs, sourceComments) {
   if (docs.reason !== undefined && sourceComments.reason !== undefined) return notMeasurable('Q16', `${docs.reason}; ${sourceComments.reason}`);
-  const words = (d) => bodyOf(d.text).split(/\s+/).filter((w) => w !== '').length;
+  // Every `<!--` up to the next `-->` is a comment, code included, and is replaced by a space (dl-126); a `<!--` with no `-->` is text.
+  const words = (d) => bodyOf(d.text).replace(/<!--[\s\S]*?-->/g, ' ').split(/\s+/).filter((w) => w !== '').length;
   const types = docs.reason === undefined ? unique(docs.map((d) => d.type)).sort() : [];
   const medians = docs.reason === undefined ? Object.fromEntries(types.map((type) => [type, round2(median(docs.filter((d) => d.type === type).map(words).sort((a, b) => a - b)))])) : null;
   const ratio = sourceComments.reason === undefined ? pct(sourceComments.comment, sourceComments.nonBlank) : null;

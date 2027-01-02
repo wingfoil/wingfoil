@@ -14,7 +14,7 @@ repo_refs: []          # optional — repository paths that depend on it, e.g. [
 decision: ""           # optional — the decision-log or ADR that motivated it
 set_up_in: ""          # optional — the release in which it was set up, e.g. "v0.2"; not `release`, and never stamped by build-backlog (bug-166)
 feedback_inbox: ""     # optional — kind: repository only: the repository-relative folder, ending in `/`, where that repository keeps its notes about WingFoil, e.g. "docs/wingfoil-feedback/" (dl-163)
-tmpl_version: 261009   # Original template version
+tmpl_version: 270101   # Original template version
 ---
 
 <!-- `wingfoil memory add` copies this scaffold, setting only `id`, `title` and `status` (and any
@@ -31,17 +31,22 @@ tmpl_version: 261009   # Original template version
 
 ## Purpose
 
-<!-- Why the project needs this external state; what breaks without it. -->
+<!-- Purpose: why the project needs this external state; what breaks without it.
+     Length: up to 80 words. -->
 
 ## Configuration
 
-<!-- How it is set up and which settings matter. Public identifiers only: a secret is named by where
+<!-- Purpose: how it is set up and which settings matter, public identifiers only.
+     Length: up to 120 words.
+     How it is set up and which settings matter. Public identifiers only: a secret is named by where
      it is held, never by its value. Cite the documents that describe it rather than moving their
      content. -->
 
 ## Verification
 
-<!-- The `verify` procedure and the result expected from it — what the approver runs before
+<!-- Purpose: the verify procedure and the result expected from it.
+     Length: up to 150 words.
+     The `verify` procedure and the result expected from it — what the approver runs before
      approving (pending → active). Read-only commands only.
      For a `kind: repository` service with a `feedback_inbox` (dl-163), `verify` checks the inbox,
      not only the repository: `git ls-remote <url> refs/heads/main` plus
@@ -52,7 +57,9 @@ tmpl_version: 261009   # Original template version
 
 ## Management
 
-<!-- How to renew, rotate, recover and retire it, with deadlines (`renews`). Retirement is
+<!-- Purpose: how to renew, rotate, recover and retire it, with deadlines.
+     Length: up to 120 words.
+     How to renew, rotate, recover and retire it, with deadlines (`renews`). Retirement is
      memory.deprecate, whose Reason: names why it was dropped or what replaced it. Edits to an
      `active` service are body/frontmatter edits committed as `docs(self): …` until dl-079 settles
      (dl-088 option 2). -->

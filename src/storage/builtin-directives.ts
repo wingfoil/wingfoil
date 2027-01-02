@@ -55,6 +55,7 @@ const CODE_QUALITY: BuiltinDirectiveTemplate = {
     'Match the style, naming and idioms of the surrounding code.',
     'Give public interfaces explicit types and validate external input at system boundaries.',
     'Keep each commit to one logical change with a descriptive message.',
+    'A comment explains why the code is as it is and what it guarantees; the history of how it got there belongs in the commit and the issue or decision record, cited by one id per decision the comment depends on, with no narrative.',
   ],
 };
 

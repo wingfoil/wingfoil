@@ -245,6 +245,37 @@ describe('classifyMetric — the verdict per metric (dl-089 §3)', () => {
     expect(result.flags).toContain(`not-measurable: ${reason}`);
   });
 
+  describe('Q16 — Memory volume, a trend going down (task-421 AC 3, dl-126 Q1 (C))', () => {
+    const q16 = (words: Record<string, number>, ratio: number): MetricEntry => measured('Q16', { words_median: words, comment_line_ratio: ratio });
+
+    it('a median per type grown by more than 10 % is regressed; shrunk by more than 10 % improved; within it stable', () => {
+      const { classifyMetric } = loadCompare();
+      const prev = q16({ task: 1000, bug: 200 }, 20);
+      expect(classifyMetric(def('Q16'), q16({ task: 1100, bug: 200 }, 20), prev, DEFAULTS).verdict).toBe('stable');
+      expect(classifyMetric(def('Q16'), q16({ task: 1101, bug: 200 }, 20), prev, DEFAULTS).verdict).toBe('regressed');
+      expect(classifyMetric(def('Q16'), q16({ task: 899, bug: 200 }, 20), prev, DEFAULTS).verdict).toBe('improved');
+    });
+
+    it('the comment-line ratio is a share: more than 2 points up is regressed, more than 2 down improved', () => {
+      const { classifyMetric } = loadCompare();
+      const prev = q16({ task: 1000 }, 20);
+      expect(classifyMetric(def('Q16'), q16({ task: 1000 }, 22), prev, DEFAULTS).verdict).toBe('stable');
+      expect(classifyMetric(def('Q16'), q16({ task: 1000 }, 22.01), prev, DEFAULTS).verdict).toBe('regressed');
+      expect(classifyMetric(def('Q16'), q16({ task: 1000 }, 17.99), prev, DEFAULTS).verdict).toBe('improved');
+    });
+
+    it('one type regressed and another improved is regressed', () => {
+      const { classifyMetric } = loadCompare();
+      expect(classifyMetric(def('Q16'), q16({ task: 2000, bug: 100 }, 20), q16({ task: 1000, bug: 200 }, 20), DEFAULTS).verdict).toBe('regressed');
+    });
+
+    it('a type present on one side only has no reading and does not move the verdict', () => {
+      const { classifyMetric } = loadCompare();
+      expect(classifyMetric(def('Q16'), q16({ task: 1000, plan: 5000 }, 20), q16({ task: 1000 }, 20), DEFAULTS).verdict).toBe('stable');
+      expect(classifyMetric(def('Q16'), q16({ task: 1000 }, 20), q16({ task: 1000, plan: 5000 }, 20), DEFAULTS).verdict).toBe('stable');
+    });
+  });
+
   it('a previous value that is absent or not measurable makes the metric new', () => {
     const { classifyMetric } = loadCompare();
     expect(classifyMetric(def('G02'), measured('G02', 30), { id: 'G02', status: 'not-measurable', reason: 'no relevant commit in the window (total: 0)' }, DEFAULTS).verdict).toBe('new');
@@ -394,8 +425,8 @@ function catalogueV3(): Catalogue {
   const metrics = [...base.metrics];
   const g16 = metrics.findIndex((m) => m.id === 'G16');
   metrics.splice(g16 + 1, 0, { id: 'G17', name: 'Fixture metric', definition: 'A metric added by the fixture catalogue.', scope: 'window', kind: 'trend', direction: 'up' });
-  // task-395: the live catalogue is itself at version 3 (G02 redefined, dl-189), so the fixture's own change is version 4.
-  return { ...base, version: 4, changes: [...base.changes, { version: 4, source: 'dl-999-fixture', added: ['G17'], redefined: ['G02'] }], metrics };
+  // The live catalogue is itself at version 4 (G02 redefined by dl-189, Q16 by dl-126), so the fixture's own change is version 5.
+  return { ...base, version: 5, changes: [...base.changes, { version: 5, source: 'dl-999-fixture', added: ['G17'], redefined: ['G02'] }], metrics };
 }
 
 describe('compareReports — across catalogue versions, like-for-like (dl-089 §3)', () => {
@@ -413,7 +444,7 @@ describe('compareReports — across catalogue versions, like-for-like (dl-089 §
     const now = fixtureReport('v0.3');
     const metrics = [...now.metrics];
     metrics.splice(metrics.findIndex((m) => m.id === 'G16') + 1, 0, { id: 'G17', status: 'measured', value: 10 });
-    return { ...now, catalogue_version: 4, metrics };
+    return { ...now, catalogue_version: 5, metrics };
   }
 
   it('the catalogue fixture is valid', () => {
@@ -447,7 +478,7 @@ describe('compareReports — across catalogue versions, like-for-like (dl-089 §
     expect(remeasure).toHaveBeenCalledTimes(1);
     const g02 = rowOf(comparison, 'G02');
     expect(g02.verdict).toBe('not-comparable');
-    expect(g02.flags).toContainEqual(expect.stringMatching(/redefined in catalogue v4/));
+    expect(g02.flags).toContainEqual(expect.stringMatching(/redefined in catalogue v5/));
     const g08 = rowOf(comparison, 'G08');
     expect(g08.verdict).toBe('not-comparable');
     expect(g08.flags).toContainEqual(expect.stringMatching(/redefined in catalogue v2/));
