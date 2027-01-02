@@ -85,6 +85,35 @@ mapping key written as a sequence, which changes what an execution context shows
        reject's `Reason:` (read with `wingfoil memory history <task-id>`), each with the command that
        shows it resolved and what that command printed; then what else changed on the next pass. -->
 
+**design** (architect, at `14b3b684c`):
+
+- AC classification (T1, `dl-014`, `testing` directive), each testable black-box from the AC and `spec-012` §7 (`dl-134` §1):
+  AC 1 red-first (the guard's floor moves to 4.3.3, it fails on the lockfile's 4.3.2); AC 2 red-first (the 3.x guard moves to
+  3.15.3, it fails on 3.15.2); AC 3 infra (three npm commands and a lockfile diff); AC 4 red-first (the stated outcome is new on
+  4.3.3: a 21-item key is rendered cut today, with no report); AC 5 characterization (the suite on an `npm ci` tree); AC 6 infra
+  (a CI run after the approver's push). No AC sent back.
+- `depends_on: []`; `ref:` names `bug-621`, a bug, not a decision-log: nothing to acknowledge under `dl-015`. `bug-621` read,
+  `in-progress`, synced by `start` (`133ae76f1`).
+- Tech-specs against the scope: no new file format, schema, constant set or module API. The lockfile and `package.json` floors
+  are `spec-015`'s packaging ground and change no rule there. AC 4 touches `spec-012` §7 ("What never enters a payload"), which
+  names the frontmatters that cannot be rendered and does not name a shortened sequence key: a correction of an `approved` spec,
+  so `memory amend`, the approver's verb. The design leaves the proposed §7 text uncommitted in `spec-012` for the approver.
+- AC 4, the outcome to rule at the design gate: (a) proposed, in the `spec-012` §7 text. A mapping key written as a sequence
+  that the YAML reader shortens cannot be read as written: the element refuses the context as `VALIDATION`, and any other
+  document is left out and reported as `W_MEMORY_UNREADABLE`, decided before §6 bounds the set like the other such defects.
+  It holds for a key shortened as written (more than 20 items, or past 256 characters) and for one shortened only in the longer
+  name the load gives a typed scalar whose text is not its YAML name (16 items of `1.50`). A sequence key that is not shortened
+  keeps today's rendering (`test/core/context-written-scalars.test.ts` "a typed scalar … inside a sequence key keeps its text"
+  stays unchanged, AC 5). Why (a): no document of this repository has such a key
+  (`grep -rn "^? \[" docs/04_memory docs/05_plans` prints nothing at `14b3b684c`), and (b) needs a key reader of our own in
+  `src/core/context.ts`. Today 4.3.3 already refuses the 16-item `1.50` case through `NOT_READABLE` (the cut name breaks the
+  marks' JSON); `green` adds the detection of a cut key whose name carries no mark, so the 21-item case is refused too.
+- The other readers: `src/validation/yaml.ts` (`parseYaml`) loads `.wingfoil/` files and frontmatters into values Zod validates;
+  a sequence key names no declared field there, so a cut key changes no accepted value. `src/memory/frontmatter-edit.ts` edits
+  lines and compares two `parseYaml` reads of the same key, cut the same way: nothing needed in either.
+- `pinned-build.reads`: the task changes no `.wingfoil/` file and no configuration form (`git diff --stat
+  main...task/task-434-move-js-yaml-past-its-high-advisory-in -- .wingfoil` prints nothing): a no-op.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
