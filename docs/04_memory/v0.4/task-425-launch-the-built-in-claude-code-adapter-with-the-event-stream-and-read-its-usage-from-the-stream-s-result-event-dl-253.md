@@ -345,6 +345,19 @@ One line per item of the reject's reasons:
 5. Item (5), this entry is green's line per item; refactor writes its own for the first pass (the shared line reader) and this one, with each AC and the command that shows it closed.
 6. Suite: see refactor's entry (the whole `Tests:` line is refactor's to quote).
 
+### refactor (developer, 2027-01-02)
+
+First pass: commit `bb0dcb26a` on the task branch (`<worktree>`) shares one bounded line reader between the `jsonl` usage reader and the session id reader in `src/agent/launch.ts`; no behaviour changed, tests green.
+
+Second pass, after the reject of 2027-01-01T23:55, one line per item:
+
+1. Item (1), tests: red's `8bdc796b4`; nothing touched here. `tests.unchanged(since: red)`: `git diff 8bdc796b4 HEAD --stat -- test` lists no file.
+2. Item (2), documents: green's `64ec86f2c` (`docs/user-guide.md`, `docs/cli-reference.md`, `CHANGELOG.md` `[Unreleased]`) checked by the search below; the quoted argv is `--output-format stream-json --verbose`. The two documents and `CHANGELOG.md` carry no `version` of their own, so no version bump is owed and none was added.
+3. Item (3), code comments: green's same commit (`launch.ts`, `manifest.ts`, `usage.ts`, `builtin-adapters.ts`); the search shows no comment left that gives the one-document form as the rule.
+4. Item (4), search: `grep -rniE "output: json\b|output-format json|result document|JSON result|final result event|one JSON document" src test docs/user-guide.md docs/cli-reference.md CHANGELOG.md .wingfoil`. Hits: the `json` form, which stays legal (`launch.ts` 522-561, `usage.ts`, `schema.ts`, `manifest.ts`, the `json` fixtures and their suites): left; `builtin-adapters.ts:60`, `builtin-adapters-headless.test.ts:21`, `builtin-adapters-usage.test.ts:11`: history naming the 2.1.322 check and task-337's first form, and already say the stream: left; `test/cli/agent-execute-usage.integration.test.ts:18, 107`: the case runs the fake adapter declared `output: json`, whose one line is a single result: left, not a claude-code claim; `.wingfoil/agents/custom/claude-*.yaml`: the runner's own reading, copied, never edited: left. No hit needed red.
+5. Item (5), ACs and the command that shows each closed: AC 1 and 2 `npm run test -- test/storage test/agent`, inside the full run below; AC 3 and 4 `test/agent/launch-usage-sources.test.ts` and `test/cli/agent-execute-usage.integration.test.ts`, same run; AC 5 the search above plus `git diff 64ec86f2c~1 64ec86f2c --stat -- docs CHANGELOG.md`; AC 6 is manual, at the gate (design gate item 6).
+6. Suite, `npm run test:no-identity` after merging `main`: `Tests:       1 skipped, 16533 passed, 16534 total` (907 suites passed, 907 total).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
