@@ -177,11 +177,11 @@ message }`, one array named `diagnostics`; for these codes `file` is repository-
 | `W_UNRESOLVED_TOKEN` | warning | a token of a `where`, `produces` or action argument has no value on the element it resolves against (§4.1) — the element lacks the field, or the field is blank |
 | `W_INSTANCE_WORKFLOW_UNKNOWN` | warning | an open plan — a plan with `parent` empty and status `draft` or `active` (§3.2) — whose workflow (§3.1) is one neither the instance's configuration nor the registry at `HEAD` loads, whoever added it; the plan is not an instance (§3.2): it is never the active instance, no `<ref>` selects it except rekey's workflow form (§7.12), and the warning is how `workflow list`, `status` and `next` report it |
 | `W_INSTANCE_CONFIGURATION_UNREADABLE` | warning | from `minor-v0.4` (`bug-388`): the workflows an open instance reads at its configuration commit (§4.8, *The instance's configuration*) do not load, alone or against `HEAD`'s `memory.yaml` and `dna.yaml`; the instance is deduced against `HEAD`'s workflows. `file` is the instance's plan, `path` the configuration commit, the message `the workflows instance <id> reads, at <sha>, do not load: <first error>; it is deduced against HEAD's` |
-| `W_APPROVAL_ROLE_WITHOUT_AUTHORITY` | warning | a member an approval is routed to does not hold the `approver` role (§5.1) |
+| `W_APPROVAL_ROLE_WITHOUT_AUTHORITY` | warning | the member a `by_person` approval is routed to does not hold the `approver` role (§5.1) |
 | `W_INSTANCE_PRE_MARKER` | warning | `workflow status` only, transitory (§3.2): an open instance it reports is kept only by the pre-marker rule — its start commit carries no start marker. `file` is the instance's plan, `path` is empty, the message is `instance <id> is kept by the pre-marker rule: restart it with workflow start`; one per such instance, in the order of the payload's `open`, after every other diagnostic of the payload |
 | `W_ACTION_ARGUMENT_NOT_PASSED` | warning | `workflow list` only (§7.5): a `memory.add` action declares an argument `memory add` has no way to take (§6.1): neither `type`, `title` or `tags`, nor a token of the type's `id_pattern` or `path` that can be passed. `file` is the workflow's file, `path` is `phases[<p>].actions[<a>]`, the message is `memory.add argument '<name>' cannot be passed: type '<type>' has no token {<name>} in its id_pattern or path`, for a name `--set` reserves (§6.1), `memory.add argument '<name>' cannot be passed: memory add --set reserves the name '<name>'`, and for any other numeric token (§6.1), `memory.add argument '<name>' cannot be passed: memory add generates the numeric token {<name>}`; one per such argument, by workflow in registry order, then phase, action and argument in declared order, after every other diagnostic of the payload |
 | `W_PROVENANCE_ORPHAN` | warning | a linkage, record or adoption in an instance's walk names a `<workflow>.<phase>` the instance's configuration does not declare and no `rekey` maps (§4.8); it is evidence of nothing. Not raised for a plan whose workflow neither the instance's configuration nor the registry at `HEAD` loads: that plan is no instance (§3.2), its walk is not read, and `W_INSTANCE_WORKFLOW_UNKNOWN` reports it |
-| `W_PROVENANCE_CONFLICT` | warning | two or more claims on one element in the walks — linkages and adoptions, at least one of them an adoption — none descending from another (§4.8); the element counts as created by none of them |
+| `W_PROVENANCE_CONFLICT` | warning | two or more maximal claims on one element in the walks — linkages and adoptions, none descending from another — that name different `(instance, step)` pairs after rekeys (§4.8); the element counts as created by none of them |
 | `W_APPROVAL_RECORD_REFUSED` | warning | a record names a step of an `approval:` phase, would otherwise count for it, and has no `Approver:` line the authority rule accepts (§4.8), while no other record completes the step. `file` is the instance's plan, `path` the record's commit, the message `record <sha> does not complete <step key>, an approval: phase: <problem>`; in §1.3's order it is a step-attached code (`bug-559`) |
 | `W_PHASE_ROLE_UNRESOLVED` | warning | a frontier step whose phase selects its role by a field (`spec-003` Layer 2) resolves to no role (§6.2). `file` is the instance's plan, `path` the step key; a step-attached code (§1.3), after the step's other ones. The message is `step <key> selects its role by field '<field>' of <type>:<id>, whose value '<value>' matches no case, and declares no default`; for a field with no value, `…, which has no single value, and declares no default`; for a phase bound to no element, `step <key> selects its role by field '<field>' but has no bound element` (`dl-229`) |
 
@@ -359,7 +359,7 @@ kind of evidence it declares is satisfied:
 | Kind | Satisfied when |
 |---|---|
 | `state` | the bound element's status is at or after the phase's exit state (§4.4) in its type's `sequence` |
-| `created` | for each type `T` the phase adds: the step created at least one element of `T` — through its add commit's linkage or an adoption record (§4.8; an adoption is `created` evidence only, never `record` or `state`, `dl-187` rule 4) — each of them is at or after the state the phase's later actions leave it in (§4.4 applied to it), and each `{ type: T, path }` entry resolves to a committed path for each of them. A step that created **no** element leaves this kind satisfied when the phase declares other evidence, and otherwise **missing**, completed only by a `record`; it is missing in the same way, whatever else the phase declares, while a `scope_only` entry of its selection matches |
+| `created` | for each type `T` the phase adds: the step created at least one element of `T` — through its add commit's linkage or an adoption record (§4.8; an adoption is `created` evidence only, never `record` or `state`, `dl-187` rule 4) — each of them is at or after the state the phase's later actions leave it in (§4.4 applied to it), and each `{ type: T, path }` entry resolves to a committed path for each of them. An element the step created that is archived at `HEAD` (§4.11) counts as handled: it is left out of the at-or-after check and of the `{ type, path }` check, and `workflow next` does not report it pending (`bug-570`). When every element of `T` the step created is `deprecated`, the step counts as having created no element of `T`; a `superseded` one is a decision the step delivered, and still counts as created. A step that created **no** element leaves this kind satisfied when the phase declares other evidence, and otherwise **missing**, completed only by a `record`; it is missing in the same way, whatever else the phase declares, while a `scope_only` entry of its selection matches |
 | `produces` | every string entry, resolved (§4.1), matches at least one path in `HEAD`'s tree (a pattern ending in `/` matches when a committed file lies under it). When the files an entry matches include Memory documents, only the instance's **own** documents count (below). An entry `spec-003` flags `W_PHASE_PRODUCES_OWNER_IMPLICIT` is shown but is **not evidence** until it is rewritten in the `{ type, path }` form: under `dl-104` D3's default it would name a file of the workflow's element that the phase never writes (a task-named spec), or one that exists from the start (the release-line's own file) |
 | `selection` | no Memory document at `HEAD` that the selection reads matches the phase's `where`, documents of a type and status `scope_only` names (`spec-003` § "Selections") excluded. The selection reads, for a type `T` that an earlier phase of the same workflow adds (`memory.add(type: T)`), the instance's own documents (below); for any other type, every document, since such a selection sweeps the repository (`dl-016` §1); an archived document (`deprecated`, or `superseded`, §4.11) never matches. When `scope_only` names every entry (below) and neither `where.type` nor `where.status` holds a `{…}` token, the phase does not declare this kind |
 | `include` | the included workflow is complete for the element(s) or entries it runs on (§4.5, §4.6) |
@@ -544,24 +544,23 @@ Four things are found there.
     (`bug-424`): every such entry that names `<from>.<phase>` is read as naming `<to>.<phase>`, and the instance's
     workflow, when it is `<from>`, is `<to>`. Both forms apply in one walk order. The plan's document is not edited.
 
-  **One owner** (`dl-187` rule 3). An element is owned by the step whose linkage its add commit carries, or by
-  the step an adoption names. When two adoptions of one element are found in the open instances' walks, the one
-  the other descends from is superseded by it; when neither descends from the other (two branches merged), the
-  element counts as created by neither and `W_PROVENANCE_CONFLICT` names both, until v0.4's `transfer` resolves
-  it — `dl-187` rule 3's "refused until one is withdrawn", read for deduction: neither counts, and the withdrawal is
-  v0.4's `transfer`. A new `adopt` of such an element is refused as already owned, naming the first of its owners in
-  instance-id then step-key order. **Orphans:** after rekeys, a linkage, record or adoption naming a
-  `<workflow>.<phase>` the registry does not declare is evidence of nothing and owns nothing, so its element can be
-  adopted again; `W_PROVENANCE_ORPHAN` names it, and `adopt --plan` lists it (§7.11). A later rekey that maps an
-  orphaned adoption onto a step that already holds an adoption of the same element resolves the two by the
-  descends-from rule above. When an element's claims include an adoption, a linkage and an adoption are claims
-  alike under that rule: the claim that descends from every other claim of the element owns it, and two or more
-  claims none descends from are a conflict (`task-293` design D2 (a)). When an element's claims are all linkages —
-  two add commits naming it, as a cherry-picked add that keeps its trailers gives — every one of them counts and
-  none conflicts, as before provenance records existed (approver ruling (ii), 2026-10-24, `task-293` review). A
-  plan whose workflow the registry does not load is no instance (§3.2): its walk is not read, so its records own
-  nothing and raise no `W_PROVENANCE_ORPHAN`; `W_INSTANCE_WORKFLOW_UNKNOWN` reports the plan (`task-293` design D3
-  (a)).
+  **One owner** (`dl-187` rule 3). An element is owned by the step whose linkage its add commit carries, or by the
+  step an adoption names. An element's claims are its linkages and its adoptions in the open instances' walks, read
+  after rekeys and orphans. Its **maximal** claims are those no other claim of it descends from. They are grouped by
+  `(instance, step)` (`dl-204` (b)): when they fall in one group, the element is owned by that step, every claim of
+  the group counts, and the owner is reported under the first claim in instance-id, step-key, then commit order; when
+  they fall in two or more groups, the element counts as created by none of them and `W_PROVENANCE_CONFLICT` names the
+  maximal claims, until v0.4's `transfer` resolves it — `dl-187` rule 3's "refused until one is withdrawn", read for
+  deduction. So two agreeing adoptions written on sibling branches (a `release/X.Y` line merged forward into `main`)
+  are one owner, and so are two add commits naming one element at one step (a cherry-picked add that keeps its
+  trailers), the case approver ruling (ii) of 2026-10-24 (`task-293` review) settled for linkages alone. A new `adopt`
+  of an owned or conflicted element is refused as already owned, naming the first of its owners in instance-id then
+  step-key order. **Orphans:** after rekeys, a linkage, record or adoption naming a `<workflow>.<phase>` the registry
+  does not declare is evidence of nothing and owns nothing, so its element can be adopted again; `W_PROVENANCE_ORPHAN`
+  names it, and `adopt --plan` lists it (§7.11). A later rekey that maps an orphaned adoption onto a step that already
+  holds an adoption of the same element resolves the two by the rule above. A plan whose workflow the registry does
+  not load is no instance (§3.2): its walk is not read, so its records own nothing and raise no `W_PROVENANCE_ORPHAN`;
+  `W_INSTANCE_WORKFLOW_UNKNOWN` reports the plan (`task-293` design D3 (a)).
 - **Re-entries.** A commit that moved an element to an earlier position of its `sequence` — a
   `reject` (`wf(<type>): reject <ids> [<from> → <to>]`) or a `park` (`dl-110`) naming it. After a
   re-entry of the element a workflow pass runs on, the `record` and `state` evidence of the phases
@@ -653,7 +652,10 @@ optional phase is also skipped when its `checks.pre` are unmet (`spec-003` `opti
 `adr`/`tech-spec` (REQ-STATE-06, `dl-065`), is neither eligible nor entered; an instance whose bound
 element (declared or self-bound, §3.4) is archived reports `abandoned: true`, an empty frontier, no phase progress and
 `complete: false` (§4.9). A self-bound element stays bound when it is archived: a later element the creating
-step linked does not rebind the instance. A selection never matches an archived element either (§4.3).
+step linked does not rebind the instance. A selection never matches an archived element either (§4.3). An
+element a step created that is archived later, other than the bound element, is handled for that step's `created`
+evidence (§4.3): a duplicate withdrawn with `memory deprecate`, with or without a `Reason:`, no longer holds the step
+open (`bug-570`). The bound element archived still abandons the instance.
 
 ### 5. Approvals, fallback, notifications and third parties
 
@@ -682,9 +684,16 @@ approval record. It is routed per `spec-003`'s `approval`: `by_role: R` to every
 `email` is `P` (P4.14 sc. 1–2), read at `HEAD`, in the order of §1.3. When no member holds `R`, the
 approval carries `routedTo: []` and `routingError: "no approver found for role '<R>' in dna.yaml"`
 (P4.14 sc. 3); this is reported, not an exit `1`, because `status` and `next` do not refuse on it.
-Routing reports who is asked and does not change who may decide: authority stays with the `approver`
-role (REQ-SEC-03, `APPROVER_ROLE`, `src/dna/schema.ts` (re-exported by `src/core/approval-authority.ts`)), so a
-routed member who lacks it is flagged `W_APPROVAL_ROLE_WITHOUT_AUTHORITY` (`file` `.wingfoil/dna.yaml`, `path`
+Routing reports who is asked. Passing the gate stays with the `approver` role (REQ-SEC-03, `APPROVER_ROLE`,
+`src/dna/schema.ts` (re-exported by `src/core/approval-authority.ts`)). Sending back does not: from `minor-v0.4`
+(`dl-221`) a member holding the role `R` a `by_role: R` routing names may **reject** an element the pending approval
+carries, and `memory reject` then records `Approver: <name> <email> (<R>)` (`spec-008` §2). The pending approvals are
+the ones deduced at `HEAD`, each read from its own instance's workflows (§4.8); the first step in the order of §1.3 that
+carries the element and whose role the member holds decides which role is recorded. Nothing else a routed member may do
+changes: `memory approve`, and a phase's approval record, need `approver`. So a `by_role` routing to another role on a
+phase that holds no element at a gate could decide nothing, and is refused when the workflow is read
+(`E_APPROVAL_ROUTING_CANNOT_DECIDE`, `spec-003`). The member a `by_person` routing names gains no such right; one who
+does not hold `approver` is flagged `W_APPROVAL_ROLE_WITHOUT_AUTHORITY` (`file` `.wingfoil/dna.yaml`, `path`
 `team.members[<i>].roles`, one per step and member, by `next` and `status` alike). The routed members are reported
 (`routedTo`), not recorded anywhere: nothing in Memory changes when an approval becomes pending.
 
@@ -1073,7 +1082,9 @@ has no Memory or file evidence to deduce it from.
   the `approver` role and the author's authority in the first parent's `dna.yaml` (`spec-020` §4.10).
 - Writes one commit with no file change: subject `workflow: finalize <instance-id> <key>`, which is
   outside the `wf({type})` grammar (`spec-003` verb table, closing paragraph) so `memory history`
-  does not read it as a Memory operation; the trailer block carries `spec-003`'s phase-record
+  does not read it as a Memory operation. From `minor-v0.4` `memory history <instance-id>` lists it all the same, and
+  the records of §7.11 and §7.12 of that instance, as a phase record with its approver and reason (`spec-008` §2,
+  `dl-219`); the trailer block carries `spec-003`'s phase-record
   trailers. The trailer block is the message's final paragraph — the one git reads trailers from — so
   the record's trailers share it with the `WingFoil-Version:` line, which follows them, and only the agent
   trailers come after it (`spec-008` §2);
@@ -1563,7 +1574,9 @@ the test in the same commit. The earlier measurements are in this file's git his
 - *OQ-3, recording a checkpoint:* `workflow finalize` (ruling R11, §7.9).
 - *OQ-4, `end` on an incomplete instance:* refused (§7.2); P4.3 fixtures use complete instances.
 - *OQ-5, `by_person` and non-approver roles:* `approval: { by_role } | { by_person }` in `spec-003`;
-  authority stays with `approver`, flagged by `W_APPROVAL_ROLE_WITHOUT_AUTHORITY` (§5.1).
+  passing a gate stays with `approver`. A `by_role` routing lets its role reject, and one that cannot decide is refused
+  at load (`dl-221`); a `by_person` routing to a member without `approver` is flagged by
+  `W_APPROVAL_ROLE_WITHOUT_AUTHORITY` (§5.1).
 - *OQ-6, "no workflows defined":* an absent manifest is an empty registry (`spec-003` Layer 1).
 - *OQ-7, notification delivery:* CLI output in v0.3, hooks and the rest in v0.4 (ruling R13, §5.3).
 - *OQ-8, `remove` with an open instance:* refused (§7.8); P4.9 gains a scenario.
@@ -2291,3 +2304,12 @@ approver's `memory amend` at `task-412`'s design gate.
 §2, §6.2, §7.6 and §8: a step's role selected by a field of its element (`dl-229`).** `Step` gains `roleSelection`, `null` for
 a plain string role, whose steps are otherwise as before; `show` changes only for a phase that declares a selection. Edited in place without a supersede or a
 state change (`dl-047`), by the approver's `memory amend` at `task-418`'s design gate.
+
+**Revision (2027-01-02, `task-408`, `task-411`) — §2, §5.1, §7.9 and §13 (OQ-5): `memory history` lists an instance's
+phase records (`dl-219`), and a routed role may reject what the pending approval carries (`dl-221`).** No evidence or
+completion rule changes. Edited in place without a supersede or a state change (`dl-047`), by the approver's `memory
+amend` at the tasks' design gates.
+
+**Revision (2027-01-02, `task-417`) — §2, §4.3, §4.8 and §4.11: claims that name one step are one owner (`dl-204`
+(b)), and a created element archived later is handled (`bug-570`).** Edited in place without a supersede or a state
+change (`dl-047`), by the approver's `memory amend` at the task's design gate.
