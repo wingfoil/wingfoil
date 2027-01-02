@@ -19,8 +19,9 @@
  * - `codex-cli` — Codex CLI (task-237; its headless block, task-335; its conflict check and session id, task-356).
  *
  * Each declares a `launch.headless` block for the work run (`spec-016` §2.8, §3.5; `dl-181` Q3 (c)), read
- * from its CLI's help: `claude-code`'s with `output: json` (`--output-format json`, one result
- * document, read for the usage when the transcript yields none, task-337), `codex-cli`'s with `output: jsonl`, its
+ * from its CLI's help: `claude-code`'s with `output: jsonl` (`--output-format stream-json
+ * --verbose`, one JSON event per line, the result events read for the usage when the transcript yields none, task-337,
+ * task-425), `codex-cli`'s with `output: jsonl`, its
  * stdout read for the session id only (`session.id: output`, task-356).
  *
  * Each `launch.headless` also declares `permissions`, a role map (`spec-016` §2.8's posture table, `dl-223` (b),
@@ -54,9 +55,10 @@ export interface BuiltinAdapterManifest {
  * session's model or token counts; they are read after the run (`spec-016` §2.6, §2.8, `dl-188` part 1 (c), task-337)
  * from the session transcript first, `~/.claude/projects/<launch directory slug>/<session id>.jsonl`, where each
  * assistant line carries `message.id`, `message.model` and `message.usage` (the place and the keys as `dl-188`
- * describes them for 2.1.301), then from a headless run's `--output-format json` result, whose `usage` holds the
- * run's totals: both checked by hand on 2.1.322, the result's four counts equal to
- * the same session's transcript sums (task-337's design gate, H1 and H2). The headless role map (task-339) is read from the same help of 2.1.310: `--permission-mode
+ * describes them for 2.1.301), then from the result events of a headless run's `--output-format stream-json --verbose` stream, each with the `usage`
+ * of its own part, summed (task-425). The check on 2.1.322 (task-337's design gate, H1 and H2) was of the one result
+ * document of `--output-format json`, its four counts equal to the same session's transcript sums; the event stream
+ * was checked at 2.1.353, as the design gate's item 6 of task-425 records. The headless role map (task-339) is read from the same help of 2.1.310: `--permission-mode
  * <mode>` with its choice `dontAsk`, and `--allowedTools` / `--disallowedTools` ("Comma or space-separated list of
  * tool names", the example `"Bash(git *) Edit"`). Its by-hand pass, one headless run per role, ran on 2.1.322
  * (task-339). The write roles' `"Bash(wingfoil *)"`, `"Bash(npx *)"` and
@@ -83,10 +85,11 @@ launch:
     trust: prompt
   headless:
     # -p (--print) prints the response and exits; the prompt first, for the reason above.
-    # --output-format json (with -p only) prints one JSON result document, read for the usage
-    # when the transcript yields none (task-337).
-    args: [ -p, "{bootstrap}", --output-format, json, --mcp-config, "{mcp_config_file}" ]
-    output: json
+    # --output-format stream-json (with -p only, and with --verbose) prints one JSON event per line;
+    # the result events carry the usage, summed and read when the transcript yields none (task-425,
+    # dl-253 (b)).
+    args: [ -p, "{bootstrap}", --output-format, stream-json, --verbose, --mcp-config, "{mcp_config_file}" ]
+    output: jsonl
     # The help says the workspace trust dialog is skipped under -p (task-353).
     trust: implied
     # The posture of each role (dl-223 (b), task-339), appended after args: --permission-mode
@@ -118,9 +121,8 @@ session:
     args: [ --resume, "{session_id}" ]
 usage:
   # The session transcript first, which every launch writes under the launch directory's folder
-  # and the assigned session id; then a headless run's JSON result (task-337, checked by hand
-  # with 2.1.322: each assistant message's usage, and the result's usage
-  # equal to the transcript's sums).
+  # and the assigned session id; then the result events of a headless run's stream, summed
+  # (task-337, task-425: their usage equals the transcript's sums).
   from: [ transcript, output ]
   transcript:
     path: "{home}/.claude/projects/{launch_dir_slug}/{session_id}.jsonl"

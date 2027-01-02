@@ -5,7 +5,7 @@
  *
  * - `usage.from` is one source or a list of `output`, `lookup` and `transcript`, each at most once: the list is
  *   accepted, a repeated source is refused;
- * - `transcript` needs `usage.transcript`; `output` needs `launch.headless.output: json` (D13);
+ * - `transcript` needs `usage.transcript`; `output` needs `launch.headless.output: json` or `jsonl` (D13, task-425);
  * - `{home}` and `{launch_dir_slug}` are placeholders of §2.3's closed set, legal in `usage.transcript.path` only;
  *   `{home}` there as its first segment only; each placeholder fills a whole segment, the last one allowed
  *   `{session_id}.<ext>`; `{session_id}` there under any `session.id` but `none`.
@@ -99,13 +99,23 @@ describe('task-337 AC 1 — the sources each need their declaration (spec-016 §
     expect(at(issuesOf(manifest), 'usage.transcript').filter((issue) => /required with usage\.from.*transcript/.test(issue.message))).toHaveLength(1);
   });
 
-  it('output without launch.headless.output: json is refused (D13), the message naming launch.headless.output: json', () => {
+  // task-425 AC 2 (red-first; spec-016 §2.2 as amended, dl-253 (b)): `output` is legal under json and jsonl.
+  it('output under launch.headless.output: jsonl loads, as under json', () => {
     const jsonl = withTranscript();
     jsonl.launch.headless.output = 'jsonl';
-    expect(issuesOf(jsonl).filter((issue) => /launch\.headless\.output: json/.test(issue.message))).toHaveLength(1);
+    expect(issuesOf(jsonl)).toEqual([]);
+    const json = withTranscript();
+    json.launch.headless.output = 'json';
+    expect(issuesOf(json)).toEqual([]);
+  });
+
+  it('output under launch.headless.output: none, or with no headless block, is refused (D13), the message naming json or jsonl', () => {
+    const none = withTranscript();
+    none.launch.headless.output = 'none';
+    expect(at(issuesOf(none), 'usage.from').filter((issue) => /launch\.headless\.output: json or jsonl/.test(issue.message))).toHaveLength(1);
     const noHeadless = withTranscript();
     delete noHeadless.launch.headless;
-    expect(issuesOf(noHeadless).filter((issue) => /launch\.headless\.output: json/.test(issue.message))).toHaveLength(1);
+    expect(at(issuesOf(noHeadless), 'usage.from').filter((issue) => /launch\.headless\.output: json or jsonl/.test(issue.message))).toHaveLength(1);
   });
 
   it('usage.transcript is strict: an unknown key, or no path, select or fields, is refused', () => {

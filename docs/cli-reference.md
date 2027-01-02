@@ -2665,9 +2665,9 @@ CLI updated itself during the run, and a `warning:` line says so), appends one r
 log (`<paths.runs>/<element-id>.jsonl`) and commits it alone, then prints
 `run <run-id>: agent exited <status> after <seconds> s (recorded in <sha7>)`. The model and the token counts come
 from the sources the adapter's `usage.from` names, tried in order, the first that yields a value supplying them all
-(new in 0.4): a lookup command, a headless run's JSON result, or the agent's own session transcript on this machine,
+(new in 0.4): a lookup command, a headless run's own output (one JSON document, or the result events of its event stream, summed), or the agent's own session transcript on this machine,
 read after the run and never committed (`claude-code` reads its transcript under `~/.claude/projects/`, then, for a
-headless run, its `--output-format json` result). A transcript that is absent or unreadable records `not-reported`
+headless run, the result events of its `--output-format stream-json --verbose` stream, summed). A transcript that is absent or unreadable records `not-reported`
 with a `warning:` line naming the adapter and `usage.transcript`, never the file's path. A run log written by an
 earlier version has no `agent_version_after` (its `agent_version` was read after the run): it is read with
 `agent_version_after: not-reported`.
@@ -2733,7 +2733,7 @@ tool printed, a credential in an error message), and nothing redacts it: WingFoi
 output is never committed — not to the run record, not to the run log, not to any file but the one `--log` names. Ctrl-C, `SIGTERM` and `SIGHUP` sent to `agent execute` are passed on to it; Ctrl-\ is
 ignored. On Linux and macOS a passed-on signal and the `--timeout` signals reach the processes the agent
 started too, and once an agent a signal reached has exited, what is left of them is killed: nothing of a
-signalled or timed-out headless run outlives `agent execute`. Both built-in adapters declare a headless launch (`claude -p … --output-format json …`, `codex exec --json …`). An
+signalled or timed-out headless run outlives `agent execute`. Both built-in adapters declare a headless launch (`claude -p … --output-format stream-json --verbose …`, whose console output is one JSON event per line, and `codex exec --json …`). An
 adapter whose `session.id` is `output` has its session id read from the run's stdout (`launch.headless.output`:
 `json`, one document; `jsonl`, the first line carrying it): `codex-cli` records the `thread_id` of the first
 `codex exec --json` event; a stdout that carries none records `not-reported`, with a `warning:` line. The record's

@@ -3,8 +3,8 @@
  * one source's values, shared by the three sources `usage.from` may name.
  *
  * - {@link documentUsage}: the values at `usage.fields`' paths in one JSON document — the `lookup` source's
- *   (`usage.lookup_args`' stdout) and the `output` source's (a headless run's stdout under
- *   `launch.headless.output: json`).
+ *   (`usage.lookup_args`' stdout) and the `output` source's under `launch.headless.output: json` (a headless run's
+ *   stdout as one document; under `jsonl` `launch.ts` sums the stream's result events, task-425).
  * - {@link transcriptUsage}: the `transcript` source, the agent's session transcript (a JSON Lines file the agent CLI
  *   writes on the host): the selected lines are the messages, one per `usage.transcript.message_id`, each count summed
  *   over them, the model their distinct values sorted and joined (approver ruling D3 (a)).

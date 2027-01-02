@@ -16,10 +16,11 @@ launch:
     trust: prompt
   headless:
     # -p (--print) prints the response and exits; the prompt first, for the reason above.
-    # --output-format json (with -p only) prints one JSON result document, read for the usage
-    # when the transcript yields none (task-337).
-    args: [ -p, "{bootstrap}", --output-format, json, --mcp-config, "{mcp_config_file}" ]
-    output: json
+    # --output-format stream-json (with -p only, and with --verbose) prints one JSON event per line;
+    # the result events carry the usage, summed and read when the transcript yields none (task-425,
+    # dl-253 (b)).
+    args: [ -p, "{bootstrap}", --output-format, stream-json, --verbose, --mcp-config, "{mcp_config_file}" ]
+    output: jsonl
     # The help says the workspace trust dialog is skipped under -p (task-353).
     trust: implied
     # The posture of each role (dl-223 (b), task-339), appended after args: --permission-mode
@@ -51,9 +52,8 @@ session:
     args: [ --resume, "{session_id}" ]
 usage:
   # The session transcript first, which every launch writes under the launch directory's folder
-  # and the assigned session id; then a headless run's JSON result (task-337, checked by hand
-  # with 2.1.322: each assistant message's usage, and the result's usage
-  # equal to the transcript's sums).
+  # and the assigned session id; then the result events of a headless run's stream, summed
+  # (task-337, task-425: their usage equals the transcript's sums).
   from: [ transcript, output ]
   transcript:
     path: "{home}/.claude/projects/{launch_dir_slug}/{session_id}.jsonl"
