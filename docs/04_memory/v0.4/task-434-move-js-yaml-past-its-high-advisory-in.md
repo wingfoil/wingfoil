@@ -113,6 +113,11 @@ mapping key written as a sequence, which changes what an execution context shows
   lines and compares two `parseYaml` reads of the same key, cut the same way: nothing needed in either.
 - `pinned-build.reads`: the task changes no `.wingfoil/` file and no configuration form (`git diff --stat
   main...task/task-434-move-js-yaml-past-its-high-advisory-in -- .wingfoil` prints nothing): a no-op.
+- Design gate (N-193): the approver ruled AC 4 outcome (a) and amended `spec-012` §7 with the proposed text
+  (`193b5bf33`, `wf(tech-spec): amend spec-012-context-loader-relevance-filtering [approved → approved]`); `spec-012` is
+  `approved`. Every tech-spec the task meets is approved: `red` pins AC 4 against the amended §7, for the element
+  (refused as `VALIDATION`) and for another carried document (left out, `W_MEMORY_UNREADABLE`), for both the 21-item `ab`
+  key and the 16-item `1.50` key. No new tech-spec added.
 
 ### Retrospective
 
