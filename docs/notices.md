@@ -7,17 +7,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:uncommitted-trunk-task-434-move-js-yaml-past-its-high-advisory-in/design/1 -->
-### N-192 · 2027-01-02 · trunk:task-434-move-js-yaml-past-its-high-advisory-in
-
-- **Status:** open
-- **Kind:** uncommitted
-- **Opened:** 2027-01-02T03:07:12Z
-- **Line:** trunk
-- **Element:** trunk:task-434-move-js-yaml-past-its-high-advisory-in
-- **Reason:** dev-loop.design@task:task-434-move-js-yaml-past-its-high-advisory-in left uncommitted files (it answered blocked): checkout:docs/04_memory/design/specs/spec-012-context-loader-relevance-filtering.md
-- **Unblock:** `look at the file (cd <runner home> && node scripts/runner/run.mjs --line trunk --check-git && cd <trunk checkout> && git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c protocol.ext.allow=never -c protocol.fd.allow=never status --short); commit what belongs to task:task-434-move-js-yaml-past-its-high-advisory-in (a Memory body edit included) or discard it, then run the line again: the step runs again and this notice closes when nothing is left uncommitted`
-
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
 ### N-191 · 2027-01-02 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
 
@@ -246,6 +235,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:uncommitted-trunk-task-434-move-js-yaml-past-its-high-advisory-in/design/1 -->
+### N-192 · 2027-01-02 · trunk:task-434-move-js-yaml-past-its-high-advisory-in
+
+- **Status:** closed 2027-01-02T07:27:14Z — nothing is left uncommitted
+- **Kind:** uncommitted
+- **Opened:** 2027-01-02T03:07:12Z
+- **Line:** trunk
+- **Element:** trunk:task-434-move-js-yaml-past-its-high-advisory-in
+- **Reason:** dev-loop.design@task:task-434-move-js-yaml-past-its-high-advisory-in left uncommitted files (it answered blocked): checkout:docs/04_memory/design/specs/spec-012-context-loader-relevance-filtering.md
+- **Unblock:** `look at the file (cd <runner home> && node scripts/runner/run.mjs --line trunk --check-git && cd <trunk checkout> && git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c protocol.ext.allow=never -c protocol.fd.allow=never status --short); commit what belongs to task:task-434-move-js-yaml-past-its-high-advisory-in (a Memory body edit included) or discard it, then run the line again: the step runs again and this notice closes when nothing is left uncommitted`
 
 <!-- key:review-reject-trunk-task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 -->
 ### N-181 · 2027-01-01 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
