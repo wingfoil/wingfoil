@@ -237,6 +237,25 @@ and `n` where the pattern holds `{n:3}`; for 5, `--field title=`, and an undecla
   (`git diff f1db8912e HEAD --stat -- test` empty before the merge). The integration branch moved (Memory and run
   records only) and was merged into the task branch.
 
+### review (reviewer, 2027-01-02, after the reject of 2027-01-02)
+
+**Reviewed at `cb1ebed2b`** (task branch head).
+
+- **Reject item 1 (`X_cli-cmds.md` at Version 3.7):** resolved. Searching `docs/01_vision/X_cli-cmds.md` for
+  `^\*\*Version|^\*\*Date|Version 3\.8` found `**Version:** 3.8` (line 3), `**Date:** 2027-01-02` (line 4) and the
+  "Version 3.8 (2027-01-02)" entry (line 420), which cites `task-420` and `dl-197`. `00_index.md` lists 3.8 / 2027-01-02 / 610 lines.
+  Nit, not a finding: the entry describes the template-read rule and not the `[--field <name>=<value> ...]` that
+  `a73961594` added to the `memory add` row. It stays in scope as the approver worded it.
+- **Reject item 2 (`fieldRefusals` parses the template on every add):** resolved. `git diff db8580231 HEAD -- src` shows
+  `fieldRefusals` returning `[]` before `splitFrontmatter`/`loadYaml` when `values` is empty. With `--field`, the `loadYaml` is
+  wrapped, and its error becomes one refusal naming `--field`, the template file and the type. `memoryAddFn` returns it as `VALIDATION`
+  before any write. Class check: `grep loadYaml src/memory/add.ts` finds the one call (line 602), and the task's whole
+  `src` diff adds no other YAML read on the add path. `workflow start` fills fields through the core `fields` channel,
+  not `field.values`, so it never reaches the parse.
+- **Git handoff:** red `f1db8912e` precedes green `bec94889d`. `git diff --stat f1db8912e HEAD -- test` is empty, and
+  `git log f1db8912e..HEAD -- test` lists no commit.
+- **tests.bdd.run:** `npm test` exited 0: `Test Suites: 909 passed, 909 total`, `Tests: 1 skipped, 16573 passed, 16574 total`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
