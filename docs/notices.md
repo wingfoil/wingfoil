@@ -7,34 +7,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
-### N-191 · 2027-01-02 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2027-01-02T03:04:27Z
-- **Line:** trunk
-- **Element:** trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
-- **Reason:** dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 waits for the approver
-- **Ready:** no: open notices: N-178, N-033
-- **Head:** 53595c36
-- **Evidence:** run task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-191 --reason 'Approved dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 at 53595c36: run task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
-
-<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 -->
-### N-190 · 2027-01-02 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2027-01-02T01:26:49Z
-- **Line:** trunk
-- **Element:** trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
-- **Reason:** dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 waits for the approver
-- **Ready:** no: open notices: N-176, N-032
-- **Head:** b111faf1
-- **Evidence:** run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-190 --reason 'Approved dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 at b111faf1: run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
-
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 -->
 ### N-188 · 2027-01-02 · trunk:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216
 
@@ -235,6 +207,34 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 -->
+### N-190 · 2027-01-02 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
+
+- **Status:** closed 2027-01-02T07:27:20Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2027-01-02T01:26:49Z
+- **Line:** trunk
+- **Element:** trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
+- **Reason:** dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 waits for the approver
+- **Ready:** no: open notices: N-176, N-032
+- **Head:** b111faf1
+- **Evidence:** run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-190 --reason 'Approved dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 at b111faf1: run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 -->
+### N-191 · 2027-01-02 · trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
+
+- **Status:** closed 2027-01-02T07:27:20Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2027-01-02T03:04:27Z
+- **Line:** trunk
+- **Element:** trunk:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253
+- **Reason:** dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 waits for the approver
+- **Ready:** no: open notices: N-178, N-033
+- **Head:** 53595c36
+- **Evidence:** run task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-191 --reason 'Approved dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 at 53595c36: run task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
 
 <!-- key:uncommitted-trunk-task-434-move-js-yaml-past-its-high-advisory-in/design/1 -->
 ### N-192 · 2027-01-02 · trunk:task-434-move-js-yaml-past-its-high-advisory-in
