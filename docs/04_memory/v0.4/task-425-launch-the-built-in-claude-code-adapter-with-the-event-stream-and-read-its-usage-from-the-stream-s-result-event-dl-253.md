@@ -316,6 +316,35 @@ and `-headless.test.ts` (AC 1, moved), `test/agent/manifest-usage.test.ts` (AC 2
   1337 tests passed; `npm run lint` and `npm run typecheck` printed no problem.
 - Left for refactor (AC 5): `docs/user-guide.md`, `docs/cli-reference.md`, the CHANGELOG entry and the doc-versioning bumps.
 
+### red, second pass, after the reject of 2027-01-01T23:55 (tester, 2027-01-02)
+
+One line per item of the reject's reasons:
+
+1. Item (1), tests, comments only: commit `8bdc796b4` on the task branch (`<worktree>`) rewrites the headers and comments of
+   `test/storage/builtin-adapters-usage.test.ts` (argv and `output: jsonl`; `output: json` named as the other legal form),
+   `test/storage/builtin-adapters-headless.test.ts` (header and the comment above the table: `none` was the first form, `jsonl`
+   since this task), `test/agent/manifest-usage.test.ts` (`output` needs `json` or `jsonl`), `test/agent/launch-usage-sources.test.ts`
+   (header lists the `jsonl` run first) and `test/cli/agent-execute-usage.integration.test.ts` (the fixture comment is a result
+   event; the `jsonl` describe is named in the header). `git diff --stat` before the commit: 5 files, 17 insertions, 11 deletions,
+   all comment lines; no `it(`, `expect` or fixture line touched.
+2. Items (2) to (4) are green's (documents, code comments, the search for the old wording): not done by this phase.
+3. Item (5), Execution Notes: this entry is red's line per item; green and refactor write theirs.
+4. Command that shows the five suites still pass: `npm run test -- <the five files>`: `Tests: 45 passed, 45 total`, 5 suites passed.
+   That is a targeted run, not the full suite (refactor makes that one with `npm run test:no-identity`).
+5. No test in these files was red on this pass and none was meant to be: comments only, so no classification changes
+   (ACs 1 to 4 red-first as in the first pass; AC 5 documentation, AC 6 manual, checked in the gate's item 6).
+
+### green, second pass, after the reject of 2027-01-01T23:55 (developer, 2027-01-02)
+
+One line per item of the reject's reasons:
+
+1. Item (1), tests: done by red in `8bdc796b4`; no test file touched here. `tests.unchanged(since: red)`: `git diff 8bdc796b4 HEAD --stat -- test` on the task branch lists no file.
+2. Item (2), AC 5 documents, commit `64ec86f2c` on the task branch: `docs/user-guide.md` (the missing-transcript sentence: "the result events of its `--output-format stream-json --verbose` event stream, summed"), `docs/cli-reference.md` (`agent execute`: the usage-sources paragraph says a headless run's own output, one document or the summed result events; the quoted argv is `claude -p … --output-format stream-json --verbose …`, console output one JSON event per line), `CHANGELOG.md` `[Unreleased]` (the adapter launches with the event stream, one JSON event per line, the usage fallback sums the result events). Neither document nor `CHANGELOG.md` carries a `version` of its own, so no version bump is owed and none was added.
+3. Item (3), code comments, same commit: `src/agent/launch.ts` (step 16 of the module comment and the comment above the reader in `launchRun`), `src/agent/manifest.ts` (`output` with `json` or `jsonl`), `src/agent/usage.ts` (the `output` source: one document under `json`, summed events under `jsonl`), `src/storage/builtin-adapters.ts` (the check at 2.1.322 was of the one result document; the event stream was checked at 2.1.353, the design gate's item 6). No code behaviour changed.
+4. Item (4), search: `grep -rniE "output: json|output-format json|result document|JSON result|final result event|one JSON document|one result" src docs/user-guide.md docs/cli-reference.md CHANGELOG.md .wingfoil/agents docs/02_requirements`. Hits settled: `launch.ts` lines 40, 47 and the comment at the `document` reader, `manifest.ts`, `usage.ts`, `builtin-adapters.ts`: edited (above). `launch.ts` 522, 530, 543, 561 and `schema.ts` 68 describe the `json` form, which stays legal: left. `.wingfoil/agents/custom/claude-*.yaml` (the runner's, copied, never edited) name "final result event" of the runner's own reading: left. `P5.3.1-agent-execute.feature:222-226` is the scenario of the `json` form (its `jsonl` twin follows at 229): left. `P5.1.5-capabilities.feature:14` and `backlog-export.yaml:13` are unrelated. `docs/user-guide.md` and `docs/cli-reference.md` hits: all three edited. No hit in a test file needed red (red's pass covered them).
+5. Item (5), this entry is green's line per item; refactor writes its own for the first pass (the shared line reader) and this one, with each AC and the command that shows it closed.
+6. Suite: see refactor's entry (the whole `Tests:` line is refactor's to quote).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
