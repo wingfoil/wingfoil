@@ -203,6 +203,22 @@ keeps `15e8d9d5e` as red's last commit.
 - Item 3 (CHANGELOG entry): green's; shown by `grep -n "Q16" CHANGELOG.md` listing the `[Unreleased]` entry, at green.
 - Item 4 (Execution Notes): red's part is this section; shown by `grep -n "^#### red" <task file>`.
 
+#### green (developer, first pass, written 2027-01-02 from the commits)
+
+- The first pass made red's tests pass (`4bea9a687`): the eleven templates with `Purpose:`/`Length:` and `### Outcome`,
+  Q16 as a trend at catalogue version 4 with `measure.cjs` counting words outside HTML comments and `compare.cjs`
+  reading Q16's parts, the custom and built-in `code-quality` comment rule. It moved the three compare fixtures and
+  `measure.test.ts` to version 4 and edited `docs/case-study.md`, for the reasons in red's first-pass entry.
+
+#### green (developer, second pass after the reject at `be933f6fa`, 2027-01-02)
+
+Code is unchanged and red's tests are untouched (`tests.unchanged(since: red)`: last red commit `15e8d9d5e`). Commit `9981e8c9f` on the task branch.
+- Item 1: `grep -n "Two metrics differ" docs/case-study.md` prints line 122, naming G02 and Q16; `grep -n "One metric differs" docs/case-study.md` prints nothing.
+- Item 2: `grep -n "next touched" .wingfoil/directives/custom/code-quality.md` prints line 31, "a comment already in a file is brought in line with this rule when that file is next touched"; `grep -n "in the hunk" .wingfoil/directives/custom/code-quality.md` prints nothing. The same narrowing occurs nowhere else: `grep -rn "in the hunk" .wingfoil src docs` finds none.
+- Item 3: `grep -n "Q16" CHANGELOG.md` lists the `[Unreleased]` entry (catalogue version 4, outside HTML comments, trend going down, built-in directive).
+- Item 4: green's entries are these two sections.
+- Targeted run, `npm run test:no-identity -- test/memory/template-guidance.test.ts test/docs test/lint test/core/builtin-directive-templates.test.ts`: `Tests: 1074 passed, 1074 total`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
