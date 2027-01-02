@@ -203,6 +203,20 @@ Red writes a case for each point beside the table's: for 1, `--field severity=3`
 mapping, a number, a boolean, a date, an empty field and a field named by `lists`; for 3, a `references` refusal through `--field`; for 4, `slug`,
 and `n` where the pattern holds `{n:3}`; for 5, `--field title=`, and an undeclared `--field` beside an unknown `--set` token.
 
+### red (tester, 2027-01-02, after the reject of 2027-01-02)
+
+- **Reject item 1 (`docs/01_vision/X_cli-cmds.md` still at Version 3.7):** not a red case. A test for it belongs to the
+  `version-bump` lint, which the reject puts out of scope. `green` raises it to 3.8, sets the date and adds the
+  "Version 3.8" revision entry citing `task-420` and `dl-197`.
+- **Reject item 2 (`fieldRefusals` parses the template on every add):** `test/core/memory-add-field.test.ts`, describe
+  "reject item 2", commit `f1db8912e` on the task branch. The fixture type `broken` has a template with
+  `severity: [unclosed`. Three cases: an add with no `--field` is written (`wf(broken): add …`); an add with
+  `field: []` is written; an add with `--field severity=low` is refused at exit 1 (`VALIDATION`), the message naming
+  the type `broken` and `memory/templates/broken.md`, nothing committed. `npm run test -- test/core/memory-add-field.test.ts -t "reject item 2"`
+  printed 3 failed, 42 skipped: each with the reader's bare `YAMLException: missed comma between flow collection
+  entries (6:1)` thrown from `fieldRefusals` (`src/memory/add.ts:596`). The first two are characterizations of the
+  pre-task behaviour that the task broke, so they fail now and pass once `green` returns before the parse.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
