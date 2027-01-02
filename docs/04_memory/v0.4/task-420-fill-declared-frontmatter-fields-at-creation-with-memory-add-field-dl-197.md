@@ -227,6 +227,16 @@ and `n` where the pattern holds `{n:3}`; for 5, `--field title=`, and an undecla
   (`template.file`, passed from `src/core/index.ts`), so the add is a `VALIDATION` refusal and writes nothing.
   `npm run test -- test/core/memory-add-field.test.ts test/memory` printed 883 passed; red's three cases pass.
 
+### refactor (developer, 2027-01-02, after the reject of 2027-01-02)
+
+- **Reject item 1 (`X_cli-cmds.md` at Version 3.7):** nothing to refactor; `grep -n "Version:\|Date:" docs/01_vision/X_cli-cmds.md`
+  shows Version 3.8, 2027-01-02, and the "Version 3.8" entry is in place.
+- **Reject item 2 (`fieldRefusals` parses the template on every add):** no further change; the early return and the
+  `VALIDATION` refusal are already minimal. `npm run test -- test/core/memory-add-field.test.ts` printed 45 passed;
+  `npm run lint` and `npm run typecheck` printed no errors; red's test files are unchanged since `f1db8912e`
+  (`git diff f1db8912e HEAD --stat -- test` empty before the merge). The integration branch moved (Memory and run
+  records only) and was merged into the task branch.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
