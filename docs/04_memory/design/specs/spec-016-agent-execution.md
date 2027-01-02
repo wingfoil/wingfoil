@@ -249,7 +249,7 @@ with the entry that signs (`dl-158` Rule 1 (a)) — its `name` and `email`, whic
 has (§2.1):
 
 ```
-Commits wingfoil writes for you already end with "Co-Authored-By: {agent_name} <{agent_email}>" and an "AI-Model:" trailer: pass --ai-model <your model identifier> to each wingfoil command that writes a commit, or that trailer records "AI-Model: not-reported"; end a commit you write yourself with git commit with the trailer paragraph "Co-Authored-By: {agent_name} <{agent_email}>" and "AI-Model: <your model identifier>"; never run memory approve, memory reject or memory amend, which refuse in your session (git-conventions §7).
+Commits wingfoil writes for you already end with "Co-Authored-By: {agent_name} <{agent_email}>" and an "AI-Model:" trailer: pass --ai-model <your model identifier> to each wingfoil command that writes a commit, or that trailer records "AI-Model: not-reported"; end a commit you write yourself with git commit with the trailer paragraph "Co-Authored-By: {agent_name} <{agent_email}>" and "AI-Model: <your model identifier>"; never run memory approve, memory reject, memory amend or memory decide, which refuse in your session (git-conventions §7). While an element you submitted waits for the approver, do not edit its body: a correction goes through the approver's memory amend, or a reject and a new submit (dl-184).
 ```
 
 A `wingfoil` command the agent runs writes the two trailers itself (`spec-018` §2): `WINGFOIL_AGENT` names the
@@ -258,8 +258,9 @@ line no longer tells the agent to amend a commit `wingfoil` wrote, which would l
 amend recipe stays for a commit the agent writes with plain `git commit` (`git-conventions` §8). WingFoil learns the
 model only after the run, if at all (§2.6), so it never fills `<your model identifier>`: an `AI-Model:` value on a
 commit the agent wrote is the agent's own claim (`bug-370`). The approver-gated verbs refuse an agent's session
-(`spec-018` §3). The `agent: record <run-id>` commit is WingFoil's, not the agent's: it keeps §4.4's form and carries
-no agent trailer (`spec-018` §1.1).
+(`spec-018` §3). A submitted element keeps its body until the approver decides (`spec-008` §2, `dl-184`), so the line's
+last sentence tells the agent before `memory approve` refuses what it edited. The `agent: record <run-id>` commit is
+WingFoil's, not the agent's: it keeps §4.4's form and carries no agent trailer (`spec-018` §1.1).
 
 `{handoff_line}` is one of two fixed literals, chosen by the element type's template (read at `HEAD`):
 `Record your handoff in the element's "## Execution Notes" section.` when the type's
@@ -1905,3 +1906,7 @@ state change (`dl-047`), by the approver's `memory amend` at `task-418`'s design
 stream (`dl-253` (b)).** The counts are summed over the stream's events. Every manifest valid before stays valid, so the
 `format` does not change. Edited in place without a supersede or a state change (`dl-047`), by the approver's
 `memory amend` at `task-425`'s design gate.
+
+**Revision (2027-01-02, `task-403`, `task-408`) — §2.4: `{attribution_line}` names `memory decide` (`dl-219`) and says
+that the body of an element awaiting the approver is not edited (`dl-184`).** The bootstrap's text changes, and nothing else of it. Edited in
+place without a supersede or a state change (`dl-047`), by the approver's `memory amend` at the tasks' design gates.
