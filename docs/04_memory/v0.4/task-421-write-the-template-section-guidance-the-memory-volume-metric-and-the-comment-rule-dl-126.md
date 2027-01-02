@@ -171,6 +171,38 @@ Files added to the task's list: `scripts/release-health/measure.cjs`, `scripts/r
 Red writes two cases for point 1 beside the design's: a document whose comments hold words, over one line and over
 several, has the median of its other words only (`a<!-- x -->b` counts as two), and a comment never closed is counted.
 
+#### red (tester, first pass, written 2027-01-02 from the commits)
+
+- **Tests and first result** (`097ab1fd2`): `test/memory/template-guidance.test.ts` (AC 1, 2, 4, 5),
+  `test/release-health/measure-q16-comments.test.ts` and additions to `catalogue.test.ts` and `compare.test.ts` (AC 3).
+  AC 1 to 5 red-first, failing on first run. Characterization, passing on first run: a comment never closed is counted,
+  `comment_line_ratio` unchanged, a document laid out from the new task template passes `check-retrospective.cjs`.
+  AC 6 is a verification by command at review, no unit test.
+- **Red changed tests after green, twice, each asked by green.** `080f6352e`: the live catalogue is at version 4, so the
+  compare fixture's own `changes` entry had to be version 5, not 4. `15e8d9d5e`: dl-126 Q1 (A) ends the running log with
+  `### Outcome`, so `check-retrospective.test.ts`, `check-governance-plan-retrospective.test.ts` and
+  `retrospective-notes.test.ts` expect `### Retrospective` then `### Outcome` and append entries before it. Red's first
+  tests had not anticipated either.
+- **Three compare fixtures and `measure.test.ts` moved to catalogue version 4** (`4bea9a687`, green):
+  `test/release-health/fixtures/compare/release-health-v0.{1,2,3}.json` and `measure.test.ts`. The design said no
+  fixture has to change; the bump to version 4 made their catalogue version stale, so the design note was wrong there.
+- **`docs/case-study.md` edited outside the file list** (`4bea9a687`): it quotes the catalogue's metrics and their
+  version, and Q16's change to a trend made the text stale. Not in the design's file list.
+- **AC 6.** `git diff --stat main...HEAD` lists 28 files: the templates, `.wingfoil/directives/custom/code-quality.md`,
+  `docs/08_health/metrics.yaml`, `docs/case-study.md`, `compare.cjs`, `measure.cjs`, `src/storage/builtin-directives.ts`,
+  their tests and fixtures; 612 insertions, 99 deletions.
+
+#### red (tester, second pass after the reject at `be933f6fa`, 2027-01-02)
+
+Red writes no new test: the reject's items are text in `docs/case-study.md`, the custom `code-quality.md` and
+`CHANGELOG.md`, and in these notes, and the behaviour they describe is already pinned by the first-pass tests (the
+reviewed suite passed: 909 suites, 16558 passed, 1 skipped). Red commits no test file, so `tests.unchanged(since: red)`
+keeps `15e8d9d5e` as red's last commit.
+- Item 1 (case-study sentence): green's; shown resolved by `grep -n "One metric differs" docs/case-study.md` printing nothing, at green.
+- Item 2 (custom code-quality, Action 4): green's; shown by `grep -n "next touched" .wingfoil/directives/custom/code-quality.md`, at green.
+- Item 3 (CHANGELOG entry): green's; shown by `grep -n "Q16" CHANGELOG.md` listing the `[Unreleased]` entry, at green.
+- Item 4 (Execution Notes): red's part is this section; shown by `grep -n "^#### red" <task file>`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -178,3 +210,5 @@ several, has the median of its other words only (`a<!-- x -->b` counts as two), 
      printed, or a sha) and, optionally, a proposal. "None" is a valid entry.
      Friction met on this task (a blocker, a rework, a tooling gap, a rule that did not fit) goes
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
+
+- Red had to amend its tests twice after green (`080f6352e`, `15e8d9d5e`): the design note said no fixture changes and did not name the Outcome effect on the retrospective tests. Proposal: a design that adds a subsection or bumps a catalogue version lists the tests that assert the old shape.
