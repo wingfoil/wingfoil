@@ -16,6 +16,7 @@ bug: []                # optional — LIST of bug ids this task closes (dl-045).
 wave: "w2"             # optional — the release wave this task runs in, one of its release's `waves:` keys (dl-100 §1 (a)); set at build-backlog or when the task is admitted
 depends_on: []         # optional — ids of tasks whose Execution Notes constrain this one (dl-015); authored at planning time, may be appended during design
 tmpl_version: 261012   # Original template version
+rejection_reason: "Back to red, then green and refactor, at the reviewed head 73c40b9a8. The adapter, the manifest rule and the reader follow spec-016 as amended and the design gate's rulings, and the full suite passed in refactor: 907 suites, 16533 passed, 1 skipped. No accepted decision changes, and no code behaviour changes. What is missing is AC 5 and the comments that still describe the one-document form.\n(1) Tests, red, comments only, no assertion changes. The file headers and comments that still give the old form as the rule or as what claude-code does: test/storage/builtin-adapters-usage.test.ts (the argv and output: json), test/storage/builtin-adapters-headless.test.ts (output none for claude-code in the header, one JSON result document above the cases), test/agent/manifest-usage.test.ts (output needs output: json), test/agent/launch-usage-sources.test.ts (the header lists only the json run), test/cli/agent-execute-usage.integration.test.ts (the result document called claude-code's shape).\n(2) Documents, green, AC 5. docs/user-guide.md: the sentence on a headless run whose transcript is missing. docs/cli-reference.md, agent execute: \"a headless run's JSON result\" and \"its --output-format json result\" in the paragraph on the usage sources, and the quoted argv claude -p ... --output-format json. Say \"the result events\", summed, and quote --output-format stream-json --verbose. CHANGELOG.md, [Unreleased]: the shipped Claude Code adapter launches headless with the event stream, its console output is one JSON event per line, and the usage fallback sums the result events. Neither the two documents nor CHANGELOG.md carries a version of its own, so no version bump is owed for them: say so in the notes, and add no version field.\n(3) Code comments, green: src/agent/launch.ts (step 16 of the module comment, and the comment above the document reader in launchRun), src/agent/manifest.ts (output only with json), src/agent/usage.ts (the output source), src/storage/builtin-adapters.ts (the comment on claude-code: the check on 2.1.322 was of the one result document; the event stream was checked at 2.1.353, as the design gate's item 6 records).\n(4) Green: search src, test, docs and .wingfoil for the old wording (output: json, --output-format json, result document, JSON result) and write in the notes the command, its hits and how each was settled. A hit that describes the json form, which stays legal, or a fixture that declares it, is left as it is. A hit in a test file goes back to red.\n(5) Execution Notes: refactor wrote none although green had left AC 5 to it. Refactor writes its entry for the first pass (the shared line reader) and for this one, and lists each AC with the command that shows it closed before the phase ends. Every phase writes one line per item above.\nEvery full test run is made with npm run test:no-identity, and refactor's notes quote its whole Tests: line.\nThe manual checks, whose definitions workflow next does not print. gate.slot-free: each heavy gate waits for the lock of scripts/heavy-gate.cjs, and the npm scripts take it themselves. tests.unchanged(since: red): the test files red committed are not modified after red's last commit, the one red makes in this pass."
 ---
 
 ## Description
@@ -285,6 +286,35 @@ The reader has the design's item 3 as its base, without its "keeps the last one"
 case for each of 1 to 3 beside the table's: two result events, whose four counts are summed; a `system` event after them,
 which changes nothing; two models; a text and a negative number at a count's path. The comments of the shipped
 adapter, the two user documents and the CHANGELOG entry say "the result events", not "the final result event".
+
+### red (tester, 2027-01-01)
+
+Written from the ACs, `spec-016` as amended and the gate rulings, without reading `src/`. Red commit on the task branch:
+`test(task-425): red cases for the jsonl usage reader, the manifest rule and the stream argv`. Files: `test/storage/builtin-adapters-usage.test.ts`
+and `-headless.test.ts` (AC 1, moved), `test/agent/manifest-usage.test.ts` (AC 2), `test/agent/launch-usage-sources.test.ts`
+(ACs 3 and 4, D1 to D3 of the gate), `test/cli/agent-execute-usage.integration.test.ts` (AC 4 on the CLI),
+`P5.3.1-agent-execute.feature` (the D3 scenario, the ruled text).
+
+- Class: ACs 1 to 4 red-first; AC 5 documentation and AC 6 manual (checked at the gate), no test.
+- First run of the five files: 18 fail, 27 pass. Fails: the argv and `output` of the shipped adapter, the manifest refusal
+  text and `jsonl` acceptance, every `jsonl` reader case that has a value to read, and both CLI cases (manifest refused).
+- Pass on first run, as guards of the ruled behaviour: a stream with no result event or a result with no usage (every count
+  `not-reported`, no warning), which today reads nothing; they fail only if the reader invents a count or a warning.
+- The CLI cases use the fake agent, which prints one JSON line, so they pin one result event; the sum of several events, a
+  `system` event after them, two models, a text and a negative number at a count path, a line over 1 MiB and a last line
+  with no newline are in the in-process suite.
+- The test names of the gate's points: two results summed, `system` after them, two models, wrong types (one warning per path).
+
+### green (developer, 2027-01-01)
+
+- Code commit on the task branch: `feat(task-425): launch the shipped Claude Code adapter with the event stream and read its usage from the result events`.
+  Files: `src/agent/launch.ts` (`jsonlUsageReader`, the sums over every JSON-object line, a line over 1 MiB passed over,
+  one warning per path for a value of the wrong type, the one warning for a stream with no object line; wired into
+  `postRunFacts` as `outputUsage`), `src/agent/manifest.ts` (`output` legal under `json` or `jsonl`),
+  `src/storage/builtin-adapters.ts` and `.wingfoil/agents/built-in/claude-code.yaml` (`stream-json --verbose`, `output: jsonl`).
+- No test file touched. `npm run test -- test/storage test/agent test/cli/agent-execute-usage.integration.test.ts`: 104 suites,
+  1337 tests passed; `npm run lint` and `npm run typecheck` printed no problem.
+- Left for refactor (AC 5): `docs/user-guide.md`, `docs/cli-reference.md`, the CHANGELOG entry and the doc-versioning bumps.
 
 ### Retrospective
 
