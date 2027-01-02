@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-434-move-js-yaml-past-its-high-advisory-in/design/1 -->
+### N-193 · 2027-01-02 · trunk:task-434-move-js-yaml-past-its-high-advisory-in
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2027-01-02T03:07:12Z
+- **Line:** trunk
+- **Element:** trunk:task-434-move-js-yaml-past-its-high-advisory-in
+- **Reason:** blocked (run task-434-move-js-yaml-past-its-high-advisory-in/design/1): amend spec-012 §7 (approved) does not yet list a sequence key that js-yaml 4.3.3 shortens among the frontmatters that cannot be rendered; the proposed text (outcome (a)) is left uncommitted in docs/04_memory/design/specs/spec-012-context-loader-relevance-filtering.md for the approver to review and commit with memory amend, and that ruling settles AC 4 at the design gate.
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-193 --how "<what solved it>"`
+
 <!-- key:uncommitted-trunk-task-434-move-js-yaml-past-its-high-advisory-in/design/1 -->
 ### N-192 · 2027-01-02 · trunk:task-434-move-js-yaml-past-its-high-advisory-in
 
