@@ -144,17 +144,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Evidence:** run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/review/1 rejected
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-182 --reason 'Approved dev-loop.review@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 at ae547f68: run task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197/review/1 rejected'`
 
-<!-- key:review-reject-trunk-task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 -->
-### N-181 · 2027-01-01 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
-
-- **Status:** open
-- **Kind:** review
-- **Opened:** 2027-01-01T23:37:33Z
-- **Line:** trunk
-- **Element:** trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
-- **Reason:** dev-loop.review@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 rejected task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) doc-versioning: docs/01_vision/X_cli-cmds.md (Version 3.7) was edited in a73961594 with no bump, date or revision entry; raise it to 3.8, set the date and add a "Version 3.8" revision entry citing task-420 and dl-197. The class is a versioned document edited without its once-per-branch bump; the
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 --reject --reason '(1) doc-versioning: docs/01_vision/X_cli-cmds.md (Version 3.7) was edited in a73961594 with no bump, date or revision entry; raise it to 3.8, set the date and add a "Version 3.8" revision entry citing'`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 -->
 ### N-104 · 2026-12-24 · trunk:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214
 
@@ -257,6 +246,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:review-reject-trunk-task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 -->
+### N-181 · 2027-01-01 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+
+- **Status:** closed 2027-01-02T07:26:49Z — Rejected by the approver in 089f76c48; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2027-01-01T23:37:33Z
+- **Line:** trunk
+- **Element:** trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
+- **Reason:** dev-loop.review@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 rejected task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) doc-versioning: docs/01_vision/X_cli-cmds.md (Version 3.7) was edited in a73961594 with no bump, date or revision entry; raise it to 3.8, set the date and add a "Version 3.8" revision entry citing task-420 and dl-197. The class is a versioned document edited without its once-per-branch bump; the
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 --reject --reason '(1) doc-versioning: docs/01_vision/X_cli-cmds.md (Version 3.7) was edited in a73961594 with no bump, date or revision entry; raise it to 3.8, set the date and add a "Version 3.8" revision entry citing'`
 
 <!-- key:decision-trunk-task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204/design/1 -->
 ### N-189 · 2027-01-02 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
