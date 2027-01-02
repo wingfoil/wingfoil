@@ -235,6 +235,31 @@ integration branch had moved: `git merge --no-edit main` merged it (Memory and r
 - Item 4: red's, green's and this entry are the notes; `grep -n "^#### " <task file>` lists red, green and refactor for both passes.
 - Full run after the merge, `npm run test:no-identity`: `Test Suites: 909 passed, 909 total`; `Tests:       1 skipped, 16558 passed, 16559 total`.
 
+#### review (reviewer, second pass after the reject at `be933f6fa`, 2027-01-02)
+
+Reviewed head `9a4f317c1`. One line per item of the reject (`aadf4064f`):
+- Item 1: `git diff be933f6fa HEAD -- docs/case-study.md` changes line 122 to "Two metrics differ: **G02** and **Q16**",
+  the paragraph after it gives Q16's version 2 against version 4; `grep -n "One metric differs" docs/case-study.md`
+  prints nothing.
+- Item 2: `grep -n "next touched" .wingfoil/directives/custom/code-quality.md` prints line 31, "brought in line with
+  this rule when that file is next touched", which is dl-126 Action 4 (`grep -n "next touched"` on dl-126 prints line
+  116). `grep -rn "in the hunk" .wingfoil src docs/case-study.md` prints nothing, so no other copy of the narrower
+  wording is left. The built-in rule (`src/storage/builtin-directives.ts` line 58) states Q2 (a) without the
+  transition clause and names no project id, as the design's fixed form asks.
+- Item 3: `CHANGELOG.md` `[Unreleased]` opens with the task's entry: the built-in `code-quality` comment rule, the
+  templates' guidance and `### Outcome`, Q16 a trend going down counting words outside HTML comments (catalogue
+  version 4), `(task-421, dl-126)`, in the form of the catalogue version 3 entry (task-395).
+- Item 4: `grep -n "^#### " <task file>` lists red, green and refactor for the first pass and this pass; red's
+  first-pass entry carries the tests and their first result, the two amendments (`080f6352e`, `15e8d9d5e`) and why,
+  the fixtures and `measure.test.ts` at version 4, `docs/case-study.md` outside the file list, and AC 6's
+  `git diff --stat` (28 files, 612 insertions, 99 deletions); the Retrospective subsection holds one entry.
+- Git handoff: `git log --oneline 15e8d9d5e..HEAD -- test` lists only merges of `main` and other tasks' commits;
+  `git diff --stat main...HEAD` lists 29 files, the task's own, with no test file changed since red.
+- AC 6: `git diff --stat main...HEAD` shows no source file outside the task's list; the one source hunk
+  (`src/storage/builtin-directives.ts`, 1 insertion) rewrites no existing comment.
+- Full run, `npm run test:no-identity`: `Test Suites: 909 passed, 909 total`; `Tests:       1 skipped, 16558 passed, 16559 total`.
+- Verdict: accepted.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
