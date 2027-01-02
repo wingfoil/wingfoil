@@ -145,7 +145,7 @@ Each **`Phase`** object:
 | `scope_only`    | map<string, string \| string[]> | no    | On a phase with a selection: the entries of its `where` that only give the phase's actions their targets and are no evidence, as a type of `where.type` mapped to statuses of `where.status` (§ "Selections", `dl-160`). Absent, every entry is evidence. |
 | `produces`      | (string \| `{ type, path }`)[] | no      | Deliverable artifact path patterns the phase creates/updates, used to deduce phase completion by artifact existence. A string entry is owned by the workflow's `element`; `{ type: T, path }` is owned by the elements of type `T` the phase creates (`dl-104` D3; § "Evidence"). Every entry's path must be a path pattern (`E_PHASE_PRODUCES_NOT_A_PATH`). |
 | `checks`        | `{ pre?: string[], post?: string[] }` | no | Guard conditions. `pre` must hold before the phase runs; `post` must hold for it to complete. Each entry is a check expression (see below).                              |
-| `approval`      | `{ by_role: string }` \| `{ by_person: string }` | no | Marks an approval gate: the phase completes only when the approval is given (P4.14). Exactly one of `by_role` (a `dna.yaml` role) or `by_person` (a `team.members[]` `name` or `email`, P4.14 sc. 2). Routing names who is asked; the authority to approve stays with the `approver` role (P1.7, REQ-SEC-03; agents never self-approve). |
+| `approval`      | `{ by_role: string }` \| `{ by_person: string }` | no | Marks an approval gate: the phase completes only when the approval is given (P4.14). Exactly one of `by_role` (a `dna.yaml` role) or `by_person` (a `team.members[]` `name` or `email`, P4.14 sc. 2). Routing names who is asked; the authority to approve stays with the `approver` role (P1.7, REQ-SEC-03; agents never self-approve). From `minor-v0.4` a member holding the role `by_role` names may also reject an element the pending approval carries (`dl-221`, `spec-017` §5.1); a routing whose role could then decide nothing is refused (`E_APPROVAL_ROUTING_CANNOT_DECIDE`). |
 | `awaits`        | `{ party: string, evidence: string }` | no | The phase waits on an actor outside the project (`dl-104` D4) — `party` names it (e.g. the npm registry, a GitHub environment reviewer), `evidence` is a check token (Layer 3) that observes the outcome. Distinct from `approval:`, which names one of the project's own roles or members. |
 | `fallback`      | `{ step: string, set_state?: string }` | no | On rejection/failure, route back to the named phase (`step`) and optionally reset the active element's state to `set_state` before retrying. No other key: the reject path's actions go first in the fallback step's own `actions`.                             |
 | `mode`          | `fresh` \| `resume` \| `reference` (default `fresh`) | no | Which non-fresh execution mode the phase **allows** for the agent run that executes it (`dl-135` point 3 and 4; `dl-134` §4 (a)). See § "Execution independence". |
@@ -442,8 +442,9 @@ over the trigger depends on step execution (P4.10), which is v1.0 (plan R3).
 String tokens naming one atomic operation each. The families observed in the current workflow files
 (`grep -rhoE "^\s+- '?[a-z_]+(\.[a-z_]+)+" .wingfoil/workflows/custom/*.yaml`):
 
-- **Memory operations** — `memory.add(type: tech-spec)`, `memory.submit`, and (approval-gated,
-  by the `approver` role only) `memory.approve` / `memory.reject` / `memory.deprecate`.
+- **Memory operations** — `memory.add(type: tech-spec)`, `memory.submit`, `memory.approve` and `memory.reject`
+  (approval-gated: the `approver` role, and for a `reject` also the role the gate is routed to, `dl-221`), and
+  `memory.deprecate` (approval-gated on a type that declares it, `spec-001`, `dl-220`).
 - **Element state transitions** — `element.set_state(<state>)`, e.g. `element.set_state(active)`
   (release-line: `planning → active`), `element.set_state(in-progress)` (task: `backlog → in-progress`),
   and the typed form `<type>.set_state(<state>)` on the elements of a named type in scope
@@ -511,6 +512,7 @@ of the following — no other:
 | `finalize`  | a `set_state` that closes an element (`dev-loop` `done`: task `approved → done`, its `element.set_state(done)`); `workflow end` for a workflow instance's plan, `active → done` (`spec-017` §7.2) | yes |
 | `sync`      | `<type>.sync_state` (`bug.sync_state`, `dl-045`); the bracket may chain several states (`[in-review → resolved → closed]`) | yes |
 | `amend`     | the `memory amend` verb (`dl-108`); no workflow token emits it  | yes (`[s → s]`)       |
+| `decide`    | the `memory decide` verb (`dl-219`); no workflow token emits it | yes (`[s → s]`)       |
 | `assign`    | `element.set_release`; writes only `release`, on any type, never `status`; no `Approver:` | no |
 | `park`      | the `memory park` verb (`dl-110`); no workflow token emits it   | yes (`[from → to]`, `to` the type's `returns.<from>` or the side state whose `from` it is, `spec-001`; this repository's `task`: `[in-progress → backlog]`) |
 | `resume`    | the `memory resume` verb (`dl-224`); no workflow token emits it | yes (`[from → to]`, `from` a side state and `to` its `from`, `spec-001`) |
@@ -818,6 +820,7 @@ five messages:
 | `E_BINDING_AGENT_CHECK` | error | loader | a check bound to `wingfoil agent execute` | `dl-090` Q6 |
 | `E_BINDING_COLLECTION_KEY` | error | loader | a `bindings.yaml` collection entry with no key (a map with neither `id` nor `name`), a key outside the ID characters, or a key an earlier entry of the same collection already uses; path `collections.<name>[<i>]` | § "Collections"; approver ruling 2026-10-05 |
 | `E_PHASE_ROLE_UNKNOWN` | error | core | `role` or `approval.by_role` is not a `dna.yaml` `team.roles` name; message `unknown role '<role>' (not defined in dna.yaml)`; a role selection is checked entry by entry, one diagnostic per entry that names an unknown role, path `phases[<i>].role.cases.<value>` or `phases[<i>].role.default` | P3.2, P4.14 |
+| `E_APPROVAL_ROUTING_CANNOT_DECIDE` | error | core | `approval.by_role` names a role other than `approver` on a phase that holds no element at a gate (`spec-017` §5.1): its approval can only be a `workflow finalize` record, which needs the `approver` role, so the routed role may not even reject. A phase that only `include:`s a workflow holds none of its own. Judged on the phase's exit state (`spec-017` §4.4) on every include path the phase is checked on: reported once, when on each of them the exit state is determined and no gate is held; a phase with `W_PHASE_EXIT_STATE_UNDETERMINED` on any path is not judged. Path `phases[<i>].approval.by_role`, message `phase '<w>.<p>' routes its approval to role '<R>', which may only reject, but the phase holds no element at a gate: only an approver may record it (dl-221)`. From `minor-v0.4` | `dl-221`; P4.14 |
 | `E_PHASE_APPROVER_UNKNOWN` | error | core | `approval.by_person` names no `team.members[]` `name` or `email` | P4.14 sc. 2 |
 | `E_WORKFLOW_ELEMENT_TYPE_UNKNOWN` | error | core | `element`, a Memory `iterate_over`, a `memory.add(type: T)`, a `produces` owner type, the `T` of a typed `<T>.set_state(s)` or `<T>.sync_state` action (`element.set_state` / `element.sync_state` name the bound element, not a type), or a value of a selection's `where.type` (§ "Selections"; a value carrying a `{…}` token is not decided) is not a `memory.yaml` type; path `element`, `phases[<i>].iterate_over`, `phases[<i>].where.type` (`phases[<i>].where.type[<k>]` for a list), `phases[<i>].actions[<a>]` or `phases[<i>].produces[<k>].type`, visited in that order within a phase; message `unknown memory type '<T>' (not defined in memory.yaml)` | P1.13; `bug-282` |
 | `E_WORKFLOW_COLLECTION_UNRESOLVED` | error | core | a collection `iterate_over` names no list in `dna.yaml` / `bindings.yaml`, or a `dna.yaml` list it names has an entry with no key, two entries sharing a key, or a key outside the ID characters (a `bindings.yaml` collection's keys are `E_BINDING_COLLECTION_KEY`'s); or an `element:<field>` names no field (`collection '<ref>' names no frontmatter field (expected [a-z][a-z0-9_-]*)`) or sits in a workflow that declares no `element` (`collection '<ref>' reads a field of the bound element, but workflow '<w>' declares no element`) | `dl-104` D2 (b); `task-230` |
@@ -1304,3 +1307,8 @@ supersede or a state change (`dl-047`), by the approver's `memory amend` at `tas
 Layer 2, its schema and § "Diagnostics": a phase's `role` selected by a field of its element (`dl-229`).** A plain string
 keeps its meaning; no `format` bump (`dl-149`). Edited in place without a supersede or a
 state change (`dl-047`), by the approver's `memory amend` at `task-418`'s design gate.
+
+**Revision (2027-01-02, `task-408`, `task-411`) — the verb table gains `decide` (`dl-219`); Layer 2 `approval` and §
+"Diagnostics": a routed role may reject, and a routing that cannot decide is refused (`dl-221`).** No field or token
+changes, and no `format` bump. Edited in place without a supersede or a state change (`dl-047`), by the approver's
+`memory amend` at the tasks' design gates.
