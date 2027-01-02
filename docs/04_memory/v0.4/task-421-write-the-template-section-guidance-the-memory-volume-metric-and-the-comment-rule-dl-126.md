@@ -219,6 +219,22 @@ Code is unchanged and red's tests are untouched (`tests.unchanged(since: red)`: 
 - Item 4: green's entries are these two sections.
 - Targeted run, `npm run test:no-identity -- test/memory/template-guidance.test.ts test/docs test/lint test/core/builtin-directive-templates.test.ts`: `Tests: 1074 passed, 1074 total`.
 
+#### refactor (developer, first pass, written 2027-01-02 from the commits)
+
+- The first pass refactored nothing beyond green's work: no code changed after `4bea9a687`; the template text and the
+  comment rule were already in their final form.
+
+#### refactor (developer, second pass after the reject at `be933f6fa`, 2027-01-02)
+
+Code unchanged, red's test files untouched: `git diff --stat 15e8d9d5e HEAD -- test/memory/template-guidance.test.ts
+test/release-health test/core/check-retrospective.test.ts` printed nothing (`tests.unchanged(since: red)`). The
+integration branch had moved: `git merge --no-edit main` merged it (Memory and run-log files only).
+- Item 1: green's, resolved at `9981e8c9f`: `grep -n "Two metrics differ" docs/case-study.md` prints line 122.
+- Item 2: green's, resolved at `9981e8c9f`: `grep -n "next touched" .wingfoil/directives/custom/code-quality.md` prints line 31.
+- Item 3: green's, resolved at `9981e8c9f`: `grep -n "Q16" CHANGELOG.md` lists the `[Unreleased]` entry.
+- Item 4: red's, green's and this entry are the notes; `grep -n "^#### " <task file>` lists red, green and refactor for both passes.
+- Full run after the merge, `npm run test:no-identity`: `Test Suites: 909 passed, 909 total`; `Tests:       1 skipped, 16558 passed, 16559 total`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
