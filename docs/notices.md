@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 -->
+### N-190 · 2027-01-02 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2027-01-02T01:26:49Z
+- **Line:** trunk
+- **Element:** trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
+- **Reason:** dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 waits for the approver
+- **Ready:** no: open notices: N-176, N-032
+- **Head:** b111faf1
+- **Evidence:** run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-190 --reason 'Approved dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 at b111faf1: run task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126/review/2 completed, checks claims.rerun:attested,rereview.previous-reject:attested,gate.slot-free:attested'`
+
 <!-- key:decision-trunk-task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204/design/1 -->
 ### N-189 · 2027-01-02 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
 
