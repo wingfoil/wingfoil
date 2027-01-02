@@ -217,6 +217,16 @@ and `n` where the pattern holds `{n:3}`; for 5, `--field title=`, and an undecla
   entries (6:1)` thrown from `fieldRefusals` (`src/memory/add.ts:596`). The first two are characterizations of the
   pre-task behaviour that the task broke, so they fail now and pass once `green` returns before the parse.
 
+### green (developer, 2027-01-02, after the reject of 2027-01-02)
+
+- **Reject item 1 (`X_cli-cmds.md` at Version 3.7):** done. Version 3.8, date 2027-01-02 and a "Version 3.8" revision
+  entry citing `task-420` and `dl-197`; `00_index.md` row, range and date follow (`test/docs/vision-index.test.ts`
+  printed 13 passed). Commits `bec94889d` and the index commit on the task branch.
+- **Reject item 2 (`fieldRefusals` parses the template on every add):** done. `fieldRefusals` returns `[]` before the
+  parse when `values` is empty; with `--field`, a YAML error returns one refusal naming the type and its template file
+  (`template.file`, passed from `src/core/index.ts`), so the add is a `VALIDATION` refusal and writes nothing.
+  `npm run test -- test/core/memory-add-field.test.ts test/memory` printed 883 passed; red's three cases pass.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
