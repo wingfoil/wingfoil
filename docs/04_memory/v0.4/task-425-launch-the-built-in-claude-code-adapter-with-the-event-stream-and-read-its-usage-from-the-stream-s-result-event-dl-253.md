@@ -316,6 +316,24 @@ and `-headless.test.ts` (AC 1, moved), `test/agent/manifest-usage.test.ts` (AC 2
   1337 tests passed; `npm run lint` and `npm run typecheck` printed no problem.
 - Left for refactor (AC 5): `docs/user-guide.md`, `docs/cli-reference.md`, the CHANGELOG entry and the doc-versioning bumps.
 
+### red, second pass, after the reject of 2027-01-01T23:55 (tester, 2027-01-02)
+
+One line per item of the reject's reasons:
+
+1. Item (1), tests, comments only: commit `8bdc796b4` on the task branch (`<worktree>`) rewrites the headers and comments of
+   `test/storage/builtin-adapters-usage.test.ts` (argv and `output: jsonl`; `output: json` named as the other legal form),
+   `test/storage/builtin-adapters-headless.test.ts` (header and the comment above the table: `none` was the first form, `jsonl`
+   since this task), `test/agent/manifest-usage.test.ts` (`output` needs `json` or `jsonl`), `test/agent/launch-usage-sources.test.ts`
+   (header lists the `jsonl` run first) and `test/cli/agent-execute-usage.integration.test.ts` (the fixture comment is a result
+   event; the `jsonl` describe is named in the header). `git diff --stat` before the commit: 5 files, 17 insertions, 11 deletions,
+   all comment lines; no `it(`, `expect` or fixture line touched.
+2. Items (2) to (4) are green's (documents, code comments, the search for the old wording): not done by this phase.
+3. Item (5), Execution Notes: this entry is red's line per item; green and refactor write theirs.
+4. Command that shows the five suites still pass: `npm run test -- <the five files>`: `Tests: 45 passed, 45 total`, 5 suites passed.
+   That is a targeted run, not the full suite (refactor makes that one with `npm run test:no-identity`).
+5. No test in these files was red on this pass and none was meant to be: comments only, so no classification changes
+   (ACs 1 to 4 red-first as in the first pass; AC 5 documentation, AC 6 manual, checked in the gate's item 6).
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
