@@ -5,7 +5,7 @@
  *
  * - `usage.from` is one source or a list of `output`, `lookup` and `transcript`, each at most once: the list is
  *   accepted, a repeated source is refused;
- * - `transcript` needs `usage.transcript`; `output` needs `launch.headless.output: json` (D13);
+ * - `transcript` needs `usage.transcript`; `output` needs `launch.headless.output: json` or `jsonl` (D13, task-425);
  * - `{home}` and `{launch_dir_slug}` are placeholders of §2.3's closed set, legal in `usage.transcript.path` only;
  *   `{home}` there as its first segment only; each placeholder fills a whole segment, the last one allowed
  *   `{session_id}.<ext>`; `{session_id}` there under any `session.id` but `none`.

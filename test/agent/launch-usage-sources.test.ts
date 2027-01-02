@@ -2,7 +2,9 @@
  * task-337 (green, developer's own tests; `spec-016` §2.6 "Usage and model" as amended at `2d193b318`): the branches of
  * the launch's usage sources that the red suites do not reach, driven in process —
  *
- * - `output` on a headless `output: json` run: the document's counts; a stdout that is not one JSON document → nothing
+ * - `output` on a headless `output: jsonl` run (task-425, `dl-253` (b)): the counts summed over the stream's result events
+ *   (the describe of task-425 ACs 3, 4 below), the shipped `claude-code` form;
+ * - `output` on a headless `output: json` run, the other legal form: the document's counts; a stdout that is not one JSON document → nothing
  *   and one warning; the document kept beside the forwarding, so every line still reaches the caller;
  * - `transcript` with a session id that is `not-reported` (`session.id: none`) → one warning, then the next source;
  * - `transcript` whose path does not render as an absolute path → one warning, never a read.

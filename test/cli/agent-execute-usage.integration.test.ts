@@ -8,7 +8,8 @@
  * is unchanged): `fake-usage` replaces its `usage` block with `from: [transcript, output]`, the transcript at
  * `{home}/.fake-agent/projects/{launch_dir_slug}/{session_id}.jsonl` with `claude-code`'s message paths, and the
  * headless result's four counts (`claude-code`'s `usage.fields`, no model path); the fake keeps `launch.headless.output:
- * json`. `HOME` is a temporary directory in the CLI's environment only, which the agent inherits; the fake writes the
+ * json` (the cases below); the task-425 describe at the end runs the same fake with `output: jsonl`, the form the shipped
+ * `claude-code` now has. `HOME` is a temporary directory in the CLI's environment only, which the agent inherits; the fake writes the
  * transcript there under `WINGFOIL_FAKE_AGENT_TRANSCRIPT` (`test/fixtures/agents/transcripts/two-messages.jsonl`, shaped
  * from the H1/H2 checks of the task's design gate note) and prints `WINGFOIL_FAKE_AGENT_DOCUMENT` as its headless result.
  *
@@ -60,7 +61,7 @@ const WITH_USAGE = (text: string): string => {
   return replaced;
 };
 
-/** The result document of a headless run (`claude-code`'s `--output-format json` shape, H2: `usage` with the four keys). */
+/** A result event of a headless run: the one line of a `claude-code` `--output-format stream-json --verbose` stream the usage is read from, and the whole document of the other legal form, `output: json` (H2: `usage` with the four keys). */
 const DOCUMENT = JSON.stringify({ type: 'result', usage: { input_tokens: 7, output_tokens: 8, cache_read_input_tokens: 9, cache_creation_input_tokens: 10 } });
 
 const repos: string[] = [];

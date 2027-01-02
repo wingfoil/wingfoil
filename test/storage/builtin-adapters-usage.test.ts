@@ -6,13 +6,14 @@
  * - `claude-code`: `usage.from: [transcript, output]`; `usage.transcript` = `path:
  *   "{home}/.claude/projects/{launch_dir_slug}/{session_id}.jsonl"`, `select: { field: type, equals: assistant }`,
  *   `message_id: message.id`, `fields` the message's model and its four usage counts; `usage.fields` the headless
- *   result's four counts, no model path; and its headless launch `[-p, "{bootstrap}", --output-format, json,
- *   --mcp-config, "{mcp_config_file}"]` with `output: json`;
+ *   result events' four counts, no model path; and its headless launch `[-p, "{bootstrap}", --output-format,
+ *   stream-json, --verbose, --mcp-config, "{mcp_config_file}"]` with `output: jsonl` (task-425, `dl-253` (b): the
+ *   event stream; task-337 first shipped `--output-format json` with `output: json`, which stays a legal form);
  * - `codex-cli`: `usage.from: none`, no `usage.transcript`, its headless launch unchanged (`output: jsonl`).
  *
  * That this repository's installed `claude-code.yaml` still equals the shipped entry is
- * `test/storage/builtin-adapter-claude-code.test.ts`'s. Expected red: today `claude-code` declares `usage.from: none`
- * and `output: none`, and the schema has no `usage.transcript`.
+ * `test/storage/builtin-adapter-claude-code.test.ts`'s. (The task-337 red was: `claude-code` declared `usage.from: none`
+ * and `output: none`, and the schema had no `usage.transcript`; task-425's red was the argv and `output` above.)
  */
 import { parseAdapterManifest } from '../../src/agent';
 import { BUILTIN_ADAPTERS, BUILTIN_ADAPTERS_DIR } from '../../src/storage';
