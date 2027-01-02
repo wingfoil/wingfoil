@@ -399,6 +399,14 @@ Checks of the gate:
   documents); the first pass's reader, manifest rule and argv were accepted in the reject. No finding.
 - `main` has moved past the branch (`2cded7fb7` is not an ancestor of `HEAD`): done's fallback, not this phase's.
 
+### done (2027-01-02)
+
+The second review passed with no findings, after one reject. The branch merged with one conflict, in `CHANGELOG.md`, where its entry
+and task-421's were new at the same place: both are kept. On a copy of the merged tree, the full suite had 16572 tests passed, 1 skipped and 3 failed of
+16576. The 3 are all in `test/cli/test-no-identity.test.ts`: the copy's own git configuration held an identity. With it removed the
+file passes, 9 of 9. Reviewed head
+`232958fe3`, merged by `f8a96aa92`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -411,3 +419,6 @@ Checks of the gate:
   `pinned-build.reads` pass edited the installed file in `<worktree>` and restored it (`git status --short` printed
   nothing), and the flags' check (AC 6) waits for the developer. Proposal: name in the design phase's description where
   a scratch copy may be made under the script runner.
+- review, first pass: one reject, because the documents AC 5 names and the comments that gave the older output form as the rule were
+  not updated, with no entry in `CHANGELOG.md` and no notes of refactor. *Proposal:* a change of a stated form starts with a search for the old wording in documents, comments and tests,
+  recorded in the notes of green.
