@@ -59,8 +59,9 @@ element.
    `memory.add(type: …)` action of the step's phase.
 3. **One owner at a time.** An element already created by or adopted into a step is refused by
    `adopt`; moving it is `transfer`. After a merge, the owner is the record the other descends from
-   (`spec-017` §4.8, "newer means descends from"); two records on unrelated branches are refused until
-   one is withdrawn.
+   (`spec-017` §4.8, "newer means descends from"); two records on unrelated branches that
+   name different steps are refused until one is withdrawn; records that name the same step, after
+   rekeys, are one owner (`dl-204`).
 4. **Adoption proves creation only.** It is `created` evidence, never `record` or `state`: a gate is
    still decided by the element's state, so an adoption cannot pass an approval, and it cannot cut
    under a reject or a park the way a newer record would.
