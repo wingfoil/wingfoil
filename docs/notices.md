@@ -152,17 +152,6 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 - **Reason:** dev-loop.review@task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 rejected task:task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) Class "acceptance criterion left undone at a handoff", here AC 5: `docs/user-guide.md:881` and `docs/cli-reference.md:2670` still say "its `--output-format json` result", `docs/cli-reference.md:2736` still quotes `claude -p … --output-format json …`, there is no unreleased-0.4 entry in `CHANGELO
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-425-launch-the-built-in-claude-code-adapter-with-the-event-stream-and-read-its-usage-from-the-stream-s-result-event-dl-253 --reject --reason '(1) Class "acceptance criterion left undone at a handoff", here AC 5: `docs/user-guide.md:881` and `docs/cli-reference.md:2670` still say "its `--output-format json` result", `docs/cli-reference.md:27'`
 
-<!-- key:review-reject-trunk-task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 -->
-### N-176 · 2027-01-01 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
-
-- **Status:** open
-- **Kind:** review
-- **Opened:** 2027-01-01T19:10:25Z
-- **Line:** trunk
-- **Element:** trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
-- **Reason:** dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 rejected task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) stale description, docs/case-study.md:122 still says "One metric differs: G02" although the new Q16 paragraph at line 127 adds a second metric that differs; rewrite the sentence to name both. (2) Directive diverges from the ratified decision: the custom code-quality.md rule says "touch the ones 
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 --reject --reason '(1) stale description, docs/case-study.md:122 still says "One metric differs: G02" although the new Q16 paragraph at line 127 adds a second metric that differs; rewrite the sentence to name both. (2) '`
-
 <!-- key:confirm-trunk-dev-loop.start@task:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214 -->
 ### N-104 · 2026-12-24 · trunk:task-401-let-a-type-require-a-non-empty-list-with-a-lists-entry-s-min-and-read-a-filled-list-field-as-filled-dl-214
 
@@ -265,6 +254,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:review-reject-trunk-task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 -->
+### N-176 · 2027-01-01 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
+
+- **Status:** closed 2027-01-02T03:04:20Z — Rejected by the approver in aadf4064f; the workflow's fallback took the task back to red.
+- **Kind:** review
+- **Opened:** 2027-01-01T19:10:25Z
+- **Line:** trunk
+- **Element:** trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
+- **Reason:** dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 rejected task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126; the runner submitted it, and the park back was refused: error: illegal transition in-review -> (none) for type 'task' (memory.yaml needs returns: {in-review: in-progress} for its type). The reviewer's reasons: (1) stale description, docs/case-study.md:122 still says "One metric differs: G02" although the new Q16 paragraph at line 127 adds a second metric that differs; rewrite the sentence to name both. (2) Directive diverges from the ratified decision: the custom code-quality.md rule says "touch the ones 
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk --element task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 --reject --reason '(1) stale description, docs/case-study.md:122 still says "One metric differs: G02" although the new Q16 paragraph at line 127 adds a second metric that differs; rewrite the sentence to name both. (2) '`
 
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126 -->
 ### N-177 · 2027-01-01 · trunk:task-421-write-the-template-section-guidance-the-memory-volume-metric-and-the-comment-rule-dl-126
