@@ -14,7 +14,7 @@ bug: []                # optional — LIST of bug ids this task closes (dl-045).
                        # here never advances past `triaged` (only a reject to `closed`, dl-123). A single string is still accepted for documents predating dl-045.
                        # dev-loop keeps the source bug's state in sync with this task via bug.sync_state
 wave: "w2"               # optional — the release wave this task runs in, one of its release's `waves:` keys (dl-100 §1 (a)); set at build-backlog or when the task is admitted
-depends_on: [task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow]         # optional — ids of tasks whose Execution Notes constrain this one (dl-015); authored at planning time, may be appended during design
+depends_on: [task-398-close-the-governance-check-s-remaining-gaps-an-approval-shaped-merge-the-sync-citation-s-id-shapes-one-bracket-parser-suffixed-headings-rule-6-s-build-step-git-log-without-log.follow, task-408-record-an-approver-s-decision-that-moves-no-element-with-memory-decide-and-read-it-in-memory-history-dl-219]         # optional — ids of tasks whose Execution Notes constrain this one (dl-015); authored at planning time, may be appended during design
 tmpl_version: 261012   # Original template version
 ---
 
@@ -193,6 +193,30 @@ uncommitted file.
    `since` and `--introduced-at` cover older history (§5.3), and the approve refusal names the two declared routes.
 3. `task-408`, `task-409` and `task-411` also add to `spec-020` and `governance-check.ts` in this wave; `task-409` and
    `task-411` amend §4.4. The section number §4.17 and T-53/T-54 may collide: the later amendment renumbers.
+
+### Design gate, the approver's rulings (2027-01-02)
+
+D1 to D4 are approved at option (a), D1 with the correction of point 1. The specs are amended and are the text to
+follow; where the design above says something else, the spec wins. The points where they differ:
+
+1. **D1, the frozen states.** A state is frozen when it is a key of the type's `gates` and is not in its `waiting`:
+   nothing approves an element in a state that is in both. So a bug's `triaged` and `planned` are not frozen.
+2. **The history.** The edits exist: at `3dbf1dc59`, about 400 of the 14720 non-merge commits of this repository
+   change the body of about 430 documents in a frozen state, 385 of them tasks in `in-review`; the last is of
+   2026-12-17 (`598f7bf00`). They are accepted as history. Once the check is in, a body edit in `in-review` needs the
+   approver's `memory amend`, or a reject and a new submit.
+3. **Numbers in `spec-020`.** The check is §4.17, its cases T-56 and T-57, its criterion AC-18.
+4. **The refusal of `memory approve`.** The message is `spec-008` §6's. It names the non-merge commits that changed
+   the body, or the merges when there is no other. The refusal comes after transition legality and the authority
+   check.
+5. **Red adds these cases:** a bug in `triaged` edited by a plain commit, no finding; an approve after a reject and a
+   new submit, accepted; a second plain edit after an `amend`, refused; a body edit made on another branch and brought
+   by a merge, refused by `memory approve` naming that edit's commit; a body change made in the merge commit itself,
+   refused naming the merge.
+6. **Order.** This task's red starts after `task-408` is `done`, because both change the bootstrap's
+   `{attribution_line}` and the verb list the check reads. `depends_on` names it now.
+7. **The name list.** Red removes the rows of `test/docs/name-resolvability.allowlist.ts` that name this task, once
+   the code defines the names.
 
 ### Retrospective
 
