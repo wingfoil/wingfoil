@@ -358,6 +358,48 @@ Second pass, after the reject of 2027-01-01T23:55, one line per item:
 5. Item (5), ACs and the command that shows each closed: AC 1 and 2 `npm run test -- test/storage test/agent`, inside the full run below; AC 3 and 4 `test/agent/launch-usage-sources.test.ts` and `test/cli/agent-execute-usage.integration.test.ts`, same run; AC 5 the search above plus `git diff 64ec86f2c~1 64ec86f2c --stat -- docs CHANGELOG.md`; AC 6 is manual, at the gate (design gate item 6).
 6. Suite, `npm run test:no-identity` after merging `main`: `Tests:       1 skipped, 16533 passed, 16534 total` (907 suites passed, 907 total).
 
+### review, second pass, after the reject of 2027-01-01T23:55 (reviewer, 2027-01-02)
+
+Read at the task branch's head `232958fe3` in `<worktree>`. One line per item of the reject's reasons (`dl-098`):
+
+1. Item (1), tests, comments only: `git show 8bdc796b4` changes 5 files, 17 insertions and 11 deletions, every line inside a
+   file header or a `//` / `/** */` comment; no `it(`, `expect` or fixture line. Each of the five files the reject names now
+   gives `jsonl` as the shipped form and `json` as the other legal one. Resolved.
+2. Item (2), AC 5 documents: `git show 64ec86f2c -- docs CHANGELOG.md`: `docs/user-guide.md:881` says "the result events
+   of its `--output-format stream-json --verbose` event stream, summed"; `docs/cli-reference.md` (`agent execute`) says "the
+   result events of its event stream, summed" and quotes `claude -p … --output-format stream-json --verbose …`, one JSON
+   event per line; `CHANGELOG.md` `[Unreleased]` carries the entry (event stream, one JSON event per line, the fallback sums
+   the result events). None of the three carries a `version` of its own, so no bump is owed. `spec-016` §2.2, §2.6 and §2.8
+   carry the amend (`grep -n "task-425\|stream-json"` over the spec in `<trunk checkout>`: l.151, 400, 508, 514, 559, the
+   revision note at 1903). Resolved.
+3. Item (3), code comments: the same commit edits `src/agent/launch.ts` (step 16 of the module comment, l.47-48, and the
+   comment above the reader in `launchRun`, l.1184-1185), `src/agent/manifest.ts:38`, `src/agent/usage.ts:5-7` and
+   `src/storage/builtin-adapters.ts:59-61` (2.1.322 was the one result document; the stream was checked at 2.1.353, the
+   gate's item 6). Resolved.
+4. Item (4), search, re-run: a case-insensitive search for `output: json\b|output-format json|result document|JSON result`
+   over `src`, `test`, `.wingfoil`, `docs/user-guide.md`, `docs/cli-reference.md`, `docs/agents.md`, `docs/examples` and
+   `docs/02_requirements`. Every hit is one of: the `json` form, which stays legal (`launch.ts` 40, 522, 543, the `json`
+   half of 47 and 1184; `manifest.ts` 38, 97; `usage.ts` 6); history that already names the stream
+   (`builtin-adapters.ts:60`, `builtin-adapters-headless.test.ts:21`, `builtin-adapters-usage.test.ts:11`); a suite or fixture
+   of the `json` form (`launch-session-output*`, `fake-agent`, `agent-execute-output`, `-permissions`, `-trust`,
+   `-session-output`, `agent-execute-usage` case (b) and its fixture guard, the `fake*.yaml` fixtures, `manifest-usage:65`);
+   the `json` scenario `P5.3.1-agent-execute.feature:222-226`, whose `jsonl` twin follows; or unrelated
+   (`release-health/measure.test.ts`, jest's JSON results). No hit says `claude-code` does the one-document form. Resolved.
+5. Item (5), Execution Notes: red, green and refactor each wrote one line per item; refactor's entry covers the first pass
+   (`bb0dcb26a`, the shared line reader) and this one, with each AC and its command, and quotes the whole `Tests:` line.
+   Resolved.
+
+Checks of the gate:
+
+- Git handoff: `git log --oneline main..HEAD --no-merges` lists red `1f1f22ad3` before green `08a1f9e7a`, refactor
+  `bb0dcb26a`, red `8bdc796b4`, then green `64ec86f2c`. `tests.unchanged(since: red)`: `git diff --stat 8bdc796b4 HEAD -- test`
+  prints nothing.
+- Full suite, `npm run test:no-identity` at `232958fe3` (the npm script took the heavy-gate lock itself): `Test Suites: 907
+  passed, 907 total`, `Tests:       1 skipped, 16533 passed, 16534 total`, BDD suites included.
+- Code and tests, read against the developer's and tester's directives: no behaviour change on this pass (only comments and
+  documents); the first pass's reader, manifest rule and argv were accepted in the reject. No finding.
+- `main` has moved past the branch (`2cded7fb7` is not an ancestor of `HEAD`): done's fallback, not this phase's.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
