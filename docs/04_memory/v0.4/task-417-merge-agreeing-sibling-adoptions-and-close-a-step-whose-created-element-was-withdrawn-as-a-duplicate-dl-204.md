@@ -196,6 +196,18 @@ written (no unlink step). No tech-spec is added: the rules are `spec-017` amendm
 fixture where the only created bug is deprecated and the phase declares no other evidence must report `created`
 missing (the "created none" branch), completed by a `record`.
 
+### Design gate, the approver's rulings (2027-01-02)
+
+The five amendments above are applied, by the approver's `memory amend` of `dl-187` and `spec-017`, with the changes of
+points 1 and 2:
+
+1. In `spec-017` §4.8 the sentence on two add commits says "at one step": two linkages that name different steps are
+   two groups, so they conflict now, where ruling (ii) counted both. Red adds the case.
+2. In `spec-017` §4.3 a step counts as having created no element of a type only when all of them are `deprecated`. An
+   `adr` or `tech-spec` that is `superseded` was delivered, and its step stays complete as it does today. Red adds the
+   case.
+3. The sentences on orphans and on a workflow the registry does not load stay as they were.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
