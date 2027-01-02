@@ -7,6 +7,17 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:decision-trunk-task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204/design/1 -->
+### N-189 · 2027-01-02 · trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
+
+- **Status:** open
+- **Kind:** decision
+- **Opened:** 2027-01-02T00:03:26Z
+- **Line:** trunk
+- **Element:** trunk:task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204
+- **Reason:** decision (run task-417-merge-agreeing-sibling-adoptions-and-close-a-step-whose-created-element-was-withdrawn-as-a-duplicate-dl-204/design/1): Under criterion 5 (bug-570), how should `spec-017` treat a step's created element that is later archived: (A1) any archived created element counts as handled (recommended), (A2) only one deprecated with a `Reason:`, or (B) a new `workflow unlink` verb writes a record that removes it from the step?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-189 --reason "<ruling>" [--reject]`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216 -->
 ### N-188 · 2027-01-02 · trunk:task-415-link-every-element-created-in-a-phase-to-its-step-in-a-started-instance-or-a-hand-opened-phase-plan-dl-216
 
