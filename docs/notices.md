@@ -7,6 +7,20 @@ ruled (closed). Nobody edits it by hand (`dl-248` D2, `wingfoil-cli` §6).
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.design@task:task-434-move-js-yaml-past-its-high-advisory-in -->
+### N-196 · 2027-01-02 · trunk:task-434-move-js-yaml-past-its-high-advisory-in
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2027-01-02T09:58:08Z
+- **Line:** trunk
+- **Element:** trunk:task-434-move-js-yaml-past-its-high-advisory-in
+- **Reason:** dev-loop.design@task:task-434-move-js-yaml-past-its-high-advisory-in waits for the approver
+- **Ready:** yes
+- **Head:** b46823ea
+- **Evidence:** run task-434-move-js-yaml-past-its-high-advisory-in/design/2 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-196 --reason 'Approved dev-loop.design@task:task-434-move-js-yaml-past-its-high-advisory-in at b46823ea: run task-434-move-js-yaml-past-its-high-advisory-in/design/2 completed, checks frontmatter.required:attested,tech-spec.approved:attested,depends_on.acknowledged:attested,acceptance-criteria.consistent:attested,pinned-build.reads:attested'`
+
 <!-- key:gate-trunk-sw-life-cycle-1-plan-dev-loop.review@task:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197 -->
 ### N-195 · 2027-01-02 · trunk:task-420-fill-declared-frontmatter-fields-at-creation-with-memory-add-field-dl-197
 
