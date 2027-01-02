@@ -228,6 +228,25 @@ assumes D1 (a).
 - Process Notes: "**Revision (<date of the amend>, `task-409`) — the `deprecate` key (`dl-220` Q1 (a)).** Edited in place
   without a supersede or a state change (`dl-047`)."
 
+### Design gate, the approver's rulings (2027-01-02)
+
+D1 to D5 are approved at option (a), D6 at option (b). The specs are amended and are the text to follow; where the
+design above says something else, the spec wins. The points where they differ:
+
+1. **D2, a given reason.** On a type that declares the key, a given `--reason` is judged again by the rule of an
+   approval's reason, before the approver check, at exit `2`. Red adds the case: a reason with a line that begins with
+   `AI-Model:` is refused there and accepted on a type that declares nothing.
+2. **D2, the agent's session.** On every type, `deprecate` resolves the agent context once the document is located.
+   Red pins the order on a declared and on an undeclared type.
+3. **D3, the findings.** The cases are T-59 of `spec-020`; red asserts the whole set of findings of each, not one of
+   them.
+4. **D6, the documents.** Green also amends REQ-SEC-04 (`docs/02_requirements/03_sard/05_security-compliance.md`),
+   which names the same operations, and prepares the text of `spec-006` §7, in these notes, for the approver's `memory
+   amend`.
+5. **The printed command.** `workflow next` and `workflow show` print `memory deprecate <id>` with no `--reason`. On a
+   declared type that command would be refused: green makes them print `--reason` there, and red adds the case.
+6. **The name list.** Red removes the rows of `test/docs/name-resolvability.allowlist.ts` that name this task.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
