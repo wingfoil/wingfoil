@@ -35,7 +35,7 @@ type ManifestInput = z.input<typeof AdapterManifest>;
  * `mcp.via: config-file` or `config-arg`; `session.assign_args` with `session.id: assign`; `session.lookup_args` with
  * `lookup` and `session.field` with `output` or `lookup`; the same pair under `usage.from`
  * (`usage.lookup_args`, `usage.fields`), `usage.transcript` with `transcript`, each source named at most once, and
- * `output` only with `launch.headless.output: json` (task-337); `verified_with` on a built-in. Then §2.2's one exclusion,
+ * `output` only with `launch.headless.output: json` or `jsonl` (task-337, task-425); `verified_with` on a built-in. Then §2.2's one exclusion,
  * `prompt.via: stdin` beside an interactive launch. Then `launch.<kind>.permissions`: a role map declares `default`.
  */
 function crossFieldIssues(manifest: ManifestInput, source: AdapterSource): ValidationIssue[] {

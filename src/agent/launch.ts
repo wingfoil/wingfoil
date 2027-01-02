@@ -44,8 +44,8 @@
  *     `command` + argv with a time limit ({@link LOOKUP_TIMEOUT_MS}); one argv declared twice runs once.
  *     A lookup that fails, times out or prints no JSON, and a value of the wrong type, yield
  *     `not-reported` and a `warning:` line; the lookup never fails the run. The usage sources `usage.from` names
- *     (`./usage.ts`, task-337) are tried in order — the lookup, a headless `output: json` run's stdout, the agent's
- *     session transcript — the first that yields a value supplying the model and the counts. The start-up hint (task-353,
+ *     (`./usage.ts`, task-337) are tried in order — the lookup, a headless run's stdout (`output: json`, one document,
+ *     or `output: jsonl`, the result events summed, task-425), the agent's session transcript — the first that yields a value supplying the model and the counts. The start-up hint (task-353,
  *     `bug-500`): a run that did not succeed, with `HEAD` still at `state_ref` and `notes` `none`, under
  *     `launch.<kind>.trust: prompt`, records {@link START_UP_HINT_NOTES} as its `notes` and, once committed, prints
  *     one `warning:` line naming the agent CLI's folder-trust step.
@@ -1181,7 +1181,8 @@ async function launchRun(
     manifest.session.id === 'output' && manifest.session.field !== undefined && (headlessOutput === 'json' || headlessOutput === 'jsonl')
       ? sessionOutputReader(headlessOutput, manifest.session.field)
       : undefined;
-  // §2.6 `output`: a headless `output: json` run's stdout, kept whole for the usage when `usage.from` names it (task-337).
+  // §2.6 `output`: a headless `output: json` run's stdout, kept whole for the usage when `usage.from` names it (task-337);
+  // under `output: jsonl` the stream reader below sums the result events instead (task-425).
   const document = headlessOutput === 'json' && usageSources(manifest.usage.from).includes('output') ? jsonDocumentReader() : undefined;
   const stream = headlessOutput === 'jsonl' && usageSources(manifest.usage.from).includes('output') ? jsonlUsageReader(manifest.usage.fields ?? {}) : undefined;
   const stdoutReaders = [reader?.write, document?.write, stream?.write].filter((write): write is (chunk: Buffer) => void => write !== undefined);

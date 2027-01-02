@@ -56,8 +56,9 @@ export interface BuiltinAdapterManifest {
  * from the session transcript first, `~/.claude/projects/<launch directory slug>/<session id>.jsonl`, where each
  * assistant line carries `message.id`, `message.model` and `message.usage` (the place and the keys as `dl-188`
  * describes them for 2.1.301), then from the result events of a headless run's `--output-format stream-json --verbose` stream, each with the `usage`
- * of its own part, summed (task-425): both checked by hand on 2.1.322, the result's four counts equal to
- * the same session's transcript sums (task-337's design gate, H1 and H2). The headless role map (task-339) is read from the same help of 2.1.310: `--permission-mode
+ * of its own part, summed (task-425). The check on 2.1.322 (task-337's design gate, H1 and H2) was of the one result
+ * document of `--output-format json`, its four counts equal to the same session's transcript sums; the event stream
+ * was checked at 2.1.353, as the design gate's item 6 of task-425 records. The headless role map (task-339) is read from the same help of 2.1.310: `--permission-mode
  * <mode>` with its choice `dontAsk`, and `--allowedTools` / `--disallowedTools` ("Comma or space-separated list of
  * tool names", the example `"Bash(git *) Edit"`). Its by-hand pass, one headless run per role, ran on 2.1.322
  * (task-339). The write roles' `"Bash(wingfoil *)"`, `"Bash(npx *)"` and

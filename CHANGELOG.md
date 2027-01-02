@@ -14,6 +14,10 @@ capabilities new in this release (`dl-213`), computed by `node scripts/changelog
 
 ## [Unreleased]
 
+- The shipped Claude Code adapter launches headless with the event stream (`--output-format stream-json --verbose`,
+  `output: jsonl`), so its console output is one JSON event per line. `usage.from: output` is legal under `output: jsonl`
+  as well as `json`; with the session transcript absent or unreadable, the usage fallback sums the stream's result
+  events, and a stream with no result event, or results with no usage, records `not-reported`. (task-425, dl-253)
 - A phase's `role` may select the role from a field of the element: `role: { by_field: <field>, cases: { <value>: <role>, … },
   default: <role> }`, declared once and resolved by `workflow next` from the committed element; a plain string keeps its
   meaning. `workflow next` prints the resolved role and the field that chose it (`roleSelection`), reports a value no case
