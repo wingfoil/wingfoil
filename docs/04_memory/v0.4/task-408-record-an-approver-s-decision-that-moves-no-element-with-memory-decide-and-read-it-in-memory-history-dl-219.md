@@ -179,6 +179,23 @@ check's public function. None needs the implementation (dl-134 §1).
 | 4 | red-first | In a fixture with a started instance (plan P) and a `workflow finalize P <step> --reason …` by the approver: `memory history P --format json` lists that record with `record: "phase"`, `operation: null`, its approver and reason, in commit order with P's `add` and `submit`. A `workflow:` record of another instance, and one whose `WingFoil-Instance: P` is not in the final paragraph, are not listed. The console marks the row `(phase record)`. |
 | 5 | documentation | No test of its own beyond the doc parity gates (`test/docs/cli-reference.test.ts` needs an entry for `memory decide`). |
 
+### Design gate, the approver's rulings (2027-01-02)
+
+D1 is approved at option (b), D2 to D5 at option (a). The specs are amended and are the text to follow; where the
+design above says something else, the spec wins. The points where they differ:
+
+1. **D1, the documents.** `spec-003`'s verb table, `spec-016` §2.4, `spec-018` and `spec-020` are amended too. Green
+   also prepares the texts of `spec-004` §4.1 and §4.3 and of `spec-006` §3 and §7, in these notes, for the approver's
+   `memory amend`.
+2. **D2, the history.** Only non-merge commits that touch no file are added. A phase record has `operation`, `from`,
+   `to` and `carries` `null`, and `record: "phase"`.
+3. **D3, the check.** An id of a `decide` is looked up among the basenames of the Memory documents at that commit; one
+   that is not there gives `<id> is no document at this commit`. The cases are T-58 and T-61 of `spec-020`.
+4. **The commit.** A `decide` commit that turns out to hold a path is undone and refused with `spec-008` §6's message
+   on a commit that carries more than the change it declares, without its clause on the path.
+5. **The name lists.** Red removes the rows of `test/docs/name-resolvability.allowlist.ts` and
+   `test/docs/enumeration-parity.allowlist.ts` that name this task.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
