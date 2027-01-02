@@ -259,6 +259,13 @@ Reviewed head `9a4f317c1`. One line per item of the reject (`aadf4064f`):
 - Full run, `npm run test:no-identity`: `Test Suites: 909 passed, 909 total`; `Tests:       1 skipped, 16558 passed, 16559 total`.
 - Verdict: accepted.
 
+### done (2027-01-02)
+
+The second review passed with no findings, after one reject. The branch merged with no conflict. On a copy of
+the tree that holds this merge and the one of task-425 after it, the full suite had 16572 tests passed, 1 skipped and 3 failed of
+16576. The 3 are all in `test/cli/test-no-identity.test.ts`: the copy's own git configuration held an identity. With it removed the
+file passes, 9 of 9. Reviewed head `9a4f317c1`, merged by `c768222e4`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
@@ -268,3 +275,5 @@ Reviewed head `9a4f317c1`. One line per item of the reject (`aadf4064f`):
      here, not only in the log above. The retrospective's `explore` reads this subsection first. -->
 
 - Red had to amend its tests twice after green (`080f6352e`, `15e8d9d5e`): the design note said no fixture changes and did not name the Outcome effect on the retrospective tests. Proposal: a design that adds a subsection or bumps a catalogue version lists the tests that assert the old shape.
+- review, first pass: one reject, for a sentence of the case study, a narrower reading of `dl-126` Action 4, the missing entry in
+  `CHANGELOG.md` and the missing entries of three phases in these notes. *Proposal:* a phase cannot end as completed while its own entry in the notes is missing.
