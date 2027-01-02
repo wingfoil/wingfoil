@@ -119,7 +119,7 @@ must always hold, a **trend** is compared with the previous run in its direction
 | E05 | npm downloads | Downloads of the `wingfoil` package over the last week and month (`https://api.npmjs.org/downloads/point/last-week/wingfoil`, `last-month`). | snapshot | info | not measurable: offline run (--offline): the external snapshot was not read | not measurable: offline run (--offline): the external snapshot was not read | 193 last week, 775 last month | 404 last week, 1179 last month |
 
 The *Definition* column is the live catalogue's, while each figure was measured under the catalogue version its report
-records. One metric differs: **G02** was measured under catalogue version 2, which counted a `wf()` commit without a
+records. Two metrics differ: **G02** and **Q16**. **G02** was measured under catalogue version 2, which counted a `wf()` commit without a
 body among the commits lacking one; version 3 (dl-189) leaves those commits out and counts them apart as
 `subject_only_wf`, as the definition above says. The four G02 figures are version 2 figures, so they are not
 comparable with a figure measured under version 3.
