@@ -224,6 +224,23 @@ D1–D3 (a). Each spec gets a dated Process Notes line naming `task-411` and `dl
 2. `verify` deduces at the first parent of each routed reject; cost grows with their number, zero on this repository.
 3. A routed member who also holds `approver` is recorded as `approver`; a test pins it.
 
+### Design gate, the approver's rulings (2027-01-02)
+
+D1 to D4 are approved at option (a). The specs are amended and are the text to follow; where the design above says
+something else, the spec wins. The points where they differ:
+
+1. **D1, several include paths.** `E_APPROVAL_ROUTING_CANNOT_DECIDE` is reported once for a phase, and only when on
+   every include path the phase is checked on the exit state is determined and no gate is held. A phase that only
+   `include:`s a workflow holds no gate of its own. Red adds a case for each.
+2. **D3, several ids.** Every id of a routed reject's subject is judged, one finding for each id no pending approval
+   lets the author reject. The row that compares the `Approver:` line with the author still applies. The cases are
+   T-60 of `spec-020`.
+3. **The refusal.** When the deduction at `HEAD` cannot be read, the refusal keeps its text and gains the clause
+   `spec-008` §6 gives.
+4. **The CLI reference.** Green also corrects the paragraph of `docs/cli-reference.md` on pending approvals, which
+   says that only an approver can decide.
+5. **The name list.** Red removes the rows of `test/docs/name-resolvability.allowlist.ts` that name this task.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
