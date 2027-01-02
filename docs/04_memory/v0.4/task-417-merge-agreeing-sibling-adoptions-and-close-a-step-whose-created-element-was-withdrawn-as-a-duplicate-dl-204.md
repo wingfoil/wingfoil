@@ -144,6 +144,58 @@ is a no-op.
 
 **Open question for the approver (design gate, AC5):** rule (A1), (A2) or (B) above for a created element archived later.
 
+### design, after the gate (architect, 2027-01-02)
+
+**Ruling (N-189, approved): (A1).** Any created element that is later archived (`deprecated`, or `superseded` on
+`adr`/`tech-spec`) counts as handled in the step's `created` evidence; no `Reason:` is required (`dl-027` keeps it
+optional) and no verb is added. When every created element of a type is archived, the step counts as having created
+none of it. AC3 is a characterization, as the table above says. AC5 is settled by the (A1) texts below; AC6 stands as
+written (no unlink step). No tech-spec is added: the rules are `spec-017` amendments, which the approver applies with
+`memory amend` before `red`.
+
+**Pending amendments** (the approver applies them with `memory amend`; `red` starts once they are committed).
+
+1. `dl-187` Decision, rule 3, last sentence. Now: "two records on unrelated branches are refused until one is
+   withdrawn." Proposed: "two records on unrelated branches that name different steps are refused until one is
+   withdrawn; records that name the same step, after rekeys, are one owner (`dl-204`)."
+
+2. `spec-017` §2, the `W_PROVENANCE_CONFLICT` row, its condition cell. Now: "two or more claims on one element in the
+   walks — linkages and adoptions, at least one of them an adoption — none descending from another (§4.8); the element
+   counts as created by none of them". Proposed: "two or more maximal claims on one element in the walks — linkages and
+   adoptions, none descending from another — that name different `(instance, step)` pairs after rekeys (§4.8); the
+   element counts as created by none of them".
+
+3. `spec-017` §4.8 "One owner", from "When two adoptions of one element are found …" to "… none conflicts, as before
+   provenance records existed (approver ruling (ii), 2026-10-24, `task-293` review)." Proposed, replacing the
+   descends-from sentences and keeping the orphan sentences in place:
+   "An element's claims are its linkages and its adoptions in the open instances' walks, read after rekeys and orphans.
+   Its **maximal** claims are those no other claim of it descends from. The maximal claims are grouped by
+   `(instance, step)` (`dl-204` (b)): when they fall in one group, the element is owned by that step, every claim of
+   the group counts, and the owner is reported under the first claim in instance-id, step-key, then commit order; when
+   they fall in two or more groups, the element counts as created by none of them and `W_PROVENANCE_CONFLICT` names the
+   maximal claims, until v0.4's `transfer` resolves it — `dl-187` rule 3's "refused until one is withdrawn", read for
+   deduction. So two agreeing adoptions written on sibling branches (a `release/X.Y` line merged forward into `main`)
+   are one owner, and two add commits naming one element (a cherry-picked add that keeps its trailers) are one owner
+   as well: approver ruling (ii) of 2026-10-24 (`task-293` review) is the case of linkages alone. A new `adopt` of an
+   owned or conflicted element is refused as already owned, naming the first of its owners in instance-id then
+   step-key order."
+
+4. `spec-017` §4.3, the `created` row, after "… each `{ type: T, path }` entry resolves to a committed path for each of
+   them." Proposed insertion: "An element the step created that is archived at `HEAD` (§4.11) counts as handled: it is
+   left out of the at-or-after check and of the `{ type, path }` check, and `workflow next` does not report it pending
+   (`bug-570`, ruling (A1)). When every element of `T` the step created is archived, the step counts as having created
+   no element of `T`." The sentence "A step that created **no** element …" that follows then applies to that case too.
+
+5. `spec-017` §4.11, after "A selection never matches an archived element either (§4.3)." Proposed: "An element a
+   step created that is archived later, other than the bound element, is handled for that step's `created` evidence
+   (§4.3): a duplicate withdrawn with `memory deprecate`, with or without a `Reason:`, no longer holds the step open
+   (`bug-570`). The bound element archived still abandons the instance."
+
+**Consequences for red.** AC6's fixture deprecates one of three bugs created at `bug-ingest.capture` from `draft`;
+`workflow next` must not print "is deprecated, the phase leaves it open" and `workflow end` must close the plan. A
+fixture where the only created bug is deprecated and the phase declares no other evidence must report `created`
+missing (the "created none" branch), completed by a `record`.
+
 ### Retrospective
 
 <!-- Notes for the release's retrospective (dl-115 Q1 (A)), written while the work happens, not
