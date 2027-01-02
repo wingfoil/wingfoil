@@ -318,7 +318,12 @@ The parenthesised notes are not part of the payload. Format 1, block by block:
   the one carried. A document two of whose frontmatter keys, at any depth, have the same text once each
   key is kept as written (`"1.50"` and `1.50`) cannot be rendered; nor can one where a merge key leaves
   a single YAML key with two texts (`<<: {1.5: x}` beside `1.50: y`), or whose frontmatter contains
-  itself through an alias. Each is left out and reported under that same rule. A key that overrides a
+  itself through an alias. Nor can one with a mapping key written as a sequence that the YAML reader
+  shortens (`task-434`, `bug-621`): js-yaml from 4.3.3 cuts such a key after 20 items or 256 characters
+  and ends it in `...`, so its text is not the document's. That holds for a key shortened as written
+  (21 items of `ab`) and for one shortened only in the longer name the read gives a typed scalar whose
+  text is not its YAML name (16 items of `1.50`); a sequence key that is not shortened (`? [1.50, a]`)
+  keeps its text. Each is left out and reported under that same rule. A key that overrides a
   merged key of the same text (`<<: {a: 1}` beside `a: 2`) is one key under YAML, and is carried with
   the overriding value. Every one of these is decided over all the documents §6 would find relevant,
   before §6 bounds the set: a document left out takes no `maxDocs` or `maxBytes` slot, claims no `{type}:{id}`
